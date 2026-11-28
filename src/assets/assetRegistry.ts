@@ -19,6 +19,7 @@ import { meterkastUnitPrefab } from './items/meterkastUnit';
 import { atticHeatPumpBoilerPrefab } from './items/atticHeatPumpBoiler';
 import { bathroomRadiatorElectricPrefab } from './items/bathroomRadiatorElectric';
 import { showerSetChromePrefab } from './items/showerSetChrome';
+import { bathroomCornerShelfPrefab } from './items/bathroomCornerShelf';
 
 /**
  * CENTRAL ASSET PREFAB CATALOG
@@ -49,6 +50,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   attic_heat_pump_boiler: atticHeatPumpBoilerPrefab,
   bathroom_radiator_electric: bathroomRadiatorElectricPrefab,
   shower_set_chrome: showerSetChromePrefab,
+  bathroom_corner_shelf: bathroomCornerShelfPrefab,
 };
 
 /**
@@ -446,6 +448,16 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 90,
     provenance: 'verified_drawing',
     source: 'Technische omschrijving §23 (verchroomde douchemengkraan, glijstang en douchekop midden in 0,9 × 1,2 m douchehoek) & Tekening 55.2',
+  },
+  {
+    id: 'ff_badkamer_hoekrek',
+    prefabId: 'bathroom_corner_shelf',
+    label: 'Houten Hoekrek Badkamer met Handdoeken (38 × 38 × 112 cm)',
+    floor: 'first',
+    positionXZ: [0.608, -9.852],
+    rotationDeg: 0,
+    provenance: 'user_supplied',
+    source: 'User reference photo & First floor HomeByMe: 4-tier wooden quarter-circle corner towel shelf in rear-left corner of Badkamer',
   },
   {
     id: 'gf_hal_meterkast',
