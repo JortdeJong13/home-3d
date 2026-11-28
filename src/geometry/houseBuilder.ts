@@ -4624,4 +4624,123 @@ function buildSanitaryFinishesAndCisterns(
     true
   );
   firstGroup.add(shaftInfill);
+
+  // 8. Shower Floor Zone (Douchehoek 0.90 × 1.20 m — 15 × 15 cm Terra Maestricht tiles on slope + 15 × 15 cm doucheput)
+  //    Per Technische omschrijving §16.1 ("De vloer ter plaatse van de douchehoek wordt op afschot
+  //    betegeld met vloertegels 15 x 15 centimeter in de richting van de doucheput") & §23 (0,9 × 1,2 m),
+  //    and Tekening 55.2 (T11b Terra Maestricht Lichtbeige 266v, doucheput near divider/left wall corner).
+  const showerMinX = bathLeftInnerX + WALL_GAP + TILE_T; // 0.414 m
+  const showerMaxX = 1.30 + WALL_GAP + TILE_T;           // 1.306 m (~0.892 m flush with tiled divider end)
+  const showerMaxZ = -7.28 - WALL_GAP - TILE_T;          // -7.286 m (flush with tiled divider shower face)
+  const showerMinZ = showerMaxZ - 1.20;                  // -8.486 m (exact 1.20 m depth)
+  const showerW = showerMaxX - showerMinX;
+  const showerD = showerMaxZ - showerMinZ;
+
+  // Procedural 150 × 150 mm Terra Maestricht Light Beige tile DataTexture with grey grout ("grijs gevoegd")
+  const sTexSize = 256;
+  const sTileData = new Uint8Array(sTexSize * sTexSize * 4);
+  const sTileGrid = 2; // 2 × 2 tiles per repeat = 0.30 × 0.30 m
+  const sCellPx = sTexSize / sTileGrid;
+  for (let py = 0; py < sTexSize; py++) {
+    const ty = Math.floor(py / sCellPx);
+    const ly = py - ty * sCellPx;
+    const edgeY = Math.min(ly, sCellPx - 1 - ly);
+    for (let px = 0; px < sTexSize; px++) {
+      const tx = Math.floor(px / sCellPx);
+      const lx = px - tx * sCellPx;
+      const edgeX = Math.min(lx, sCellPx - 1 - lx);
+      const isGrout = Math.min(edgeX, edgeY) < 2.2;
+      const tone = ((tx * 31 + ty * 17) % 5 - 2) * 1.4;
+      const idx = (py * sTexSize + px) * 4;
+      if (isGrout) {
+        sTileData[idx] = 162;
+        sTileData[idx + 1] = 164;
+        sTileData[idx + 2] = 166;
+      } else {
+        // Matches floor_tile_beige (#dfd9ce) with subtle per-tile variation
+        sTileData[idx] = Math.min(255, Math.round(223 + tone));
+        sTileData[idx + 1] = Math.min(255, Math.round(217 + tone));
+        sTileData[idx + 2] = Math.min(255, Math.round(206 + tone));
+      }
+      sTileData[idx + 3] = 255;
+    }
+  }
+  const showerTileTex = new THREE.DataTexture(sTileData, sTexSize, sTexSize, THREE.RGBAFormat);
+  showerTileTex.colorSpace = THREE.SRGBColorSpace;
+  showerTileTex.wrapS = THREE.RepeatWrapping;
+  showerTileTex.wrapT = THREE.RepeatWrapping;
+  showerTileTex.repeat.set(showerW / 0.30, showerD / 0.30);
+  showerTileTex.minFilter = THREE.LinearMipmapLinearFilter;
+  showerTileTex.magFilter = THREE.LinearFilter;
+  showerTileTex.generateMipmaps = true;
+  showerTileTex.needsUpdate = true;
+
+  const showerFloorMat = new THREE.MeshStandardMaterial({
+    map: showerTileTex,
+    roughness: 0.80,
+    metalness: 0.02,
+  });
+
+  const showerFloorGeo = new THREE.BoxGeometry(showerW, 0.004, showerD);
+  const showerFloorMesh = new THREE.Mesh(showerFloorGeo, showerFloorMat);
+  showerFloorMesh.position.set(
+    (showerMinX + showerMaxX) / 2,
+    Y1 + 0.002,
+    (showerMinZ + showerMaxZ) / 2
+  );
+  const showerFloorMeta = {
+    id: 'ff_badkamer_douchevloer',
+    label: 'Douchehoek Vloertegels op Afschot (90 × 120 cm · 15×15 cm)',
+    dimensionsLabel: '90 × 120 cm (150×150 mm Terra Maestricht mat lichtbeige)',
+    provenance: 'verified_drawing' as const,
+    source: 'Technische omschrijving §16.1 & §23 (0,9 × 1,2 m douchehoek op afschot met 15×15 cm tegels) & Tekening 55.2',
+    floor: 'first' as const,
+    category: 'construction' as const,
+  };
+  registerMesh(showerFloorMesh, 'floor_tile_beige', showerFloorMeta, false, true);
+  firstGroup.add(showerFloorMesh);
+
+  // Flush-set 15 × 15 cm square stainless/chrome doucheput (floor drain) aligned to 15 cm tile grid
+  const drainX = showerMinX + 0.15 + 0.075; // 1 full tile from left wall
+  const drainZ = showerMaxZ - 0.15 - 0.075; // 1 full tile from shower divider wall
+  const drainY = Y1 + 0.0045;
+  const drainGroup = new THREE.Group();
+  drainGroup.position.set(drainX, drainY, drainZ);
+
+  const drainDarkMat = new THREE.MeshStandardMaterial({
+    color: '#34383d',
+    roughness: 0.88,
+    metalness: 0.05,
+  });
+
+  const drainMeta = {
+    id: 'ff_badkamer_doucheput',
+    label: 'Doucheput RVS (15 × 15 cm)',
+    dimensionsLabel: '15 × 15 cm',
+    provenance: 'verified_drawing' as const,
+    source: 'Tekening 55.2 & Technische omschrijving §16.1 (doucheput op afschot in douchehoek)',
+    floor: 'first' as const,
+    category: 'construction' as const,
+  };
+
+  // Outer brushed-chrome flange (15 × 15 cm)
+  const drainFrame = new THREE.Mesh(new THREE.BoxGeometry(0.150, 0.002, 0.150), chromeMat);
+  registerMesh(drainFrame, 'floor_tile_beige', drainMeta, false, true);
+  drainGroup.add(drainFrame);
+
+  // Dark recessed drain sump interior
+  const drainRecess = new THREE.Mesh(new THREE.BoxGeometry(0.128, 0.0024, 0.128), drainDarkMat);
+  drainRecess.position.y = 0.0002;
+  registerMesh(drainRecess, 'floor_tile_beige', drainMeta, false, false);
+  drainGroup.add(drainRecess);
+
+  // Slotted stainless-steel drain grate bars
+  const grateBarGeo = new THREE.BoxGeometry(0.122, 0.0016, 0.011);
+  for (let i = -2; i <= 2; i++) {
+    const bar = new THREE.Mesh(grateBarGeo, chromeMat);
+    bar.position.set(0, 0.0012, i * 0.023);
+    registerMesh(bar, 'floor_tile_beige', drainMeta, false, true);
+    drainGroup.add(bar);
+  }
+  firstGroup.add(drainGroup);
 }

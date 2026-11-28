@@ -17,6 +17,8 @@ import { kitchenIslandSavinoPrefab } from './items/kitchenIslandSavino';
 import { wallHungToiletPrefab } from './items/wallHungToilet';
 import { meterkastUnitPrefab } from './items/meterkastUnit';
 import { atticHeatPumpBoilerPrefab } from './items/atticHeatPumpBoiler';
+import { bathroomRadiatorElectricPrefab } from './items/bathroomRadiatorElectric';
+import { showerSetChromePrefab } from './items/showerSetChrome';
 
 /**
  * CENTRAL ASSET PREFAB CATALOG
@@ -45,6 +47,8 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   wall_hung_toilet: wallHungToiletPrefab,
   meterkast_unit: meterkastUnitPrefab,
   attic_heat_pump_boiler: atticHeatPumpBoilerPrefab,
+  bathroom_radiator_electric: bathroomRadiatorElectricPrefab,
+  shower_set_chrome: showerSetChromePrefab,
 };
 
 /**
@@ -420,6 +424,28 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 90,
     provenance: 'verified_drawing',
     source: 'Technische omschrijving §23 (Geberit Renova wandcloset 35.5 × 54 cm), mounted on built-in cistern at X = 0.87 m',
+  },
+  {
+    id: 'ff_badkamer_radiator',
+    prefabId: 'bathroom_radiator_electric',
+    label: 'Elektrische Badkamerradiator (60 × 140 cm)',
+    floor: 'first',
+    positionXZ: [2.354, -6.82],
+    elevationOffsetY: 0.50,
+    rotationDeg: 270,
+    provenance: 'verified_drawing',
+    source: 'Technische omschrijving §19 (elektrische radiator badruimte) & Tekening 55.2 / VK-06 (`rad` op rechterwand tegenover toilet)',
+  },
+  {
+    id: 'ff_badkamer_doucheset',
+    prefabId: 'shower_set_chrome',
+    label: 'Doucheset Verchroomd (Mengkraan, Glijstang & Douchekop)',
+    floor: 'first',
+    positionXZ: [0.524, -7.886],
+    elevationOffsetY: 0.65,
+    rotationDeg: 90,
+    provenance: 'verified_drawing',
+    source: 'Technische omschrijving §23 (verchroomde douchemengkraan, glijstang en douchekop midden in 0,9 × 1,2 m douchehoek) & Tekening 55.2',
   },
   {
     id: 'gf_hal_meterkast',
