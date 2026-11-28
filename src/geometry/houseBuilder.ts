@@ -260,7 +260,7 @@ export function buildHouseScene(): HouseSceneGroups {
         ? {
             map: bathroomFloorTileTextures.map,
             bumpMap: bathroomFloorTileTextures.bumpMap,
-            bumpScale: 0.0018,
+            bumpScale: 0.0011,
           }
         : {}),
     });

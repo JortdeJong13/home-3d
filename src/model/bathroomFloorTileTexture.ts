@@ -95,16 +95,16 @@ function buildTerraMaestrichtTextures(tileSizeM: number): BathroomFloorTileTextu
       // Subtle per-tile stoneware tonal shift (±1.6%)
       const tileTone = 0.984 + hash2D(col, row, 23) * 0.032;
 
-      // Soft cloudy mineral variation across each tile face
-      const cloud = (valueNoise2D(px * 0.045 + col * 11, py * 0.045 + row * 17, 41) - 0.5) * 9.0;
+      // Soft subtle cloudy mineral variation across each tile face
+      const cloud = (valueNoise2D(px * 0.045 + col * 11, py * 0.045 + row * 17, 41) - 0.5) * 4.5;
 
-      // Fine Terra Maestricht speckled stoneware grain (light quartz + warm dark mineral flecks)
+      // Fine, smooth Terra Maestricht speckled stoneware micro-grain
       const speckRaw = hash2D(px, py, 73);
-      let speck = (hash2D(px, py, 109) - 0.5) * 10.5;
-      if (speckRaw > 0.86) {
-        speck += 13.0; // Fine light quartz fleck
-      } else if (speckRaw < 0.13) {
-        speck -= 15.0; // Fine warm darker mineral grain
+      let speck = (hash2D(px, py, 109) - 0.5) * 5.2;
+      if (speckRaw > 0.88) {
+        speck += 6.5; // Subtle light quartz fleck
+      } else if (speckRaw < 0.11) {
+        speck -= 7.5; // Subtle warm darker mineral grain
       }
 
       // Base Mat Lichtbeige warm sandy-beige calibrated for shaded interior lighting (#ecd6b8 -> 236, 214, 184)
@@ -117,8 +117,8 @@ function buildTerraMaestrichtTextures(tileSizeM: number): BathroomFloorTileTextu
       const g = Math.round(GROUT_G + (faceG - GROUT_G) * tileMask);
       const b = Math.round(GROUT_B + (faceB - GROUT_B) * tileMask);
 
-      const grainBump = (hash2D(px, py, 151) - 0.5) * 14;
-      const bumpVal = Math.min(255, Math.max(0, Math.round(115 + (135 + grainBump) * tileMask)));
+      const grainBump = (hash2D(px, py, 151) - 0.5) * 5;
+      const bumpVal = Math.min(255, Math.max(0, Math.round(125 + (125 + grainBump) * tileMask)));
 
       const idx = (py * TEX_SIZE + px) * 4;
       albedo[idx] = r;
