@@ -4729,9 +4729,9 @@ function buildSanitaryFinishesAndCisterns(
       const tone = ((tx * 31 + ty * 17) % 5 - 2) * 1.4;
       const idx = (py * sTexSize + px) * 4;
       if (isGrout) {
-        sTileData[idx] = 202;
-        sTileData[idx + 1] = 200;
-        sTileData[idx + 2] = 194;
+        sTileData[idx] = 160;
+        sTileData[idx + 1] = 157;
+        sTileData[idx + 2] = 151;
       } else {
         // Matches floor_tile_beige (#dfd9ce) with subtle per-tile variation
         sTileData[idx] = Math.min(255, Math.round(223 + tone));
