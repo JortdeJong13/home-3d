@@ -511,6 +511,9 @@ void main() {`
     buildWallWithOpenings(wall, targetGroup, getMat, registerMesh, doorManager);
   }
 
+  // Stepped brick corbels ("uitgemetselde gootklossen") at front-left & rear-left gable corners supporting the bakgoot
+  buildGutterBrickCorbels(secondGroup, getMat, registerMesh);
+
   // Built-in concealed toilet cisterns (inbouwreservoirs) & T21c Motto Lake 450×225 White Mat wall tiles
   // Built directly onto groundGroup / firstGroup so they drop together with their floor!
   buildSanitaryFinishesAndCisterns(groundGroup, firstGroup, getMat, registerMesh);
@@ -4168,6 +4171,79 @@ function buildPitchedRoofSystem(
     getMat('neighbour_trim_grey'),
     getMat('neighbour_trim_grey')
   );
+}
+
+/**
+ * Build the 3-step corbelled brickwork supports ("uitgemetselde gootklossen / hoekuitmetselingen")
+ * at the front-left and rear-left gable corners of Bouwnummer 55, stepping outward from the left
+ * outer wall (X = 0.00 m) to the outer face of the bakgoot (X = -0.205 m) directly beneath the
+ * gutter soffit (Y = 5.960 m). Added to `secondGroup` so they rise with the Zolder brickwork and
+ * sit cleanly clear of the adjacent HWA rainwater downspouts (Z = -0.22 m & -10.24 m).
+ */
+function buildGutterBrickCorbels(
+  secondGroup: THREE.Group,
+  getMat: (id: MaterialId) => THREE.MeshStandardMaterial,
+  registerMesh: RegisterMeshFn
+): void {
+  const gutterTopY = ROOF_SPEC.yEavesTop - ROOF_SPEC.tileThickness - 0.01; // 6.120 m
+  const gutterHeight = 0.16;
+  const yTop = gutterTopY - gutterHeight; // 5.960 m (exact underside of bakgoot)
+  const stepH = 0.15; // 2 brick courses (2 × 0.075 m) per step
+  const yStep1 = yTop - stepH;       // 5.810 m
+  const yStep2 = yTop - stepH * 2;   // 5.660 m
+  const yBot = yTop - stepH * 3;     // 5.510 m (6 cm above 1st-floor wall top 5.450 m)
+
+  const totalOutX = 0.205; // Flush with outer face of left bakgoot (X = -0.005 - 0.200 = -0.205 m)
+  const x1 = totalOutX / 3;          // 0.0683 m
+  const x2 = (totalOutX * 2) / 3;    // 0.1367 m
+  const x3 = totalOutX;              // 0.2050 m
+  const depthZ = 0.14;               // 14 cm deep along eaves (5 mm clear of HWA hopper at -0.145 / -10.315)
+
+  // Counter-clockwise 2D stepped corbel silhouette in world (X, Y)
+  const corbelShape = new THREE.Shape();
+  corbelShape.moveTo(0, yBot);
+  corbelShape.lineTo(0, yTop);
+  corbelShape.lineTo(-x3, yTop);
+  corbelShape.lineTo(-x3, yStep1);
+  corbelShape.lineTo(-x2, yStep1);
+  corbelShape.lineTo(-x2, yStep2);
+  corbelShape.lineTo(-x1, yStep2);
+  corbelShape.lineTo(-x1, yBot);
+  corbelShape.closePath();
+
+  const corners: Array<{ id: string; label: string; zMin: number }> = [
+    {
+      id: 'sf_corbel_gutter_front_left',
+      label: 'Uitgemetselde Gootklos Voorgevel Links (3-traps metselwerk)',
+      zMin: -depthZ, // Z: -0.140 .. 0.000 m (flush with front gable face)
+    },
+    {
+      id: 'sf_corbel_gutter_rear_left',
+      label: 'Uitgemetselde Gootklos Achtergevel Links (3-traps metselwerk)',
+      zMin: -10.46, // Z: -10.460 .. -10.320 m (flush with rear gable face)
+    },
+  ];
+
+  for (const corner of corners) {
+    const geo = new THREE.ExtrudeGeometry(corbelShape, {
+      depth: depthZ,
+      bevelEnabled: false,
+    });
+    geo.translate(0, 0, corner.zMin);
+    applyWorldBrickUVs(geo, 0, 0, 0);
+
+    const mesh = new THREE.Mesh(geo, getMat('exterior_brick_main'));
+    registerMesh(mesh, 'exterior_brick_main', {
+      id: corner.id,
+      label: corner.label,
+      dimensionsLabel: `${(totalOutX * 100).toFixed(1)} × ${(depthZ * 100).toFixed(0)} × ${(stepH * 300).toFixed(0)} cm`,
+      provenance: 'user_supplied',
+      source: 'Geveldetail voor- en achterhoek (3-traps uitgemetselde bakstenen gootondersteuning)',
+      floor: 'second',
+      category: 'construction',
+    });
+    secondGroup.add(mesh);
+  }
 }
 
 /**
