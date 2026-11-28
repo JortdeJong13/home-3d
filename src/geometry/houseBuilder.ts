@@ -4755,13 +4755,16 @@ function buildSanitaryFinishesAndCisterns(
     map: showerTileTex,
     roughness: 0.80,
     metalness: 0.02,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
   });
 
   const showerFloorGeo = new THREE.BoxGeometry(showerW, 0.004, showerD);
   const showerFloorMesh = new THREE.Mesh(showerFloorGeo, showerFloorMat);
   showerFloorMesh.position.set(
     (showerMinX + showerMaxX) / 2,
-    Y1 + 0.003, // Bottom at Y1+0.001, top at Y1+0.005 (clean separation above room floor Y1)
+    Y1 + 0.004, // Bottom at Y1+0.002, top at Y1+0.006 (clean separation above room floor Y1)
     (showerMinZ + showerMaxZ) / 2
   );
   const showerFloorMeta = {
@@ -4777,18 +4780,37 @@ function buildSanitaryFinishesAndCisterns(
   firstGroup.add(showerFloorMesh);
 
   // Sleek modern flush 15 × 15 cm square brushed-stainless doucheput (floor drain)
-  // Aligned to the 15×15 cm tile grid near the left/divider-wall corner (per Tekening 55.2),
-  // layered strictly above showerFloorMesh top (Y1 + 0.0050) so there is zero clipping or Z-fighting.
+  // Aligned to the 15×15 cm tile grid near the left/divider-wall corner (per Tekening 55.2).
+  // Uses progressive polygonOffset + clean Y separation so it stays rock-solid at all oblique angles.
   const drainX = showerMinX + 0.15 + 0.075; // 1 full 15 cm tile from left tiled wall
   const drainZ = showerMaxZ - 0.15 - 0.075; // 1 full 15 cm tile from tiled shower divider wall
-  const drainBaseY = Y1 + 0.0052;
+  const drainBaseY = Y1 + 0.007;
   const drainGroup = new THREE.Group();
   drainGroup.position.set(drainX, drainBaseY, drainZ);
 
+  const drainFrameMat = new THREE.MeshStandardMaterial({
+    color: '#cfd4d8',
+    roughness: 0.34,
+    metalness: 0.40,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
   const drainSlotMat = new THREE.MeshStandardMaterial({
     color: '#3c4045',
     roughness: 0.85,
     metalness: 0.05,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -3,
+  });
+  const drainCoverMat = new THREE.MeshStandardMaterial({
+    color: '#d4d9dd',
+    roughness: 0.32,
+    metalness: 0.42,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4,
   });
 
   const drainMeta = {
@@ -4801,21 +4823,21 @@ function buildSanitaryFinishesAndCisterns(
     category: 'construction' as const,
   };
 
-  // 1. Outer brushed-stainless flange (15 × 15 cm, Y: 0.0000..0.0014)
-  const drainFrame = new THREE.Mesh(new THREE.BoxGeometry(0.150, 0.0014, 0.150), chromeMat);
-  drainFrame.position.y = 0.0007;
+  // 1. Outer brushed-stainless flange (15 × 15 cm, Y: 0.000..0.003)
+  const drainFrame = new THREE.Mesh(new THREE.BoxGeometry(0.150, 0.003, 0.150), drainFrameMat);
+  drainFrame.position.y = 0.0015;
   registerMesh(drainFrame, 'floor_tile_beige', drainMeta, false, true);
   drainGroup.add(drainFrame);
 
-  // 2. Dark hairline perimeter water-slot (13.2 × 13.2 cm, Y: 0.0014..0.0022)
-  const drainSlot = new THREE.Mesh(new THREE.BoxGeometry(0.132, 0.0008, 0.132), drainSlotMat);
-  drainSlot.position.y = 0.0018;
+  // 2. Dark hairline perimeter water-slot (13.2 × 13.2 cm, Y: 0.0032..0.0044)
+  const drainSlot = new THREE.Mesh(new THREE.BoxGeometry(0.132, 0.0012, 0.132), drainSlotMat);
+  drainSlot.position.y = 0.0038;
   registerMesh(drainSlot, 'floor_tile_beige', drainMeta, false, false);
   drainGroup.add(drainSlot);
 
-  // 3. Flush brushed-stainless square center plate (11.6 × 11.6 cm, Y: 0.0022..0.0036)
-  const drainCover = new THREE.Mesh(new THREE.BoxGeometry(0.116, 0.0014, 0.116), chromeMat);
-  drainCover.position.y = 0.0029;
+  // 3. Flush brushed-stainless square center plate (11.6 × 11.6 cm, Y: 0.0046..0.0066)
+  const drainCover = new THREE.Mesh(new THREE.BoxGeometry(0.116, 0.0020, 0.116), drainCoverMat);
+  drainCover.position.y = 0.0056;
   registerMesh(drainCover, 'floor_tile_beige', drainMeta, false, true);
   drainGroup.add(drainCover);
 
