@@ -428,13 +428,13 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
     id: 'ff_badkamer_radiator',
     prefabId: 'bathroom_radiator_electric',
-    label: 'Elektrische Badkamerradiator (60 × 140 cm)',
+    label: 'Elektrische Badkamerradiator (45 × 120 cm)',
     floor: 'first',
-    positionXZ: [2.354, -6.82],
-    elevationOffsetY: 0.50,
+    positionXZ: [2.3615, -6.78],
+    elevationOffsetY: 0.55,
     rotationDeg: 270,
-    provenance: 'verified_drawing',
-    source: 'Technische omschrijving §19 (elektrische radiator badruimte) & Tekening 55.2 / VK-06 (`rad` op rechterwand tegenover toilet)',
+    provenance: 'assumed',
+    source: 'Technische omschrijving §19 (elektrische radiator badruimte — afmetingen niet gespecificeerd, aangenomen 45 × 120 cm) & Tekening 55.2 / VK-06 (`rad`)',
   },
   {
     id: 'ff_badkamer_doucheset',
