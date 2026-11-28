@@ -4776,11 +4776,12 @@ function buildSanitaryFinishesAndCisterns(
   registerMesh(showerFloorMesh, 'floor_tile_beige', showerFloorMeta, false, true);
   firstGroup.add(showerFloorMesh);
 
-  // Sleek modern flush brushed-stainless linear shower drain (RVS douchegoot 70 × 7 cm)
-  // Positioned cleanly along the left shower wall (zero overlap / zero Z-fighting with floor tiles)
-  const drainX = showerMinX + 0.095;
-  const drainZ = (showerMinZ + showerMaxZ) / 2;
-  const drainBaseY = Y1 + 0.0052; // Strictly above showerFloorMesh top (Y1 + 0.0050)
+  // Sleek modern flush 15 × 15 cm square brushed-stainless doucheput (floor drain)
+  // Aligned to the 15×15 cm tile grid near the left/divider-wall corner (per Tekening 55.2),
+  // layered strictly above showerFloorMesh top (Y1 + 0.0050) so there is zero clipping or Z-fighting.
+  const drainX = showerMinX + 0.15 + 0.075; // 1 full 15 cm tile from left tiled wall
+  const drainZ = showerMaxZ - 0.15 - 0.075; // 1 full 15 cm tile from tiled shower divider wall
+  const drainBaseY = Y1 + 0.0052;
   const drainGroup = new THREE.Group();
   drainGroup.position.set(drainX, drainBaseY, drainZ);
 
@@ -4791,30 +4792,30 @@ function buildSanitaryFinishesAndCisterns(
   });
 
   const drainMeta = {
-    id: 'ff_badkamer_douchegoot',
-    label: 'RVS Douchegoot (70 × 7 cm)',
-    dimensionsLabel: '70 × 7 cm (vlak geborsteld RVS met randafvoer)',
+    id: 'ff_badkamer_doucheput',
+    label: 'RVS Doucheput (15 × 15 cm)',
+    dimensionsLabel: '15 × 15 cm (vlak geborsteld RVS met randafvoer)',
     provenance: 'verified_drawing' as const,
-    source: 'Tekening 55.2 & Technische omschrijving §16.1 (doucheafvoer in douchehoek)',
+    source: 'Tekening 55.2 & Technische omschrijving §16.1 (doucheput 15×15 cm in douchehoek)',
     floor: 'first' as const,
     category: 'construction' as const,
   };
 
-  // 1. Outer brushed-stainless flange (70 × 7 cm, Y: 0.000..0.0016)
-  const drainFrame = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.0016, 0.700), chromeMat);
-  drainFrame.position.y = 0.0008;
+  // 1. Outer brushed-stainless flange (15 × 15 cm, Y: 0.0000..0.0014)
+  const drainFrame = new THREE.Mesh(new THREE.BoxGeometry(0.150, 0.0014, 0.150), chromeMat);
+  drainFrame.position.y = 0.0007;
   registerMesh(drainFrame, 'floor_tile_beige', drainMeta, false, true);
   drainGroup.add(drainFrame);
 
-  // 2. Dark hairline perimeter water-slot (68.4 × 5.6 cm, Y: 0.0016..0.0024)
-  const drainSlot = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.0008, 0.684), drainSlotMat);
-  drainSlot.position.y = 0.0020;
+  // 2. Dark hairline perimeter water-slot (13.2 × 13.2 cm, Y: 0.0014..0.0022)
+  const drainSlot = new THREE.Mesh(new THREE.BoxGeometry(0.132, 0.0008, 0.132), drainSlotMat);
+  drainSlot.position.y = 0.0018;
   registerMesh(drainSlot, 'floor_tile_beige', drainMeta, false, false);
   drainGroup.add(drainSlot);
 
-  // 3. Flush brushed-stainless center cover plate (66.6 × 4.0 cm, Y: 0.0024..0.0038)
-  const drainCover = new THREE.Mesh(new THREE.BoxGeometry(0.040, 0.0014, 0.666), chromeMat);
-  drainCover.position.y = 0.0031;
+  // 3. Flush brushed-stainless square center plate (11.6 × 11.6 cm, Y: 0.0022..0.0036)
+  const drainCover = new THREE.Mesh(new THREE.BoxGeometry(0.116, 0.0014, 0.116), chromeMat);
+  drainCover.position.y = 0.0029;
   registerMesh(drainCover, 'floor_tile_beige', drainMeta, false, true);
   drainGroup.add(drainCover);
 

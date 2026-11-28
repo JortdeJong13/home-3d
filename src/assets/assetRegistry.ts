@@ -439,13 +439,13 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
     id: 'ff_badkamer_doucheset',
     prefabId: 'shower_set_chrome',
-    label: 'Moderne Regendoucheset Verchroomd (Thermostaat, Stijgbuis & Handdouche)',
+    label: 'Doucheset Verchroomd (Thermostaatkraan, Glijstang & Handdouche)',
     floor: 'first',
-    positionXZ: [0.634, -7.886],
+    positionXZ: [0.514, -7.886],
     elevationOffsetY: 0.70,
     rotationDeg: 90,
     provenance: 'verified_drawing',
-    source: 'Technische omschrijving §23 (verchroomde regendoucheset midden in 0,9 × 1,2 m douchehoek) & Tekening 55.2',
+    source: 'Technische omschrijving §23 (verchroomde douchemengkraan, glijstang en douchekop midden in 0,9 × 1,2 m douchehoek) & Tekening 55.2',
   },
   {
     id: 'gf_hal_meterkast',
