@@ -4725,13 +4725,13 @@ function buildSanitaryFinishesAndCisterns(
       const tx = Math.floor(px / sCellPx);
       const lx = px - tx * sCellPx;
       const edgeX = Math.min(lx, sCellPx - 1 - lx);
-      const isGrout = Math.min(edgeX, edgeY) < 2.2;
+      const isGrout = Math.min(edgeX, edgeY) < 1.2;
       const tone = ((tx * 31 + ty * 17) % 5 - 2) * 1.4;
       const idx = (py * sTexSize + px) * 4;
       if (isGrout) {
-        sTileData[idx] = 162;
-        sTileData[idx + 1] = 164;
-        sTileData[idx + 2] = 166;
+        sTileData[idx] = 202;
+        sTileData[idx + 1] = 200;
+        sTileData[idx + 2] = 194;
       } else {
         // Matches floor_tile_beige (#dfd9ce) with subtle per-tile variation
         sTileData[idx] = Math.min(255, Math.round(223 + tone));
@@ -4821,14 +4821,14 @@ function buildSanitaryFinishesAndCisterns(
 
   firstGroup.add(drainGroup);
 
-  // 9. Modern Frameless Walk-In Glass Shower Panel (Inloopdouche Glaswand 120 × 200 cm)
+  // 9. Modern Frameless Walk-In Glass Shower Panel (Inloopdouche Glaswand 120 × 225 cm)
   //    Attached directly to the tiled end of the 90 cm shower divider wall (Z = -7.286 m, X = 1.298 m)
   //    extending 1.20 m along the shower zone with slim chrome U-channels & overhead stabilizer bar.
   const glassX = showerMaxX - 0.008;  // 1.298 m: flush with outer tiled face of divider end
   const glassStartZ = showerMaxZ;     // -7.286 m: anchored directly to divider wall shower face
   const glassLen = 1.20;              // -7.286..-8.486 m (exact 1.20 m shower depth)
   const glassEndZ = glassStartZ - glassLen;
-  const glassH = 2.00;                // 2.00 m tall walk-in glass screen
+  const glassH = 2.25;                // 2.25 m tall walk-in glass screen (aligns nicely with 2.20–2.30 m openings)
   const glassBottomY = Y1 + 0.0052;
   const glassCenterZ = (glassStartZ + glassEndZ) / 2;
 
@@ -4851,8 +4851,8 @@ function buildSanitaryFinishesAndCisterns(
 
   const glassMeta = {
     id: 'ff_badkamer_douchewand_glas',
-    label: 'Inloopdouche Glaswand (120 × 200 cm · Helder Veiligheidsglas)',
-    dimensionsLabel: '120 × 200 × 0.8 cm (incl. chroom U-profiel & stabilisatiestang)',
+    label: 'Inloopdouche Glaswand (120 × 225 cm · Helder Veiligheidsglas)',
+    dimensionsLabel: '120 × 225 × 0.8 cm (incl. chroom U-profiel & stabilisatiestang)',
     provenance: 'user_supplied' as const,
     source: 'User specification & First floor HomeByMe: frameless walk-in glass screen attached to tiled shower divider wall',
     floor: 'first' as const,

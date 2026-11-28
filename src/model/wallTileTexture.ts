@@ -19,12 +19,12 @@ export const WALL_TILE_REPEAT_U_M = WALL_TILE_W_M * WALL_TILE_COLS; // 0.90 m
 export const WALL_TILE_REPEAT_V_M = WALL_TILE_H_M * WALL_TILE_ROWS; // 0.90 m
 
 const TEX_SIZE = 512;
-const JOINT_HALF_M = 0.0018; // ~3.6 mm silver-grey grout line so it reads crisply in isometric view
+const JOINT_HALF_M = 0.0010; // Fine ~2.0 mm grout line so tiles look crisp and subtle
 
-// Crisp silver-grey grout ("zilvergrijs gevoegd")
-const GROUT_R = 176;
-const GROUT_G = 180;
-const GROUT_B = 185;
+// Soft light silver-grey grout ("zilvergrijs gevoegd") — subtle and unobtrusive
+const GROUT_R = 216;
+const GROUT_G = 217;
+const GROUT_B = 218;
 
 function hash2D(ix: number, iy: number, seed = 0): number {
   let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
@@ -100,7 +100,7 @@ export function getBathroomWallTileTextures(): WallTileTextureSet {
       const g = Math.round(GROUT_G + (faceG - GROUT_G) * tileMask);
       const b = Math.round(GROUT_B + (faceB - GROUT_B) * tileMask);
 
-      const bumpVal = Math.round(90 + 165 * tileMask);
+      const bumpVal = Math.round(170 + 85 * tileMask);
 
       const idx = (py * TEX_SIZE + px) * 4;
       albedo[idx] = r;

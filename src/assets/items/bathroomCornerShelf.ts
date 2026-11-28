@@ -126,11 +126,11 @@ function createFoldedTowelGeo(w: number, h: number, d: number): THREE.BufferGeom
  */
 export const bathroomCornerShelfPrefab: AssetPrefabDefinition = {
   prefabId: 'bathroom_corner_shelf',
-  defaultLabel: 'Houten Hoekrek Badkamer met Handdoeken (27 × 27 × 110 cm)',
+  defaultLabel: 'Houten Hoekrek Badkamer met Handdoeken (30 × 30 × 110 cm)',
   defaultDimensions: {
-    width: cm(27, 'user_supplied', 'User reference photo & HomeByMe: slender 4-tier wooden quarter-circle corner shelf (27 cm radius)'),
-    depth: cm(27, 'user_supplied', 'User reference photo & HomeByMe: slender 4-tier wooden quarter-circle corner shelf (27 cm radius)'),
-    height: cm(110, 'user_supplied', 'User reference photo: slender 4-tier wooden corner towel shelf with top open frame rails (110 cm tall)'),
+    width: cm(30, 'user_supplied', 'User reference photo: 4-tier wooden quarter-circle corner shelf sized to fit folded bath towels (30 cm)'),
+    depth: cm(30, 'user_supplied', 'User reference photo: 4-tier wooden quarter-circle corner shelf sized to fit folded bath towels (30 cm)'),
+    height: cm(110, 'user_supplied', 'User reference photo: 4-tier wooden corner towel shelf with top open frame rails (110 cm tall)'),
   },
   build3D: ({ width, depth, height }) => {
     const group = new THREE.Group();
@@ -225,38 +225,41 @@ export const bathroomCornerShelfPrefab: AssetPrefabDefinition = {
 
     // =========================================================================
     // 3. THREE NEAT STACKS OF FOLDED WHITE BATH TOWELS (on tiers 1, 2 & 3)
-    //    Top tier (4) remains open warm wood, matching the reference photo!
+    //    Oriented square (0°) into the 90° corner just like the reference photo,
+    //    sized so the 30 × 30 cm shelf fits a folded bath towel snugly.
+    //    Top tier (4) remains open warm wood!
     // =========================================================================
     const stackSpecs: Array<{ tierIdx: number; layers: number; yawJitterDeg: number }> = [
-      { tierIdx: 0, layers: 4, yawJitterDeg: -2.0 },
-      { tierIdx: 1, layers: 4, yawJitterDeg: 1.8 },
-      { tierIdx: 2, layers: 4, yawJitterDeg: -1.0 },
+      { tierIdx: 0, layers: 4, yawJitterDeg: -1.2 },
+      { tierIdx: 1, layers: 4, yawJitterDeg: 1.5 },
+      { tierIdx: 2, layers: 4, yawJitterDeg: -0.8 },
     ];
 
-    const towelW = r * 0.60; // ~22.8 cm wide folded towel (clears both walls cleanly)
-    const towelD = r * 0.44; // ~16.7 cm deep folded towel
+    const towelW = r * 0.72; // ~21.6 cm along rear wall
+    const towelD = r * 0.68; // ~20.4 cm along left wall
     const towelH = 0.036;    // ~3.6 cm plush folded layer
     const towelGeo = createFoldedTowelGeo(towelW, towelH, towelD);
 
-    // Position stacks centered inside the quarter-circle, facing diagonally (+X, +Z) at 45°
-    const stackCenterOffset = -r / 2 + r * 0.47;
+    // Tucked snugly into the 90° corner behind the front legs, edges parallel to the two tiled walls
+    const stackCenterX = -halfW + postSize + 0.008 + towelW / 2;
+    const stackCenterZ = -halfD + postSize + 0.008 + towelD / 2;
 
     for (const spec of stackSpecs) {
       const baseY = shelfHeights[spec.tierIdx] + shelfThick;
       const stackGroup = new THREE.Group();
       stackGroup.name = `corner_shelf_towel_stack_${spec.tierIdx + 1}`;
-      stackGroup.position.set(stackCenterOffset, baseY, stackCenterOffset);
-      stackGroup.rotation.y = THREE.MathUtils.degToRad(45 + spec.yawJitterDeg);
+      stackGroup.position.set(stackCenterX, baseY, stackCenterZ);
+      stackGroup.rotation.y = THREE.MathUtils.degToRad(spec.yawJitterDeg);
 
       for (let l = 0; l < spec.layers; l++) {
         const mat = l % 2 === 0 ? towelLightMat : towelSoftMat;
         const towel = new THREE.Mesh(towelGeo, mat);
         towel.name = `towel_${spec.tierIdx + 1}_${l + 1}`;
         // Slight organic horizontal shift & tiny yaw per folded towel so stack reads naturally
-        const jitterX = ((spec.tierIdx * 7 + l * 13) % 5 - 2) * 0.0022;
-        const jitterZ = ((spec.tierIdx * 11 + l * 5) % 5 - 2) * 0.0022;
+        const jitterX = ((spec.tierIdx * 7 + l * 13) % 5 - 2) * 0.0016;
+        const jitterZ = ((spec.tierIdx * 11 + l * 5) % 5 - 2) * 0.0016;
         towel.position.set(jitterX, l * (towelH - 0.002), jitterZ);
-        towel.rotation.y = THREE.MathUtils.degToRad(((l % 3) - 1) * 1.4);
+        towel.rotation.y = THREE.MathUtils.degToRad(((l % 3) - 1) * 1.1);
         stackGroup.add(towel);
       }
 
