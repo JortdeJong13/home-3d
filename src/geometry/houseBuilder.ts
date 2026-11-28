@@ -4685,7 +4685,7 @@ function buildSanitaryFinishesAndCisterns(
   const showerFloorMesh = new THREE.Mesh(showerFloorGeo, showerFloorMat);
   showerFloorMesh.position.set(
     (showerMinX + showerMaxX) / 2,
-    Y1 + 0.002,
+    Y1 + 0.003, // Bottom at Y1+0.001, top at Y1+0.005 (clean separation above room floor Y1)
     (showerMinZ + showerMaxZ) / 2
   );
   const showerFloorMeta = {
@@ -4700,47 +4700,140 @@ function buildSanitaryFinishesAndCisterns(
   registerMesh(showerFloorMesh, 'floor_tile_beige', showerFloorMeta, false, true);
   firstGroup.add(showerFloorMesh);
 
-  // Flush-set 15 × 15 cm square stainless/chrome doucheput (floor drain) aligned to 15 cm tile grid
-  const drainX = showerMinX + 0.15 + 0.075; // 1 full tile from left wall
-  const drainZ = showerMaxZ - 0.15 - 0.075; // 1 full tile from shower divider wall
-  const drainY = Y1 + 0.0045;
+  // Sleek modern flush brushed-stainless linear shower drain (RVS douchegoot 70 × 7 cm)
+  // Positioned cleanly along the left shower wall (zero overlap / zero Z-fighting with floor tiles)
+  const drainX = showerMinX + 0.095;
+  const drainZ = (showerMinZ + showerMaxZ) / 2;
+  const drainBaseY = Y1 + 0.0052; // Strictly above showerFloorMesh top (Y1 + 0.0050)
   const drainGroup = new THREE.Group();
-  drainGroup.position.set(drainX, drainY, drainZ);
+  drainGroup.position.set(drainX, drainBaseY, drainZ);
 
-  const drainDarkMat = new THREE.MeshStandardMaterial({
-    color: '#34383d',
-    roughness: 0.88,
+  const drainSlotMat = new THREE.MeshStandardMaterial({
+    color: '#3c4045',
+    roughness: 0.85,
     metalness: 0.05,
   });
 
   const drainMeta = {
-    id: 'ff_badkamer_doucheput',
-    label: 'Doucheput RVS (15 × 15 cm)',
-    dimensionsLabel: '15 × 15 cm',
+    id: 'ff_badkamer_douchegoot',
+    label: 'RVS Douchegoot (70 × 7 cm)',
+    dimensionsLabel: '70 × 7 cm (vlak geborsteld RVS met randafvoer)',
     provenance: 'verified_drawing' as const,
-    source: 'Tekening 55.2 & Technische omschrijving §16.1 (doucheput op afschot in douchehoek)',
+    source: 'Tekening 55.2 & Technische omschrijving §16.1 (doucheafvoer in douchehoek)',
     floor: 'first' as const,
     category: 'construction' as const,
   };
 
-  // Outer brushed-chrome flange (15 × 15 cm)
-  const drainFrame = new THREE.Mesh(new THREE.BoxGeometry(0.150, 0.002, 0.150), chromeMat);
+  // 1. Outer brushed-stainless flange (70 × 7 cm, Y: 0.000..0.0016)
+  const drainFrame = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.0016, 0.700), chromeMat);
+  drainFrame.position.y = 0.0008;
   registerMesh(drainFrame, 'floor_tile_beige', drainMeta, false, true);
   drainGroup.add(drainFrame);
 
-  // Dark recessed drain sump interior
-  const drainRecess = new THREE.Mesh(new THREE.BoxGeometry(0.128, 0.0024, 0.128), drainDarkMat);
-  drainRecess.position.y = 0.0002;
-  registerMesh(drainRecess, 'floor_tile_beige', drainMeta, false, false);
-  drainGroup.add(drainRecess);
+  // 2. Dark hairline perimeter water-slot (68.4 × 5.6 cm, Y: 0.0016..0.0024)
+  const drainSlot = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.0008, 0.684), drainSlotMat);
+  drainSlot.position.y = 0.0020;
+  registerMesh(drainSlot, 'floor_tile_beige', drainMeta, false, false);
+  drainGroup.add(drainSlot);
 
-  // Slotted stainless-steel drain grate bars
-  const grateBarGeo = new THREE.BoxGeometry(0.122, 0.0016, 0.011);
-  for (let i = -2; i <= 2; i++) {
-    const bar = new THREE.Mesh(grateBarGeo, chromeMat);
-    bar.position.set(0, 0.0012, i * 0.023);
-    registerMesh(bar, 'floor_tile_beige', drainMeta, false, true);
-    drainGroup.add(bar);
-  }
+  // 3. Flush brushed-stainless center cover plate (66.6 × 4.0 cm, Y: 0.0024..0.0038)
+  const drainCover = new THREE.Mesh(new THREE.BoxGeometry(0.040, 0.0014, 0.666), chromeMat);
+  drainCover.position.y = 0.0031;
+  registerMesh(drainCover, 'floor_tile_beige', drainMeta, false, true);
+  drainGroup.add(drainCover);
+
   firstGroup.add(drainGroup);
+
+  // 9. Modern Frameless Walk-In Glass Shower Panel (Inloopdouche Glaswand 120 × 200 cm)
+  //    Attached directly to the tiled end of the 90 cm shower divider wall (Z = -7.286 m, X = 1.298 m)
+  //    extending 1.20 m along the shower zone with slim chrome U-channels & overhead stabilizer bar.
+  const glassX = showerMaxX - 0.008;  // 1.298 m: flush with outer tiled face of divider end
+  const glassStartZ = showerMaxZ;     // -7.286 m: anchored directly to divider wall shower face
+  const glassLen = 1.20;              // -7.286..-8.486 m (exact 1.20 m shower depth)
+  const glassEndZ = glassStartZ - glassLen;
+  const glassH = 2.00;                // 2.00 m tall walk-in glass screen
+  const glassBottomY = Y1 + 0.0052;
+  const glassCenterZ = (glassStartZ + glassEndZ) / 2;
+
+  const showerGlassMat = new THREE.MeshStandardMaterial({
+    color: '#d6ebf0',
+    roughness: 0.08,
+    metalness: 0.10,
+    transparent: true,
+    opacity: 0.28,
+    depthWrite: false,
+  });
+  const glassEdgeMat = new THREE.MeshStandardMaterial({
+    color: '#b7d4dc',
+    roughness: 0.22,
+    metalness: 0.10,
+    transparent: true,
+    opacity: 0.52,
+    depthWrite: false,
+  });
+
+  const glassMeta = {
+    id: 'ff_badkamer_douchewand_glas',
+    label: 'Inloopdouche Glaswand (120 × 200 cm · Helder Veiligheidsglas)',
+    dimensionsLabel: '120 × 200 × 0.8 cm (incl. chroom U-profiel & stabilisatiestang)',
+    provenance: 'user_supplied' as const,
+    source: 'User specification & First floor HomeByMe: frameless walk-in glass screen attached to tiled shower divider wall',
+    floor: 'first' as const,
+    category: 'construction' as const,
+  };
+
+  // Clear 8 mm tempered glass panel
+  const glassPane = new THREE.Mesh(
+    new THREE.BoxGeometry(0.008, glassH - 0.014, glassLen - 0.018),
+    showerGlassMat
+  );
+  glassPane.position.set(glassX, glassBottomY + 0.014 + (glassH - 0.014) / 2, glassCenterZ - 0.009);
+  registerMesh(glassPane, 'window_glass_day', glassMeta, false, false);
+  firstGroup.add(glassPane);
+
+  // Subtle polished glass-edge lines along exposed top and rear edges so the plane reads crisply
+  const glassTopEdge = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.005, glassLen - 0.016), glassEdgeMat);
+  glassTopEdge.position.set(glassX, glassBottomY + glassH - 0.0025, glassCenterZ - 0.008);
+  registerMesh(glassTopEdge, 'window_glass_day', glassMeta, false, false);
+  firstGroup.add(glassTopEdge);
+
+  const glassRearEdge = new THREE.Mesh(new THREE.BoxGeometry(0.009, glassH - 0.014, 0.005), glassEdgeMat);
+  glassRearEdge.position.set(glassX, glassBottomY + 0.014 + (glassH - 0.014) / 2, glassEndZ + 0.0025);
+  registerMesh(glassRearEdge, 'window_glass_day', glassMeta, false, false);
+  firstGroup.add(glassRearEdge);
+
+  // Slim satin-chrome vertical wall U-channel anchored directly onto the end of the little tiled wall
+  const wallProfile = new THREE.Mesh(new THREE.BoxGeometry(0.018, glassH, 0.020), chromeMat);
+  wallProfile.position.set(glassX, glassBottomY + glassH / 2, glassStartZ - 0.010);
+  registerMesh(wallProfile, 'interior_wall_plaster', glassMeta, true, true);
+  firstGroup.add(wallProfile);
+
+  // Slim satin-chrome floor U-channel sealing the glass cleanly onto the shower tiles
+  const floorProfile = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.014, glassLen), chromeMat);
+  floorProfile.position.set(glassX, glassBottomY + 0.007, glassCenterZ);
+  registerMesh(floorProfile, 'interior_wall_plaster', glassMeta, false, true);
+  firstGroup.add(floorProfile);
+
+  // Horizontal chrome overhead stabilizer bar (stabilisatiestang) from glass top rear to left tiled wall
+  const stabY = glassBottomY + glassH - 0.022;
+  const stabZ = glassEndZ + 0.065;
+  const stabSpan = glassX - showerMinX;
+  const stabBar = new THREE.Mesh(
+    new THREE.BoxGeometry(stabSpan, 0.014, 0.014),
+    chromeMat
+  );
+  stabBar.position.set((showerMinX + glassX) / 2, stabY, stabZ);
+  registerMesh(stabBar, 'interior_wall_plaster', glassMeta, true, true);
+  firstGroup.add(stabBar);
+
+  // Wall mount plate & glass clamp for stabilizer bar
+  const stabWallPlate = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.032, 0.032), chromeMat);
+  stabWallPlate.position.set(showerMinX + 0.004, stabY, stabZ);
+  registerMesh(stabWallPlate, 'interior_wall_plaster', glassMeta, false, true);
+  firstGroup.add(stabWallPlate);
+
+  const stabGlassClamp = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.032, 0.032), chromeMat);
+  stabGlassClamp.position.set(glassX, stabY, stabZ);
+  registerMesh(stabGlassClamp, 'interior_wall_plaster', glassMeta, false, true);
+  firstGroup.add(stabGlassClamp);
 }

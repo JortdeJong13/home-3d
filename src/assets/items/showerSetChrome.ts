@@ -3,269 +3,283 @@ import { AssetPrefabDefinition } from '../assetTypes';
 import { cm } from '../../model/units';
 
 /**
- * Chrome Thermostatic Shower Set (Verchroomde Douchemengkraan, Glijstang & Douchekop)
+ * Modern Chrome Rainfall Shower Column (Regendoucheset: Thermostaatkraan, Stijgbuis,
+ * Regendouchekop & Slanke Handdouche)
  *
- * Based on Technische omschrijving §23 (Sanitair — Badruimte):
- * - "Een verchroomde douchemengkraan, glijstang en douchekop"
- * - "De douchehoek heeft een afmeting van 0,9 x 1,2 meter. De douchestang met kraan bevindt
- *    zich in het midden van de douchehoek conform tekening."
+ * Based on Technische omschrijving §23 (Sanitair — Badruimte) & Tekening 55.2:
+ * - Mounted on the left tiled shower wall (X = 0.414 m), centered in the 0.90 × 1.20 m
+ *   shower zone (Z = -7.886 m), facing +X (rotationDeg: 90).
  *
- * Local coordinate system (30 × 22 × 150 cm, placed at elevationOffsetY = 0.65 m):
- * - Back wall rosettes & brackets sit flush at local Z = -depth/2, front faces +Z.
- * - Local Y = 0.00 m (world +0.65 m): bottom of draped flexible shower hose loop
- * - Local Y = 0.45 m (world +1.10 m): thermostatic chrome shower mixer bar (15 cm c.t.c.)
- * - Local Y = 0.70..1.45 m (world +1.35..2.10 m): vertical chrome slide rail (glijstang)
- * - Local Y = 1.24..1.50 m (world +1.89..2.15 m): angled handheld showerhead in sliding bracket
+ * Local coordinate system (28 × 44 × 156 cm, placed at elevationOffsetY = 0.70 m):
+ * - Back wall rosettes & brackets sit flush at local Z = -depth/2 (-0.22 m), front faces +Z.
+ * - Local Y = 0.00 m (world +0.70 m): bottom of neat curved shower hose
+ * - Local Y = 0.40 m (world +1.10 m): slim modern thermostatic mixer bar (15 cm c.t.c.)
+ * - Local Y = 0.78 m (world +1.48 m): slim stick handheld shower on sliding riser bracket
+ * - Local Y = 1.48 m (world +2.18 m): ultra-slim 24 cm circular overhead rainfall disc
+ * - Local Y = 1.56 m (world +2.26 m): top of smooth 90° curved overhead riser arm
  */
 export const showerSetChromePrefab: AssetPrefabDefinition = {
   prefabId: 'shower_set_chrome',
-  defaultLabel: 'Doucheset Verchroomd (Mengkraan, Glijstang & Douchekop)',
+  defaultLabel: 'Moderne Regendoucheset Verchroomd (Thermostaat, Stijgbuis & Handdouche)',
   defaultDimensions: {
-    width: cm(30, 'verified_drawing', 'Standard thermostatic shower mixer bar width (~28-30 cm) per Technische omschrijving §23'),
-    depth: cm(22, 'assumed', 'Wall projection of slide bar, holder & angled handheld showerhead (~22 cm)'),
-    height: cm(150, 'assumed', 'Combined vertical span from draped hose loop (0.65 m) to top of showerhead (2.15 m)'),
+    width: cm(28, 'verified_drawing', 'Modern thermostatic shower mixer bar width 28 cm (24 cm rainfall head)'),
+    depth: cm(44, 'assumed', 'Overhead rainfall arm projection (32 cm to disc center + 12 cm radius = 44 cm)'),
+    height: cm(156, 'assumed', 'Vertical span from hose bottom (0.70 m) to top of overhead riser arm (2.26 m)'),
   },
   build3D: ({ width, depth, height }) => {
     const group = new THREE.Group();
 
-    // Satin-chrome architectural diorama finish (matches wallHungToilet & cistern trim)
+    // Refined satin-chrome architectural finish
     const chromeMat = new THREE.MeshStandardMaterial({
-      color: '#d4d9dd',
-      roughness: 0.24,
-      metalness: 0.58,
+      color: '#dce0e4',
+      roughness: 0.22,
+      metalness: 0.62,
     });
-    const chromeDarkMat = new THREE.MeshStandardMaterial({
-      color: '#adb3b8',
-      roughness: 0.34,
-      metalness: 0.50,
+    const chromeSoftMat = new THREE.MeshStandardMaterial({
+      color: '#c2c7cc',
+      roughness: 0.30,
+      metalness: 0.54,
     });
     const nozzleFaceMat = new THREE.MeshStandardMaterial({
-      color: '#5a5f64',
-      roughness: 0.76,
-      metalness: 0.06,
+      color: '#e6e8ea',
+      roughness: 0.68,
+      metalness: 0.08,
     });
-    const safetyRingMat = new THREE.MeshStandardMaterial({
-      color: '#c95c50',
-      roughness: 0.60,
-      metalness: 0.02,
+    const nozzleDotMat = new THREE.MeshStandardMaterial({
+      color: '#6e7378',
+      roughness: 0.78,
+      metalness: 0.04,
     });
 
-    const zWall = -depth / 2; // Flush against left tiled shower wall
+    const zWall = -depth / 2; // -0.22 m: flush against left tiled shower wall
 
     // =========================================================================
-    // 1. THERMOSTATIC SHOWER MIXER BAR (Douchemengkraan at local Y = 0.45 m)
+    // 1. SLEEK THERMOSTATIC MIXER BAR (Local Y = 0.40 m -> World +1.10 m)
     // =========================================================================
-    const mixerY = 0.45;
-    const mixerZ = zWall + 0.072; // 7.2 cm off the tiled wall
-    const mixerRadius = 0.020;
+    const mixerY = 0.40;
+    const mixerZ = zWall + 0.068; // 6.8 cm off wall
+    const mixerR = 0.0175;        // Slim 3.5 cm diameter modern cylindrical body
 
-    // Two circular wall rosettes (S-koppelingen at standard 15 cm center-to-center)
-    const rosetteRadius = 0.032;
-    const rosetteThick = 0.012;
-    const rosetteGeo = new THREE.CylinderGeometry(rosetteRadius, rosetteRadius, rosetteThick, 24);
-    rosetteGeo.rotateX(Math.PI / 2);
-
-    const neckLen = mixerZ - (zWall + rosetteThick) + 0.006;
-    const neckGeo = new THREE.CylinderGeometry(0.013, 0.015, neckLen, 16);
+    // Flush cylindrical wall escutcheons (S-koppelingen at standard 15 cm c.t.c.)
+    const escGeo = new THREE.CylinderGeometry(0.027, 0.027, 0.008, 24);
+    escGeo.rotateX(Math.PI / 2);
+    const neckLen = mixerZ - (zWall + 0.008) + 0.004;
+    const neckGeo = new THREE.CylinderGeometry(0.011, 0.012, neckLen, 16);
     neckGeo.rotateX(Math.PI / 2);
 
     for (const side of [-1, 1]) {
-      const rx = side * 0.075; // 15 cm c.t.c.
-      const rosette = new THREE.Mesh(rosetteGeo, chromeMat);
-      rosette.name = side < 0 ? 'shower_rosette_hot' : 'shower_rosette_cold';
-      rosette.position.set(rx, mixerY, zWall + rosetteThick / 2);
-      group.add(rosette);
+      const rx = side * 0.075;
+      const esc = new THREE.Mesh(escGeo, chromeMat);
+      esc.name = side < 0 ? 'shower_escutcheon_hot' : 'shower_escutcheon_cold';
+      esc.position.set(rx, mixerY, zWall + 0.004);
+      group.add(esc);
 
       const neck = new THREE.Mesh(neckGeo, chromeMat);
-      neck.name = side < 0 ? 'shower_coupling_hot' : 'shower_coupling_cold';
-      neck.position.set(rx, mixerY, zWall + rosetteThick + neckLen / 2 - 0.003);
+      neck.name = side < 0 ? 'shower_neck_hot' : 'shower_neck_cold';
+      neck.position.set(rx, mixerY, zWall + 0.008 + neckLen / 2 - 0.002);
       group.add(neck);
     }
 
-    // Main horizontal cylindrical thermostatic mixer body + end knobs spanning exact `width`
-    const knobLen = 0.036;
-    const barLen = width - 2 * knobLen - 0.004;
-    const barGeo = new THREE.CylinderGeometry(mixerRadius, mixerRadius, barLen, 24);
-    barGeo.rotateZ(Math.PI / 2);
-    const mixerBar = new THREE.Mesh(barGeo, chromeMat);
+    // Center mixer cylinder + crisp chamfered end dials spanning exact `width`
+    const dialLen = 0.038;
+    const centerBarLen = width - 2 * dialLen - 0.004;
+    const centerBarGeo = new THREE.CylinderGeometry(mixerR, mixerR, centerBarLen, 24);
+    centerBarGeo.rotateZ(Math.PI / 2);
+    const mixerBar = new THREE.Mesh(centerBarGeo, chromeMat);
     mixerBar.name = 'shower_mixer_body';
     mixerBar.position.set(0, mixerY, mixerZ);
     group.add(mixerBar);
 
-    // Left (flow) and right (temperature) control knobs at ends of the mixer bar
-    const knobGeo = new THREE.CylinderGeometry(0.019, 0.019, knobLen, 20);
-    knobGeo.rotateZ(Math.PI / 2);
-    const gripTabGeo = new THREE.BoxGeometry(0.016, 0.008, 0.012);
+    const dialGeo = new THREE.CylinderGeometry(mixerR * 0.96, mixerR * 0.96, dialLen, 24);
+    dialGeo.rotateZ(Math.PI / 2);
+    const ringGeo = new THREE.CylinderGeometry(mixerR * 1.01, mixerR * 1.01, 0.002, 24);
+    ringGeo.rotateZ(Math.PI / 2);
 
     for (const side of [-1, 1]) {
-      const kx = side * (barLen / 2 + knobLen / 2 + 0.002);
-      const knob = new THREE.Mesh(knobGeo, chromeMat);
-      knob.name = side < 0 ? 'shower_knob_flow' : 'shower_knob_temp';
-      knob.position.set(kx, mixerY, mixerZ);
-      group.add(knob);
+      const dx = side * (centerBarLen / 2 + dialLen / 2 + 0.002);
+      const dial = new THREE.Mesh(dialGeo, chromeMat);
+      dial.name = side < 0 ? 'shower_dial_flow' : 'shower_dial_temp';
+      dial.position.set(dx, mixerY, mixerZ);
+      group.add(dial);
 
-      // Subtle tactile grip tab on each knob
-      const tab = new THREE.Mesh(gripTabGeo, chromeDarkMat);
-      tab.name = side < 0 ? 'shower_knob_tab_flow' : 'shower_knob_tab_temp';
-      tab.position.set(kx, mixerY + 0.019, mixerZ + 0.006);
-      group.add(tab);
+      // Subtle hairline divider groove between body and dial
+      const groove = new THREE.Mesh(ringGeo, chromeSoftMat);
+      groove.name = side < 0 ? 'shower_groove_flow' : 'shower_groove_temp';
+      groove.position.set(side * (centerBarLen / 2 + 0.001), mixerY, mixerZ);
+      group.add(groove);
     }
 
-    // Subtle 38°C safety stop ring accent on temperature side
-    const safetyRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.0192, 0.0018, 8, 20),
-      safetyRingMat
-    );
-    safetyRing.name = 'shower_temp_safety_ring';
-    safetyRing.rotation.y = Math.PI / 2;
-    safetyRing.position.set(barLen / 2 + 0.001, mixerY, mixerZ);
-    group.add(safetyRing);
-
-    // Bottom G1/2" hose outlet fitting on underside of mixer
+    // Bottom G1/2" hose outlet
     const outlet = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.010, 0.011, 0.024, 16),
-      chromeDarkMat
+      new THREE.CylinderGeometry(0.009, 0.010, 0.020, 16),
+      chromeSoftMat
     );
     outlet.name = 'shower_hose_outlet';
-    outlet.position.set(0, mixerY - mixerRadius - 0.010, mixerZ);
+    outlet.position.set(0, mixerY - mixerR - 0.008, mixerZ);
     group.add(outlet);
 
     // =========================================================================
-    // 2. VERTICAL SLIDE BAR (Glijstang at local Y = 0.70..1.48 m)
+    // 2. CONTINUOUS CURVED RISER PIPE & OVERHEAD RAINFALL ARM
+    //    Rises cleanly from mixer top (Y = 0.415) -> curves 90° forward at Y = 1.55
+    //    -> drops slightly into 24 cm ultra-slim rainfall disc centered at Z = +0.10 m
     // =========================================================================
-    const railBottomY = 0.70;
-    const railTopY = height - 0.02;
-    const railH = railTopY - railBottomY;
-    const railZ = zWall + 0.064;
-    const railRadius = 0.011;
+    const riserR = 0.010; // Sleek 2.0 cm diameter riser tube
+    const rainCenterZ = depth / 2 - 0.12; // +0.10 m (32 cm from wall; front edge at +0.22 m = +depth/2)
+    const riserTopY = height - riserR;    // 1.55 m (tube top at exact 1.56 m = height)
+    const bendR = 0.075;                  // Smooth 7.5 cm bend radius
 
-    const slideRail = new THREE.Mesh(
-      new THREE.CylinderGeometry(railRadius, railRadius, railH, 20),
-      chromeMat
-    );
-    slideRail.name = 'shower_slide_bar';
-    slideRail.position.set(0, railBottomY + railH / 2, railZ);
-    group.add(slideRail);
-
-    // Top & bottom wall-mount brackets for the slide bar
-    const railMountLen = railZ - zWall;
-    const railMountGeo = new THREE.CylinderGeometry(0.011, 0.013, railMountLen, 16);
-    railMountGeo.rotateX(Math.PI / 2);
-    const railBaseGeo = new THREE.CylinderGeometry(0.020, 0.020, 0.008, 20);
-    railBaseGeo.rotateX(Math.PI / 2);
-
-    for (const [tag, my] of [
-      ['bottom', railBottomY + 0.018],
-      ['top', railTopY - 0.018],
-    ] as const) {
-      const base = new THREE.Mesh(railBaseGeo, chromeMat);
-      base.name = `shower_rail_base_${tag}`;
-      base.position.set(0, my, zWall + 0.004);
-      group.add(base);
-
-      const post = new THREE.Mesh(railMountGeo, chromeMat);
-      post.name = `shower_rail_bracket_${tag}`;
-      post.position.set(0, my, zWall + railMountLen / 2);
-      group.add(post);
-
-      const collarCap = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.014, 0.014, 0.028, 16),
-        chromeMat
-      );
-      collarCap.name = `shower_rail_collar_${tag}`;
-      collarCap.position.set(0, my, railZ);
-      group.add(collarCap);
+    // Build smooth composite path: vertical rise -> 90° elbow -> horizontal arm -> short downward drop
+    const riserPts: THREE.Vector3[] = [
+      new THREE.Vector3(0, mixerY + mixerR * 0.8, mixerZ),
+      new THREE.Vector3(0, riserTopY - bendR, mixerZ),
+    ];
+    const elbowSegs = 10;
+    for (let i = 1; i <= elbowSegs; i++) {
+      const a = (i / elbowSegs) * (Math.PI / 2);
+      const y = riserTopY - bendR + Math.sin(a) * bendR;
+      const z = mixerZ + bendR - Math.cos(a) * bendR;
+      riserPts.push(new THREE.Vector3(0, y, z));
     }
+    riserPts.push(new THREE.Vector3(0, riserTopY, rainCenterZ - 0.018));
+    riserPts.push(new THREE.Vector3(0, riserTopY - 0.008, rainCenterZ));
+    riserPts.push(new THREE.Vector3(0, riserTopY - 0.048, rainCenterZ));
 
-    // Adjustable sliding handheld bracket (glijstuk) near top of rail
-    const holderY = railTopY - 0.125;
-    const sliderSleeve = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.016, 0.016, 0.056, 18),
+    const riserPath = new THREE.CatmullRomCurve3(riserPts, false, 'centripetal', 0.15);
+    const riserMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(riserPath, 48, riserR, 14, false),
       chromeMat
     );
-    sliderSleeve.name = 'shower_slider_sleeve';
-    sliderSleeve.position.set(0, holderY, railZ);
-    group.add(sliderSleeve);
+    riserMesh.name = 'shower_riser_pipe';
+    group.add(riserMesh);
 
-    // Side release button on slider
-    const sliderBtn = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.010, 0.010, 0.018, 14),
-      chromeDarkMat
-    );
-    sliderBtn.name = 'shower_slider_button';
-    sliderBtn.rotation.z = Math.PI / 2;
-    sliderBtn.position.set(0.018, holderY, railZ);
-    group.add(sliderBtn);
-
-    // Cradle arm projecting forward to hold the showerhead
-    const cradleArm = new THREE.Mesh(
-      new THREE.BoxGeometry(0.024, 0.022, 0.048),
+    // Single crisp wall-support bracket near top of vertical riser (local Y = 1.38 m)
+    const supportY = riserTopY - bendR - 0.09;
+    const supportLen = mixerZ - zWall;
+    const supportPost = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.008, 0.009, supportLen, 14),
       chromeMat
     );
-    cradleArm.name = 'shower_holder_arm';
-    cradleArm.position.set(0, holderY, railZ + 0.032);
-    group.add(cradleArm);
+    supportPost.name = 'shower_riser_wall_bracket';
+    supportPost.rotation.x = Math.PI / 2;
+    supportPost.position.set(0, supportY, zWall + supportLen / 2);
+    group.add(supportPost);
+
+    const supportBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.016, 0.016, 0.006, 18),
+      chromeMat
+    );
+    supportBase.name = 'shower_riser_wall_rosette';
+    supportBase.rotation.x = Math.PI / 2;
+    supportBase.position.set(0, supportY, zWall + 0.003);
+    group.add(supportBase);
 
     // =========================================================================
-    // 3. HANDHELD SHOWERHEAD (Douchekop resting in the sliding cradle)
+    // 3. ULTRA-SLIM 24 CM CIRCULAR OVERHEAD RAINFALL SHOWERHEAD (Regendouchekop)
     // =========================================================================
-    const headGroup = new THREE.Group();
-    headGroup.name = 'shower_handheld_head';
-    headGroup.position.set(0, holderY, railZ + 0.055);
-    // Tilt forward (+Z) by ~28° so spray face aims comfortably down into the shower zone
-    headGroup.rotation.x = THREE.MathUtils.degToRad(28);
-    group.add(headGroup);
+    const rainDiscY = riserTopY - 0.060; // Local Y = 1.49 m -> World +2.19 m
+    const rainR = 0.120;                 // 24 cm diameter modern rain shower disc
 
-    // Tapered ergonomic handle
-    const handle = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.013, 0.0095, 0.125, 16),
+    // Ball-joint pivot neck
+    const ballJoint = new THREE.Mesh(
+      new THREE.SphereGeometry(0.014, 14, 14),
       chromeMat
     );
-    handle.name = 'shower_handle';
-    handle.position.set(0, 0.025, 0);
-    headGroup.add(handle);
+    ballJoint.name = 'shower_rain_ball_joint';
+    ballJoint.position.set(0, rainDiscY + 0.014, rainCenterZ);
+    group.add(ballJoint);
 
-    // Conical back shell of circular spray head (~10 cm diameter)
-    const headShell = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.049, 0.016, 0.026, 24),
+    // Ultra-slim chrome top disc (8 mm thick)
+    const rainDisc = new THREE.Mesh(
+      new THREE.CylinderGeometry(rainR, rainR, 0.008, 36),
       chromeMat
     );
-    headShell.name = 'shower_head_shell';
-    headShell.rotation.x = Math.PI / 2;
-    headShell.position.set(0, 0.115, 0.014);
-    headGroup.add(headShell);
+    rainDisc.name = 'shower_rain_head';
+    rainDisc.position.set(0, rainDiscY, rainCenterZ);
+    group.add(rainDisc);
 
-    // Matte dark-grey anti-limescale silicone spray plate
-    const sprayFace = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.045, 0.045, 0.004, 24),
+    // Clean light-grey recessed spray face on underside
+    const rainFace = new THREE.Mesh(
+      new THREE.CylinderGeometry(rainR - 0.007, rainR - 0.007, 0.003, 36),
       nozzleFaceMat
     );
-    sprayFace.name = 'shower_spray_face';
-    sprayFace.rotation.x = Math.PI / 2;
-    sprayFace.position.set(0, 0.115, 0.027);
-    headGroup.add(sprayFace);
+    rainFace.name = 'shower_rain_spray_face';
+    rainFace.position.set(0, rainDiscY - 0.0045, rainCenterZ);
+    group.add(rainFace);
+
+    // Subtle concentric nozzle ring detail on underside
+    for (const rFrac of [0.35, 0.62, 0.84]) {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(rainR * rFrac, 0.0014, 6, 32),
+        nozzleDotMat
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(0, rainDiscY - 0.0062, rainCenterZ);
+      group.add(ring);
+    }
 
     // =========================================================================
-    // 4. FLEXIBLE CHROME SHOWER HOSE (Doucheslang draping smoothly to local Y = 0)
+    // 4. SLIM MODERN STICK HANDHELD SHOWER & NEAT FLEXIBLE HOSE
     // =========================================================================
-    // Compute exact world/local attachment point at bottom of tilted showerhead handle
-    const handleBottomLocal = new THREE.Vector3(0, -0.038, 0)
-      .applyAxisAngle(new THREE.Vector3(1, 0, 0), headGroup.rotation.x)
-      .add(headGroup.position);
+    const holderY = 0.78; // Local Y = 0.78 m -> World +1.48 m (clean ergonomic height)
+    const sliderSleeve = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.014, 0.014, 0.044, 18),
+      chromeMat
+    );
+    sliderSleeve.name = 'shower_hand_slider';
+    sliderSleeve.position.set(0, holderY, mixerZ);
+    group.add(sliderSleeve);
 
+    // Side cradle arm to the right of the riser pipe (+X) so it never clashes with the riser
+    const wandX = 0.046;
+    const cradleArm = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.006, 0.006, wandX, 12),
+      chromeMat
+    );
+    cradleArm.name = 'shower_hand_cradle';
+    cradleArm.rotation.z = Math.PI / 2;
+    cradleArm.position.set(wandX / 2, holderY, mixerZ);
+    group.add(cradleArm);
+
+    // Modern minimalist cylindrical stick handshower (Staafhanddouche, 21 cm tall)
+    const wandGroup = new THREE.Group();
+    wandGroup.name = 'shower_stick_handheld';
+    wandGroup.position.set(wandX, holderY + 0.045, mixerZ + 0.012);
+    wandGroup.rotation.x = THREE.MathUtils.degToRad(14);
+    group.add(wandGroup);
+
+    const wandBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.012, 0.010, 0.210, 18),
+      chromeMat
+    );
+    wandBody.name = 'shower_stick_body';
+    wandGroup.add(wandBody);
+
+    // Slim recessed nozzle strip on front face of stick handshower
+    const wandNozzle = new THREE.Mesh(
+      new THREE.BoxGeometry(0.012, 0.088, 0.004),
+      nozzleDotMat
+    );
+    wandNozzle.name = 'shower_stick_nozzles';
+    wandNozzle.position.set(0, 0.048, 0.011);
+    wandGroup.add(wandNozzle);
+
+    // Smooth, tidy flexible shower hose curving from mixer bottom down to local Y = 0 and up to wand
+    const wandBottomLocal = new THREE.Vector3(0, -0.105, 0)
+      .applyAxisAngle(new THREE.Vector3(1, 0, 0), wandGroup.rotation.x)
+      .add(wandGroup.position);
+
+    const hoseR = 0.0055;
     const hoseCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, mixerY - mixerRadius - 0.020, mixerZ),
-      new THREE.Vector3(-0.028, 0.22, mixerZ + 0.018),
-      new THREE.Vector3(-0.042, 0.0065, mixerZ + 0.028), // Bottom of drape touches Y = 0.000
-      new THREE.Vector3(0.018, 0.065, mixerZ + 0.032),
-      new THREE.Vector3(0.036, 0.42, railZ + 0.048),
-      new THREE.Vector3(0.024, 0.88, railZ + 0.056),
-      new THREE.Vector3(0.006, handleBottomLocal.y - 0.07, handleBottomLocal.z - 0.010),
-      handleBottomLocal,
+      new THREE.Vector3(0, mixerY - mixerR - 0.016, mixerZ),
+      new THREE.Vector3(-0.010, 0.19, mixerZ + 0.006),
+      new THREE.Vector3(0.016, hoseR, mixerZ + 0.010), // Clean U-loop bottom touching local Y = 0
+      new THREE.Vector3(wandX + 0.006, 0.22, mixerZ + 0.006),
+      new THREE.Vector3(wandX + 0.002, 0.50, mixerZ - 0.004),
+      wandBottomLocal,
     ]);
     const hoseMesh = new THREE.Mesh(
-      new THREE.TubeGeometry(hoseCurve, 44, 0.0065, 10, false),
-      chromeDarkMat
+      new THREE.TubeGeometry(hoseCurve, 36, hoseR, 10, false),
+      chromeSoftMat
     );
     hoseMesh.name = 'shower_flexible_hose';
     group.add(hoseMesh);
