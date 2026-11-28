@@ -17,6 +17,7 @@ export type MaterialId =
   | 'floor_living_oak'
   | 'floor_hall_warm'
   | 'floor_ground_tile'
+  | 'floor_bathroom_tile'
   | 'floor_tile_beige'
   | 'floor_berging_concrete'
   | 'floor_bedroom_soft'
@@ -169,6 +170,15 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     roughness: 0.85,
     metalness: 0.0,
     emissiveNight: '#ffd199',
+    emissiveIntensityNight: 0.12,
+  },
+  // Bathroom & Ground Toilet Floor Tiles (T11b Terra Maestricht 300×300 Mat Lichtbeige 266v)
+  floor_bathroom_tile: {
+    colorDay: '#ffffff',
+    colorNight: '#c9bfb0',
+    roughness: 0.84,
+    metalness: 0.01,
+    emissiveNight: '#ffd6a1',
     emissiveIntensityNight: 0.12,
   },
   floor_tile_beige: {

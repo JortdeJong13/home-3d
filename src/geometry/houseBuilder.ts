@@ -13,6 +13,11 @@ import { MATERIAL_SURFACE_WEATHER } from '../model/seasons';
 import { getExteriorBrickTextures, applyWorldBrickUVs } from '../model/brickTexture';
 import { getGroundFloorTileTextures, applyWorldFloorTileUVs } from '../model/floorTileTexture';
 import { getBathroomWallTileTextures, applyWorldWallTileUVs } from '../model/wallTileTexture';
+import {
+  getBathroomFloorTileTextures,
+  getShowerFloorTileTextures,
+  applyWorldBathroomFloorTileUVs,
+} from '../model/bathroomFloorTileTexture';
 import { ProvenanceType } from '../model/units';
 import {
   OPENING_PREFABS,
@@ -211,6 +216,7 @@ export function buildHouseScene(): HouseSceneGroups {
   const exteriorBrickTextures = getExteriorBrickTextures();
   const groundTileTextures = getGroundFloorTileTextures();
   const bathroomWallTileTextures = getBathroomWallTileTextures();
+  const bathroomFloorTileTextures = getBathroomFloorTileTextures();
   const seasonUniforms: SeasonSurfaceUniforms = {
     uSeasonSnow: { value: 0 },
     uSeasonWet: { value: 0 },
@@ -249,6 +255,13 @@ export function buildHouseScene(): HouseSceneGroups {
             map: bathroomWallTileTextures.map,
             bumpMap: bathroomWallTileTextures.bumpMap,
             bumpScale: 0.0016,
+          }
+        : {}),
+      ...(id === 'floor_bathroom_tile'
+        ? {
+            map: bathroomFloorTileTextures.map,
+            bumpMap: bathroomFloorTileTextures.bumpMap,
+            bumpScale: 0.0018,
           }
         : {}),
     });
@@ -2568,6 +2581,8 @@ function buildRoomSlab(
   const finishGeo = new THREE.BoxGeometry(width, finishThickness, depth);
   if (room.topMaterial === 'floor_ground_tile') {
     applyWorldFloorTileUVs(finishGeo, centerX, centerY, centerZ);
+  } else if (room.topMaterial === 'floor_bathroom_tile') {
+    applyWorldBathroomFloorTileUVs(finishGeo, centerX, centerZ);
   }
   const finishMesh = new THREE.Mesh(finishGeo, getMat(room.topMaterial));
   finishMesh.position.set(centerX, centerY, centerZ);
@@ -4701,71 +4716,39 @@ function buildSanitaryFinishesAndCisterns(
   );
   firstGroup.add(shaftInfill);
 
-  // 8. Shower Floor Zone (Douchehoek 0.90 × 1.20 m — 15 × 15 cm Terra Maestricht tiles on slope + 15 × 15 cm doucheput)
+  // 8. Shower Floor Zone (Douchehoek 0.90 × 1.20 m — 15 × 15 cm Terra Maestricht Mat Lichtbeige tiles + 15 × 15 cm doucheput)
   //    Per Technische omschrijving §16.1 ("De vloer ter plaatse van de douchehoek wordt op afschot
   //    betegeld met vloertegels 15 x 15 centimeter in de richting van de doucheput") & §23 (0,9 × 1,2 m),
   //    and Tekening 55.2 (T11b Terra Maestricht Lichtbeige 266v, doucheput near divider/left wall corner).
+  //    Note: room_ff_badkamer top sits at Y1 + 0.005 m, so shower floor sits cleanly above it at Y1 + 0.0055..0.0085 m.
   const showerMinX = bathLeftInnerX + WALL_GAP + TILE_T; // 0.414 m
   const showerMaxX = 1.30 + WALL_GAP + TILE_T;           // 1.306 m (~0.892 m flush with tiled divider end)
   const showerMaxZ = -7.28 - WALL_GAP - TILE_T;          // -7.286 m (flush with tiled divider shower face)
   const showerMinZ = showerMaxZ - 1.20;                  // -8.486 m (exact 1.20 m depth)
   const showerW = showerMaxX - showerMinX;
   const showerD = showerMaxZ - showerMinZ;
+  const showerCenterX = (showerMinX + showerMaxX) / 2;
+  const showerCenterZ = (showerMinZ + showerMaxZ) / 2;
 
-  // Procedural 150 × 150 mm Terra Maestricht Light Beige tile DataTexture with grey grout ("grijs gevoegd")
-  const sTexSize = 256;
-  const sTileData = new Uint8Array(sTexSize * sTexSize * 4);
-  const sTileGrid = 2; // 2 × 2 tiles per repeat = 0.30 × 0.30 m
-  const sCellPx = sTexSize / sTileGrid;
-  for (let py = 0; py < sTexSize; py++) {
-    const ty = Math.floor(py / sCellPx);
-    const ly = py - ty * sCellPx;
-    const edgeY = Math.min(ly, sCellPx - 1 - ly);
-    for (let px = 0; px < sTexSize; px++) {
-      const tx = Math.floor(px / sCellPx);
-      const lx = px - tx * sCellPx;
-      const edgeX = Math.min(lx, sCellPx - 1 - lx);
-      const isGrout = Math.min(edgeX, edgeY) < 1.2;
-      const tone = ((tx * 31 + ty * 17) % 5 - 2) * 1.4;
-      const idx = (py * sTexSize + px) * 4;
-      if (isGrout) {
-        sTileData[idx] = 160;
-        sTileData[idx + 1] = 157;
-        sTileData[idx + 2] = 151;
-      } else {
-        // Matches floor_tile_beige (#dfd9ce) with subtle per-tile variation
-        sTileData[idx] = Math.min(255, Math.round(223 + tone));
-        sTileData[idx + 1] = Math.min(255, Math.round(217 + tone));
-        sTileData[idx + 2] = Math.min(255, Math.round(206 + tone));
-      }
-      sTileData[idx + 3] = 255;
-    }
-  }
-  const showerTileTex = new THREE.DataTexture(sTileData, sTexSize, sTexSize, THREE.RGBAFormat);
-  showerTileTex.colorSpace = THREE.SRGBColorSpace;
-  showerTileTex.wrapS = THREE.RepeatWrapping;
-  showerTileTex.wrapT = THREE.RepeatWrapping;
-  showerTileTex.repeat.set(showerW / 0.30, showerD / 0.30);
-  showerTileTex.minFilter = THREE.LinearMipmapLinearFilter;
-  showerTileTex.magFilter = THREE.LinearFilter;
-  showerTileTex.generateMipmaps = true;
-  showerTileTex.needsUpdate = true;
-
+  const showerTileTextures = getShowerFloorTileTextures();
   const showerFloorMat = new THREE.MeshStandardMaterial({
-    map: showerTileTex,
-    roughness: 0.80,
-    metalness: 0.02,
+    map: showerTileTextures.map,
+    bumpMap: showerTileTextures.bumpMap,
+    bumpScale: 0.0018,
+    roughness: 0.84,
+    metalness: 0.01,
     polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
   });
 
-  const showerFloorGeo = new THREE.BoxGeometry(showerW, 0.004, showerD);
+  const showerFloorGeo = new THREE.BoxGeometry(showerW, 0.003, showerD);
+  applyWorldBathroomFloorTileUVs(showerFloorGeo, showerCenterX, showerCenterZ, showerMinX, showerMaxZ);
   const showerFloorMesh = new THREE.Mesh(showerFloorGeo, showerFloorMat);
   showerFloorMesh.position.set(
-    (showerMinX + showerMaxX) / 2,
-    Y1 + 0.004, // Bottom at Y1+0.002, top at Y1+0.006 (clean separation above room floor Y1)
-    (showerMinZ + showerMaxZ) / 2
+    showerCenterX,
+    Y1 + 0.007, // Bottom at Y1+0.0055, top at Y1+0.0085 (cleanly above room_ff_badkamer top at Y1+0.0050)
+    showerCenterZ
   );
   const showerFloorMeta = {
     id: 'ff_badkamer_douchevloer',
@@ -4776,15 +4759,15 @@ function buildSanitaryFinishesAndCisterns(
     floor: 'first' as const,
     category: 'construction' as const,
   };
-  registerMesh(showerFloorMesh, 'floor_tile_beige', showerFloorMeta, false, true);
+  registerMesh(showerFloorMesh, 'floor_bathroom_tile', showerFloorMeta, false, true);
   firstGroup.add(showerFloorMesh);
 
   // Sleek modern flush 15 × 15 cm square brushed-stainless doucheput (floor drain)
   // Aligned to the 15×15 cm tile grid near the left/divider-wall corner (per Tekening 55.2).
-  // Uses progressive polygonOffset + clean Y separation so it stays rock-solid at all oblique angles.
+  // Uses progressive polygonOffset + clean Y separation above showerFloorMesh top (Y1 + 0.0085).
   const drainX = showerMinX + 0.15 + 0.075; // 1 full 15 cm tile from left tiled wall
   const drainZ = showerMaxZ - 0.15 - 0.075; // 1 full 15 cm tile from tiled shower divider wall
-  const drainBaseY = Y1 + 0.007;
+  const drainBaseY = Y1 + 0.009;
   const drainGroup = new THREE.Group();
   drainGroup.position.set(drainX, drainBaseY, drainZ);
 
@@ -4793,24 +4776,24 @@ function buildSanitaryFinishesAndCisterns(
     roughness: 0.34,
     metalness: 0.40,
     polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -3,
   });
   const drainSlotMat = new THREE.MeshStandardMaterial({
     color: '#3c4045',
     roughness: 0.85,
     metalness: 0.05,
     polygonOffset: true,
-    polygonOffsetFactor: -3,
-    polygonOffsetUnits: -3,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4,
   });
   const drainCoverMat = new THREE.MeshStandardMaterial({
     color: '#d4d9dd',
     roughness: 0.32,
     metalness: 0.42,
     polygonOffset: true,
-    polygonOffsetFactor: -4,
-    polygonOffsetUnits: -4,
+    polygonOffsetFactor: -5,
+    polygonOffsetUnits: -5,
   });
 
   const drainMeta = {

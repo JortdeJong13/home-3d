@@ -126,10 +126,10 @@ function createFoldedTowelGeo(w: number, h: number, d: number): THREE.BufferGeom
  */
 export const bathroomCornerShelfPrefab: AssetPrefabDefinition = {
   prefabId: 'bathroom_corner_shelf',
-  defaultLabel: 'Houten Hoekrek Badkamer met Handdoeken (30 × 30 × 110 cm)',
+  defaultLabel: 'Houten Hoekrek Badkamer met Handdoeken (26 × 26 × 110 cm)',
   defaultDimensions: {
-    width: cm(30, 'user_supplied', 'User reference photo: 4-tier wooden quarter-circle corner shelf sized to fit folded bath towels (30 cm)'),
-    depth: cm(30, 'user_supplied', 'User reference photo: 4-tier wooden quarter-circle corner shelf sized to fit folded bath towels (30 cm)'),
+    width: cm(26, 'user_supplied', 'Slender 4-tier wooden quarter-circle corner shelf sized tightly to a folded Dutch bath towel (~23 × 22 cm)'),
+    depth: cm(26, 'user_supplied', 'Slender 4-tier wooden quarter-circle corner shelf sized tightly to a folded Dutch bath towel (~23 × 22 cm)'),
     height: cm(110, 'user_supplied', 'User reference photo: 4-tier wooden corner towel shelf with top open frame rails (110 cm tall)'),
   },
   build3D: ({ width, depth, height }) => {
@@ -158,7 +158,7 @@ export const bathroomCornerShelfPrefab: AssetPrefabDefinition = {
     // =========================================================================
     // 1. WOODEN FRAME (2 rear-corner posts, 2 front outer legs, 2 top side rails)
     // =========================================================================
-    const postSize = 0.018; // 1.8 × 1.8 cm slender square oak posts
+    const postSize = 0.016; // 1.6 × 1.6 cm slender square oak posts
     const halfP = postSize / 2;
 
     // Two adjacent vertical posts forming the 90° rear corner (as seen in reference photo)
@@ -224,25 +224,25 @@ export const bathroomCornerShelfPrefab: AssetPrefabDefinition = {
     }
 
     // =========================================================================
-    // 3. THREE NEAT STACKS OF FOLDED WHITE BATH TOWELS (on tiers 1, 2 & 3)
-    //    Oriented square (0°) into the 90° corner just like the reference photo,
-    //    sized so the 30 × 30 cm shelf fits a folded bath towel snugly.
-    //    Top tier (4) remains open warm wood!
+    // 3. FOUR NEAT STACKS OF FOLDED WHITE BATH TOWELS (on all 4 tiers!)
+    //    Sized to real folded Dutch bath towels (~23 × 22 cm, e.g. 70×140 folded
+    //    in 3×6 or 50×100 folded in 2×4), filling the 26 × 26 cm shelves snugly.
     // =========================================================================
     const stackSpecs: Array<{ tierIdx: number; layers: number; yawJitterDeg: number }> = [
-      { tierIdx: 0, layers: 4, yawJitterDeg: -1.2 },
-      { tierIdx: 1, layers: 4, yawJitterDeg: 1.5 },
-      { tierIdx: 2, layers: 4, yawJitterDeg: -0.8 },
+      { tierIdx: 0, layers: 4, yawJitterDeg: -1.0 },
+      { tierIdx: 1, layers: 4, yawJitterDeg: 1.2 },
+      { tierIdx: 2, layers: 4, yawJitterDeg: -0.7 },
+      { tierIdx: 3, layers: 3, yawJitterDeg: 0.9 }, // Top shelf stack sits neatly inside the open top frame
     ];
 
-    const towelW = r * 0.72; // ~21.6 cm along rear wall
-    const towelD = r * 0.68; // ~20.4 cm along left wall
-    const towelH = 0.036;    // ~3.6 cm plush folded layer
+    const towelW = r - postSize - 0.012; // ~23.2 cm along rear wall (snug fit inside 26 cm shelf)
+    const towelD = r - postSize - 0.020; // ~22.4 cm along left wall
+    const towelH = 0.036;                // ~3.6 cm plush folded layer
     const towelGeo = createFoldedTowelGeo(towelW, towelH, towelD);
 
-    // Tucked snugly into the 90° corner behind the front legs, edges parallel to the two tiled walls
-    const stackCenterX = -halfW + postSize + 0.008 + towelW / 2;
-    const stackCenterZ = -halfD + postSize + 0.008 + towelD / 2;
+    // Tucked snugly into the 90° corner right against the rear posts, filling the shelf width
+    const stackCenterX = -halfW + postSize + 0.004 + towelW / 2;
+    const stackCenterZ = -halfD + postSize + 0.004 + towelD / 2;
 
     for (const spec of stackSpecs) {
       const baseY = shelfHeights[spec.tierIdx] + shelfThick;
