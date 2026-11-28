@@ -103,6 +103,9 @@ All chains are automatically asserted by `npm run verify` (`src/scripts/verifyDi
 ---
 
 ## 5. Adding 3D Furniture & Assets in New Chats (Model & Token Efficiency)
+- **Always Match Style & Exact Dimensions (Standing Requirement)**:
+  - Every new 3D furniture item or asset **must** match the project's soft, warm, powdery matte architectural diorama aesthetic (high roughness `0.84–0.94`, near-zero metalness, subtle low-contrast procedural textures where appropriate) **and** faithfully match the reference product's real-world silhouette, proportions, materials, and details (always inspect provided product URLs/photos before modeling).
+  - Overall dimensions (`W × D × H` in canonical metres) **must** be dimensionally accurate to the real product specification (sub-millimetre bounding-box accuracy, `Y = 0` flush on floor, centered in XZ) with realistic clearance to surrounding walls and furniture.
 - See **[ASSET_WORKFLOW.md](file:///Users/jortdejong/GitHub/home-3d/ASSET_WORKFLOW.md)** for the step-by-step workflow to create and place 3D furniture/assets (`src/assets/items/<assetId>.ts` → register in `src/assets/assetRegistry.ts`).
 - Every asset placed in `PLACED_ASSETS` automatically receives `category: 'furniture'` metadata and participates in the staggered drop animation on its floor.
 - **Using Different Models Across Chats**:

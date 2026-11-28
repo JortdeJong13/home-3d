@@ -11,6 +11,7 @@ import { gardenPathLightPrefab } from './items/gardenPathLight';
 import { gardenUplightSpotPrefab } from './items/gardenUplightSpot';
 import { loungeLanternPrefab } from './items/loungeLantern';
 import { diningTableOakPrefab } from './items/diningTableOak';
+import { diningChairNikiPrefab } from './items/diningChairNiki';
 import { kitchenTallCabinetWallPrefab } from './items/kitchenTallCabinetWall';
 import { kitchenIslandSavinoPrefab } from './items/kitchenIslandSavino';
 import { wallHungToiletPrefab } from './items/wallHungToilet';
@@ -38,6 +39,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   garden_uplight_spot: gardenUplightSpotPrefab,
   lounge_lantern: loungeLanternPrefab,
   dining_table_oak: diningTableOakPrefab,
+  dining_chair_niki: diningChairNikiPrefab,
   kitchen_tall_cabinet_wall: kitchenTallCabinetWallPrefab,
   kitchen_island_savino: kitchenIslandSavinoPrefab,
   wall_hung_toilet: wallHungToiletPrefab,
@@ -317,6 +319,67 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 270,
     provenance: 'user_supplied',
     source: 'User specification: 220 × 105 × 77 cm oak table, 118 cm from rear wall (-12.46 m) and 83 cm from shared party wall (+5.57 m)',
+  },
+  // Six Xenos Eetkamerstoel Niki (wit · 55 × 54 × 78 cm) chairs arranged around the oak dining table
+  {
+    id: 'gf_eetkamer_stoel_links_voor',
+    prefabId: 'dining_chair_niki',
+    label: 'Eetkamerstoel Niki (Wit · Links Voor)',
+    floor: 'ground',
+    positionXZ: [3.58, -9.53],
+    rotationDeg: 95,
+    provenance: 'user_supplied',
+    source: 'Xenos Eetkamerstoel Niki wit (art. 623478, 55 × 54 × 78 cm), kitchen-side front seat at oak dining table',
+  },
+  {
+    id: 'gf_eetkamer_stoel_links_midden',
+    prefabId: 'dining_chair_niki',
+    label: 'Eetkamerstoel Niki (Wit · Links Midden)',
+    floor: 'ground',
+    positionXZ: [3.57, -10.18],
+    rotationDeg: 90,
+    provenance: 'user_supplied',
+    source: 'Xenos Eetkamerstoel Niki wit (art. 623478, 55 × 54 × 78 cm), kitchen-side middle seat at oak dining table',
+  },
+  {
+    id: 'gf_eetkamer_stoel_links_achter',
+    prefabId: 'dining_chair_niki',
+    label: 'Eetkamerstoel Niki (Wit · Links Achter)',
+    floor: 'ground',
+    positionXZ: [3.58, -10.83],
+    rotationDeg: 85,
+    provenance: 'user_supplied',
+    source: 'Xenos Eetkamerstoel Niki wit (art. 623478, 55 × 54 × 78 cm), kitchen-side rear seat at oak dining table',
+  },
+  {
+    id: 'gf_eetkamer_stoel_rechts_voor',
+    prefabId: 'dining_chair_niki',
+    label: 'Eetkamerstoel Niki (Wit · Rechts Voor)',
+    floor: 'ground',
+    positionXZ: [4.85, -9.53],
+    rotationDeg: 265,
+    provenance: 'user_supplied',
+    source: 'Xenos Eetkamerstoel Niki wit (art. 623478, 55 × 54 × 78 cm), party-wall-side front seat at oak dining table',
+  },
+  {
+    id: 'gf_eetkamer_stoel_rechts_midden',
+    prefabId: 'dining_chair_niki',
+    label: 'Eetkamerstoel Niki (Wit · Rechts Midden)',
+    floor: 'ground',
+    positionXZ: [4.86, -10.18],
+    rotationDeg: 270,
+    provenance: 'user_supplied',
+    source: 'Xenos Eetkamerstoel Niki wit (art. 623478, 55 × 54 × 78 cm), party-wall-side middle seat at oak dining table',
+  },
+  {
+    id: 'gf_eetkamer_stoel_rechts_achter',
+    prefabId: 'dining_chair_niki',
+    label: 'Eetkamerstoel Niki (Wit · Rechts Achter)',
+    floor: 'ground',
+    positionXZ: [4.85, -10.83],
+    rotationDeg: 275,
+    provenance: 'user_supplied',
+    source: 'Xenos Eetkamerstoel Niki wit (art. 623478, 55 × 54 × 78 cm), party-wall-side rear seat at oak dining table',
   },
   {
     id: 'gf_keuken_kastenwand',
