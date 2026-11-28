@@ -3789,7 +3789,7 @@ function buildPitchedRoofSystem(
     roofGroup.add(shaftMesh);
   }
 
-  // 1b. Single Curved Roof Exhaust Pipe (Ontluchtingspijp on lower left slope, matching render)
+  // 1b. Single Straight Roof Exhaust Pipe (Ontluchtingspijp on lower left slope, matching builder render)
   {
     const ventX = 0.88;
     const ventZ = -4.35;
@@ -3805,21 +3805,20 @@ function buildPitchedRoofSystem(
     collar.rotation.z = leftAngle;
     ventGroup.add(collar);
 
-    const curve = new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(0.06, -0.05, 0),
-      new THREE.Vector3(-0.08, 0.14, 0),
-      new THREE.Vector3(-0.08, 0.44, 0)
-    );
-    const tubeGeo = new THREE.TubeGeometry(curve, 14, 0.045, 14, false);
-    const tubeMesh = new THREE.Mesh(tubeGeo, ventMat);
-    tubeMesh.castShadow = true;
-    ventGroup.add(tubeMesh);
+    const pipeBottomY = -0.10;
+    const pipeTopY = 0.45;
+    const pipeHeight = pipeTopY - pipeBottomY;
+    const pipeGeo = new THREE.CylinderGeometry(0.045, 0.045, pipeHeight, 16);
+    const pipeMesh = new THREE.Mesh(pipeGeo, ventMat);
+    pipeMesh.position.set(0, (pipeBottomY + pipeTopY) / 2, 0);
+    pipeMesh.castShadow = true;
+    ventGroup.add(pipeMesh);
 
     const cap = new THREE.Mesh(
       new THREE.CylinderGeometry(0.065, 0.06, 0.035, 16),
       ventMat
     );
-    cap.position.set(-0.08, 0.45, 0);
+    cap.position.set(0, pipeTopY + 0.01, 0);
     cap.castShadow = true;
     ventGroup.add(cap);
 
