@@ -18,10 +18,10 @@ export const BATH_FLOOR_REPEAT_M = 0.60;
 const TEX_SIZE = 512;
 const JOINT_HALF_M = 0.0011; // Crisp ~2.2 mm grey grout line
 
-// Medium warm-grey floor grout ("grijs gevoegd")
-const GROUT_R = 136;
-const GROUT_G = 132;
-const GROUT_B = 126;
+// Warm medium-grey floor grout ("grijs gevoegd") calibrated for interior shaded lighting
+const GROUT_R = 174;
+const GROUT_G = 162;
+const GROUT_B = 146;
 
 function hash2D(ix: number, iy: number, seed = 0): number {
   let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
@@ -100,17 +100,18 @@ function buildTerraMaestrichtTextures(tileSizeM: number): BathroomFloorTileTextu
 
       // Fine Terra Maestricht speckled stoneware grain (light quartz + warm dark mineral flecks)
       const speckRaw = hash2D(px, py, 73);
-      let speck = (hash2D(px, py, 109) - 0.5) * 8.5;
-      if (speckRaw > 0.88) {
-        speck += 11.0; // Fine light quartz fleck
-      } else if (speckRaw < 0.11) {
-        speck -= 13.5; // Fine warm darker mineral grain
+      let speck = (hash2D(px, py, 109) - 0.5) * 10.5;
+      if (speckRaw > 0.86) {
+        speck += 13.0; // Fine light quartz fleck
+      } else if (speckRaw < 0.13) {
+        speck -= 15.0; // Fine warm darker mineral grain
       }
 
-      // Base Mat Lichtbeige muted greige-sandstone calibrated to showroom photo (#b8ae9e -> 184, 174, 158)
-      const faceR = Math.min(255, Math.max(0, Math.round(184 * tileTone + cloud + speck)));
-      const faceG = Math.min(255, Math.max(0, Math.round(174 * tileTone + cloud * 0.96 + speck * 0.95)));
-      const faceB = Math.min(255, Math.max(0, Math.round(158 * tileTone + cloud * 0.92 + speck * 0.90)));
+      // Base Mat Lichtbeige warm sandy-beige calibrated for shaded interior lighting (#ecd6b8 -> 236, 214, 184)
+      // Renders at ~rgb(194, 182, 160) under bathroom hemisphere + shadow lighting, matching the real showroom tile
+      const faceR = Math.min(255, Math.max(0, Math.round(236 * tileTone + cloud + speck)));
+      const faceG = Math.min(255, Math.max(0, Math.round(214 * tileTone + cloud * 0.94 + speck * 0.92)));
+      const faceB = Math.min(255, Math.max(0, Math.round(184 * tileTone + cloud * 0.86 + speck * 0.84)));
 
       const r = Math.round(GROUT_R + (faceR - GROUT_R) * tileMask);
       const g = Math.round(GROUT_G + (faceG - GROUT_G) * tileMask);
