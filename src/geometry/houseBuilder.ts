@@ -588,9 +588,17 @@ void main() {`
   buildPitchedRoofSystem(roofGroup, getMat, registerMesh);
 
   // ===========================================================================
-  // 8. PLACED 3D ASSETS (Furniture, Kitchen, Garden Objects from assetRegistry.ts)
+  // 8. PLACED 3D ASSETS (Furniture, Kitchen, Garden Objects & Built-ins from assetRegistry.ts)
   // ===========================================================================
+  const floorGroups: Record<FloorLayerId, THREE.Group> = {
+    plot: plotGroup,
+    ground: groundGroup,
+    first: firstGroup,
+    second: secondGroup,
+    roof: roofGroup,
+  };
   buildPlacedAssets(
+    floorGroups,
     furnitureGroups,
     getMat,
     registerMesh,
@@ -4263,6 +4271,7 @@ function buildGutterBrickCorbels(
  * Instantiate all placed 3D assets from `src/assets/assetRegistry.ts` onto their respective floor furniture sub-groups.
  */
 function buildPlacedAssets(
+  floorGroups: Record<FloorLayerId, THREE.Group>,
   furnitureGroups: Record<FloorLayerId, THREE.Group>,
   getMat: (id: MaterialId) => THREE.MeshStandardMaterial,
   registerMesh: RegisterMeshFn,
@@ -4332,6 +4341,8 @@ function buildPlacedAssets(
     const prov = placed.provenance ?? wDim.provenance;
     const src = placed.source ?? wDim.source;
 
+    const isPartOfFloor = placed.partOfFloor === true;
+
     assetGroup.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh;
@@ -4344,13 +4355,17 @@ function buildPlacedAssets(
           provenance: prov,
           source: src,
           floor: placed.floor,
-          category: 'furniture',
+          category: isPartOfFloor ? 'construction' : 'furniture',
         });
       }
     });
 
-    furnitureGroups[placed.floor].add(assetGroup);
-    registerStaggered(placed.id, assetGroup, placed.floor, baseY);
+    if (isPartOfFloor) {
+      floorGroups[placed.floor].add(assetGroup);
+    } else {
+      furnitureGroups[placed.floor].add(assetGroup);
+      registerStaggered(placed.id, assetGroup, placed.floor, baseY);
+    }
   }
 }
 

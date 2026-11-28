@@ -73,6 +73,12 @@ export interface PlacedAssetSpec {
   rotationDeg?: number;
   /** Optional instance-specific dimension overrides */
   dimensionsOverride?: Partial<AssetDimensions>;
+  /**
+   * When true, this asset is part of the fixed floor construction (e.g. built-in meterkast):
+   * it is added directly to the floor group with category `'construction'` and moves in lockstep
+   * with its floor rather than dropping in as a staggered secondary/furniture asset.
+   */
+  partOfFloor?: boolean;
   provenance?: ProvenanceType;
   source?: string;
 }

@@ -466,6 +466,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     floor: 'ground',
     positionXZ: [0.965, -6.7745],
     rotationDeg: 0,
+    partOfFloor: true,
     provenance: 'verified_drawing',
     source: 'Verkooptekening VK-06, Tekening 55.1 & Technische omschrijving §13, §15.4, §21.1, §22.1 (80.9 × 44.9 × 260 cm)',
   },
