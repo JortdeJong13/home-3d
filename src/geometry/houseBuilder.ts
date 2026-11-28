@@ -15,7 +15,6 @@ import { getGroundFloorTileTextures, applyWorldFloorTileUVs } from '../model/flo
 import { getBathroomWallTileTextures, applyWorldWallTileUVs } from '../model/wallTileTexture';
 import {
   getBathroomFloorTileTextures,
-  getShowerFloorTileTextures,
   applyWorldBathroomFloorTileUVs,
 } from '../model/bathroomFloorTileTexture';
 import { ProvenanceType } from '../model/units';
@@ -4716,58 +4715,17 @@ function buildSanitaryFinishesAndCisterns(
   );
   firstGroup.add(shaftInfill);
 
-  // 8. Shower Floor Zone (Douchehoek 0.90 × 1.20 m — 15 × 15 cm Terra Maestricht Mat Lichtbeige tiles + 15 × 15 cm doucheput)
-  //    Per Technische omschrijving §16.1 ("De vloer ter plaatse van de douchehoek wordt op afschot
-  //    betegeld met vloertegels 15 x 15 centimeter in de richting van de doucheput") & §23 (0,9 × 1,2 m),
-  //    and Tekening 55.2 (T11b Terra Maestricht Lichtbeige 266v, doucheput near divider/left wall corner).
-  //    Note: room_ff_badkamer top sits at Y1 + 0.005 m, so shower floor sits cleanly above it at Y1 + 0.0055..0.0085 m.
+  // 8. Shower Zone (0.90 × 1.20 m) — Continuous 30 × 30 cm bathroom floor tiles + flush 15 × 15 cm RVS doucheput
+  //    The continuous 30×30 cm Terra Maestricht Mat Lichtbeige floor of room_ff_badkamer runs seamlessly
+  //    across the shower floor (top surface at Y1 + 0.005 m). The square 15×15 cm brushed-stainless
+  //    doucheput sits cleanly above it with progressive polygonOffset so it stays crisp at all angles.
   const showerMinX = bathLeftInnerX + WALL_GAP + TILE_T; // 0.414 m
   const showerMaxX = 1.30 + WALL_GAP + TILE_T;           // 1.306 m (~0.892 m flush with tiled divider end)
   const showerMaxZ = -7.28 - WALL_GAP - TILE_T;          // -7.286 m (flush with tiled divider shower face)
-  const showerMinZ = showerMaxZ - 1.20;                  // -8.486 m (exact 1.20 m depth)
-  const showerW = showerMaxX - showerMinX;
-  const showerD = showerMaxZ - showerMinZ;
-  const showerCenterX = (showerMinX + showerMaxX) / 2;
-  const showerCenterZ = (showerMinZ + showerMaxZ) / 2;
 
-  const showerTileTextures = getShowerFloorTileTextures();
-  const showerFloorMat = new THREE.MeshStandardMaterial({
-    map: showerTileTextures.map,
-    bumpMap: showerTileTextures.bumpMap,
-    bumpScale: 0.0018,
-    roughness: 0.84,
-    metalness: 0.01,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
-  });
-
-  const showerFloorGeo = new THREE.BoxGeometry(showerW, 0.003, showerD);
-  applyWorldBathroomFloorTileUVs(showerFloorGeo, showerCenterX, showerCenterZ, showerMinX, showerMaxZ);
-  const showerFloorMesh = new THREE.Mesh(showerFloorGeo, showerFloorMat);
-  showerFloorMesh.position.set(
-    showerCenterX,
-    Y1 + 0.007, // Bottom at Y1+0.0055, top at Y1+0.0085 (cleanly above room_ff_badkamer top at Y1+0.0050)
-    showerCenterZ
-  );
-  const showerFloorMeta = {
-    id: 'ff_badkamer_douchevloer',
-    label: 'Douchehoek Vloertegels op Afschot (90 × 120 cm · 15×15 cm)',
-    dimensionsLabel: '90 × 120 cm (150×150 mm Terra Maestricht mat lichtbeige)',
-    provenance: 'verified_drawing' as const,
-    source: 'Technische omschrijving §16.1 & §23 (0,9 × 1,2 m douchehoek op afschot met 15×15 cm tegels) & Tekening 55.2',
-    floor: 'first' as const,
-    category: 'construction' as const,
-  };
-  registerMesh(showerFloorMesh, 'floor_bathroom_tile', showerFloorMeta, false, true);
-  firstGroup.add(showerFloorMesh);
-
-  // Sleek modern flush 15 × 15 cm square brushed-stainless doucheput (floor drain)
-  // Aligned to the 15×15 cm tile grid near the left/divider-wall corner (per Tekening 55.2).
-  // Uses progressive polygonOffset + clean Y separation above showerFloorMesh top (Y1 + 0.0085).
-  const drainX = showerMinX + 0.15 + 0.075; // 1 full 15 cm tile from left tiled wall
-  const drainZ = showerMaxZ - 0.15 - 0.075; // 1 full 15 cm tile from tiled shower divider wall
-  const drainBaseY = Y1 + 0.009;
+  const drainX = showerMinX + 0.15 + 0.075; // Near left/divider-wall corner per Tekening 55.2
+  const drainZ = showerMaxZ - 0.15 - 0.075;
+  const drainBaseY = Y1 + 0.006; // Cleanly above room_ff_badkamer top surface (Y1 + 0.005)
   const drainGroup = new THREE.Group();
   drainGroup.position.set(drainX, drainBaseY, drainZ);
 

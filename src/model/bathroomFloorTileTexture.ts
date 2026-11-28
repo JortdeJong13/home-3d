@@ -19,9 +19,9 @@ const TEX_SIZE = 512;
 const JOINT_HALF_M = 0.0011; // Crisp ~2.2 mm grey grout line
 
 // Medium warm-grey floor grout ("grijs gevoegd")
-const GROUT_R = 152;
-const GROUT_G = 148;
-const GROUT_B = 141;
+const GROUT_R = 136;
+const GROUT_G = 132;
+const GROUT_B = 126;
 
 function hash2D(ix: number, iy: number, seed = 0): number {
   let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
@@ -107,10 +107,10 @@ function buildTerraMaestrichtTextures(tileSizeM: number): BathroomFloorTileTextu
         speck -= 13.5; // Fine warm darker mineral grain
       }
 
-      // Base Mat Lichtbeige sandy greige (#cec2af -> 206, 194, 175)
-      const faceR = Math.min(255, Math.max(0, Math.round(206 * tileTone + cloud + speck)));
-      const faceG = Math.min(255, Math.max(0, Math.round(194 * tileTone + cloud * 0.96 + speck * 0.95)));
-      const faceB = Math.min(255, Math.max(0, Math.round(175 * tileTone + cloud * 0.90 + speck * 0.88)));
+      // Base Mat Lichtbeige muted greige-sandstone calibrated to showroom photo (#b8ae9e -> 184, 174, 158)
+      const faceR = Math.min(255, Math.max(0, Math.round(184 * tileTone + cloud + speck)));
+      const faceG = Math.min(255, Math.max(0, Math.round(174 * tileTone + cloud * 0.96 + speck * 0.95)));
+      const faceB = Math.min(255, Math.max(0, Math.round(158 * tileTone + cloud * 0.92 + speck * 0.90)));
 
       const r = Math.round(GROUT_R + (faceR - GROUT_R) * tileMask);
       const g = Math.round(GROUT_G + (faceG - GROUT_G) * tileMask);

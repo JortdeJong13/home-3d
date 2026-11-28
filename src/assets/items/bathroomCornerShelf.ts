@@ -144,16 +144,12 @@ export const bathroomCornerShelfPrefab: AssetPrefabDefinition = {
       roughness: 0.78,
       metalness: 0.0,
     });
-    const towelLightMat = new THREE.MeshStandardMaterial({
-      color: '#f4f3ef',
-      roughness: 0.94,
-      metalness: 0.0,
-    });
-    const towelSoftMat = new THREE.MeshStandardMaterial({
-      color: '#ecebe6',
-      roughness: 0.95,
-      metalness: 0.0,
-    });
+    const towelMats = [
+      new THREE.MeshStandardMaterial({ color: '#f4f2ee', roughness: 0.94, metalness: 0.0 }),
+      new THREE.MeshStandardMaterial({ color: '#edeae4', roughness: 0.95, metalness: 0.0 }),
+      new THREE.MeshStandardMaterial({ color: '#f0eee9', roughness: 0.94, metalness: 0.0 }),
+      new THREE.MeshStandardMaterial({ color: '#e8e4dd', roughness: 0.95, metalness: 0.0 }),
+    ];
 
     // =========================================================================
     // 1. WOODEN FRAME (2 rear-corner posts, 2 front outer legs, 2 top side rails)
@@ -224,43 +220,63 @@ export const bathroomCornerShelfPrefab: AssetPrefabDefinition = {
     }
 
     // =========================================================================
-    // 3. FOUR NEAT STACKS OF FOLDED WHITE BATH TOWELS (on all 4 tiers!)
-    //    Sized to real folded Dutch bath towels (~23 × 22 cm, e.g. 70×140 folded
-    //    in 3×6 or 50×100 folded in 2×4), filling the 26 × 26 cm shelves snugly.
+    // 3. CASUALLY STACKED FOLDED WHITE BATH TOWELS ON ALL 4 TIERS
+    //    Varied counts, gentle organic rotations, slight horizontal offsets &
+    //    subtle warm-white linen tone differences so they feel lived-in rather
+    //    than rigidly aligned.
     // =========================================================================
-    const stackSpecs: Array<{ tierIdx: number; layers: number; yawJitterDeg: number }> = [
-      { tierIdx: 0, layers: 4, yawJitterDeg: -1.0 },
-      { tierIdx: 1, layers: 4, yawJitterDeg: 1.2 },
-      { tierIdx: 2, layers: 4, yawJitterDeg: -0.7 },
-      { tierIdx: 3, layers: 3, yawJitterDeg: 0.9 }, // Top shelf stack sits neatly inside the open top frame
+    const baseTowelW = r - postSize - 0.016; // ~22.8 cm
+    const baseTowelD = r - postSize - 0.024; // ~22.0 cm
+    const baseTowelH = 0.036;
+    const towelGeo = createFoldedTowelGeo(baseTowelW, baseTowelH, baseTowelD);
+
+    const stackCenterX = -halfW + postSize + 0.008 + baseTowelW / 2;
+    const stackCenterZ = -halfD + postSize + 0.008 + baseTowelD / 2;
+
+    // Hand-tuned casual stacks: [dx, dz, yawDeg, scaleX, scaleY, scaleZ, matIdx]
+    const tierStacks: Array<Array<[number, number, number, number, number, number, number]>> = [
+      // Tier 1 (bottom): 3 relaxed bath towels
+      [
+        [0.002, 0.001, -3.5, 1.01, 1.06, 0.99, 0],
+        [-0.004, 0.006, 4.8, 0.97, 0.98, 1.01, 1],
+        [0.005, -0.003, -6.2, 0.95, 1.04, 0.96, 2],
+      ],
+      // Tier 2: 4 casually stacked towels with subtle twist
+      [
+        [-0.002, 0.002, 2.6, 1.00, 1.00, 1.00, 3],
+        [0.004, -0.002, -4.4, 0.98, 0.96, 0.98, 0],
+        [-0.003, 0.005, 6.5, 0.96, 1.02, 0.95, 2],
+        [0.003, 0.002, -2.8, 0.92, 0.94, 0.93, 1],
+      ],
+      // Tier 3: 3 towels, top one slightly askew
+      [
+        [0.001, -0.001, -2.2, 1.00, 1.04, 0.99, 1],
+        [-0.004, 0.004, 5.4, 0.97, 0.98, 0.98, 0],
+        [0.006, 0.005, -8.5, 0.93, 1.00, 0.94, 3],
+      ],
+      // Tier 4 (top shelf): 2 cozy towels sitting naturally inside the open frame
+      [
+        [-0.002, 0.002, 3.8, 0.98, 1.05, 0.97, 2],
+        [0.005, -0.002, -7.2, 0.93, 0.98, 0.93, 0],
+      ],
     ];
 
-    const towelW = r - postSize - 0.012; // ~23.2 cm along rear wall (snug fit inside 26 cm shelf)
-    const towelD = r - postSize - 0.020; // ~22.4 cm along left wall
-    const towelH = 0.036;                // ~3.6 cm plush folded layer
-    const towelGeo = createFoldedTowelGeo(towelW, towelH, towelD);
-
-    // Tucked snugly into the 90° corner right against the rear posts, filling the shelf width
-    const stackCenterX = -halfW + postSize + 0.004 + towelW / 2;
-    const stackCenterZ = -halfD + postSize + 0.004 + towelD / 2;
-
-    for (const spec of stackSpecs) {
-      const baseY = shelfHeights[spec.tierIdx] + shelfThick;
+    for (let t = 0; t < tierStacks.length; t++) {
+      let curY = shelfHeights[t] + shelfThick;
       const stackGroup = new THREE.Group();
-      stackGroup.name = `corner_shelf_towel_stack_${spec.tierIdx + 1}`;
-      stackGroup.position.set(stackCenterX, baseY, stackCenterZ);
-      stackGroup.rotation.y = THREE.MathUtils.degToRad(spec.yawJitterDeg);
+      stackGroup.name = `corner_shelf_towel_stack_${t + 1}`;
+      stackGroup.position.set(stackCenterX, 0, stackCenterZ);
 
-      for (let l = 0; l < spec.layers; l++) {
-        const mat = l % 2 === 0 ? towelLightMat : towelSoftMat;
-        const towel = new THREE.Mesh(towelGeo, mat);
-        towel.name = `towel_${spec.tierIdx + 1}_${l + 1}`;
-        // Slight organic horizontal shift & tiny yaw per folded towel so stack reads naturally
-        const jitterX = ((spec.tierIdx * 7 + l * 13) % 5 - 2) * 0.0016;
-        const jitterZ = ((spec.tierIdx * 11 + l * 5) % 5 - 2) * 0.0016;
-        towel.position.set(jitterX, l * (towelH - 0.002), jitterZ);
-        towel.rotation.y = THREE.MathUtils.degToRad(((l % 3) - 1) * 1.1);
+      const towels = tierStacks[t];
+      for (let l = 0; l < towels.length; l++) {
+        const [dx, dz, yawDeg, sx, sy, sz, matIdx] = towels[l];
+        const towel = new THREE.Mesh(towelGeo, towelMats[matIdx]);
+        towel.name = `towel_${t + 1}_${l + 1}`;
+        towel.scale.set(sx, sy, sz);
+        towel.position.set(dx, curY, dz);
+        towel.rotation.y = THREE.MathUtils.degToRad(yawDeg);
         stackGroup.add(towel);
+        curY += baseTowelH * sy - 0.0025;
       }
 
       group.add(stackGroup);
