@@ -452,12 +452,12 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
     id: 'ff_badkamer_hoekrek',
     prefabId: 'bathroom_corner_shelf',
-    label: 'Houten Hoekrek Badkamer met Handdoeken (38 × 38 × 112 cm)',
+    label: 'Houten Hoekrek Badkamer met Handdoeken (27 × 27 × 110 cm)',
     floor: 'first',
-    positionXZ: [0.608, -9.852],
+    positionXZ: [0.553, -9.907],
     rotationDeg: 0,
     provenance: 'user_supplied',
-    source: 'User reference photo & First floor HomeByMe: 4-tier wooden quarter-circle corner towel shelf in rear-left corner of Badkamer',
+    source: 'User reference photo & First floor HomeByMe: slender 4-tier wooden quarter-circle corner towel shelf in rear-left corner of Badkamer',
   },
   {
     id: 'gf_hal_meterkast',

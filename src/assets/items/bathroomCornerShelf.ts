@@ -126,11 +126,11 @@ function createFoldedTowelGeo(w: number, h: number, d: number): THREE.BufferGeom
  */
 export const bathroomCornerShelfPrefab: AssetPrefabDefinition = {
   prefabId: 'bathroom_corner_shelf',
-  defaultLabel: 'Houten Hoekrek Badkamer met Handdoeken (38 × 38 × 112 cm)',
+  defaultLabel: 'Houten Hoekrek Badkamer met Handdoeken (27 × 27 × 110 cm)',
   defaultDimensions: {
-    width: cm(38, 'user_supplied', 'User reference photo & HomeByMe: 4-tier wooden quarter-circle corner shelf (38 cm radius)'),
-    depth: cm(38, 'user_supplied', 'User reference photo & HomeByMe: 4-tier wooden quarter-circle corner shelf (38 cm radius)'),
-    height: cm(112, 'user_supplied', 'User reference photo: 4-tier wooden corner towel shelf with top open frame rails (112 cm tall)'),
+    width: cm(27, 'user_supplied', 'User reference photo & HomeByMe: slender 4-tier wooden quarter-circle corner shelf (27 cm radius)'),
+    depth: cm(27, 'user_supplied', 'User reference photo & HomeByMe: slender 4-tier wooden quarter-circle corner shelf (27 cm radius)'),
+    height: cm(110, 'user_supplied', 'User reference photo: slender 4-tier wooden corner towel shelf with top open frame rails (110 cm tall)'),
   },
   build3D: ({ width, depth, height }) => {
     const group = new THREE.Group();
@@ -158,7 +158,7 @@ export const bathroomCornerShelfPrefab: AssetPrefabDefinition = {
     // =========================================================================
     // 1. WOODEN FRAME (2 rear-corner posts, 2 front outer legs, 2 top side rails)
     // =========================================================================
-    const postSize = 0.024; // 2.4 × 2.4 cm crisp square oak posts
+    const postSize = 0.018; // 1.8 × 1.8 cm slender square oak posts
     const halfP = postSize / 2;
 
     // Two adjacent vertical posts forming the 90° rear corner (as seen in reference photo)
@@ -211,10 +211,10 @@ export const bathroomCornerShelfPrefab: AssetPrefabDefinition = {
     // =========================================================================
     // 2. FOUR QUARTER-CIRCLE WOODEN SHELVES
     // =========================================================================
-    const shelfThick = 0.018;
-    const shelfRadius = r - 0.004;
+    const shelfThick = 0.014;
+    const shelfRadius = r - 0.003;
     const shelfGeo = createQuarterCircleShelfGeo(shelfRadius, shelfThick);
-    const shelfHeights = [0.085, 0.355, 0.625, 0.895]; // Top open handle rises 22.5 cm above 4th shelf
+    const shelfHeights = [0.080, 0.345, 0.610, 0.875]; // Top open handle rises 22.5 cm above 4th shelf
 
     for (let i = 0; i < shelfHeights.length; i++) {
       const shelf = new THREE.Mesh(shelfGeo, woodMat);
