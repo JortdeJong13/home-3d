@@ -37,6 +37,16 @@ export interface AssetBuilderContext {
    * `mesh.userData.isInteractiveTrigger = true` so they are excluded from shadow/inspector registration.
    */
   registerInteractiveDoor?: (registration: InteractiveDoorRegistration) => void;
+  /**
+   * Optional hook to register a Night-mode exterior SpotLight owned by an asset (e.g. garden uplight).
+   * Intensity is driven automatically by `applyDayNightState` via `light.userData.maxNightIntensity`.
+   */
+  registerNightLight?: (light: THREE.SpotLight) => void;
+  /**
+   * Optional hook to register a Night-only ShaderMaterial (e.g. volumetric spotlight beam cone)
+   * whose `uniforms.uNightStrength.value` is driven automatically in `[0, 1]` by `applyDayNightState`.
+   */
+  registerNightShader?: (material: THREE.ShaderMaterial) => void;
 }
 
 export interface AssetPrefabDefinition {

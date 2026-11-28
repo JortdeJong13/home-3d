@@ -76,6 +76,8 @@ export interface HouseSceneGroups {
   /** Individual staggered items (Oprit tiles, Tuinpoort, installations, and placed furniture) */
   staggeredAssets: StaggeredAssetEntry[];
   interiorLights: THREE.PointLight[];
+  exteriorSpotLights: THREE.SpotLight[];
+  nightEffectShaders: THREE.ShaderMaterial[];
   materialMap: Map<MaterialId, THREE.MeshStandardMaterial>;
   meshRegistry: Array<{
     mesh: THREE.Mesh;
@@ -377,6 +379,8 @@ void main() {`
   const meshRegistry: HouseSceneGroups['meshRegistry'] = [];
   const staggeredAssets: StaggeredAssetEntry[] = [];
   const interiorLights: THREE.PointLight[] = [];
+  const exteriorSpotLights: THREE.SpotLight[] = [];
+  const nightEffectShaders: THREE.ShaderMaterial[] = [];
   const doorManager = new InteractiveDoorManager();
 
   const registerStaggered = (
@@ -571,7 +575,15 @@ void main() {`
   // ===========================================================================
   // 8. PLACED 3D ASSETS (Furniture, Kitchen, Garden Objects from assetRegistry.ts)
   // ===========================================================================
-  buildPlacedAssets(furnitureGroups, getMat, registerMesh, registerStaggered, doorManager);
+  buildPlacedAssets(
+    furnitureGroups,
+    getMat,
+    registerMesh,
+    registerStaggered,
+    doorManager,
+    exteriorSpotLights,
+    nightEffectShaders
+  );
 
   // ===========================================================================
   // 9. WARM INTERIOR LIGHTS (For Night Mode)
@@ -606,6 +618,8 @@ void main() {`
     furnitureGroups,
     staggeredAssets,
     interiorLights,
+    exteriorSpotLights,
+    nightEffectShaders,
     materialMap,
     meshRegistry,
     backdropFadeMaterial: null,
@@ -4170,7 +4184,9 @@ function buildPlacedAssets(
     baseY: number,
     instancedTarget?: { mesh: THREE.InstancedMesh; index: number }
   ) => void,
-  doorManager?: InteractiveDoorManager
+  doorManager?: InteractiveDoorManager,
+  exteriorSpotLights?: THREE.SpotLight[],
+  nightEffectShaders?: THREE.ShaderMaterial[]
 ) {
   const floorBaseY: Record<FloorLayerId, number> = {
     plot: 0.0,
@@ -4214,6 +4230,8 @@ function buildPlacedAssets(
             });
           }
         : undefined,
+      registerNightLight: exteriorSpotLights ? (light) => exteriorSpotLights.push(light) : undefined,
+      registerNightShader: nightEffectShaders ? (mat) => nightEffectShaders.push(mat) : undefined,
     });
     const baseY = floorBaseY[placed.floor] + (placed.elevationOffsetY ?? 0.0);
     assetGroup.position.set(placed.positionXZ[0], baseY, placed.positionXZ[1]);
@@ -4228,7 +4246,7 @@ function buildPlacedAssets(
     assetGroup.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh;
-        if (mesh.userData?.isInteractiveTrigger) return;
+        if (mesh.userData?.isInteractiveTrigger || mesh.userData?.isLightBeam) return;
         const matName = (mesh.material as THREE.Material)?.name as MaterialId | undefined;
         registerMesh(mesh, matName && MATERIAL_PALETTE[matName] ? matName : 'interior_wall_plaster', {
           id: placed.id,

@@ -179,11 +179,20 @@ export function applyDayNightState(
 
   rig.rimLight.intensity = THREE.MathUtils.lerp(rimIntDay, rimIntNight, t);
 
-  // 4. Interior Warm Point Lights (smoothly turn on as dusk/night arrives; subtly warmer in autumn/winter)
+  // 4. Interior Warm Point Lights & Exterior Garden Uplight Spotlights (turn on smoothly at dusk/night)
   const interiorFactor = THREE.MathUtils.smoothstep(t, 0.25, 0.85);
   for (const pt of groups.interiorLights) {
     const maxI = (pt.userData.maxNightIntensity as number) ?? 4.0;
     pt.intensity = maxI * interiorFactor * interiorGlowBoost;
+  }
+  for (const spot of groups.exteriorSpotLights) {
+    const maxI = (spot.userData.maxNightIntensity as number) ?? 3.8;
+    spot.intensity = maxI * interiorFactor * interiorGlowBoost;
+  }
+  for (const shaderMat of groups.nightEffectShaders) {
+    if (shaderMat.uniforms.uNightStrength) {
+      shaderMat.uniforms.uNightStrength.value = interiorFactor;
+    }
   }
 
   // 5. Outer Ground Diffusion Shader Colour & Surface Snow/Wet Uniforms
