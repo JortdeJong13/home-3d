@@ -33,9 +33,9 @@ const TEX_SIZE = 1024;
 const GROOVE_HALF_M = 0.00075;
 
 // Soft tone-on-tone warm oak shadow inside the micro V-groove
-const GROOVE_R = 166;
-const GROOVE_G = 138;
-const GROOVE_B = 104;
+const GROOVE_R = 180;
+const GROOVE_G = 154;
+const GROOVE_B = 120;
 
 // Natural staggered end-joint phases per column (all adjacent & wrap-around pairs ≥ 0.28 plank = 34 cm)
 const COLUMN_STAGGERS = [
@@ -294,20 +294,20 @@ export function getUpperFloorOakTextures(): UpperFloorOakTextureSet {
       );
 
       // Smooth warm light-brown oak ("lichtbruin eiken") calibrated for interior shaded lighting:
-      // Deep oak grain #bc9d78 -> Mid light-brown oak #cbad86 -> Warm honey highlight #d7bb95
+      // Deep oak grain #caad89 -> Mid light-brown oak #d8bc97 -> Warm light oak highlight #e4caa6
       let baseR: number;
       let baseG: number;
       let baseB: number;
       if (grainVal < 0.5) {
         const k = grainVal * 2.0;
-        baseR = lerp(188, 203, k);
-        baseG = lerp(157, 173, k);
-        baseB = lerp(120, 134, k);
+        baseR = lerp(202, 216, k);
+        baseG = lerp(173, 188, k);
+        baseB = lerp(137, 151, k);
       } else {
         const k = (grainVal - 0.5) * 2.0;
-        baseR = lerp(203, 215, k);
-        baseG = lerp(173, 187, k);
-        baseB = lerp(134, 149, k);
+        baseR = lerp(216, 228, k);
+        baseG = lerp(188, 202, k);
+        baseB = lerp(151, 166, k);
       }
 
       const plankR = clamp(baseR * plank.brightness + plank.warmth, 0, 255);
