@@ -22,6 +22,7 @@ export type MaterialId =
   | 'floor_berging_concrete'
   | 'floor_bedroom_soft'
   | 'floor_zolder_wood'
+  | 'floor_upper_oak'
   | 'slab_structural_edge'
   | 'roof_tile_anthracite'
   | 'roof_flat_bitumen'
@@ -210,6 +211,15 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     metalness: 0.0,
     emissiveNight: '#ffc994',
     emissiveIntensityNight: 0.11,
+  },
+  // 1st & 2nd Floor Click PVC Oak Planks (GAMMA Primo Lichtbruin Eiken 1220×180 mm)
+  floor_upper_oak: {
+    colorDay: '#ffffff',
+    colorNight: '#cfc3b2',
+    roughness: 0.87,
+    metalness: 0.0,
+    emissiveNight: '#ffcf94',
+    emissiveIntensityNight: 0.13,
   },
   slab_structural_edge: {
     colorDay: '#f2efe9',

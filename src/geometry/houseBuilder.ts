@@ -17,6 +17,10 @@ import {
   getBathroomFloorTileTextures,
   applyWorldBathroomFloorTileUVs,
 } from '../model/bathroomFloorTileTexture';
+import {
+  getUpperFloorOakTextures,
+  applyWorldUpperOakUVs,
+} from '../model/upperFloorOakTexture';
 import { ProvenanceType } from '../model/units';
 import {
   OPENING_PREFABS,
@@ -216,6 +220,7 @@ export function buildHouseScene(): HouseSceneGroups {
   const groundTileTextures = getGroundFloorTileTextures();
   const bathroomWallTileTextures = getBathroomWallTileTextures();
   const bathroomFloorTileTextures = getBathroomFloorTileTextures();
+  const upperFloorOakTextures = getUpperFloorOakTextures();
   const seasonUniforms: SeasonSurfaceUniforms = {
     uSeasonSnow: { value: 0 },
     uSeasonWet: { value: 0 },
@@ -261,6 +266,14 @@ export function buildHouseScene(): HouseSceneGroups {
             map: bathroomFloorTileTextures.map,
             bumpMap: bathroomFloorTileTextures.bumpMap,
             bumpScale: 0.0011,
+          }
+        : {}),
+      ...(id === 'floor_upper_oak'
+        ? {
+            map: upperFloorOakTextures.map,
+            normalMap: upperFloorOakTextures.normalMap,
+            normalScale: new THREE.Vector2(0.45, 0.45),
+            roughnessMap: upperFloorOakTextures.roughnessMap,
           }
         : {}),
     });
@@ -506,6 +519,81 @@ void main() {`
       true
     );
     groundGroup.add(mesh);
+  }
+
+  // Seamless upper-floor oak plank infill through interior doorways on 1st & 2nd floor
+  const Y1_THRESH = HOUSE_DIMENSIONS.firstFloorElevation.metres;
+  const Y2_THRESH = HOUSE_DIMENSIONS.secondFloorElevation.metres;
+  const upperDoorwayThresholds: Array<{
+    id: string;
+    label: string;
+    floor: 'first' | 'second';
+    elevationY: number;
+    bounds: [number, number, number, number];
+  }> = [
+    {
+      id: 'ff_threshold_bedroom2',
+      label: 'Click PVC Dorpel Overloop naar Slaapkamer 2',
+      floor: 'first',
+      elevationY: Y1_THRESH,
+      bounds: [2.90, -3.96, 3.80, -3.84],
+    },
+    {
+      id: 'ff_threshold_kast',
+      label: 'Click PVC Dorpel Overloop naar Inloopkast',
+      floor: 'first',
+      elevationY: Y1_THRESH,
+      bounds: [4.00, -5.53, 4.07, -4.63],
+    },
+    {
+      id: 'ff_threshold_kantoor',
+      label: 'Click PVC Dorpel Overloop naar Kantoor',
+      floor: 'first',
+      elevationY: Y1_THRESH,
+      bounds: [2.90, -6.30, 3.80, -6.23],
+    },
+    {
+      id: 'ff_threshold_badkamer',
+      label: 'Click PVC Dorpel Overloop naar Badkamer',
+      floor: 'first',
+      elevationY: Y1_THRESH,
+      bounds: [1.40, -6.30, 2.30, -6.23],
+    },
+    {
+      id: 'sf_threshold_overloop_to_zolder',
+      label: 'Click PVC Dorpel Overloop naar Zolder',
+      floor: 'second',
+      elevationY: Y2_THRESH,
+      bounds: [2.94, -5.999, 3.065, -5.099],
+    },
+  ];
+  for (const strip of upperDoorwayThresholds) {
+    const [x0, z0, x1, z1] = strip.bounds;
+    const w = x1 - x0;
+    const d = z1 - z0;
+    const t = 0.03;
+    const cx = (x0 + x1) / 2;
+    const cy = strip.elevationY - t / 2 + 0.005;
+    const cz = (z0 + z1) / 2;
+    const geo = new THREE.BoxGeometry(w, t, d);
+    applyWorldUpperOakUVs(geo, cx, cy, cz);
+    const mesh = new THREE.Mesh(geo, getMat('floor_upper_oak'));
+    mesh.position.set(cx, cy, cz);
+    registerMesh(
+      mesh,
+      'floor_upper_oak',
+      {
+        id: strip.id,
+        label: strip.label,
+        dimensionsLabel: `${(w * 100).toFixed(0)} × ${(d * 100).toFixed(0)} cm`,
+        provenance: 'calculated',
+        source: 'Doorlopende Click PVC lichtbruin eiken (1220×180 mm) ter plaatse van binnendeurkozijn',
+        floor: strip.floor,
+      },
+      false,
+      true
+    );
+    (strip.floor === 'first' ? firstGroup : secondGroup).add(mesh);
   }
 
   // ===========================================================================
@@ -2559,8 +2647,12 @@ function buildRoomSlab(
       bevelEnabled: false,
     });
     finishGeo.rotateX(-Math.PI / 2);
+    const finishPosY = room.elevationY - finishThickness + 0.005;
+    if (room.topMaterial === 'floor_upper_oak') {
+      applyWorldUpperOakUVs(finishGeo, 0, finishPosY, 0);
+    }
     const finishMesh = new THREE.Mesh(finishGeo, getMat(room.topMaterial));
-    finishMesh.position.y = room.elevationY - finishThickness + 0.005;
+    finishMesh.position.y = finishPosY;
     registerMesh(
       finishMesh,
       room.topMaterial,
@@ -2590,6 +2682,8 @@ function buildRoomSlab(
     applyWorldFloorTileUVs(finishGeo, centerX, centerY, centerZ);
   } else if (room.topMaterial === 'floor_bathroom_tile') {
     applyWorldBathroomFloorTileUVs(finishGeo, centerX, centerZ);
+  } else if (room.topMaterial === 'floor_upper_oak') {
+    applyWorldUpperOakUVs(finishGeo, centerX, centerY, centerZ);
   }
   const finishMesh = new THREE.Mesh(finishGeo, getMat(room.topMaterial));
   finishMesh.position.set(centerX, centerY, centerZ);

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MaterialId } from '../model/materials';
 import { applyScaledLocalTileUVs } from '../model/floorTileTexture';
+import { applyScaledLocalUpperOakUVs } from '../model/upperFloorOakTexture';
 import { FloorLayerId, ProvenanceType } from '../model/houseData';
 import { InspectableMetadata, ElementCategory, RegisterMeshFn } from './houseBuilder';
 import { InteractiveDoor } from '../viewer/interactiveDoors';
@@ -911,6 +912,8 @@ export function instantiateOpeningPrefab3D(
       const interiorStripGeo = new THREE.BoxGeometry(op.width, floorHeight, interiorDepth);
       if (interiorFloorMat === 'floor_ground_tile') {
         applyScaledLocalTileUVs(interiorStripGeo, op.width, floorHeight, interiorDepth);
+      } else if (interiorFloorMat === 'floor_upper_oak') {
+        applyScaledLocalUpperOakUVs(interiorStripGeo, op.width, floorHeight, interiorDepth);
       }
       const interiorStrip = new THREE.Mesh(
         interiorStripGeo,
@@ -1121,7 +1124,7 @@ export function instantiateOpeningPrefab3D(
     case 'window_french_balcony_1st':
     case 'neighbour_french_balcony': {
       if (op.prefabId === 'window_french_balcony_1st') {
-        addExteriorDoorThreshold('floor_bedroom_soft', 'window_frame_cream');
+        addExteriorDoorThreshold('floor_upper_oak', 'window_frame_cream');
       } else {
         addExteriorDoorThreshold('neighbour_wall_grey', 'neighbour_window_grey');
       }
