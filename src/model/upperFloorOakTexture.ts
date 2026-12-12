@@ -29,13 +29,13 @@ export const UPPER_OAK_ORIGIN_Z = -0.40;
 
 const TEX_SIZE = 1024;
 
-// 4-sided micro V-groove half-width (~1.5 mm per side -> ~3 mm subtle bevel seam)
-const GROOVE_HALF_M = 0.0015;
+// Hairline 4-sided micro V-groove half-width (~0.75 mm per side -> ~1.5 mm subtle bevel seam)
+const GROOVE_HALF_M = 0.00075;
 
-// Warm darkened oak tone inside the micro V-groove
-const GROOVE_R = 138;
-const GROOVE_G = 110;
-const GROOVE_B = 79;
+// Soft tone-on-tone warm oak shadow inside the micro V-groove
+const GROOVE_R = 166;
+const GROOVE_G = 138;
+const GROOVE_B = 104;
 
 // Natural staggered end-joint phases per column (all adjacent & wrap-around pairs ≥ 0.28 plank = 34 cm)
 const COLUMN_STAGGERS = [
@@ -138,8 +138,8 @@ export function getUpperFloorOakTextures(): UpperFloorOakTextureSet {
   // Micro V-groove mask extents in plank-local fractions
   const grooveU = GROOVE_HALF_M / UPPER_OAK_PLANK_WIDTH_M;
   const grooveV = GROOVE_HALF_M / UPPER_OAK_PLANK_LENGTH_M;
-  const featherU = (1.15 / TEX_SIZE) * UPPER_OAK_COLS;
-  const featherV = (1.15 / TEX_SIZE) * UPPER_OAK_ROWS;
+  const featherU = (0.75 / TEX_SIZE) * UPPER_OAK_COLS;
+  const featherV = (0.75 / TEX_SIZE) * UPPER_OAK_ROWS;
 
   // Precompute per-plank characteristics for all 12 × 2 planks
   interface PlankProfile {
@@ -164,11 +164,11 @@ export function getUpperFloorOakTextures(): UpperFloorOakTextureSet {
       planks[idx] = {
         seedX: hash2D(col, row, 17) * 73.0 + 5.0,
         seedY: hash2D(col, row, 31) * 73.0 + 11.0,
-        // Gentle sorted-oak variation between adjacent planks (±5.5% brightness, subtle warmth shift)
-        brightness: 0.945 + hash2D(col, row, 53) * 0.11,
-        warmth: (hash2D(col, row, 79) - 0.5) * 9.0,
+        // Gentle sorted-oak variation between adjacent planks (±3.5% brightness, subtle warmth shift)
+        brightness: 0.965 + hash2D(col, row, 53) * 0.07,
+        warmth: (hash2D(col, row, 79) - 0.5) * 5.0,
         // Calm flowing growth-ring spacing
-        ringFreq: 24.0 + hash2D(col, row, 97) * 16.0,
+        ringFreq: 20.0 + hash2D(col, row, 97) * 12.0,
         ringCenterX: (hash2D(col, row, 113) - 0.5) * 0.22,
         ringPhase: hash2D(col, row, 127) * Math.PI * 2,
         // Calm sorted oak: only ~35% of planks carry a small, soft natural knot
@@ -207,13 +207,13 @@ export function getUpperFloorOakTextures(): UpperFloorOakTextureSet {
         smoothstep(grooveV * 0.45, grooveV + featherV, 1.0 - rowFrac);
       const plankMask = maskU * maskV;
 
-      // Slightly wider bevel slope mask for subtle chamfer shading in heightField
+      // Tight micro-bevel slope mask so normalMap keeps seams crisp and slender
       const bevelU =
-        smoothstep(0, grooveU * 2.2 + featherU, colFrac) *
-        smoothstep(0, grooveU * 2.2 + featherU, 1.0 - colFrac);
+        smoothstep(0, grooveU * 1.45 + featherU, colFrac) *
+        smoothstep(0, grooveU * 1.45 + featherU, 1.0 - colFrac);
       const bevelV =
-        smoothstep(0, grooveV * 2.2 + featherV, rowFrac) *
-        smoothstep(0, grooveV * 2.2 + featherV, 1.0 - rowFrac);
+        smoothstep(0, grooveV * 1.45 + featherV, rowFrac) *
+        smoothstep(0, grooveV * 1.45 + featherV, 1.0 - rowFrac);
       const bevelMask = bevelU * bevelV;
 
       // Plank-local coordinates in metres
@@ -229,8 +229,8 @@ export function getUpperFloorOakTextures(): UpperFloorOakTextureSet {
         const dist2 = dx * dx + dy * dy;
         if (dist2 < 9.0) {
           const dist = Math.sqrt(dist2);
-          knotWarp = Math.exp(-dist2 * 0.42) * 0.022 * (dx >= 0 ? 1 : -1);
-          knotShade = (1.0 - smoothstep(0.35, 1.35, dist)) * 0.18;
+          knotWarp = Math.exp(-dist2 * 0.42) * 0.016 * (dx >= 0 ? 1 : -1);
+          knotShade = (1.0 - smoothstep(0.35, 1.35, dist)) * 0.09;
         }
       }
 
@@ -260,54 +260,54 @@ export function getUpperFloorOakTextures(): UpperFloorOakTextureSet {
       // Soften the sine crests so wood rings read naturally like matte oak rather than zebra stripes
       const softRing = Math.pow(ringWave, 0.78);
 
-      // Fine longitudinal oak fibers & delicate pores
+      // Smooth longitudinal oak fibers & whisper-fine pores
       const fiberStreak = fbm2D(
-        (lx + plank.seedX) * 58.0,
-        (ly + plank.seedY) * 4.2,
-        3,
+        (lx + plank.seedX) * 34.0,
+        (ly + plank.seedY) * 2.8,
+        2,
         409
       );
       const oakPore = valueNoise2D(
-        (lx + plank.seedX) * 145.0,
-        (ly + plank.seedY) * 13.0,
+        (lx + plank.seedX) * 78.0,
+        (ly + plank.seedY) * 7.5,
         521
       );
-      const poreIndent = smoothstep(0.76, 0.94, oakPore);
+      const poreIndent = smoothstep(0.80, 0.96, oakPore);
 
       // Gentle length-wise tonal sweep along each plank
       const plankSweep = fbm2D(
-        (lx + plank.seedX) * 2.2,
-        (ly + plank.seedY) * 0.9,
+        (lx + plank.seedX) * 2.0,
+        (ly + plank.seedY) * 0.85,
         2,
         617
       );
 
       const grainVal = clamp(
         0.5 +
-          (softRing - 0.5) * 0.42 +
-          (fiberStreak - 0.5) * 0.36 +
-          (plankSweep - 0.5) * 0.18 -
-          poreIndent * 0.12 -
+          (softRing - 0.5) * 0.24 +
+          (fiberStreak - 0.5) * 0.18 +
+          (plankSweep - 0.5) * 0.14 -
+          poreIndent * 0.04 -
           knotShade,
         0,
         1
       );
 
-      // Warm light-brown oak ("lichtbruin eiken") calibrated for interior shaded lighting:
-      // Deep oak grain #ae8d66 -> Mid light-brown oak #c8a880 -> Warm honey highlight #dcbf98
+      // Smooth warm light-brown oak ("lichtbruin eiken") calibrated for interior shaded lighting:
+      // Deep oak grain #bc9d78 -> Mid light-brown oak #cbad86 -> Warm honey highlight #d7bb95
       let baseR: number;
       let baseG: number;
       let baseB: number;
       if (grainVal < 0.5) {
         const k = grainVal * 2.0;
-        baseR = lerp(174, 200, k);
-        baseG = lerp(141, 168, k);
-        baseB = lerp(102, 128, k);
+        baseR = lerp(188, 203, k);
+        baseG = lerp(157, 173, k);
+        baseB = lerp(120, 134, k);
       } else {
         const k = (grainVal - 0.5) * 2.0;
-        baseR = lerp(200, 220, k);
-        baseG = lerp(168, 191, k);
-        baseB = lerp(128, 152, k);
+        baseR = lerp(203, 215, k);
+        baseG = lerp(173, 187, k);
+        baseB = lerp(134, 149, k);
       }
 
       const plankR = clamp(baseR * plank.brightness + plank.warmth, 0, 255);
@@ -321,22 +321,22 @@ export function getUpperFloorOakTextures(): UpperFloorOakTextureSet {
       albedoData[idx + 2] = Math.round(lerp(GROOVE_B, plankB, plankMask));
       albedoData[idx + 3] = 255;
 
-      // Tactile embossed wood relief ("voelbare houtstructuur") + 4-sided micro V-groove bevel
+      // Very smooth, subtle embossed wood relief + slender 4-sided micro V-groove
       const plankHeight = clamp(
-        0.68 +
-          (softRing - 0.5) * 0.12 +
-          (fiberStreak - 0.5) * 0.18 -
-          poreIndent * 0.22 -
-          knotShade * 0.16,
-        0.22,
-        1.0
+        0.74 +
+          (softRing - 0.5) * 0.04 +
+          (fiberStreak - 0.5) * 0.05 -
+          poreIndent * 0.04 -
+          knotShade * 0.05,
+        0.55,
+        0.92
       );
-      const groovedHeight = lerp(0.14, plankHeight, 0.35 * plankMask + 0.65 * bevelMask);
+      const groovedHeight = lerp(0.42, plankHeight, 0.40 * plankMask + 0.60 * bevelMask);
       heightField[pIdx] = groovedHeight;
 
-      // Soft powdery-matte PVC finish (roughness ~0.84..0.93), slightly flatter in pores & micro-grooves
-      const plankRough = lerp(238, 214, clamp(plankHeight, 0, 1));
-      const grooveRough = 244;
+      // Uniform soft powdery-matte PVC finish (roughness ~0.85..0.91)
+      const plankRough = lerp(232, 218, clamp(plankHeight, 0, 1));
+      const grooveRough = 238;
       const roughVal = Math.round(clamp(lerp(grooveRough, plankRough, plankMask), 0, 255));
       roughnessData[idx] = roughVal;
       roughnessData[idx + 1] = roughVal;
@@ -345,8 +345,8 @@ export function getUpperFloorOakTextures(): UpperFloorOakTextureSet {
     }
   }
 
-  // Convert periodic heightField into a subtle tangent-space normalMap
-  const normalStrength = 2.1;
+  // Convert periodic heightField into a gentle tangent-space normalMap
+  const normalStrength = 0.85;
   for (let py = 0; py < TEX_SIZE; py++) {
     const pyUp = (py - 1 + TEX_SIZE) % TEX_SIZE;
     const pyDown = (py + 1) % TEX_SIZE;

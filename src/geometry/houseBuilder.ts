@@ -272,7 +272,7 @@ export function buildHouseScene(): HouseSceneGroups {
         ? {
             map: upperFloorOakTextures.map,
             normalMap: upperFloorOakTextures.normalMap,
-            normalScale: new THREE.Vector2(0.45, 0.45),
+            normalScale: new THREE.Vector2(0.18, 0.18),
             roughnessMap: upperFloorOakTextures.roughnessMap,
           }
         : {}),
