@@ -21,6 +21,7 @@ import { bathroomRadiatorElectricPrefab } from './items/bathroomRadiatorElectric
 import { showerSetChromePrefab } from './items/showerSetChrome';
 import { bathroomCornerShelfPrefab } from './items/bathroomCornerShelf';
 import { bedLivsonNo6Prefab } from './items/bedLivsonNo6';
+import { nightstandLivsonNo6Prefab } from './items/nightstandLivsonNo6';
 import {
   solarPanelAikoPrefab,
   solarMountingRackPrefab,
@@ -58,6 +59,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   shower_set_chrome: showerSetChromePrefab,
   bathroom_corner_shelf: bathroomCornerShelfPrefab,
   bed_livson_no6_160x220: bedLivsonNo6Prefab,
+  nightstand_livson_no6: nightstandLivsonNo6Prefab,
   solar_panel_aiko_475: solarPanelAikoPrefab,
   solar_mounting_rack_5x2: solarMountingRackPrefab,
 };
@@ -478,6 +480,28 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     provenance: 'user_supplied',
     source:
       'Swiss Sense LIVSON No. 6 (160×220 cm, Rivale Shell & Natural Oak; slank afgerond hoofdbord 197×10.5×100 cm) geplaatst tegen woningscheidende wand (X=5.57 m) op exacte hartlijn Z=-1.97 m uit slaapkamerfoto (101.5 cm boven / 65.9 cm onder)',
+  },
+  {
+    id: 'ff_slaapkamer_nachtkast_voor',
+    prefabId: 'nightstand_livson_no6',
+    label: 'Nachtkast Swiss Sense LIVSON No. 6 (Voorzijde · 53 × 42 × 44.5 cm)',
+    floor: 'first',
+    positionXZ: [5.356, -0.693],
+    rotationDeg: 270,
+    provenance: 'user_supplied',
+    source:
+      'Swiss Sense Nachtkast LIVSON No. 6 (53×42×44.5 cm, Rivale Shell & Natural Oak) symmetrisch naast voorzijde hoofdbord (2.7 cm van hoofdbord, 2.8 cm van voorgevel, 21.6 cm vrij van Frans balkon)',
+  },
+  {
+    id: 'ff_slaapkamer_nachtkast_achter',
+    prefabId: 'nightstand_livson_no6',
+    label: 'Nachtkast Swiss Sense LIVSON No. 6 (Kastzijde · 53 × 42 × 44.5 cm)',
+    floor: 'first',
+    positionXZ: [5.356, -3.247],
+    rotationDeg: 270,
+    provenance: 'user_supplied',
+    source:
+      'Swiss Sense Nachtkast LIVSON No. 6 (53×42×44.5 cm, Rivale Shell & Natural Oak) symmetrisch naast kastzijde hoofdbord (2.7 cm van hoofdbord, 37.8 cm van kastwand)',
   },
   {
     id: 'gf_hal_meterkast',
