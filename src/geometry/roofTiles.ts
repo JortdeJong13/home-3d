@@ -166,8 +166,8 @@ function evalOvhWave(uRaw: number): { h: number; dhdu: number; ao: number } {
     const t = (u - 0.23) / 0.23; // [-1, 1]
     const h = 0.005 * t * t;
     const dhdu = (0.010 * t) / 0.23;
-    // Tight crevice shadow on left edge deeply tucked beneath adjacent tile's 15 mm overhanging roll
-    const ao = 0.60 + 0.34 * smoothstep(0.0, 0.26, u);
+    // Soft crevice shadow on left edge tucked beneath adjacent tile's 15 mm overhanging roll
+    const ao = 0.76 + 0.21 * smoothstep(0.0, 0.26, u);
     return { h, dhdu, ao };
   }
 
@@ -181,7 +181,7 @@ function evalOvhWave(uRaw: number): { h: number; dhdu: number; ao: number } {
     const t3 = t2 * t;
     const h = (2 * t3 - 3 * t2 + 1) * h0 + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * h1;
     const dhdu = ((6 * t2 - 6 * t) * h0 + (3 * t2 - 4 * t + 1) * m0 + (-6 * t2 + 6 * t) * h1) / L;
-    const ao = 0.94 + 0.16 * t; // Crisp sunlit ceramic crown up to 1.10
+    const ao = 0.97 + 0.08 * t; // Gentle sunlit ceramic crown up to 1.05
     return { h, dhdu, ao };
   }
 
@@ -189,7 +189,7 @@ function evalOvhWave(uRaw: number): { h: number; dhdu: number; ao: number } {
   const t = (u - 0.77) / L;
   const h = ROOF_TILE_SPEC.waveCrestH - 0.018 * t * t; // 0.038 down to 0.020 (15 mm overlap lip over 0.005)
   const dhdu = (-0.036 * t) / L;
-  const ao = 1.10 - 0.28 * t * t;
+  const ao = 1.05 - 0.16 * t * t;
   return { h, dhdu, ao };
 }
 
@@ -390,8 +390,8 @@ export function buildTiledRoofSlopeGeometry(opts: TiledRoofSlopeOptions): THREE.
       const tileW0 = wMin + col * tileW;
       const tileW1 = tileW0 + tileW;
 
-      // Subtle deterministic kiln-fired ceramic tone per tile (±5%)
-      const kilnTone = 0.95 + hashTile(col, row, 41 + seedOffset) * 0.10;
+      // Subtle deterministic kiln-fired ceramic tone per tile (±3.2%)
+      const kilnTone = 0.968 + hashTile(col, row, 41 + seedOffset) * 0.064;
 
       const evalTilePoint = (w: number, s: number) => {
         const u = clamp((w - tileW0) / tileW, 0, 1);
@@ -417,15 +417,15 @@ export function buildTiledRoofSlopeGeometry(opts: TiledRoofSlopeOptions): THREE.
         ny /= nLen;
         nz /= nLen;
 
-        // Crisp physical course-overlap ambient occlusion:
-        // bright proud bottom nose (1.06 -> 0.97 across exposed 78%), then plunging into a tight
-        // shadow band (0.97 -> 0.50) directly underneath the upper course's overhanging 22 mm lip!
+        // Soft, natural course-overlap ambient occlusion:
+        // gently lit exposed face (1.03 -> 0.97 across exposed 78%), softening into a calm
+        // contact-shadow band (0.97 -> 0.72) directly beneath the upper course's 22 mm lip.
         const courseAo =
           v <= 0.78
-            ? 1.06 - (0.09 * v) / 0.78
-            : 0.97 - (0.47 * (v - 0.78)) / 0.22;
-        const waveAo = prof.ao + (0.92 - prof.ao) * flatF;
-        const shade = clamp(kilnTone * courseAo * waveAo, 0.42, 1.14);
+            ? 1.03 - (0.06 * v) / 0.78
+            : 0.97 - (0.25 * (v - 0.78)) / 0.22;
+        const waveAo = prof.ao + (0.95 - prof.ao) * flatF;
+        const shade = clamp(kilnTone * courseAo * waveAo, 0.64, 1.07);
 
         return {
           pos: toWorld(w, s, h),
@@ -511,20 +511,20 @@ export function buildTiledRoofSlopeGeometry(opts: TiledRoofSlopeOptions): THREE.
                 if (e0.h - hBot0 > 1e-4 || e1.h - hBot1 > 1e-4) {
                   const b0 = toWorld(p0.w, p0.s, hBot0);
                   const b1 = toWorld(p1.w, p1.s, hBot1);
-                  pushFlatQuad(acc, e0.pos, b0, b1, e1.pos, clamp(kilnTone * 0.45, 0.38, 0.56));
+                  pushFlatQuad(acc, e0.pos, b0, b1, e1.pos, clamp(kilnTone * 0.66, 0.60, 0.74));
                 }
               } else if (p0.edgeClipped) {
                 // Diagonal Kielkeper cut edge: close solid ceramic thickness cleanly down to Kilgoot
                 const b0 = toWorld(p0.w, p0.s, ROOF_TILE_SPEC.underlayOffsetH);
                 const b1 = toWorld(p1.w, p1.s, ROOF_TILE_SPEC.underlayOffsetH);
-                pushFlatQuad(acc, e0.pos, b0, b1, e1.pos, clamp(kilnTone * 0.52, 0.44, 0.62));
+                pushFlatQuad(acc, e0.pos, b0, b1, e1.pos, clamp(kilnTone * 0.70, 0.64, 0.78));
               } else if (isRightInterlockEdge) {
                 // Crisp 15.5 mm ceramic interlock roll drop (h = 0.020 down to neighbor's u=0 at 0.005)
                 const drop = 0.0155 * (1 - Math.max(e0.flatF, e1.flatF));
                 if (drop > 1e-4) {
                   const b0 = toWorld(p0.w, p0.s, Math.max(ROOF_TILE_SPEC.underlayOffsetH, e0.h - drop));
                   const b1 = toWorld(p1.w, p1.s, Math.max(ROOF_TILE_SPEC.underlayOffsetH, e1.h - drop));
-                  pushFlatQuad(acc, e0.pos, b0, b1, e1.pos, clamp(kilnTone * 0.48, 0.40, 0.58));
+                  pushFlatQuad(acc, e0.pos, b0, b1, e1.pos, clamp(kilnTone * 0.68, 0.62, 0.76));
                 }
               }
             }
@@ -599,13 +599,13 @@ export function buildSteppedGevelpannenGeometry(opts: SteppedGevelpannenOptions)
   }
 
   const PROFILE: VergeProfStation[] = [
-    { dzOut: -0.100, dh: 0.016, ao: 0.84 }, // Inner edge overlapping cleanly onto field tile waves
-    { dzOut: -0.042, dh: 0.034, ao: 1.08 }, // Raised rounded ceramic return crest
-    { dzOut: 0.056, dh: 0.032, ao: 1.10 },  // Outer top corner before bevel
-    { dzOut: 0.070, dh: 0.014, ao: 1.00 },  // Softly rounded ceramic shoulder
-    { dzOut: 0.070, dh: 0.0, useVertDrop: true, vertDrop: 0.132, ao: 0.90 }, // Outer skirt lower face
-    { dzOut: 0.005, dh: 0.0, useVertDrop: true, vertDrop: 0.132, ao: 0.62 }, // Skirt underside clear of brick
-    { dzOut: 0.005, dh: 0.008, ao: 0.65 },  // Inner gable pocket above roof shell
+    { dzOut: -0.100, dh: 0.016, ao: 0.90 }, // Inner edge overlapping cleanly onto field tile waves
+    { dzOut: -0.042, dh: 0.034, ao: 1.04 }, // Raised rounded ceramic return crest
+    { dzOut: 0.056, dh: 0.032, ao: 1.05 },  // Outer top corner before bevel
+    { dzOut: 0.070, dh: 0.014, ao: 0.99 },  // Softly rounded ceramic shoulder
+    { dzOut: 0.070, dh: 0.0, useVertDrop: true, vertDrop: 0.132, ao: 0.93 }, // Outer skirt lower face
+    { dzOut: 0.005, dh: 0.0, useVertDrop: true, vertDrop: 0.132, ao: 0.78 }, // Skirt underside clear of brick
+    { dzOut: 0.005, dh: 0.008, ao: 0.80 },  // Inner gable pocket above roof shell
   ];
 
   const N = PROFILE.length;
@@ -694,8 +694,8 @@ export function buildSteppedGevelpannenGeometry(opts: SteppedGevelpannenOptions)
         const d = topPts[i];
 
         const avgAo = (PROFILE[i].ao + PROFILE[j].ao) * 0.5;
-        const shadeBot = clamp(kilnTone * avgAo * 1.05, 0.56, 1.14);
-        const shadeTop = clamp(kilnTone * avgAo * (isTopCourse ? 0.94 : 0.64), 0.42, 1.04);
+        const shadeBot = clamp(kilnTone * avgAo * 1.03, 0.72, 1.08);
+        const shadeTop = clamp(kilnTone * avgAo * (isTopCourse ? 0.96 : 0.80), 0.64, 1.02);
 
         const q0 = a;
         const q1 = useForwardWinding ? b : d;
@@ -731,7 +731,7 @@ export function buildSteppedGevelpannenGeometry(opts: SteppedGevelpannenOptions)
 
       // Close bottom stepped nose cap cleanly by partitioning the L-profile into two convex polygons:
       // Piece A (top wing pentagon): [0, 1, 2, 3, 6], Piece B (vertical skirt quad): [3, 4, 5, 6]
-      const noseShade = clamp(kilnTone * 0.45, 0.38, 0.54);
+      const noseShade = clamp(kilnTone * 0.66, 0.60, 0.74);
       const pushNoseTri = (p0: [number, number, number], p1: [number, number, number], p2: [number, number, number]) => {
         const e1x = p1[0] - p0[0];
         const e1y = p1[1] - p0[1];
@@ -880,12 +880,12 @@ export function buildSteppedNokvorstenGeometry(runs: SteppedNokvorstenRun[]): TH
         const n0 = toNorm(-slopeTan / nLen, s0 / nLen, c0 / nLen);
         const n1 = toNorm(-slopeTan / nLen, s1 / nLen, c1 / nLen);
 
-        const crownAo0 = 0.74 + 0.34 * clamp(c0, 0, 1);
-        const crownAo1 = 0.74 + 0.34 * clamp(c1, 0, 1);
-        const shadeTail0 = clamp(kilnTone * crownAo0 * 0.68, 0.46, 1.06);
-        const shadeTail1 = clamp(kilnTone * crownAo1 * 0.68, 0.46, 1.06);
-        const shadeBell0 = clamp(kilnTone * crownAo0 * 1.04, 0.64, 1.12);
-        const shadeBell1 = clamp(kilnTone * crownAo1 * 1.04, 0.64, 1.12);
+        const crownAo0 = 0.84 + 0.20 * clamp(c0, 0, 1);
+        const crownAo1 = 0.84 + 0.20 * clamp(c1, 0, 1);
+        const shadeTail0 = clamp(kilnTone * crownAo0 * 0.82, 0.66, 1.04);
+        const shadeTail1 = clamp(kilnTone * crownAo1 * 0.82, 0.66, 1.04);
+        const shadeBell0 = clamp(kilnTone * crownAo0 * 1.02, 0.76, 1.07);
+        const shadeBell1 = clamp(kilnTone * crownAo1 * 1.02, 0.76, 1.07);
 
         pushOutwardSmoothQuad(
           pTail0, n0, shadeTail0,
@@ -899,7 +899,7 @@ export function buildSteppedNokvorstenGeometry(runs: SteppedNokvorstenRun[]): TH
           const pIn0 = toWorld(cBell, R_INNER * s0, R_INNER * c0);
           const pIn1 = toWorld(cBell, R_INNER * s1, R_INNER * c1);
           const collarNorm = toNorm(1, 0, 0);
-          const collarShade = clamp(kilnTone * 0.46, 0.38, 0.56);
+          const collarShade = clamp(kilnTone * 0.66, 0.60, 0.74);
           pushOutwardSmoothQuad(
             pBell0, collarNorm, collarShade,
             pBell1, collarNorm, collarShade,

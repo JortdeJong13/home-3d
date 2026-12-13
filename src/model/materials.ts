@@ -238,10 +238,10 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
   },
   // Profiled ceramic roof tiles (OVH dakpannen, gevelpannen & nokvorsten) with subtle vertex-color kiln variation & AO
   roof_tile_ceramic: {
-    colorDay: '#4f555e',
-    colorNight: '#2a2f36',
-    roughness: 0.74,
-    metalness: 0.05,
+    colorDay: '#4a5058',
+    colorNight: '#272c32',
+    roughness: 0.80,
+    metalness: 0.04,
   },
   roof_flat_bitumen: {
     colorDay: '#3a3e42',
