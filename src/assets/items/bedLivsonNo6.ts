@@ -112,26 +112,24 @@ function getLivsonTextures(): LivsonTextureSet {
     }
   }
 
-  // 2. Natural light oak wood grain (vertical along V)
+  // 2. Soft, low-contrast diorama natural oak grain matching the rest of the house (vertical along V)
   const oakData = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
   for (let py = 0; py < TEX_SIZE; py++) {
     const v = py / TEX_SIZE;
     for (let px = 0; px < TEX_SIZE; px++) {
       const u = px / TEX_SIZE;
-      const warpA = periodicNoise2D(u * 6, v * 3, 6, 3, 107);
-      const warpB = periodicNoise2D(u * 14, v * 6, 14, 6, 149);
-      const ringCoord = u * 10.0 + warpA * 1.45 + warpB * 0.35 + Math.sin(v * Math.PI * 2) * 0.18;
+      const warpA = periodicNoise2D(u * 4, v * 2, 4, 2, 107);
+      const warpB = periodicNoise2D(u * 8, v * 4, 8, 4, 149);
+      const ringCoord = u * 7.5 + warpA * 1.6 + warpB * 0.35 + Math.sin(v * Math.PI * 2) * 0.15;
       const ringPhase = fract(ringCoord);
       const ringBand = Math.sin(ringPhase * Math.PI);
-      const latewood = 1.0 - smoothstep(0.18, 0.72, ringBand);
-      const pore = hash2(px, py, 191) * 0.08;
-      const t = Math.min(1, latewood * 0.92 + pore);
+      const latewood = 1.0 - smoothstep(0.16, 0.72, ringBand);
 
-      // Warm natural European oak (#dec8a4 -> #bfa37a)
+      // Powdery matte low-contrast natural oak (#dec7a6 -> #d5bc98, matching diningTableOak.ts)
       const idx = (py * TEX_SIZE + px) * 4;
-      oakData[idx] = Math.round(lerp(222, 191, t));
-      oakData[idx + 1] = Math.round(lerp(200, 163, t));
-      oakData[idx + 2] = Math.round(lerp(164, 122, t));
+      oakData[idx] = Math.round(lerp(222, 213, latewood));
+      oakData[idx + 1] = Math.round(lerp(199, 188, latewood));
+      oakData[idx + 2] = Math.round(lerp(166, 152, latewood));
       oakData[idx + 3] = 255;
     }
   }
@@ -767,7 +765,7 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
     const oakMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
       map: oakMap,
-      roughness: 0.84,
+      roughness: 0.87,
       metalness: 0.0,
     });
     const hoeslakenMat = new THREE.MeshStandardMaterial({

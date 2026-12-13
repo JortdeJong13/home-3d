@@ -73,15 +73,16 @@ function createDataTexture(
 }
 
 /**
- * Generates matching procedural textures for the Swiss Sense Nachtkast LIVSON No. 6:
- * - Rivale Shell 196 warm cream-oatmeal bouclé-chenille upholstery (exact match with Boxspring LIVSON No. 6)
- * - Natural light European oak grain for the recessed protective top plate (horizontal grain)
- * - Natural light European oak grain for the sculpted corner legs & sled runners (vertical grain)
+ * Generates soft, low-contrast procedural textures matching the powdery matte diorama style
+ * of the house (aligned with diningTableOak.ts and bedLivsonNo6.ts):
+ * - Rivale Shell 196 warm cream-oatmeal bouclé-chenille upholstery
+ * - Very soft, low-contrast natural oak grain for the recessed top plate (horizontal grain)
+ * - Very soft, low-contrast natural oak grain for the sculpted sled legs (vertical grain)
  */
 function getNightstandTextures(): NightstandTextureSet {
   if (cachedTextures) return cachedTextures;
 
-  // 1. Rivale Shell 196 warm cream-oatmeal bouclé-chenille (identical RGB palette to bedLivsonNo6.ts)
+  // 1. Rivale Shell 196 warm cream-oatmeal bouclé-chenille (identical palette to bedLivsonNo6.ts)
   const boucleData = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
   for (let py = 0; py < TEX_SIZE; py++) {
     const v = py / TEX_SIZE;
@@ -103,49 +104,45 @@ function getNightstandTextures(): NightstandTextureSet {
     }
   }
 
-  // 2. Natural oak wood grain for recessed top plate (grain runs horizontally along U)
+  // 2. Ultra-soft, low-contrast diorama oak grain for top plate (horizontal flowing ribbons along U)
   const oakTopData = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
   for (let py = 0; py < TEX_SIZE; py++) {
     const v = py / TEX_SIZE;
     for (let px = 0; px < TEX_SIZE; px++) {
       const u = px / TEX_SIZE;
-      const warpA = periodicNoise2D(u * 3, v * 7, 3, 7, 107);
-      const warpB = periodicNoise2D(u * 6, v * 15, 6, 15, 149);
-      const ringCoord = v * 11.0 + warpA * 1.4 + warpB * 0.32 + Math.sin(u * Math.PI * 2) * 0.16;
+      const warp1 = periodicNoise2D(u * 3, v * 6, 3, 6, 71);
+      const warp2 = periodicNoise2D(u * 6, v * 12, 6, 12, 97);
+      const ringCoord = v * 7.5 + warp1 * 1.8 + warp2 * 0.4 + Math.sin(u * Math.PI * 2) * 0.2;
       const ringPhase = fract(ringCoord);
       const ringBand = Math.sin(ringPhase * Math.PI);
-      const latewood = 1.0 - smoothstep(0.18, 0.72, ringBand);
-      const pore = hash2(px, py, 191) * 0.07;
-      const t = Math.min(1, latewood * 0.90 + pore);
+      const latewood = 1.0 - smoothstep(0.16, 0.72, ringBand);
 
-      // Warm natural oak (#dfc9a6 -> #c0a47b)
+      // Very close light/dark shades (#dec8a8 -> #d5bc98, zero harsh pores — matches diningTableOak.ts)
       const idx = (py * TEX_SIZE + px) * 4;
-      oakTopData[idx] = Math.round(lerp(223, 192, t));
-      oakTopData[idx + 1] = Math.round(lerp(201, 164, t));
-      oakTopData[idx + 2] = Math.round(lerp(166, 123, t));
+      oakTopData[idx] = Math.round(lerp(222, 213, latewood));
+      oakTopData[idx + 1] = Math.round(lerp(200, 188, latewood));
+      oakTopData[idx + 2] = Math.round(lerp(168, 152, latewood));
       oakTopData[idx + 3] = 255;
     }
   }
 
-  // 3. Natural oak wood grain for legs (vertical grain along V)
+  // 3. Ultra-soft, low-contrast diorama oak grain for legs (vertical along V)
   const oakLegData = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
   for (let py = 0; py < TEX_SIZE; py++) {
     const v = py / TEX_SIZE;
     for (let px = 0; px < TEX_SIZE; px++) {
       const u = px / TEX_SIZE;
-      const warpA = periodicNoise2D(u * 6, v * 3, 6, 3, 107);
-      const warpB = periodicNoise2D(u * 14, v * 6, 14, 6, 149);
-      const ringCoord = u * 10.0 + warpA * 1.45 + warpB * 0.35 + Math.sin(v * Math.PI * 2) * 0.18;
+      const warp1 = periodicNoise2D(u * 4, v * 2, 4, 2, 107);
+      const warp2 = periodicNoise2D(u * 8, v * 4, 8, 4, 149);
+      const ringCoord = u * 7.5 + warp1 * 1.6 + warp2 * 0.35 + Math.sin(v * Math.PI * 2) * 0.15;
       const ringPhase = fract(ringCoord);
       const ringBand = Math.sin(ringPhase * Math.PI);
-      const latewood = 1.0 - smoothstep(0.18, 0.72, ringBand);
-      const pore = hash2(px, py, 191) * 0.08;
-      const t = Math.min(1, latewood * 0.92 + pore);
+      const latewood = 1.0 - smoothstep(0.16, 0.72, ringBand);
 
       const idx = (py * TEX_SIZE + px) * 4;
-      oakLegData[idx] = Math.round(lerp(222, 191, t));
-      oakLegData[idx + 1] = Math.round(lerp(200, 163, t));
-      oakLegData[idx + 2] = Math.round(lerp(164, 122, t));
+      oakLegData[idx] = Math.round(lerp(222, 213, latewood));
+      oakLegData[idx + 1] = Math.round(lerp(199, 188, latewood));
+      oakLegData[idx + 2] = Math.round(lerp(166, 152, latewood));
       oakLegData[idx + 3] = 255;
     }
   }
@@ -159,195 +156,134 @@ function getNightstandTextures(): NightstandTextureSet {
 }
 
 /**
- * Helper: builds a 2D rounded rectangle Path/Shape centered at (0, 0).
+ * Evaluates a point on the plump squircle cross-section (bowed convex sides + generous rounded corners)
+ * for normalized box coords (nx, nz) in [-1, +1]^2.
+ * Returns normalized (sx, sz) in [-1, +1]^2 where:
+ * - Left/right sides gently bow outward (NOT flat planes!)
+ * - All four vertical corners sweep generously like the real Swiss Sense Nachtkast LIVSON No. 6
  */
-function createRoundedRectShape(
+function evalSquircleXZ(nx: number, nz: number): [number, number] {
+  const ax = Math.abs(nx);
+  const az = Math.abs(nz);
+  if (ax < 1e-6 && az < 1e-6) return [0, 0];
+
+  // Radial projection from square [-1, 1]^2 onto a plump superellipse (|x|^p + |z|^p = 1)
+  // Using p = 3.1 gives genuinely bowed convex sides and plush, continuous rounded corners!
+  // Slightly fuller front-center flatness (p = 3.5 for nz > 0) so the recessed drawers nestle cleanly.
+  const p = nz > 0 ? lerp(3.1, 3.5, smoothstep(0.0, 0.85, nz)) : 3.05;
+  const maxNorm = Math.max(ax, az);
+  const lpNorm = Math.pow(Math.pow(ax, p) + Math.pow(az, p), 1 / p);
+  const radialScale = maxNorm / lpNorm;
+
+  return [nx * radialScale, nz * radialScale];
+}
+
+/**
+ * Builds ONE single, continuous, plump upholstered squircle-barrel body for the Nachtkast LIVSON No. 6:
+ * - Genuinely convex bowed sides & generously rounded corners (no flat side slabs, no separate bezel wings!)
+ * - Plush sweeping bottom curve rising smoothly from the oak sleds into the sides & front
+ * - Soft pillowed top lip with a built-in recessed top tray pocket for the oak plate
+ * - Built-in smoothly recessed front drawer pocket carved directly into the front face
+ * Exact bounding box: X in [-w/2, +w/2], Y in [0, h], Z in [-d/2, +d/2].
+ */
+function createContinuousSquircleBodyGeometry(
   w: number,
   h: number,
-  rTopLeft: number,
-  rTopRight = rTopLeft,
-  rBotRight = rTopLeft,
-  rBotLeft = rTopLeft
-): THREE.Shape {
+  d: number,
+  cavityW: number,
+  cavityYMin: number,
+  cavityYMax: number,
+  topRimInset: number
+): THREE.BufferGeometry {
+  const geo = new THREE.BoxGeometry(1, 1, 1, 56, 44, 44);
+  const pos = geo.getAttribute('position');
+  const uv = geo.getAttribute('uv');
+
   const hw = w / 2;
-  const hh = h / 2;
-  const clampR = (r: number) => Math.max(0.002, Math.min(r, hw * 0.48, hh * 0.48));
-  const rtl = clampR(rTopLeft);
-  const rtr = clampR(rTopRight);
-  const rbr = clampR(rBotRight);
-  const rbl = clampR(rBotLeft);
+  const hd = d / 2;
+  const halfCavW = cavityW / 2;
+  const topTrayDepth = 0.009;
+  const drawerPocketDepth = 0.014;
 
-  const shape = new THREE.Shape();
-  shape.moveTo(-hw + rbl, -hh);
-  shape.lineTo(hw - rbr, -hh);
-  shape.absarc(hw - rbr, -hh + rbr, rbr, -Math.PI / 2, 0, false);
-  shape.lineTo(hw, hh - rtr);
-  shape.absarc(hw - rtr, hh - rtr, rtr, 0, Math.PI / 2, false);
-  shape.lineTo(-hw + rtl, hh);
-  shape.absarc(-hw + rtl, hh - rtl, rtl, Math.PI / 2, Math.PI, false);
-  shape.lineTo(-hw, -hh + rbl);
-  shape.absarc(-hw + rbl, -hh + rbl, rbl, Math.PI, Math.PI * 1.5, false);
-  shape.closePath();
-  return shape;
-}
+  for (let i = 0; i < pos.count; i++) {
+    const nx = pos.getX(i) * 2; // [-1, +1]
+    const ny = pos.getY(i) * 2; // [-1, +1]
+    const nz = pos.getZ(i) * 2; // [-1, +1]
 
-/**
- * Creates a rounded horizontal plate/box normalized to exact (w × h × d), centered at (0, 0, 0).
- */
-function createRoundedPlateGeometry(
-  w: number,
-  h: number,
-  d: number,
-  cornerRadiusXZ: number,
-  bevelRadius: number,
-  bevelSegments = 4
-): THREE.BufferGeometry {
-  const b = Math.min(bevelRadius, w * 0.2, h * 0.35, d * 0.2);
-  const iw = Math.max(0.01, w - 2 * b);
-  const ih = Math.max(0.004, h - 2 * b);
-  const id = Math.max(0.01, d - 2 * b);
-  const r = Math.max(0.004, cornerRadiusXZ - b);
+    // 1. Plump bowed-side squircle plan-view shape
+    const [sx, sz] = evalSquircleXZ(nx, nz);
 
-  const shape = createRoundedRectShape(iw, id, r);
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: ih,
-    bevelEnabled: true,
-    bevelThickness: b,
-    bevelSize: b,
-    bevelSegments,
-    curveSegments: 12,
-  });
-  geo.rotateX(-Math.PI / 2);
-  geo.center();
+    // 2. Vertical profile (0 = bottom, 1 = top):
+    //    - Lush ~7.2 cm sweeping bottom curve (matches rounded bottom in product hero photo!)
+    //    - Subtle ~1.6% vertical convex barrel swell so sides are softly pillowed vertically too
+    //    - Soft ~2.2 cm pillowed top shoulder framing the recessed oak plate
+    const tY = (ny + 1) * 0.5; // [0, 1]
+    let y = tY * h;
 
-  geo.computeBoundingBox();
-  const bb = geo.boundingBox!;
-  geo.scale(w / (bb.max.x - bb.min.x), h / (bb.max.y - bb.min.y), d / (bb.max.z - bb.min.z));
-  geo.center();
-  geo.computeVertexNormals();
-  return geo;
-}
+    const botZone = 0.21; // ~8.8 cm bottom sweep
+    const topZone = 0.085; // ~3.5 cm top shoulder
+    let profileScaleX = 1.0;
+    let profileScaleZ = 1.0;
 
-/**
- * Builds the softly pillowed upholstered main carcass of the Nachtkast LIVSON No. 6:
- * - Rounded vertical corners in XZ (~5.6 cm radius)
- * - Softly rounded underside transition curving upward into the front, rear, and side walls (~4.2 cm)
- * - Clean tailored upper rim lip (~1.4 cm bevel) framing the recessed oak top tray
- * Exact bounds: X in [-w/2, +w/2], Y in [0, h], Z in [-d/2, +d/2].
- */
-function createNightstandCarcassGeometry(
-  w: number,
-  h: number,
-  d: number,
-  cornerR: number
-): THREE.BufferGeometry {
-  const bTop = 0.014;
-  const bBot = 0.040;
-  // Build extruded rounded block with larger bottom radius feel via vertical profile sculpting
-  const bXZ = 0.016;
-  const iw = w - 2 * bXZ;
-  const id = d - 2 * bXZ;
-  const ih = Math.max(0.02, h - bTop - bBot);
-  const shape = createRoundedRectShape(iw, id, Math.max(0.008, cornerR - bXZ));
+    if (tY < botZone) {
+      const u = tY / botZone; // 0 at bottom, 1 at full girth
+      const arc = Math.sin(u * Math.PI * 0.5);
+      // Generous bottom tuck on sides (X) & clean softer bottom tuck on front/rear (Z)
+      profileScaleX = 0.78 + 0.22 * Math.pow(arc, 0.78);
+      profileScaleZ = 0.85 + 0.15 * Math.pow(arc, 0.78);
+    } else if (tY > 1.0 - topZone) {
+      const u = (1.0 - tY) / topZone; // 0 at top edge, 1 at shoulder base
+      const arc = Math.sin(u * Math.PI * 0.5);
+      profileScaleX = 0.935 + 0.065 * Math.pow(arc, 0.75);
+      profileScaleZ = 0.935 + 0.065 * Math.pow(arc, 0.75);
+    } else {
+      // Subtle vertical barrel pillowing along the main height (sides never look ruler-flat)
+      const midU = (tY - botZone) / (1.0 - botZone - topZone);
+      const swell = Math.sin(midU * Math.PI);
+      profileScaleX = 1.0 + 0.015 * swell;
+      profileScaleZ = 1.0 + 0.010 * swell;
+    }
 
-  // Build vertical profile rings from Y = 0..h with generous bottom pillow curve & crisp top lip
-  const profilePoints: Array<{ y: number; inset: number }> = [];
-  const botSteps = 7;
-  for (let i = 0; i <= botSteps; i++) {
-    const a = (i / botSteps) * (Math.PI / 2);
-    profilePoints.push({
-      y: bBot * (1 - Math.cos(a)),
-      inset: bBot * (1 - Math.sin(a)),
-    });
-  }
-  profilePoints.push({ y: h - bTop, inset: 0 });
-  const topSteps = 5;
-  for (let i = 1; i <= topSteps; i++) {
-    const a = (i / topSteps) * (Math.PI / 2);
-    profilePoints.push({
-      y: h - bTop + bTop * Math.sin(a),
-      inset: bTop * (1 - Math.cos(a)),
-    });
-  }
+    let x = sx * hw * profileScaleX;
+    let z = sz * hd * profileScaleZ;
 
-  // Sample closed 2D outer contour cleanly (64 points)
-  const contourPts = shape.getSpacedPoints(64);
-  // Remove duplicate closing point if present
-  if (contourPts.length > 1 && contourPts[0].distanceToSquared(contourPts[contourPts.length - 1]) < 1e-10) {
-    contourPts.pop();
-  }
-  const ringLen = contourPts.length;
-  const numRings = profilePoints.length;
+    // 3. Carve built-in recessed top tray pocket on the top face (ny near +1) inside the upholstered rim
+    if (ny > 0.96) {
+      const radialSquircle = Math.pow(
+        Math.pow(Math.abs(sx), 3.1) + Math.pow(Math.abs(sz), 3.1),
+        1 / 3.1
+      );
+      const rimStart = 1.0 - topRimInset / Math.min(hw, hd);
+      const trayMask = 1.0 - smoothstep(rimStart - 0.07, rimStart + 0.02, radialSquircle);
+      y -= trayMask * topTrayDepth;
+    }
 
-  const positions: number[] = [];
-  const uvs: number[] = [];
-  const indices: number[] = [];
+    // 4. Carve built-in recessed drawer pocket cleanly into the front face (nz near +1)
+    if (nz > 0.92 && z > 0) {
+      const edgeSoft = 0.008;
+      const inX = 1.0 - smoothstep(halfCavW - edgeSoft, halfCavW + edgeSoft * 0.5, Math.abs(x));
+      const inYLow = smoothstep(cavityYMin - edgeSoft * 0.5, cavityYMin + edgeSoft, y);
+      const inYHigh = 1.0 - smoothstep(cavityYMax - edgeSoft, cavityYMax + edgeSoft * 0.5, y);
+      const pocketMask = inX * inYLow * inYHigh;
+      z -= pocketMask * drawerPocketDepth;
+    }
 
-  // Precompute outward unit normals along the 2D rounded-rect contour
-  const contourNormals: THREE.Vector2[] = [];
-  for (let j = 0; j < ringLen; j++) {
-    const prev = contourPts[(j - 1 + ringLen) % ringLen];
-    const next = contourPts[(j + 1) % ringLen];
-    const tx = next.x - prev.x;
-    const ty = next.y - prev.y;
-    const len = Math.hypot(tx, ty) || 1;
-    // Shape is CCW in 2D (x, y) -> outward normal is (+ty, -tx)
-    contourNormals.push(new THREE.Vector2(ty / len, -tx / len));
-  }
+    pos.setXYZ(i, x, y, z);
 
-  for (let r = 0; r < numRings; r++) {
-    const { y, inset } = profilePoints[r];
-    const vCoord = y / h;
-    for (let j = 0; j < ringLen; j++) {
-      const p = contourPts[j];
-      const n = contourNormals[j];
-      // Expand by bXZ at full girth, pull inward by inset on bottom/top curves
-      const offset = bXZ - inset;
-      const px = p.x + n.x * offset;
-      // Map shape Y -> world -Z so contour stays outward-oriented
-      const pz = -(p.y + n.y * offset);
-      positions.push(px, y, pz);
-      uvs.push((j / ringLen) * 3.0, vCoord);
+    // Clean wrap-around UVs so bouclé texture has uniform scale across front, bowed sides & top
+    const absNx = Math.abs(nx);
+    const absNy = Math.abs(ny);
+    const absNz = Math.abs(nz);
+    if (absNy >= absNx && absNy >= absNz) {
+      uv.setXY(i, (x / w + 0.5) * 1.4, (z / d + 0.5) * 1.4);
+    } else if (absNz >= absNx) {
+      uv.setXY(i, (x / w + 0.5) * 1.4, (y / h) * 1.4);
+    } else {
+      uv.setXY(i, (z / d + 0.5) * 1.2, (y / h) * 1.4);
     }
   }
 
-  for (let r = 0; r < numRings - 1; r++) {
-    for (let j = 0; j < ringLen; j++) {
-      const jNext = (j + 1) % ringLen;
-      const a = r * ringLen + j;
-      const b = r * ringLen + jNext;
-      const c = (r + 1) * ringLen + jNext;
-      const dIdx = (r + 1) * ringLen + j;
-      indices.push(a, dIdx, b);
-      indices.push(b, dIdx, c);
-    }
-  }
-
-  // Bottom cap (Y = 0)
-  const botCenterIdx = positions.length / 3;
-  positions.push(0, 0, 0);
-  uvs.push(0.5, 0.5);
-  for (let j = 0; j < ringLen; j++) {
-    const jNext = (j + 1) % ringLen;
-    indices.push(botCenterIdx, j, jNext);
-  }
-
-  // Top recessed cap (sits slightly below top rim at h - 0.008 so oak plate nests cleanly inside the raised lip!)
-  const topRingStart = (numRings - 1) * ringLen;
-  const topCenterIdx = positions.length / 3;
-  positions.push(0, h - 0.008, 0);
-  uvs.push(0.5, 0.5);
-  for (let j = 0; j < ringLen; j++) {
-    const jNext = (j + 1) % ringLen;
-    indices.push(topCenterIdx, topRingStart + jNext, topRingStart + j);
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geo.setIndex(indices);
-
-  // Normalize exact (w, h, d) with Y in [0, h]
+  // Exact outer normalization: X in [-w/2, +w/2], Y in [0, h], Z in [-d/2, +d/2]
   geo.computeBoundingBox();
   const bb = geo.boundingBox!;
   geo.scale(w / (bb.max.x - bb.min.x), h / (bb.max.y - bb.min.y), d / (bb.max.z - bb.min.z));
@@ -359,31 +295,41 @@ function createNightstandCarcassGeometry(
 }
 
 /**
- * Creates the raised upholstered perimeter rim lip around the top of the nightstand,
- * framing the recessed natural oak protective plate cleanly like a shallow tray.
+ * Builds the recessed natural oak top plate following the EXACT same squircle contour as the
+ * upholstered top rim so it nests seamlessly inside the raised rim with zero corner mismatch.
  */
-function createTopTrayRimGeometry(
-  outerW: number,
-  outerD: number,
-  rimThickness: number,
-  rimHeight: number,
-  outerCornerR: number
+function createSquircleOakTopGeometry(
+  plateW: number,
+  plateH: number,
+  plateD: number
 ): THREE.BufferGeometry {
-  const outer = createRoundedRectShape(outerW, outerD, outerCornerR);
-  const innerW = outerW - 2 * rimThickness;
-  const innerD = outerD - 2 * rimThickness;
-  const innerR = Math.max(0.012, outerCornerR - rimThickness * 0.85);
-  const innerPath = createRoundedRectShape(innerW, innerD, innerR);
-  outer.holes.push(innerPath);
+  const shape = new THREE.Shape();
+  const steps = 64;
+  const hw = plateW / 2;
+  const hd = plateD / 2;
 
-  const bevel = Math.min(0.005, rimThickness * 0.25, rimHeight * 0.3);
-  const geo = new THREE.ExtrudeGeometry(outer, {
-    depth: Math.max(0.004, rimHeight - 2 * bevel),
+  for (let i = 0; i <= steps; i++) {
+    const theta = (i / steps) * Math.PI * 2;
+    const cx = Math.cos(theta);
+    const cz = Math.sin(theta);
+    // Superellipse matching evalSquircleXZ (p = 3.15)
+    const p = 3.15;
+    const denom = Math.pow(Math.pow(Math.abs(cx), p) + Math.pow(Math.abs(cz), p), 1 / p);
+    const x = (cx / denom) * hw;
+    const y = (cz / denom) * hd;
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  shape.closePath();
+
+  const bevel = 0.0025;
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: Math.max(0.004, plateH - 2 * bevel),
     bevelEnabled: true,
     bevelThickness: bevel,
     bevelSize: bevel,
-    bevelSegments: 3,
-    curveSegments: 14,
+    bevelSegments: 2,
+    curveSegments: 16,
   });
   geo.rotateX(-Math.PI / 2);
   geo.center();
@@ -391,84 +337,24 @@ function createTopTrayRimGeometry(
   geo.computeBoundingBox();
   const bb = geo.boundingBox!;
   geo.scale(
-    outerW / (bb.max.x - bb.min.x),
-    rimHeight / (bb.max.y - bb.min.y),
-    outerD / (bb.max.z - bb.min.z)
+    plateW / (bb.max.x - bb.min.x),
+    plateH / (bb.max.y - bb.min.y),
+    plateD / (bb.max.z - bb.min.z)
   );
   geo.center();
+
+  // Clean planar top UVs in [0, 1] so horizontal oak grain flows cleanly left-to-right
+  const pos = geo.getAttribute('position');
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < pos.count; i++) {
+    uv.setXY(i, pos.getX(i) / plateW + 0.5, pos.getZ(i) / plateD + 0.5);
+  }
   geo.computeVertexNormals();
   return geo;
 }
 
 /**
- * Creates a sculpted upholstered front bezel frame with a true recessed cutout hole for the 2 drawers,
- * matching the rounded lower corners and crisp upper edges of the Nachtkast LIVSON No. 6.
- */
-function createFrontSurroundFrameGeometry(
-  outerW: number,
-  outerH: number,
-  frameDepth: number,
-  holeW: number,
-  holeH: number,
-  holeCenterOffsetY: number,
-  outerCornerRTop: number,
-  outerCornerRBot: number,
-  holeCornerRTop: number,
-  holeCornerRBot: number
-): THREE.BufferGeometry {
-  const b = Math.min(0.005, frameDepth * 0.35);
-  const outer = createRoundedRectShape(
-    outerW - 2 * b,
-    outerH - 2 * b,
-    Math.max(0.006, outerCornerRTop - b),
-    Math.max(0.006, outerCornerRTop - b),
-    Math.max(0.008, outerCornerRBot - b),
-    Math.max(0.008, outerCornerRBot - b)
-  );
-
-  // Inner drawer opening hole (offset vertically to match cavityCenterY)
-  const hw = holeW / 2 + b;
-  const hh = holeH / 2 + b;
-  const rt = Math.max(0.003, holeCornerRTop);
-  const rb = Math.max(0.003, holeCornerRBot);
-  const cy = holeCenterOffsetY;
-
-  const hole = new THREE.Path();
-  hole.moveTo(-hw + rb, cy - hh);
-  hole.lineTo(hw - rb, cy - hh);
-  hole.absarc(hw - rb, cy - hh + rb, rb, -Math.PI / 2, 0, false);
-  hole.lineTo(hw, cy + hh - rt);
-  hole.absarc(hw - rt, cy + hh - rt, rt, 0, Math.PI / 2, false);
-  hole.lineTo(-hw + rt, cy + hh);
-  hole.absarc(-hw + rt, cy + hh - rt, rt, Math.PI / 2, Math.PI, false);
-  hole.lineTo(-hw, cy - hh + rb);
-  hole.absarc(-hw + rb, cy - hh + rb, rb, Math.PI, Math.PI * 1.5, false);
-  hole.closePath();
-  outer.holes.push(hole);
-
-  const geo = new THREE.ExtrudeGeometry(outer, {
-    depth: Math.max(0.004, frameDepth - 2 * b),
-    bevelEnabled: true,
-    bevelThickness: b,
-    bevelSize: b,
-    bevelSegments: 3,
-    curveSegments: 12,
-  });
-  geo.center();
-  geo.computeBoundingBox();
-  const bb = geo.boundingBox!;
-  geo.scale(
-    outerW / (bb.max.x - bb.min.x),
-    outerH / (bb.max.y - bb.min.y),
-    frameDepth / (bb.max.z - bb.min.z)
-  );
-  geo.center();
-  geo.computeVertexNormals();
-  return geo;
-}
-
-/**
- * Builds a rounded rectangular front panel (used for the inset push-to-open drawer fronts).
+ * Builds a softly pillowed upholstered push-to-open drawer front panel with rounded corners.
  */
 function createDrawerFrontGeometry(
   w: number,
@@ -477,15 +363,26 @@ function createDrawerFrontGeometry(
   rTop: number,
   rBot: number
 ): THREE.BufferGeometry {
-  const b = Math.min(0.005, d * 0.25);
-  const shape = createRoundedRectShape(
-    Math.max(0.01, w - 2 * b),
-    Math.max(0.01, h - 2 * b),
-    Math.max(0.002, rTop - b),
-    Math.max(0.002, rTop - b),
-    Math.max(0.002, rBot - b),
-    Math.max(0.002, rBot - b)
-  );
+  const b = Math.min(0.0045, d * 0.28);
+  const iw = Math.max(0.01, w - 2 * b);
+  const ih = Math.max(0.01, h - 2 * b);
+  const hw = iw / 2;
+  const hh = ih / 2;
+  const rt = Math.max(0.002, Math.min(rTop - b, hw * 0.4, hh * 0.4));
+  const rb = Math.max(0.002, Math.min(rBot - b, hw * 0.4, hh * 0.4));
+
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw + rb, -hh);
+  shape.lineTo(hw - rb, -hh);
+  shape.absarc(hw - rb, -hh + rb, rb, -Math.PI / 2, 0, false);
+  shape.lineTo(hw, hh - rt);
+  shape.absarc(hw - rt, hh - rt, rt, 0, Math.PI / 2, false);
+  shape.lineTo(-hw + rt, hh);
+  shape.absarc(-hw + rt, hh - rt, rt, Math.PI / 2, Math.PI, false);
+  shape.lineTo(-hw, -hh + rb);
+  shape.absarc(-hw + rb, -hh + rb, rb, Math.PI, Math.PI * 1.5, false);
+  shape.closePath();
+
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: Math.max(0.004, d - 2 * b),
     bevelEnabled: true,
@@ -504,11 +401,53 @@ function createDrawerFrontGeometry(
 }
 
 /**
- * Builds one sculpted continuous natural oak sled/leg assembly for either the left (-1) or right (+1)
- * side of the Nachtkast LIVSON No. 6:
- * - Front & rear tapered domed vertical oak corner fins wrapping smoothly up the lower curved corners
- * - Continuous horizontal rounded oak sled runner running front-to-back beneath the body
- * - Subtle inward curved foot flares cradling the rounded bottom corners (no front crossbar)
+ * Helper for small rounded oak runner bars.
+ */
+function createRoundedRunnerBar(
+  w: number,
+  h: number,
+  d: number,
+  rXZ: number,
+  bevel: number
+): THREE.BufferGeometry {
+  const b = Math.min(bevel, w * 0.22, h * 0.35, d * 0.22);
+  const hw = Math.max(0.005, (w - 2 * b) / 2);
+  const hd = Math.max(0.005, (d - 2 * b) / 2);
+  const r = Math.max(0.002, Math.min(rXZ - b, hw * 0.45, hd * 0.45));
+
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw + r, -hd);
+  shape.lineTo(hw - r, -hd);
+  shape.absarc(hw - r, -hd + r, r, -Math.PI / 2, 0, false);
+  shape.lineTo(hw, hd - r);
+  shape.absarc(hw - r, hd - r, r, 0, Math.PI / 2, false);
+  shape.lineTo(-hw + r, hd);
+  shape.absarc(-hw + r, hd - r, r, Math.PI / 2, Math.PI, false);
+  shape.lineTo(-hw, -hd + r);
+  shape.absarc(-hw + r, -hd + r, r, Math.PI, Math.PI * 1.5, false);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: Math.max(0.004, h - 2 * b),
+    bevelEnabled: true,
+    bevelThickness: b,
+    bevelSize: b,
+    bevelSegments: 3,
+    curveSegments: 8,
+  });
+  geo.rotateX(-Math.PI / 2);
+  geo.center();
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox!;
+  geo.scale(w / (bb.max.x - bb.min.x), h / (bb.max.y - bb.min.y), d / (bb.max.z - bb.min.z));
+  geo.center();
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Builds one sculpted continuous natural oak sled/leg assembly tucked snugly into the lower
+ * squircle curve of either the left (-1) or right (+1) side of the Nachtkast LIVSON No. 6.
  */
 function createNightstandOakSledGroup(
   side: -1 | 1,
@@ -522,9 +461,9 @@ function createNightstandOakSledGroup(
   const sledGroup = new THREE.Group();
   sledGroup.name = `livson_nightstand_oak_sled_${side < 0 ? 'left' : 'right'}`;
 
-  const rFoot = 0.0165;
-  const rMid = 0.0145;
-  const rTop = 0.0105;
+  const rFoot = 0.016;
+  const rMid = 0.014;
+  const rTop = 0.010;
 
   const makeFinMesh = (finH: number, name: string): THREE.Mesh => {
     const pts: THREE.Vector2[] = [
@@ -551,11 +490,13 @@ function createNightstandOakSledGroup(
     return mesh;
   };
 
-  const legX = side * (halfW - rFoot - 0.002);
-  const frontZ = halfD - rFoot - 0.003;
-  const rearZ = -(halfD - rFoot - 0.003);
+  // Position corner legs along the exact squircle corner curve so they hug the rounded belly seamlessly
+  const [sqX, sqZ] = evalSquircleXZ(0.84, 0.84);
+  const legX = side * (halfW * sqX - 0.004);
+  const frontZ = halfD * sqZ + 0.004;
+  const rearZ = -(halfD * sqZ - 0.002);
 
-  // Front vertical domed oak corner fin (wraps smoothly up the front lower corner)
+  // Front vertical domed oak corner fin wrapping smoothly into the lower rounded front corner
   const frontFin = makeFinMesh(frontFinH, `${sledGroup.name}_front_fin`);
   frontFin.position.set(legX, 0, frontZ);
   sledGroup.add(frontFin);
@@ -565,30 +506,30 @@ function createNightstandOakSledGroup(
   rearFin.position.set(legX, 0, rearZ);
   sledGroup.add(rearFin);
 
-  // Continuous front-to-back sculpted oak sled runner connecting front & rear legs under the side edge
-  const runnerLen = frontZ - rearZ + rFoot * 0.8;
-  const runnerH = clearanceY + 0.004;
-  const runnerW = rFoot * 1.75;
-  const runnerGeo = createRoundedPlateGeometry(runnerW, runnerH, runnerLen, 0.011, 0.005, 3);
+  // Continuous front-to-back sculpted oak sled runner connecting front & rear legs under the side curve
+  const runnerLen = frontZ - rearZ + rFoot * 0.7;
+  const runnerH = clearanceY + 0.006;
+  const runnerW = rFoot * 1.7;
+  const runnerGeo = createRoundedRunnerBar(runnerW, runnerH, runnerLen, 0.010, 0.005);
   const runnerMesh = new THREE.Mesh(runnerGeo, oakMat);
   runnerMesh.name = `${sledGroup.name}_runner`;
-  runnerMesh.position.set(legX - side * 0.004, runnerH / 2 + 0.001, (frontZ + rearZ) / 2);
+  runnerMesh.position.set(legX - side * 0.005, runnerH / 2 + 0.001, (frontZ + rearZ) / 2);
   sledGroup.add(runnerMesh);
 
-  // Subtle inward-sweeping oak corner cradles at front & rear corners (visible in hero & nightstand close-up)
-  const cradleW = 0.052;
-  const cradleH = clearanceY + 0.004;
-  const cradleD = 0.024;
-  const cradleGeo = createRoundedPlateGeometry(cradleW, cradleH, cradleD, 0.010, 0.005, 2);
+  // Subtle inward-sweeping oak cradle feet following the plush lower curve of the front & rear corners
+  const cradleW = 0.056;
+  const cradleH = clearanceY + 0.007;
+  const cradleD = 0.022;
+  const cradleGeo = createRoundedRunnerBar(cradleW, cradleH, cradleD, 0.010, 0.005);
 
   const frontCradle = new THREE.Mesh(cradleGeo, oakMat);
   frontCradle.name = `${sledGroup.name}_front_cradle`;
-  frontCradle.position.set(legX - side * 0.020, cradleH / 2 + 0.001, frontZ - 0.004);
+  frontCradle.position.set(legX - side * 0.022, cradleH / 2 + 0.001, frontZ - 0.005);
   sledGroup.add(frontCradle);
 
   const rearCradle = new THREE.Mesh(cradleGeo, oakMat);
   rearCradle.name = `${sledGroup.name}_rear_cradle`;
-  rearCradle.position.set(legX - side * 0.020, cradleH / 2 + 0.001, rearZ + 0.004);
+  rearCradle.position.set(legX - side * 0.022, cradleH / 2 + 0.001, rearZ + 0.005);
   sledGroup.add(rearCradle);
 
   return sledGroup;
@@ -599,15 +540,16 @@ function createNightstandOakSledGroup(
  *
  * Dimensionally accurate to the official Swiss Sense Nachtkast LIVSON No. 6 specifications & photos:
  * - Overall dimensions: 53 cm (W) × 42 cm (D) × 44.5 cm (H)
- * - Softly rounded upholstered outer shell in Rivale Shell 196 warm cream-oatmeal bouclé
- * - Recessed natural oak protective top plate framed by a continuous raised upholstered tray rim
- * - 2 handleless push-to-open recessed upholstered drawers (shallower upper drawer ~38%, taller lower drawer ~62%)
- *   framed by crisp dark shadow gaps
- * - Pair of sculpted natural oak front-to-back sled runners with domed vertical corner fins wrapping up the lower corners
+ * - Continuous plump upholstered squircle-barrel body (genuinely bowed convex sides, lush sweeping
+ *   bottom curve, generously rounded vertical corners — zero flat side slabs or protruding corner seams)
+ * - Recessed low-contrast natural oak protective top plate matching the exact squircle top rim contour
+ * - Built-in recessed front drawer pocket with 2 handleless push-to-open upholstered drawers
+ *   (shallower upper drawer ~38%, taller lower drawer ~62%) & crisp shadow gaps
+ * - Sculpted natural oak front-to-back sled runners with domed vertical corner fins tucked into the curve
  *
  * Local convention (rotationDeg = 0):
  * - X spans [-width/2, +width/2] (53.0 cm wide)
- * - Y spans [0, height] (44.5 cm tall; oak feet flush on Y = 0)
+ * - Y spans [0, height] (44.5 cm tall; oak sleds flush on Y = 0)
  * - Z spans [-depth/2, +depth/2] (42.0 cm deep; drawers face +Z)
  */
 export const nightstandLivsonNo6Prefab: AssetPrefabDefinition = {
@@ -631,17 +573,17 @@ export const nightstandLivsonNo6Prefab: AssetPrefabDefinition = {
     const oakTopMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
       map: oakTopMap,
-      roughness: 0.82,
+      roughness: 0.87,
       metalness: 0.0,
     });
     const oakLegMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
       map: oakLegMap,
-      roughness: 0.84,
+      roughness: 0.87,
       metalness: 0.0,
     });
     const shadowGapMat = new THREE.MeshStandardMaterial({
-      color: '#4e4942',
+      color: '#524d46',
       roughness: 0.96,
       metalness: 0.0,
     });
@@ -650,115 +592,76 @@ export const nightstandLivsonNo6Prefab: AssetPrefabDefinition = {
     const sz = depth / 0.42;
     const sy = height / 0.445;
 
-    const clearanceY = 0.025 * sy; // ~2.5 cm floor clearance beneath upholstered carcass
-    const bodyH = height - clearanceY; // 42.0 cm upholstered body height
-    const cornerR = 0.056 * Math.min(sx, sz);
+    const clearanceY = 0.025 * sy; // ~2.5 cm floor clearance
+    const bodyH = height - clearanceY; // 42.0 cm upholstered squircle body
+    const topRimInset = 0.024 * Math.min(sx, sz);
 
-    // 1. Softly Rounded Upholstered Outer Carcass (Y: 0.025..0.445 m)
-    // Recessed 1.2 cm at the front so the true recessed drawer bezel + shadow cavity reach exact +depth/2
-    const bezelDepth = 0.014 * sz;
-    const carcassD = depth - bezelDepth + 0.004;
-    const carcassCenterZ = -depth / 2 + carcassD / 2;
-    const carcassGeo = createNightstandCarcassGeometry(width, bodyH, carcassD, cornerR);
-    const carcassMesh = new THREE.Mesh(carcassGeo, boucleMat);
-    carcassMesh.name = 'livson_nightstand_carcass';
-    carcassMesh.position.set(0, clearanceY, carcassCenterZ);
-    group.add(carcassMesh);
+    // Drawer pocket strictly inside the flat central front region, well inside the bowed rounded corners!
+    const cavityW = width * 0.715; // ~37.9 cm (7.55 cm plush curved upholstered cheeks on each side)
+    const cavityYMinLocal = 0.056 * sy; // above plush sweeping bottom curve
+    const cavityYMaxLocal = bodyH - 0.052 * sy; // below pillowed top shoulder
+    const cavityH = cavityYMaxLocal - cavityYMinLocal; // ~31.2 cm
+    const cavityCenterY = clearanceY + (cavityYMinLocal + cavityYMaxLocal) / 2;
 
-    // 2. Raised Upholstered Top Tray Rim & Recessed Natural Oak Protective Top Plate
-    const rimThick = 0.021 * Math.min(sx, sz);
-    const rimH = 0.015 * sy;
-    const rimGeo = createTopTrayRimGeometry(
-      width - 0.008 * sx,
-      depth - 0.008 * sz,
-      rimThick,
-      rimH,
-      cornerR * 0.92
+    // 1. Single Continuous Plump Squircle-Barrel Upholstered Body (Y: 0.025..0.445 m)
+    const bodyGeo = createContinuousSquircleBodyGeometry(
+      width,
+      bodyH,
+      depth,
+      cavityW,
+      cavityYMinLocal,
+      cavityYMaxLocal,
+      topRimInset
     );
-    const rimMesh = new THREE.Mesh(rimGeo, boucleMat);
-    rimMesh.name = 'livson_nightstand_top_rim';
-    rimMesh.position.set(0, height - rimH / 2, 0);
-    group.add(rimMesh);
+    const bodyMesh = new THREE.Mesh(bodyGeo, boucleMat);
+    bodyMesh.name = 'livson_nightstand_body';
+    bodyMesh.position.set(0, clearanceY, 0);
+    group.add(bodyMesh);
 
-    // Recessed natural oak top plate sitting ~5.5 mm below the upholstered lip
-    const plateW = width - 0.008 * sx - 2 * rimThick - 0.002;
-    const plateD = depth - 0.008 * sz - 2 * rimThick - 0.002;
-    const plateH = 0.012 * sy;
-    const plateGeo = createRoundedPlateGeometry(
-      plateW,
-      plateH,
-      plateD,
-      Math.max(0.014, cornerR * 0.92 - rimThick * 0.85),
-      0.003,
-      2
-    );
+    // 2. Recessed Natural Oak Protective Top Plate matching the exact squircle top rim contour
+    const plateW = width * 0.935 - 2 * topRimInset;
+    const plateD = depth * 0.935 - 2 * topRimInset;
+    const plateH = 0.010 * sy;
+    const plateGeo = createSquircleOakTopGeometry(plateW, plateH, plateD);
     const plateMesh = new THREE.Mesh(plateGeo, oakTopMat);
     plateMesh.name = 'livson_nightstand_oak_top';
-    plateMesh.position.set(0, height - 0.0055 * sy - plateH / 2, 0);
+    plateMesh.position.set(0, height - 0.0042 * sy - plateH / 2, 0);
     group.add(plateMesh);
 
-    // 3. True Recessed Front Drawer Bezel + Dark Shadow-Gap Cavity + 2 Push-to-Open Upholstered Drawers
-    const cavityW = width - 0.106 * sx; // ~42.4 cm drawer opening width
-    const cavityH = bodyH - 0.094 * sy; // ~32.6 cm drawer stack height
-    const cavityCenterY = clearanceY + 0.044 * sy + cavityH / 2;
-    const carcassCenterY = clearanceY + bodyH / 2;
-    const gap = 0.0055 * Math.min(sx, sy);
+    // 3. Recessed Shadow-Gap Backing + 2 Push-to-Open Upholstered Drawers inside the carved front pocket
+    const gap = 0.005 * Math.min(sx, sy);
 
-    // Sculpted upholstered front surround bezel with cutout opening, flush at Z = +depth/2
-    const bezelW = width - 0.016 * sx;
-    const bezelH = bodyH - 0.014 * sy;
-    const bezelGeo = createFrontSurroundFrameGeometry(
-      bezelW,
-      bezelH,
-      bezelDepth,
-      cavityW,
-      cavityH,
-      cavityCenterY - carcassCenterY,
-      0.022 * sx,
-      0.040 * sx,
-      0.008 * sx,
-      0.016 * sx
-    );
-    const bezelMesh = new THREE.Mesh(bezelGeo, boucleMat);
-    bezelMesh.name = 'livson_nightstand_front_bezel';
-    bezelMesh.position.set(0, carcassCenterY, depth / 2 - bezelDepth / 2);
-    group.add(bezelMesh);
-
-    // Dark recessed shadow-gap backing plate behind the 2 drawer fronts
-    const backingGeo = new THREE.BoxGeometry(cavityW + 0.012, cavityH + 0.012, 0.004);
+    const backingGeo = new THREE.BoxGeometry(cavityW - 0.004, cavityH - 0.004, 0.003);
     const backingMesh = new THREE.Mesh(backingGeo, shadowGapMat);
     backingMesh.name = 'livson_nightstand_drawer_cavity';
-    backingMesh.position.set(0, cavityCenterY, depth / 2 - bezelDepth + 0.003);
+    backingMesh.position.set(0, cavityCenterY, depth / 2 - 0.0125 * sz);
     group.add(backingMesh);
 
-    // Asymmetric 2 push-to-open upholstered drawer fronts: 38% upper drawer / 62% lower drawer
-    const drawerW = cavityW - 2 * gap;
+    const drawerW = cavityW - 2.2 * gap;
     const availH = cavityH - 3 * gap;
     const upperH = availH * 0.38;
     const lowerH = availH * 0.62;
     const drawerThick = 0.009 * sz;
-    const drawerZ = depth / 2 - drawerThick / 2 - 0.0028; // Recessed 2.8 mm inside the bezel rim
+    const drawerZ = depth / 2 - drawerThick / 2 - 0.0032 * sz;
 
     const lowerCenterY = cavityCenterY - cavityH / 2 + gap + lowerH / 2;
     const upperCenterY = cavityCenterY + cavityH / 2 - gap - upperH / 2;
 
-    // Upper push-to-open drawer front (shallower)
     const upperGeo = createDrawerFrontGeometry(drawerW, upperH, drawerThick, 0.006 * sx, 0.004 * sx);
     const upperMesh = new THREE.Mesh(upperGeo, boucleMat);
     upperMesh.name = 'livson_nightstand_drawer_upper';
     upperMesh.position.set(0, upperCenterY, drawerZ);
     group.add(upperMesh);
 
-    // Lower push-to-open drawer front (taller, gently rounded lower corners echoing outer shell)
-    const lowerGeo = createDrawerFrontGeometry(drawerW, lowerH, drawerThick, 0.004 * sx, 0.014 * sx);
+    const lowerGeo = createDrawerFrontGeometry(drawerW, lowerH, drawerThick, 0.004 * sx, 0.012 * sx);
     const lowerMesh = new THREE.Mesh(lowerGeo, boucleMat);
     lowerMesh.name = 'livson_nightstand_drawer_lower';
     lowerMesh.position.set(0, lowerCenterY, drawerZ);
     group.add(lowerMesh);
 
-    // 4. Left & Right Sculpted Natural Oak Sled Runners with Vertical Domed Corner Fins
-    const frontFinH = 0.122 * sy; // ~12.2 cm vertical oak corner fin rising smoothly up front lower corners
-    const rearFinH = 0.105 * sy;
+    // 4. Left & Right Sculpted Natural Oak Sled Runners tucked into the curved lower corners
+    const frontFinH = 0.122 * sy;
+    const rearFinH = 0.104 * sy;
     for (const side of [-1, 1] as const) {
       const sled = createNightstandOakSledGroup(
         side,
@@ -772,7 +675,7 @@ export const nightstandLivsonNo6Prefab: AssetPrefabDefinition = {
       group.add(sled);
     }
 
-    // 5. Final precision bounding-box ground-flush check (Y: 0.000..height, centered in XZ)
+    // 5. Exact ground-flush check (Y: 0.000..height)
     group.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(group);
     if (Math.abs(bb.min.y) > 1e-4) {

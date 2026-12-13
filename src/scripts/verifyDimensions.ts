@@ -948,15 +948,16 @@ checkRightXSlant('sf_knieschot_rear_right_x');
       wb.expandByObject(m);
     }
     assertClose(wb.min.y, 2.85, 0.002, `${nsId} sits flush on 1st floor (+2.850 m)`);
-    assertClose(wb.max.x, 5.566, 0.005, `${nsId} back flush at right party wall (X = 5.57 m)`);
-    if (wb.min.x < 4.93 + 0.15) {
+    assertClose(wb.max.x, 5.457, 0.005, `${nsId} back sits flush against headboard front (X = 5.461 m)`);
+    if (wb.min.x < 4.93 + 0.10) {
       throw new Error(`${nsId} encroaches on French balcony zone (minX=${wb.min.x.toFixed(3)} m)`);
     }
     if (wb.min.z < -3.89 || wb.max.z > -0.40) {
       throw new Error(`${nsId} clips bedroom Z walls: [${wb.min.z.toFixed(3)}, ${wb.max.z.toFixed(3)}]`);
     }
-    if (wb.max.z > worldBedBox.min.z && wb.min.z < worldBedBox.max.z) {
-      throw new Error(`${nsId} overlaps Livson No. 6 bed headboard in Z!`);
+    // Must stay clear of the 160 cm mattress/box zone (Z: -2.77..-1.17 m) while resting against the headboard
+    if (wb.max.z > -2.77 && wb.min.z < -1.17) {
+      throw new Error(`${nsId} overlaps Livson No. 6 160 cm mattress zone in Z!`);
     }
     console.log(
       `  ✓ ${nsId} world bounds: X=[${wb.min.x.toFixed(3)}, ${wb.max.x.toFixed(3)}], Z=[${wb.min.z.toFixed(3)}, ${wb.max.z.toFixed(3)}], Y=[${wb.min.y.toFixed(3)}, ${wb.max.y.toFixed(3)}]`

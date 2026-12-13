@@ -486,22 +486,22 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: 'nightstand_livson_no6',
     label: 'Nachtkast Swiss Sense LIVSON No. 6 (Voorzijde · 53 × 42 × 44.5 cm)',
     floor: 'first',
-    positionXZ: [5.356, -0.693],
+    positionXZ: [5.247, -0.835],
     rotationDeg: 270,
     provenance: 'user_supplied',
     source:
-      'Swiss Sense Nachtkast LIVSON No. 6 (53×42×44.5 cm, Rivale Shell & Natural Oak) symmetrisch naast voorzijde hoofdbord (2.7 cm van hoofdbord, 2.8 cm van voorgevel, 21.6 cm vrij van Frans balkon)',
+      'Swiss Sense Nachtkast LIVSON No. 6 (53×42×44.5 cm, Rivale Shell & Natural Oak) met achterkant tegen voorzijde hoofdbord (X=5.46 m), 7 cm naast matras (17 cm vrij van voorgevel, 10.7 cm vrij van Frans balkon)',
   },
   {
     id: 'ff_slaapkamer_nachtkast_achter',
     prefabId: 'nightstand_livson_no6',
     label: 'Nachtkast Swiss Sense LIVSON No. 6 (Kastzijde · 53 × 42 × 44.5 cm)',
     floor: 'first',
-    positionXZ: [5.356, -3.247],
+    positionXZ: [5.247, -3.105],
     rotationDeg: 270,
     provenance: 'user_supplied',
     source:
-      'Swiss Sense Nachtkast LIVSON No. 6 (53×42×44.5 cm, Rivale Shell & Natural Oak) symmetrisch naast kastzijde hoofdbord (2.7 cm van hoofdbord, 37.8 cm van kastwand)',
+      'Swiss Sense Nachtkast LIVSON No. 6 (53×42×44.5 cm, Rivale Shell & Natural Oak) met achterkant tegen voorzijde hoofdbord (X=5.46 m), 7 cm naast matras (52 cm vrij van kastwand)',
   },
   {
     id: 'gf_hal_meterkast',
