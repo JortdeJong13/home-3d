@@ -3,7 +3,8 @@ import { HOUSE_DIMENSIONS, getHouseWalls, getRoomFloors } from '../model/houseDa
 import { formatDimension } from '../model/units';
 import { OPENING_PREFABS } from '../geometry/componentCatalog';
 import { ASSET_PREFABS, PLACED_ASSETS } from '../assets/assetRegistry';
-import { buildHouseScene, getZolderRoofUndersideY } from '../geometry/houseBuilder';
+import { SOLAR_ARRAY_SPEC } from '../assets/items/solarPanelsArray';
+import { buildHouseScene, getZolderRoofTopY, getZolderRoofUndersideY, ROOF_SPEC } from '../geometry/houseBuilder';
 import { applyScrollProgressToScene } from '../viewer/scrollTimeline';
 import { createLightingRig, applyDayNightState } from '../viewer/dayNightController';
 
@@ -496,6 +497,110 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(ridgeFrontY, expectedRidgeY, 0.002, 'Overloop right wall ridge crest at front (-3.86 m)');
   assertClose(ridgeMidY, expectedRidgeY, 0.002, 'Overloop right wall ridge crest at Langskap junction (-5.23 m)');
   assertClose(ridgeRearY, expectedRidgeY, 0.002, 'Overloop right wall ridge crest at rear (-6.36 m)');
+}
+
+// Verify 10× AIKO Neostar 3S+ 475 Wp Full Black Solar Array (5×2 Landscape on main left roof slope)
+{
+  const solarPrefab = ASSET_PREFABS.solar_panels_aiko_5x2;
+  const solarPlaced = PLACED_ASSETS.find((p) => p.id === 'roof_solar_panels_5x2');
+  if (!solarPrefab || !solarPlaced) {
+    throw new Error('Missing solar_panels_aiko_5x2 prefab or roof_solar_panels_5x2 placement');
+  }
+
+  // 1. Standalone prefab bounding box check (Y=0 at base, XZ centered, exact dimensions)
+  const isolated = solarPrefab.build3D({
+    width: solarPrefab.defaultDimensions.width.metres,
+    depth: solarPrefab.defaultDimensions.depth.metres,
+    height: solarPrefab.defaultDimensions.height.metres,
+    getMat: (id) => new THREE.MeshStandardMaterial({ name: id }),
+  });
+  isolated.updateMatrixWorld(true);
+  const isoBox = new THREE.Box3().setFromObject(isolated);
+  const isoSize = isoBox.getSize(new THREE.Vector3());
+  const isoCenter = isoBox.getCenter(new THREE.Vector3());
+  assertClose(isoBox.min.y, 0.0, 0.0005, 'Solar array prefab base sits flush at local Y = 0.000 m');
+  assertClose(isoCenter.x, 0.0, 0.0005, 'Solar array prefab centered at local X = 0.000 m');
+  assertClose(isoCenter.z, 0.0, 0.0005, 'Solar array prefab centered at local Z = 0.000 m');
+  assertClose(isoSize.x, solarPrefab.defaultDimensions.width.metres, 0.0005, 'Solar array prefab X width matches target');
+  assertClose(isoSize.z, solarPrefab.defaultDimensions.depth.metres, 0.0005, 'Solar array prefab Z depth matches exact 8.890 m');
+  assertClose(isoSize.y, solarPrefab.defaultDimensions.height.metres, 0.0005, 'Solar array prefab Y height matches target');
+
+  // 2. World-space placement & slope clearance verification in assembled scene
+  const solarStaggered = house.staggeredAssets.find((s) => s.id === 'roof_solar_panels_5x2');
+  if (!solarStaggered || solarStaggered.floor !== 'roof') {
+    throw new Error('roof_solar_panels_5x2 must be registered on floor: "roof" in staggeredAssets');
+  }
+  const solarMeshes = house.meshRegistry.filter((e) => e.mesh.userData.id === 'roof_solar_panels_5x2');
+  if (solarMeshes.length !== 4) {
+    throw new Error(`Expected 4 merged meshes for solar array, got ${solarMeshes.length}`);
+  }
+
+  const cellsMesh = solarMeshes.find((e) => e.mesh.name === 'solar_aiko_abc_cells')!.mesh;
+  const framesMesh = solarMeshes.find((e) => e.mesh.name === 'solar_black_frames_and_clamps')!.mesh;
+  const railsMesh = solarMeshes.find((e) => e.mesh.name === 'solar_black_crossrails_and_hooks')!.mesh;
+
+  const cosT = Math.cos(SOLAR_ARRAY_SPEC.slopeAngleRad);
+  const cellPos = cellsMesh.geometry.attributes.position;
+  const v = new THREE.Vector3();
+  let minPerpPanel = Infinity;
+  let maxPerpPanel = -Infinity;
+  let minWorldXPanel = Infinity;
+  let maxWorldXPanel = -Infinity;
+  let minWorldZPanel = Infinity;
+  let maxWorldZPanel = -Infinity;
+
+  const framePos = framesMesh.geometry.attributes.position;
+  for (let i = 0; i < framePos.count; i++) {
+    v.fromBufferAttribute(framePos, i).applyMatrix4(framesMesh.matrixWorld);
+    minWorldXPanel = Math.min(minWorldXPanel, v.x);
+    maxWorldXPanel = Math.max(maxWorldXPanel, v.x);
+    minWorldZPanel = Math.min(minWorldZPanel, v.z);
+    maxWorldZPanel = Math.max(maxWorldZPanel, v.z);
+    const roofY = getZolderRoofTopY(v.x, v.z);
+    const perpH = (v.y - roofY) * cosT;
+    minPerpPanel = Math.min(minPerpPanel, perpH);
+    maxPerpPanel = Math.max(maxPerpPanel, perpH);
+  }
+  for (let i = 0; i < cellPos.count; i++) {
+    v.fromBufferAttribute(cellPos, i).applyMatrix4(cellsMesh.matrixWorld);
+    const roofY = getZolderRoofTopY(v.x, v.z);
+    const perpH = (v.y - roofY) * cosT;
+    if (perpH < 0.085) {
+      throw new Error(`Solar cell vertex clips roof clearance: perpH=${perpH.toFixed(4)} m`);
+    }
+  }
+
+  assertClose(minWorldZPanel, -9.56, 0.002, 'Solar array rear edge at Z = -9.560 m (0.90 m from rear gable)');
+  assertClose(maxWorldZPanel, -0.67, 0.002, 'Solar array front edge at Z = -0.670 m (0.67 m from front gable)');
+  if (minWorldXPanel <= 1.34 + 0.05) {
+    throw new Error(`Solar array encroaches on Velux skylight X zone (minWorldX=${minWorldXPanel.toFixed(3)} m)`);
+  }
+  if (maxWorldXPanel >= ROOF_SPEC.ridgeX - 0.10) {
+    throw new Error(`Solar array too close to ridge/nokvorsten (maxWorldX=${maxWorldXPanel.toFixed(3)} m)`);
+  }
+  assertClose(minPerpPanel, 0.086, 0.005, 'Solar frame/end-clamp bottom mounting clearance ~0.09 m off roof tiles');
+  assertClose(maxPerpPanel, 0.1225, 0.004, 'Solar top surface & mid-clamp ~0.12 m perpendicular off roof tiles');
+
+  // Verify hooks connect cleanly down onto roof tiles (h ~ -0.004 m) with zero floating gap
+  const railPos = railsMesh.geometry.attributes.position;
+  let minPerpHook = Infinity;
+  for (let i = 0; i < railPos.count; i++) {
+    v.fromBufferAttribute(railPos, i).applyMatrix4(railsMesh.matrixWorld);
+    const roofY = getZolderRoofTopY(v.x, v.z);
+    const perpH = (v.y - roofY) * cosT;
+    minPerpHook = Math.min(minPerpHook, perpH);
+  }
+  assertClose(minPerpHook, -0.004, 0.002, 'Roof-tile hooks seat cleanly into roof tile surface (zero floating gap)');
+
+  // Verify explicit slope clearance from rear/front Velux skylight (winX1=1.34 m) and roof exhaust pipe (ventX=0.88 m)
+  const sVeluxTop = 1.34 / cosT + 0.0425;
+  const sVentCenter = 0.88 / cosT;
+  console.log(
+    `  ✓ Solar array verified clear of Velux skylight (s=${sVeluxTop.toFixed(2)} m vs array s=${SOLAR_ARRAY_SPEC.sRow2Start.toFixed(3)} m, +${(SOLAR_ARRAY_SPEC.sRow2Start - sVeluxTop).toFixed(2)} m slope margin)`
+  );
+  console.log(
+    `  ✓ Solar array verified clear of roof exhaust pipe (s=${sVentCenter.toFixed(2)} m vs array s=${SOLAR_ARRAY_SPEC.sRow2Start.toFixed(3)} m, +${(SOLAR_ARRAY_SPEC.sRow2Start - sVentCenter).toFixed(2)} m slope margin)`
+  );
 }
 
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');

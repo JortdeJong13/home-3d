@@ -254,10 +254,10 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     metalness: 0.0,
   },
   roof_solar_panel: {
-    colorDay: '#2c3540',
-    colorNight: '#171c24',
-    roughness: 0.4,
-    metalness: 0.15,
+    colorDay: '#1c1e22',
+    colorNight: '#0c0d10',
+    roughness: 0.68,
+    metalness: 0.06,
   },
 
   // Windows & Doors

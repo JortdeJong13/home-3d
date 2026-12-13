@@ -21,6 +21,7 @@ import {
   getUpperFloorOakTextures,
   applyWorldUpperOakUVs,
 } from '../model/upperFloorOakTexture';
+import { getSolarCellTexture } from '../model/solarCellTexture';
 import { ProvenanceType } from '../model/units';
 import {
   OPENING_PREFABS,
@@ -221,6 +222,7 @@ export function buildHouseScene(): HouseSceneGroups {
   const bathroomWallTileTextures = getBathroomWallTileTextures();
   const bathroomFloorTileTextures = getBathroomFloorTileTextures();
   const upperFloorOakTextures = getUpperFloorOakTextures();
+  const solarCellTexture = getSolarCellTexture();
   const seasonUniforms: SeasonSurfaceUniforms = {
     uSeasonSnow: { value: 0 },
     uSeasonWet: { value: 0 },
@@ -274,6 +276,11 @@ export function buildHouseScene(): HouseSceneGroups {
             normalMap: upperFloorOakTextures.normalMap,
             normalScale: new THREE.Vector2(0.18, 0.18),
             roughnessMap: upperFloorOakTextures.roughnessMap,
+          }
+        : {}),
+      ...(id === 'roof_solar_panel'
+        ? {
+            map: solarCellTexture,
           }
         : {}),
     });

@@ -20,6 +20,7 @@ import { atticHeatPumpBoilerPrefab } from './items/atticHeatPumpBoiler';
 import { bathroomRadiatorElectricPrefab } from './items/bathroomRadiatorElectric';
 import { showerSetChromePrefab } from './items/showerSetChrome';
 import { bathroomCornerShelfPrefab } from './items/bathroomCornerShelf';
+import { solarPanelsArrayPrefab, SOLAR_ARRAY_SPEC } from './items/solarPanelsArray';
 
 /**
  * CENTRAL ASSET PREFAB CATALOG
@@ -51,6 +52,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   bathroom_radiator_electric: bathroomRadiatorElectricPrefab,
   shower_set_chrome: showerSetChromePrefab,
   bathroom_corner_shelf: bathroomCornerShelfPrefab,
+  solar_panels_aiko_5x2: solarPanelsArrayPrefab,
 };
 
 /**
@@ -479,5 +481,17 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 180,
     provenance: 'verified_drawing',
     source: 'Verkooptekening VK-06, Tekening 55.3 & Technische omschrijving §6, §19 (171 L boilervat), §21.1, §22.1',
+  },
+  {
+    id: 'roof_solar_panels_5x2',
+    prefabId: 'solar_panels_aiko_5x2',
+    label: '10× AIKO Neostar 3S+ 475 Wp Full Black · 4,75 kWp (Landscape 5×2)',
+    floor: 'roof',
+    positionXZ: [SOLAR_ARRAY_SPEC.centerWorldX, SOLAR_ARRAY_SPEC.centerWorldZ],
+    elevationOffsetY: SOLAR_ARRAY_SPEC.elevationOffsetFromRidgeY,
+    rotationDeg: 0,
+    provenance: 'user_supplied',
+    source:
+      '10× AIKO Neostar 3S+ 475 Wp Full Black (1762 × 1134 × 30 mm) in Landscape 5×2 op linker dakvlak (s = 2.966..5.254 m, Z = -9.56..-0.67 m; 0.90 m achtergevel / 0.67 m voorgevel marge, vrij van dakraam & ontluchtingspijp)',
   },
 ];

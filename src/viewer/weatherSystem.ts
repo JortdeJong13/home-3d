@@ -770,14 +770,14 @@ export class WeatherSystem {
     }
 
     // Slanted main roof splashes (elliptical, elongated downhill along the roof tiles)
-    // Left slope (avoiding Velux skylight X: 0.6..1.5, Z: -8.8..-7.5 and vent pipe X: 0.6..1.2, Z: -4.7..-4.0)
+    // Left slope (avoiding Velux skylight X: 0.6..1.5, Z: -8.8..-7.5, vent pipe X: 0.6..1.2, Z: -4.7..-4.0, and solar array X >= 1.50)
     const leftSlopeCoords: Array<[number, number]> = [
-      [1.85, -1.35],
+      [0.55, -1.35],
       [0.85, -2.55],
-      [2.30, -3.70],
-      [1.75, -5.85],
+      [1.15, -3.25],
+      [1.05, -5.85],
       [0.60, -6.55],
-      [2.20, -9.25],
+      [0.48, -9.35],
     ];
     for (const [x, z] of leftSlopeCoords) {
       pitchedSpots.push({
