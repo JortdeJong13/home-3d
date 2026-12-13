@@ -963,6 +963,68 @@ checkRightXSlant('sf_knieschot_rear_right_x');
       `  ✓ ${nsId} world bounds: X=[${wb.min.x.toFixed(3)}, ${wb.max.x.toFixed(3)}], Z=[${wb.min.z.toFixed(3)}, ${wb.max.z.toFixed(3)}], Y=[${wb.min.y.toFixed(3)}, ${wb.max.y.toFixed(3)}]`
     );
   }
+
+  // Verify DÉJA Living Draaifauteuil Léa Brons (85 × 95 × 71 cm) in Slaapkamer 2 front-left corner
+  const leaPrefab = ASSET_PREFABS['swivel_chair_lea_bronze'];
+  if (!leaPrefab) {
+    throw new Error('Missing swivel_chair_lea_bronze in ASSET_PREFABS');
+  }
+  const isolatedLea = leaPrefab.build3D({
+    width: leaPrefab.defaultDimensions.width.metres,
+    depth: leaPrefab.defaultDimensions.depth.metres,
+    height: leaPrefab.defaultDimensions.height.metres,
+    getMat: () => new THREE.MeshStandardMaterial(),
+  });
+  isolatedLea.updateMatrixWorld(true);
+  const isoLeaBox = new THREE.Box3().setFromObject(isolatedLea);
+  const isoLeaSize = isoLeaBox.getSize(new THREE.Vector3());
+  const isoLeaCenter = isoLeaBox.getCenter(new THREE.Vector3());
+
+  console.log('\nVerifying DÉJA Living Draaifauteuil Léa Brons (85×95×71 cm):');
+  assertClose(isoLeaSize.x, 0.85, 0.002, 'Isolated Draaifauteuil Léa width (85 cm)');
+  assertClose(isoLeaSize.z, 0.95, 0.002, 'Isolated Draaifauteuil Léa depth (95 cm)');
+  assertClose(isoLeaSize.y, 0.71, 0.002, 'Isolated Draaifauteuil Léa height (71 cm)');
+  assertClose(isoLeaBox.min.y, 0.0, 0.001, 'Isolated Draaifauteuil Léa swivel plinth rests flush on Y = 0.000 m');
+  assertClose(isoLeaCenter.x, 0.0, 0.002, 'Isolated Draaifauteuil Léa centered in X');
+  assertClose(isoLeaCenter.z, 0.0, 0.002, 'Isolated Draaifauteuil Léa centered in Z');
+
+  const leaMeshes = house.meshRegistry
+    .filter((e) => e.mesh.userData.id === 'ff_slaapkamer_draaifauteuil_lea')
+    .map((e) => e.mesh);
+  if (leaMeshes.length === 0) {
+    throw new Error('Missing ff_slaapkamer_draaifauteuil_lea in meshRegistry');
+  }
+  let leaMinX = Infinity;
+  let leaMaxX = -Infinity;
+  let leaMinZ = Infinity;
+  let leaMaxZ = -Infinity;
+  let leaMinY = Infinity;
+  let leaMaxY = -Infinity;
+  const leaVert = new THREE.Vector3();
+  for (const m of leaMeshes) {
+    m.updateMatrixWorld(true);
+    const posAttr = m.geometry.getAttribute('position');
+    for (let i = 0; i < posAttr.count; i++) {
+      leaVert.fromBufferAttribute(posAttr, i).applyMatrix4(m.matrixWorld);
+      leaMinX = Math.min(leaMinX, leaVert.x);
+      leaMaxX = Math.max(leaMaxX, leaVert.x);
+      leaMinZ = Math.min(leaMinZ, leaVert.z);
+      leaMaxZ = Math.max(leaMaxZ, leaVert.z);
+      leaMinY = Math.min(leaMinY, leaVert.y);
+      leaMaxY = Math.max(leaMaxY, leaVert.y);
+    }
+  }
+  assertClose(leaMinY, 2.85, 0.002, 'Placed Draaifauteuil Léa sits flush on 1st floor (+2.850 m)');
+  assertClose(leaMaxY, 2.85 + 0.71, 0.002, 'Placed Draaifauteuil Léa backrest reaches +3.560 m');
+  if (leaMinX < 0.40 + 0.08) {
+    throw new Error(`Draaifauteuil Léa too close to left bedroom wall X=0.40 m (minX=${leaMinX.toFixed(3)} m)`);
+  }
+  if (leaMaxZ > -0.40 - 0.08) {
+    throw new Error(`Draaifauteuil Léa too close to front bedroom wall Z=-0.40 m (maxZ=${leaMaxZ.toFixed(3)} m)`);
+  }
+  console.log(
+    `  ✓ Placed Draaifauteuil Léa world bounds: X=[${leaMinX.toFixed(3)}, ${leaMaxX.toFixed(3)}] (+${((leaMinX - 0.40) * 100).toFixed(1)} cm from left wall), Z=[${leaMinZ.toFixed(3)}, ${leaMaxZ.toFixed(3)}] (+${((-0.40 - leaMaxZ) * 100).toFixed(1)} cm from front wall), Y=[${leaMinY.toFixed(3)}, ${leaMaxY.toFixed(3)}]`
+  );
 }
 
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');

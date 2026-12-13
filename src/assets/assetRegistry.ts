@@ -22,6 +22,7 @@ import { showerSetChromePrefab } from './items/showerSetChrome';
 import { bathroomCornerShelfPrefab } from './items/bathroomCornerShelf';
 import { bedLivsonNo6Prefab } from './items/bedLivsonNo6';
 import { nightstandLivsonNo6Prefab } from './items/nightstandLivsonNo6';
+import { swivelChairLeaBronzePrefab } from './items/swivelChairLeaBronze';
 import {
   solarPanelAikoPrefab,
   solarMountingRackPrefab,
@@ -60,6 +61,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   bathroom_corner_shelf: bathroomCornerShelfPrefab,
   bed_livson_no6_160x220: bedLivsonNo6Prefab,
   nightstand_livson_no6: nightstandLivsonNo6Prefab,
+  swivel_chair_lea_bronze: swivelChairLeaBronzePrefab,
   solar_panel_aiko_475: solarPanelAikoPrefab,
   solar_mounting_rack_5x2: solarMountingRackPrefab,
 };
@@ -502,6 +504,17 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     provenance: 'user_supplied',
     source:
       'Swiss Sense Nachtkast LIVSON No. 6 (53×42×44.5 cm, Rivale Shell & Natural Oak) met achterkant tegen voorzijde hoofdbord (X=5.46 m), 7 cm naast matras (52 cm vrij van kastwand)',
+  },
+  {
+    id: 'ff_slaapkamer_draaifauteuil_lea',
+    prefabId: 'swivel_chair_lea_bronze',
+    label: 'Draaifauteuil Léa Brons (DÉJA Living · 85 × 95 × 71 cm)',
+    floor: 'first',
+    positionXZ: [1.00, -1.00],
+    rotationDeg: 138,
+    provenance: 'user_supplied',
+    source:
+      'DÉJA Living Draaifauteuil Léa (Leen Bakker art. 1000218873, 85 × 95 × 71 cm, zithoogte 41 cm, zitdiepte 58 cm) uitgevoerd in warm brons bouclé, diagonaal in de linkervoorhoek van Slaapkamer 2 (60 cm uit linker- en voorgevel voor vrije draairuimte)',
   },
   {
     id: 'gf_hal_meterkast',
