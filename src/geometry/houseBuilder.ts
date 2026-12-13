@@ -3898,40 +3898,47 @@ function buildPitchedRoofSystem(
     roofGroup.add(shaftMesh);
   }
 
-  // 1b. Single Straight Roof Exhaust Pipe (Ontluchtingspijp on lower left slope, matching builder render)
+  // 1b. Rioolontluchtingspijp (Roof Exhaust Pipe on left slope per VK-06 Linkerzijgevel)
   {
-    const ventX = 0.88;
-    const ventZ = -4.35;
+    const ventX = 1.22; // s = 2.265 m up left slope (higher than Velux skylight, per VK-06)
+    const ventZ = -4.14; // u = 6.32 m from rear gable Z = -10.46 m
     const yBase = getZolderRoofTopY(ventX, ventZ);
     const ventMat = getMat('roof_tile_anthracite');
-    const ventGroup = new THREE.Group();
-    ventGroup.position.set(ventX, yBase, ventZ);
+    const ventGeos: THREE.BufferGeometry[] = [];
 
-    const collar = new THREE.Mesh(
-      new THREE.BoxGeometry(0.24, 0.03, 0.22),
-      ventMat
-    );
-    collar.rotation.z = leftAngle;
-    ventGroup.add(collar);
+    // Pitched flashing collar (0.48 m along slope × 0.21 m along Z × 0.025 m thick) flush onto tiles
+    const collarGeo = new THREE.BoxGeometry(0.48, 0.025, 0.21);
+    collarGeo.rotateZ(leftAngle);
+    ventGeos.push(collarGeo);
 
-    const pipeBottomY = -0.10;
-    const pipeTopY = 0.45;
+    // Plumb vertical pipe extending from -0.14 m inside tile shell up to +0.32 m above yBase
+    const pipeBottomY = -0.14;
+    const pipeTopY = 0.32;
     const pipeHeight = pipeTopY - pipeBottomY;
-    const pipeGeo = new THREE.CylinderGeometry(0.045, 0.045, pipeHeight, 16);
-    const pipeMesh = new THREE.Mesh(pipeGeo, ventMat);
-    pipeMesh.position.set(0, (pipeBottomY + pipeTopY) / 2, 0);
-    pipeMesh.castShadow = true;
-    ventGroup.add(pipeMesh);
+    const pipeGeo = new THREE.CylinderGeometry(0.048, 0.048, pipeHeight, 16);
+    pipeGeo.translate(0, (pipeBottomY + pipeTopY) / 2, 0);
+    ventGeos.push(pipeGeo);
 
-    const cap = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.065, 0.06, 0.035, 16),
-      ventMat
-    );
-    cap.position.set(0, pipeTopY + 0.01, 0);
-    cap.castShadow = true;
-    ventGroup.add(cap);
+    // Overhanging rain cap (radius ~0.070 m, height 0.055 m, top at +0.35 m above yBase)
+    const capGeo = new THREE.CylinderGeometry(0.068, 0.072, 0.055, 18);
+    capGeo.translate(0, 0.3225, 0);
+    ventGeos.push(capGeo);
 
-    roofGroup.add(ventGroup);
+    const mergedVentGeo = mergeGeometries(ventGeos, false);
+    for (const g of ventGeos) g.dispose();
+
+    const ventMesh = new THREE.Mesh(mergedVentGeo, ventMat);
+    ventMesh.name = 'roof_riool_ontluchting';
+    ventMesh.position.set(ventX, yBase, ventZ);
+    registerMesh(ventMesh, 'roof_tile_anthracite', {
+      id: 'roof_riool_ontluchting',
+      label: 'Rioolontluchtingspijp (VK-06)',
+      dimensionsLabel: '0.26 × 0.21 × 0.49 m',
+      provenance: 'verified_drawing',
+      source: 'Verkooptekening VK-06 Linkerzijgevel',
+      floor: 'roof',
+    });
+    roofGroup.add(ventMesh);
   }
 
   // 1c. WTW-Dakdoorvoer / Combikap (Balanced-ventilation roof terminal on rear-left slope, VK-06)

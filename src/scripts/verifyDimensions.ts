@@ -662,12 +662,32 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(maxPerpAll, 0.120, 0.002, 'All 10 panels top frame surface = 0.120 m perpendicular off roof tiles');
 
   const sVeluxTop = 1.34 / cosT + 0.0425;
-  const sVentCenter = 0.88 / cosT;
+  const rioolMesh = house.meshRegistry.find((e) => e.mesh.userData.id === 'roof_riool_ontluchting')?.mesh;
+  if (!rioolMesh) {
+    throw new Error('Missing roof_riool_ontluchting mesh in meshRegistry');
+  }
+  if (rioolMesh.parent !== house.roofGroup) {
+    throw new Error('roof_riool_ontluchting must be mounted on roofGroup');
+  }
+  const rioolBox = new THREE.Box3().setFromObject(rioolMesh);
+  const rioolCenter = rioolBox.getCenter(new THREE.Vector3());
+  assertClose(rioolCenter.x, 1.22, 0.002, 'Rioolontluchtingspijp centered at X = 1.220 m (VK-06)');
+  assertClose(rioolCenter.z, -4.14, 0.002, 'Rioolontluchtingspijp centered at Z = -4.140 m (VK-06)');
+  const rioolYBase = getZolderRoofTopY(1.22, -4.14);
+  assertClose(rioolBox.max.y - rioolYBase, 0.35, 0.002, 'Rioolontluchtingspijp cap top rises 0.350 m above roof tiles');
+
+  const sVentCenter = 1.22 / cosT;
+  const sVentFlashingTop = sVentCenter + 0.24; // 0.48 m flashing collar along slope
+  const sClearFlashing = SOLAR_ARRAY_SPEC.sRow2Start - sVentFlashingTop;
+  const sClearCenter = SOLAR_ARRAY_SPEC.sRow2Start - sVentCenter;
+  if (sClearFlashing < 0.40) {
+    throw new Error(`Rioolontluchtingspijp flashing too close to Row 2 panels: ${sClearFlashing.toFixed(3)} m`);
+  }
   console.log(
     `  ✓ All 10 panels verified clear of Velux skylight (s=${sVeluxTop.toFixed(2)} m vs array s=${SOLAR_ARRAY_SPEC.sRow2Start.toFixed(3)} m, +${(SOLAR_ARRAY_SPEC.sRow2Start - sVeluxTop).toFixed(2)} m slope margin)`
   );
   console.log(
-    `  ✓ All 10 panels verified clear of roof exhaust pipe (s=${sVentCenter.toFixed(2)} m vs array s=${SOLAR_ARRAY_SPEC.sRow2Start.toFixed(3)} m, +${(SOLAR_ARRAY_SPEC.sRow2Start - sVentCenter).toFixed(2)} m slope margin)`
+    `  ✓ All 10 panels verified clear of Rioolontluchtingspijp (center s=${sVentCenter.toFixed(2)} m, flashing top s=${sVentFlashingTop.toFixed(2)} m vs array s=${SOLAR_ARRAY_SPEC.sRow2Start.toFixed(3)} m, +${sClearFlashing.toFixed(2)} m flashing / +${sClearCenter.toFixed(2)} m pipe-center slope margin)`
   );
 
   // 4. Verify WTW Combikap roof terminal on rear-left slope (VK-06)
