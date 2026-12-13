@@ -135,7 +135,7 @@ function getLivsonTextures(): LivsonTextureSet {
     }
   }
 
-  // 3. Crisp white diamond-quilted topper top surface
+  // 3. Rivale Shell matched diamond-quilted topper top surface (same warm cream-oatmeal tone as mattress & headboard)
   const topperTopData = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
   for (let py = 0; py < TEX_SIZE; py++) {
     const v = py / TEX_SIZE;
@@ -145,30 +145,33 @@ function getLivsonTextures(): LivsonTextureSet {
       const d2 = Math.abs(fract((u - v + 4.0) * 8.0) - 0.5) * 2.0;
       const seam = 1.0 - smoothstep(0.0, 0.12, Math.min(d1, d2));
       const puff = Math.sin(d1 * Math.PI * 0.5) * Math.sin(d2 * Math.PI * 0.5);
-      const shade = 0.94 + puff * 0.06 - seam * 0.06;
+      const weave = periodicNoise2D(u * 32, v * 32, 32, 32, 83) * 0.04;
+      const shade = 0.94 + puff * 0.05 + weave - seam * 0.05;
 
+      // Exact Rivale Shell warm cream-oatmeal palette matching boucleMap (~226, 220, 208)
       const idx = (py * TEX_SIZE + px) * 4;
-      topperTopData[idx] = Math.round(Math.min(255, 248 * shade));
-      topperTopData[idx + 1] = Math.round(Math.min(255, 246 * shade));
-      topperTopData[idx + 2] = Math.round(Math.min(255, 241 * shade));
+      topperTopData[idx] = Math.round(Math.min(255, 236 * shade));
+      topperTopData[idx + 1] = Math.round(Math.min(255, 230 * shade));
+      topperTopData[idx + 2] = Math.round(Math.min(255, 217 * shade));
       topperTopData[idx + 3] = 255;
     }
   }
 
-  // 4. Vertically fluted white topper side border
+  // 4. Rivale Shell matched softly fluted topper side border (unified color with mattress & box)
   const topperSideData = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
   for (let py = 0; py < TEX_SIZE; py++) {
     const v = py / TEX_SIZE;
     for (let px = 0; px < TEX_SIZE; px++) {
       const u = px / TEX_SIZE;
-      const flute = Math.sin(u * Math.PI * 2 * 36) * 0.5 + 0.5;
-      const edgeDark = (v < 0.08 || v > 0.92) ? 0.96 : 1.0;
-      const shade = (0.94 + flute * 0.06) * edgeDark;
+      const flute = Math.sin(u * Math.PI * 2 * 32) * 0.5 + 0.5;
+      const weave = periodicNoise2D(u * 28, v * 28, 28, 28, 97) * 0.05;
+      const edgeDark = v < 0.08 || v > 0.92 ? 0.96 : 1.0;
+      const shade = (0.93 + flute * 0.05 + weave) * edgeDark;
 
       const idx = (py * TEX_SIZE + px) * 4;
-      topperSideData[idx] = Math.round(Math.min(255, 248 * shade));
-      topperSideData[idx + 1] = Math.round(Math.min(255, 246 * shade));
-      topperSideData[idx + 2] = Math.round(Math.min(255, 241 * shade));
+      topperSideData[idx] = Math.round(Math.min(255, 236 * shade));
+      topperSideData[idx + 1] = Math.round(Math.min(255, 230 * shade));
+      topperSideData[idx + 2] = Math.round(Math.min(255, 217 * shade));
       topperSideData[idx + 3] = 255;
     }
   }
@@ -310,9 +313,12 @@ function createRoundedBoxGeometry(
 }
 
 /**
- * Creates the signature Swiss Sense LIVSON No. 6 headboard:
- * wide horizontal upholstered panel with generously rounded top-left & top-right corners,
- * gently rounded bottom corners, and softly pillowed bevelled perimeter.
+ * Creates the signature Swiss Sense LIVSON No. 6 slim sculpted headboard:
+ * - Sleek thickness (~10.5 cm)
+ * - Generously rounded top-left & top-right corners in the front (X-Y) plane
+ * - Full-depth softly rounded bullnose/cushion profile in the depth (Z) dimension across
+ *   both the top edge (Y-Z) and left/right side edges (X-Z), with a deeper cushion curve
+ *   on the front face and a cleaner, flatter back against the wall.
  * Exact bounding box: X in [-w/2, +w/2], Y in [0, h], Z in [-d/2, +d/2].
  */
 function createLivsonHeadboardGeometry(
@@ -320,17 +326,18 @@ function createLivsonHeadboardGeometry(
   h: number,
   d: number,
   topCornerRadius: number,
-  bottomCornerRadius: number,
-  bevel: number
+  bottomCornerRadius: number
 ): THREE.BufferGeometry {
-  const b = Math.min(bevel, d * 0.28, w * 0.1, h * 0.1);
-  const iw = w - 2 * b;
-  const ih = h - 2 * b;
-  const id = Math.max(0.01, d - 2 * b);
+  // Full-thickness smooth rounding across the depth dimension (bevel ≈ 46% of depth -> continuous pillowed curve)
+  const bZ = d * 0.46;
+  const bXY = Math.min(d * 0.44, w * 0.08, h * 0.08);
+  const iw = w - 2 * bXY;
+  const ih = h - 2 * bXY;
+  const id = Math.max(0.006, d - 2 * bZ);
   const hw = iw / 2;
   const hh = ih / 2;
-  const rTop = Math.min(Math.max(0.02, topCornerRadius - b), hw * 0.45, ih * 0.45);
-  const rBot = Math.min(Math.max(0.008, bottomCornerRadius - b), hw * 0.25, ih * 0.2);
+  const rTop = Math.min(Math.max(0.02, topCornerRadius - bXY), hw * 0.45, ih * 0.45);
+  const rBot = Math.min(Math.max(0.006, bottomCornerRadius - bXY), hw * 0.2, ih * 0.15);
 
   const shape = new THREE.Shape();
   shape.moveTo(-hw + rBot, -hh);
@@ -347,10 +354,10 @@ function createLivsonHeadboardGeometry(
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: id,
     bevelEnabled: true,
-    bevelThickness: b,
-    bevelSize: b,
-    bevelSegments: 5,
-    curveSegments: 14,
+    bevelThickness: bZ,
+    bevelSize: bXY,
+    bevelSegments: 12,
+    curveSegments: 16,
   });
   geo.center();
 
@@ -360,11 +367,18 @@ function createLivsonHeadboardGeometry(
   geo.scale(w / (bb.max.x - bb.min.x), h / (bb.max.y - bb.min.y), d / (bb.max.z - bb.min.z));
   geo.computeBoundingBox();
   const bb2 = geo.boundingBox!;
-  geo.translate(
-    -(bb2.min.x + bb2.max.x) / 2,
-    -bb2.min.y,
-    -(bb2.min.z + bb2.max.z) / 2
-  );
+  geo.translate(-(bb2.min.x + bb2.max.x) / 2, -bb2.min.y, -(bb2.min.z + bb2.max.z) / 2);
+
+  // Sculpt asymmetric pillow depth: cleaner wall-facing back (-Z), deeper smooth cushion curve on front (+Z)
+  const pos = geo.getAttribute('position');
+  const halfD = d / 2;
+  for (let i = 0; i < pos.count; i++) {
+    const z = pos.getZ(i);
+    const u = Math.max(0, Math.min(1, (z + halfD) / d)); // 0 = back wall, 1 = front face
+    const uCurved = Math.pow(u, 1.32); // shifts outer seam toward back -> deeper, softer front bullnose
+    pos.setZ(i, -halfD + uCurved * d);
+  }
+
   geo.computeVertexNormals();
   return geo;
 }
@@ -646,26 +660,27 @@ function createPlumpPillowGeometry(w: number, h: number, d: number): THREE.Buffe
 /**
  * Swiss Sense Boxspring LIVSON No. 6 — 160 × 220 cm (Rivale Shell 196 / Natural Oak)
  *
- * Dimensionally accurate to the official Swiss Sense LIVSON No. 6 specifications:
+ * Dimensionally accurate to the official Swiss Sense LIVSON No. 6 specifications & styling:
  * - Sleeping surface / mattress & box size: 160 cm (W) × 220 cm (L)
- * - Signature rounded-corner headboard: 197 cm wide (+18.5 cm per side) × 18 cm deep × 100 cm high
- * - Overall outer footprint: 197 cm (W) × 238 cm (D) × 100 cm (H)
- * - Base box: 6 cm floor clearance + 11 cm upholstered wrap-around rim (17 cm total oak legs)
- * - Seamless upholstered mattress (22.5 cm) + crisp white fluted quilted topper (9 cm) -> ~48.5 cm sleeping height
- * - Sculpted natural oak corner legs (4 on box + 2 on headboard), inset headboard welt piping,
- *   cognac leather "livson | no6" badge, and soft layered bedding matching the Livson No. 6 hero styling.
+ * - Slim rounded headboard: 197 cm wide (+18.5 cm per side) × 10.5 cm deep × 100 cm high,
+ *   rounded both at top corners (X-Y) and deeply bullnose-rounded across its depth (X-Z & Y-Z)
+ * - Overall outer footprint: 197 cm (W) × 230.5 cm (D) × 100 cm (H)
+ * - Base box (11 cm), seamless upholstered mattress (22.5 cm), and topper (9 cm) unified in the
+ *   same Rivale Shell warm cream-oatmeal tone (~48.5 cm sleeping height; 6 cm floor clearance)
+ * - Sculpted natural oak corner legs (17 cm tall; 4 on box + 2 on headboard), cognac leather
+ *   "livson | no6" badge, and soft layered bedding leaving the upholstered mattress & box clearly visible.
  *
  * Local convention (rotationDeg = 0):
  * - X spans [-width/2, +width/2] (1.97 m overall headboard width; mattress centered at 1.60 m)
  * - Y spans [0, height] (1.00 m total height; oak legs flush on Y = 0)
- * - Z spans [-depth/2, +depth/2] (2.38 m overall length; headboard at -Z, foot of bed at +Z)
+ * - Z spans [-depth/2, +depth/2] (2.305 m overall length; headboard at -Z, foot of bed at +Z)
  */
 export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
   prefabId: 'bed_livson_no6_160x220',
   defaultLabel: 'Boxspring Swiss Sense LIVSON No. 6 (160 × 220 cm)',
   defaultDimensions: {
     width: cm(197, 'user_supplied', 'Swiss Sense LIVSON No. 6 (160×220): 160 cm bed + 2×18.5 cm hoofdbord = 197 cm'),
-    depth: cm(238, 'user_supplied', 'Swiss Sense LIVSON No. 6 (160×220): 220 cm bedlengte + 18 cm hoofdbord = 238 cm'),
+    depth: cm(230.5, 'user_supplied', 'Swiss Sense LIVSON No. 6 (160×220): 220 cm bedlengte + 10.5 cm slank afgerond hoofdbord = 230.5 cm'),
     height: cm(100, 'user_supplied', 'Swiss Sense LIVSON No. 6 hoofdbord hoogte 100 cm'),
   },
   build3D: ({ width, depth, height }) => {
@@ -711,13 +726,8 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
       metalness: 0.0,
     });
     const topperPipingMat = new THREE.MeshStandardMaterial({
-      color: '#f2efe8',
-      roughness: 0.89,
-      metalness: 0.0,
-    });
-    const navyLabelMat = new THREE.MeshStandardMaterial({
-      color: '#25324a',
-      roughness: 0.86,
+      color: '#ddd6c9',
+      roughness: 0.91,
       metalness: 0.0,
     });
     const badgeMat = new THREE.MeshStandardMaterial({
@@ -732,9 +742,9 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
       roughness: 0.93,
       metalness: 0.0,
     });
-    const sheetMat = new THREE.MeshStandardMaterial({
-      color: '#f5f2ec',
-      roughness: 0.92,
+    const cuffMat = new THREE.MeshStandardMaterial({
+      color: '#dcd6cc',
+      roughness: 0.93,
       metalness: 0.0,
     });
     const throwMat = new THREE.MeshStandardMaterial({
@@ -754,12 +764,12 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
       metalness: 0.0,
     });
 
-    // Proportional dimensions (canonical 160×220 -> 1.97 × 2.38 × 1.00 m)
+    // Proportional dimensions (canonical 160×220 -> 1.97 × 2.305 × 1.00 m)
     const sx = width / 1.97;
-    const sz = depth / 2.38;
+    const sz = depth / 2.305;
     const sy = height / 1.00;
 
-    const hbDepth = 0.18 * sz;
+    const hbDepth = 0.105 * sz; // Slim 10.5 cm sculpted headboard
     const bedWidth = 1.60 * sx;
     const bedLength = depth - hbDepth; // 2.20 m
     const zBack = -depth / 2;
@@ -770,36 +780,37 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
     const boxRimH = 0.11 * sy; // 11 cm visible base rim
     const legH = clearanceY + boxRimH; // 17 cm total oak corner leg height
     const mattressH = 0.225 * sy; // 22.5 cm Core Connect Dual upholstered mattress
-    const topperH = 0.090 * sy; // 9 cm quilted topper
+    const topperH = 0.090 * sy; // 9 cm quilted topper (matched Rivale Shell tone)
 
     const yBoxTop = legH; // 0.170 m
     const yMattressTop = yBoxTop + mattressH; // 0.395 m
     const yTopperTop = yMattressTop + topperH; // 0.485 m
 
-    // 1. Signature Wide Rounded-Corner Headboard (197 × 18 × 94 cm sitting at Y: 0.06..1.00 m)
+    // 1. Signature Slim Rounded Headboard (197 × 10.5 × 94 cm sitting at Y: 0.06..1.00 m)
+    // Rounded at top corners in X-Y AND smoothly bullnose-rounded across its full depth in X-Z & Y-Z
     const hbHeight = height - clearanceY;
     const hbTopCornerR = 0.165 * Math.min(sx, sy);
-    const hbGeo = createLivsonHeadboardGeometry(width, hbHeight, hbDepth, hbTopCornerR, 0.032, 0.030);
+    const hbGeo = createLivsonHeadboardGeometry(width, hbHeight, hbDepth, hbTopCornerR, 0.052);
     const hbMesh = new THREE.Mesh(hbGeo, boucleMat);
     hbMesh.name = 'livson_headboard';
     hbMesh.position.set(0, clearanceY, zBack + hbDepth / 2);
     group.add(hbMesh);
 
-    // Subtle inset welt piping along the front face of the headboard
+    // Ultra-subtle inset seam piping nestled along the rounded front shoulder of the headboard
     const hbPipingGeo = createHeadboardPipingGeometry(
       width,
       hbHeight,
       hbTopCornerR,
-      0.038 * sx,
-      0.0048,
+      0.048 * sx,
+      0.0028,
       clearanceY,
-      zHbFront - 0.0025
+      zHbFront - 0.0012
     );
     const hbPipingMesh = new THREE.Mesh(hbPipingGeo, pipingMat);
     hbPipingMesh.name = 'livson_headboard_piping';
     group.add(hbPipingMesh);
 
-    // Two matching sculpted natural oak corner legs on bottom outer corners of headboard
+    // Two matching sculpted natural oak corner legs on bottom outer corners of the slim headboard
     for (const side of [-1, 1] as const) {
       const hbLeg = createLivsonOakLegGroup(
         legH - 0.006 * sy,
@@ -809,7 +820,7 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
         -1,
         `livson_headboard_leg_${side < 0 ? 'left' : 'right'}`
       );
-      hbLeg.position.set(side * (width / 2 - 0.025), 0, zHbFront - 0.026);
+      hbLeg.position.set(side * (width / 2 - 0.025), 0, zBack + hbDepth * 0.56);
       group.add(hbLeg);
     }
 
@@ -875,7 +886,7 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
     mattressMesh.position.set(0, yBoxTop + mattressH / 2, boxVisualCenterZ);
     group.add(mattressMesh);
 
-    // 6. Crisp White Quilted Topper (160 × 220 × 9 cm at Y: 0.395..0.485 m)
+    // 6. Quilted Topper in Matching Rivale Shell Tone (160 × 220 × 9 cm at Y: 0.395..0.485 m)
     const topperW = bedWidth - 0.008;
     const topperLen = boxVisualLen - 0.008;
     const topperGeo = createRoundedBoxGeometry(topperW, topperH, topperLen, boxCornerR * 0.92, 0.012, 3);
@@ -884,57 +895,51 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
     topperSideMesh.position.set(0, yMattressTop + topperH / 2, zBedCenter);
     group.add(topperSideMesh);
 
-    // Diamond-quilted slightly crowned top cap of topper
+    // Diamond-quilted top surface in the same Rivale Shell tone
     const topperCapGeo = createRoundedBoxGeometry(topperW - 0.016, 0.010, topperLen - 0.016, boxCornerR * 0.85, 0.004, 2);
     const topperCapMesh = new THREE.Mesh(topperCapGeo, topperTopMat);
     topperCapMesh.name = 'livson_topper_quilt_top';
     topperCapMesh.position.set(0, yTopperTop - 0.003, zBedCenter);
     group.add(topperCapMesh);
 
-    // Double white piping rings along topper top & bottom edges
+    // Double tone-on-tone piping rings along topper top & bottom edges
     for (const [idx, py] of [
       ['bottom', yMattressTop + 0.008],
       ['top', yTopperTop - 0.006],
     ] as const) {
-      const pGeo = createPerimeterPipingGeometry(topperW - 0.002, topperLen - 0.002, boxCornerR * 0.9, 0.0038, py, zBedCenter);
+      const pGeo = createPerimeterPipingGeometry(topperW - 0.004, topperLen - 0.004, boxCornerR * 0.9, 0.0035, py, zBedCenter);
       const pMesh = new THREE.Mesh(pGeo, topperPipingMat);
       pMesh.name = `livson_topper_piping_${idx}`;
       group.add(pMesh);
     }
 
-    // Small navy-blue side topper brand tag (right side near head, as in product photo)
-    const navyTag = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.036, 0.056), navyLabelMat);
-    navyTag.name = 'livson_topper_navy_tag';
-    navyTag.position.set(topperW / 2 + 0.0005, yMattressTop + topperH * 0.56, zHbFront + 0.34 * sz);
-    group.add(navyTag);
-
-    // 7. Styled Bedding (Warm Stone-Greige Duvet, Turned-Back White Cuff, Oatmeal Knit Throw & Layered Pillows)
-    // Turned-back crisp white top sheet cuff peeking out above the duvet
+    // 7. Styled Bedding (Warm Stone-Greige Duvet, Soft Turned-Back Cuff, Oatmeal Knit Throw & Layered Pillows)
+    // Soft tone-matched turned-back top cuff peeking out above the duvet
     const cuffGeo = createDrapedDuvetGeometry(
       bedWidth,
       zHbFront + 0.36 * sz,
-      zHbFront + 0.64 * sz,
+      zHbFront + 0.62 * sz,
       yTopperTop + 0.006,
-      0.08 * sy,
-      0.032 * sx,
-      0.024 * sy
+      0.065 * sy,
+      0.026 * sx,
+      0.022 * sy
     );
-    const cuffMesh = new THREE.Mesh(cuffGeo, sheetMat);
+    const cuffMesh = new THREE.Mesh(cuffGeo, cuffMat);
     cuffMesh.name = 'livson_duvet_cuff';
     group.add(cuffMesh);
 
-    // Main plush draped stone-greige duvet (Z: +0.52 m from headboard to foot, draping ~14 cm on sides)
-    // Keeps lower mattress rim, horizontal seam, cognac badge & all oak legs cleanly visible!
-    const duvetStartZ = zHbFront + 0.52 * sz;
+    // Main plush draped stone-greige duvet (drapes gently over topper edge so the entire 22.5 cm Rivale Shell
+    // upholstered mattress, horizontal seam, 11 cm base rim, cognac badge & oak legs stay fully visible!)
+    const duvetStartZ = zHbFront + 0.50 * sz;
     const duvetEndZ = depth / 2 - 0.004;
     const duvetGeo = createDrapedDuvetGeometry(
       bedWidth,
       duvetStartZ,
       duvetEndZ,
-      yTopperTop + 0.018,
-      0.145 * sy,
-      0.058 * sx,
-      0.056 * sy
+      yTopperTop + 0.016,
+      0.095 * sy,
+      0.044 * sx,
+      0.052 * sy
     );
     const duvetMesh = new THREE.Mesh(duvetGeo, duvetMat);
     duvetMesh.name = 'livson_duvet';
@@ -944,13 +949,13 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
     const throwStartZ = depth / 2 - 0.72 * sz;
     const throwEndZ = depth / 2 - 0.16 * sz;
     const throwGeo = createDrapedDuvetGeometry(
-      bedWidth + 0.025 * sx,
+      bedWidth + 0.018 * sx,
       throwStartZ,
       throwEndZ,
-      yTopperTop + 0.054,
-      0.165 * sy,
-      0.054 * sx,
-      0.022 * sy
+      yTopperTop + 0.050,
+      0.115 * sy,
+      0.042 * sx,
+      0.020 * sy
     );
     const throwMesh = new THREE.Mesh(throwGeo, throwMat);
     throwMesh.name = 'livson_knit_throw';
