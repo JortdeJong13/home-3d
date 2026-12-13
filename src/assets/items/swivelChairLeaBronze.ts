@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { AssetPrefabDefinition } from '../assetTypes';
 import { cm } from '../../model/units';
 
-const TEX_SIZE = 256;
+const TEX_SIZE = 512;
 
 function hash2(ix: number, iy: number, seed = 0): number {
   let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
@@ -20,27 +20,6 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-function periodicNoise2D(x: number, y: number, px: number, py: number, seed: number): number {
-  const ix = Math.floor(x);
-  const iy = Math.floor(y);
-  const fx = x - ix;
-  const fy = y - iy;
-  const ux = fx * fx * (3 - 2 * fx);
-  const uy = fy * fy * (3 - 2 * fy);
-
-  const x0 = ((ix % px) + px) % px;
-  const x1 = (x0 + 1) % px;
-  const y0 = ((iy % py) + py) % py;
-  const y1 = (y0 + 1) % py;
-
-  const a = hash2(x0, y0, seed);
-  const b = hash2(x1, y0, seed);
-  const c = hash2(x0, y1, seed);
-  const d = hash2(x1, y1, seed);
-
-  return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
-}
-
 interface LeaTextureSet {
   bronzeBoucleMap: THREE.DataTexture;
   bronzeBoucleBumpMap: THREE.DataTexture;
@@ -51,81 +30,184 @@ let cachedTextures: LeaTextureSet | null = null;
 function createDataTexture(
   data: Uint8Array<ArrayBuffer>,
   size: number,
-  isColor: boolean,
-  repeat = 3.0
+  isColor: boolean
 ): THREE.DataTexture {
   const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
   tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(repeat, repeat);
+  tex.repeat.set(1, 1); // UVs are scaled directly in real-world metres
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
   tex.generateMipmaps = true;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   tex.needsUpdate = true;
   return tex;
 }
 
 /**
- * Generates soft, powdery matte procedural chunky melange bouclé textures
- * for the DÉJA Living Draaifauteuil Léa in warm bronze ("bronz").
+ * Generates an authentic, uniform, blotch-free chunky salt-and-pepper melange bouclé texture
+ * matching the exact looped fabric of the DÉJA Living Draaifauteuil Léa, recolored to warm bronze ("bronz").
+ * Draws thousands of seamless wrapping micro yarn loops/curls onto a 512×512 tile (~24 cm real-world repeat)
+ * so there are ZERO low-frequency camouflage clouds and crisp, even bouclé grain at every distance.
  */
 function getLeaBronzeTextures(): LeaTextureSet {
   if (cachedTextures) return cachedTextures;
 
-  const colorData = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
-  const bumpData = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
+  const totalPx = TEX_SIZE * TEX_SIZE;
+  const rBuf = new Float32Array(totalPx);
+  const gBuf = new Float32Array(totalPx);
+  const bBuf = new Float32Array(totalPx);
+  const hBuf = new Float32Array(totalPx);
 
+  // 1. Tight woven warm-bronze base ground (fine orthogonal basket weave, zero macro blotches)
   for (let py = 0; py < TEX_SIZE; py++) {
-    const v = py / TEX_SIZE;
     for (let px = 0; px < TEX_SIZE; px++) {
-      const u = px / TEX_SIZE;
-
-      const broadMottle = periodicNoise2D(u * 8, v * 8, 8, 8, 11);
-      const coarseLoop = periodicNoise2D(u * 32, v * 32, 32, 32, 29);
-      const fineNub = periodicNoise2D(u * 64, v * 60, 64, 60, 67);
-      const weaveU = Math.sin(u * Math.PI * 2 * 52) * 0.5 + 0.5;
-      const weaveV = Math.sin(v * Math.PI * 2 * 52) * 0.5 + 0.5;
-      const basket = ((Math.floor(u * 52) + Math.floor(v * 52)) & 1) === 0 ? weaveU : weaveV;
-      const micro = hash2(px, py, 97);
-
-      const nub = smoothstep(0.28, 0.78, coarseLoop * 0.55 + fineNub * 0.45);
-      const t = broadMottle * 0.16 + nub * 0.48 + basket * 0.18 + micro * 0.18;
-
-      // Rich warm antique bronze bouclé melange (#6e4d2e -> #966c41 -> #c19a6c)
-      let r: number;
-      let g: number;
-      let b: number;
-      if (t < 0.55) {
-        const k = t / 0.55;
-        r = lerp(110, 150, k);
-        g = lerp(77, 108, k);
-        b = lerp(46, 65, k);
-      } else {
-        const k = (t - 0.55) / 0.45;
-        r = lerp(150, 193, k);
-        g = lerp(108, 154, k);
-        b = lerp(65, 108, k);
-      }
-
-      const idx = (py * TEX_SIZE + px) * 4;
-      colorData[idx] = Math.round(r);
-      colorData[idx + 1] = Math.round(g);
-      colorData[idx + 2] = Math.round(b);
-      colorData[idx + 3] = 255;
-
-      const bumpVal = Math.round(lerp(98, 232, nub * 0.7 + micro * 0.3));
-      bumpData[idx] = bumpVal;
-      bumpData[idx + 1] = bumpVal;
-      bumpData[idx + 2] = bumpVal;
-      bumpData[idx + 3] = 255;
+      const idx = py * TEX_SIZE + px;
+      const warp = Math.sin((px / TEX_SIZE) * Math.PI * 2 * 128) * 0.5 + 0.5;
+      const weft = Math.sin((py / TEX_SIZE) * Math.PI * 2 * 128) * 0.5 + 0.5;
+      const weave = (((px >> 1) + (py >> 1)) & 1) === 0 ? warp : weft;
+      const micro = hash2(px, py, 13);
+      const t = weave * 0.55 + micro * 0.45;
+      // Deep warm bronze ground thread (#5e452b -> #7d5e3b)
+      rBuf[idx] = lerp(94, 125, t);
+      gBuf[idx] = lerp(69, 94, t);
+      bBuf[idx] = lerp(43, 59, t);
+      hBuf[idx] = lerp(85, 128, t);
     }
   }
 
+  // Helper to stamp a soft, seamless periodic curved bouclé yarn loop / nub onto the 512×512 tile
+  const stampLoop = (
+    cx: number,
+    cy: number,
+    angle: number,
+    arcLen: number,
+    radius: number,
+    thickness: number,
+    col: [number, number, number],
+    heightVal: number,
+    alpha: number
+  ) => {
+    const steps = Math.max(4, Math.ceil(arcLen * 1.4));
+    const cosA = Math.cos(angle);
+    const sinA = Math.sin(angle);
+    const radCeil = Math.ceil(thickness + 1);
+
+    for (let s = 0; s <= steps; s++) {
+      const f = s / steps - 0.5; // -0.5 .. +0.5
+      // Gently curved short yarn curl
+      const lx = f * arcLen;
+      const ly = Math.sin(f * Math.PI) * radius;
+      const sx = cx + lx * cosA - ly * sinA;
+      const sy = cy + lx * sinA + ly * cosA;
+      // Soft taper at ends of each yarn loop
+      const endFade = 1 - 0.35 * (2 * f) * (2 * f);
+      const rEff = thickness * endFade;
+
+      const x0 = Math.floor(sx - radCeil);
+      const x1 = Math.ceil(sx + radCeil);
+      const y0 = Math.floor(sy - radCeil);
+      const y1 = Math.ceil(sy + radCeil);
+
+      for (let yy = y0; yy <= y1; yy++) {
+        const wy = ((yy % TEX_SIZE) + TEX_SIZE) % TEX_SIZE;
+        const dy = yy - sy;
+        for (let xx = x0; xx <= x1; xx++) {
+          const dist = Math.hypot(xx - sx, dy);
+          if (dist >= rEff) continue;
+          const wx = ((xx % TEX_SIZE) + TEX_SIZE) % TEX_SIZE;
+          const profile = 1 - dist / rEff;
+          const w = smoothstep(0, 1, profile) * alpha;
+          const idx = wy * TEX_SIZE + wx;
+          // Subtle shading across yarn cross-section for plump 3D thread look
+          const crownShade = lerp(0.88, 1.06, profile);
+          rBuf[idx] = lerp(rBuf[idx], col[0] * crownShade, w);
+          gBuf[idx] = lerp(gBuf[idx], col[1] * crownShade, w);
+          bBuf[idx] = lerp(bBuf[idx], col[2] * crownShade, w);
+          hBuf[idx] = lerp(hBuf[idx], heightVal * lerp(0.85, 1.0, profile), w);
+        }
+      }
+    }
+  };
+
+  // 2. Stratified uniform grid of plump, interlocking bouclé yarn knots & curls (zero blotching!)
+  // Pass A: Deep espresso-bronze shadow crevices & rich antique-bronze base curls (72×72 = 5,184 plump loops)
+  const gridA = 72;
+  const cellA = TEX_SIZE / gridA;
+  for (let gy = 0; gy < gridA; gy++) {
+    for (let gx = 0; gx < gridA; gx++) {
+      const cx = (gx + hash2(gx, gy, 101)) * cellA;
+      const cy = (gy + hash2(gx, gy, 103)) * cellA;
+      const ang = hash2(gx, gy, 107) * Math.PI * 2;
+      const pick = hash2(gx, gy, 109);
+
+      let col: [number, number, number];
+      let hVal: number;
+      if (pick < 0.34) {
+        // Deep warm bronze-umber shadow yarn (#5a4129)
+        col = [90, 65, 41];
+        hVal = 148;
+      } else if (pick < 0.72) {
+        // Rich warm antique bronze mid yarn (#906c43)
+        col = [144, 108, 67];
+        hVal = 186;
+      } else {
+        // Burnished golden-bronze loop (#b6905c)
+        col = [182, 144, 92];
+        hVal = 212;
+      }
+      const arcLen = lerp(2.4, 4.4, hash2(gx, gy, 113));
+      const curveR = lerp(1.2, 2.4, hash2(gx, gy, 127)) * (hash2(gx, gy, 131) > 0.5 ? 1 : -1);
+      const thick = lerp(2.3, 3.4, hash2(gx, gy, 137));
+      stampLoop(cx, cy, ang, arcLen, curveR, thick, col, hVal, 0.88);
+    }
+  }
+
+  // Pass B: Dense, plump interlocking warm champagne-bronze bouclé curls (matching Léa's woven melange)
+  const gridB = 56;
+  const cellB = TEX_SIZE / gridB;
+  for (let gy = 0; gy < gridB; gy++) {
+    for (let gx = 0; gx < gridB; gx++) {
+      const density = hash2(gx, gy, 211);
+      if (density > 0.70) continue;
+
+      const cx = (gx + hash2(gx, gy, 223)) * cellB;
+      const cy = (gy + hash2(gx, gy, 227)) * cellB;
+      const ang = hash2(gx, gy, 229) * Math.PI * 2;
+      const tone = hash2(gx, gy, 233);
+      // Soft warm champagne-bronze to oatmeal-cream nubs (#c4ac86 -> #d8c6a7)
+      const col: [number, number, number] = [
+        lerp(194, 216, tone),
+        lerp(170, 198, tone),
+        lerp(132, 166, tone),
+      ];
+      const arcLen = lerp(2.0, 3.6, hash2(gx, gy, 239));
+      const curveR = lerp(1.0, 2.1, hash2(gx, gy, 241)) * (hash2(gx, gy, 251) > 0.5 ? 1 : -1);
+      const thick = lerp(2.0, 2.9, hash2(gx, gy, 257));
+      stampLoop(cx, cy, ang, arcLen, curveR, thick, col, 236, 0.76);
+    }
+  }
+
+  const colorData = new Uint8Array(totalPx * 4);
+  const bumpData = new Uint8Array(totalPx * 4);
+  for (let i = 0; i < totalPx; i++) {
+    const idx = i * 4;
+    colorData[idx] = Math.max(0, Math.min(255, Math.round(rBuf[i])));
+    colorData[idx + 1] = Math.max(0, Math.min(255, Math.round(gBuf[i])));
+    colorData[idx + 2] = Math.max(0, Math.min(255, Math.round(bBuf[i])));
+    colorData[idx + 3] = 255;
+
+    const bv = Math.max(0, Math.min(255, Math.round(hBuf[i])));
+    bumpData[idx] = bv;
+    bumpData[idx + 1] = bv;
+    bumpData[idx + 2] = bv;
+    bumpData[idx + 3] = 255;
+  }
+
   cachedTextures = {
-    bronzeBoucleMap: createDataTexture(colorData, TEX_SIZE, true, 3.0),
-    bronzeBoucleBumpMap: createDataTexture(bumpData, TEX_SIZE, false, 3.0),
+    bronzeBoucleMap: createDataTexture(colorData, TEX_SIZE, true),
+    bronzeBoucleBumpMap: createDataTexture(bumpData, TEX_SIZE, false),
   };
   return cachedTextures;
 }
@@ -274,6 +356,82 @@ function transformGeometryAndNormals(
 }
 
 /**
+ * Reprojects face-consistent real-world metric UVs onto a BoxGeometry-derived volume
+ * so bouclé loop scale (~26 cm per 512×512 tile) is 100% uniform on top, front, back, and sides
+ * with zero stretching. Each of the 6 BoxGeometry groups gets its dominant orthogonal plane projection.
+ */
+function applyUniformMetricBoxUVs(geo: THREE.BufferGeometry, tileMetres = 0.26): void {
+  const pos = geo.getAttribute('position');
+  const uv = geo.getAttribute('uv');
+  const idx = geo.getIndex();
+  if (!idx) return;
+
+  // BoxGeometry creates 6 contiguous material groups:
+  // 0: +X (right), 1: -X (left), 2: +Y (top), 3: -Y (bottom), 4: +Z (front), 5: -Z (back)
+  const groups = geo.groups;
+  for (let gIdx = 0; gIdx < groups.length; gIdx++) {
+    const g = groups[gIdx];
+    for (let k = g.start; k < g.start + g.count; k++) {
+      const vi = idx.getX(k);
+      const x = pos.getX(vi);
+      const y = pos.getY(vi);
+      const z = pos.getZ(vi);
+      let u = 0;
+      let v = 0;
+      if (gIdx === 0 || gIdx === 1) {
+        // Left / Right faces -> project onto (Z, Y)
+        u = z / tileMetres;
+        v = y / tileMetres;
+      } else if (gIdx === 2 || gIdx === 3) {
+        // Top / Bottom faces -> project onto (X, Z)
+        u = x / tileMetres;
+        v = z / tileMetres;
+      } else {
+        // Front / Back faces -> project onto (X, Y)
+        u = x / tileMetres;
+        v = y / tileMetres;
+      }
+      uv.setXY(vi, u, v);
+    }
+  }
+  uv.needsUpdate = true;
+}
+
+/**
+ * Applies uniform real-world metric cylindrical UVs to a LatheGeometry plinth
+ * so bouclé loops have identical scale around the drum circumference and height (zero stretching!).
+ */
+function applyUniformLatheUVs(
+  geo: THREE.BufferGeometry,
+  profile: THREE.Vector2[],
+  radialSegs: number,
+  tileMetres = 0.26
+): void {
+  const uv = geo.getAttribute('uv');
+  // Compute cumulative arc length along the lathe profile
+  const arcLen: number[] = [0];
+  for (let j = 1; j < profile.length; j++) {
+    arcLen.push(arcLen[j - 1] + profile[j].distanceTo(profile[j - 1]));
+  }
+  // Use average outer radius for clean horizontal circumference scaling
+  const outerR = profile[2]?.x ?? 0.32;
+  const circumference = Math.PI * 2 * outerR;
+  const uScale = circumference / tileMetres;
+
+  const stride = profile.length;
+  for (let i = 0; i <= radialSegs; i++) {
+    const u = (i / radialSegs) * uScale;
+    for (let j = 0; j < stride; j++) {
+      const vi = i * stride + j;
+      if (vi < uv.count) {
+        uv.setXY(vi, u, arcLen[j] / tileMetres);
+      }
+    }
+  }
+  uv.needsUpdate = true;
+}
+
+/**
  * Sculpts the plump, seamless oval/pebble seat cushion of the DÉJA Living Léa:
  * - Completely smooth C∞ superellipsoid (zero ridges, zero corners)
  * - Exact 85 cm full width, generous semicircular front nose reaching +depth/2
@@ -326,6 +484,7 @@ function createLeaSeatGeometry(
   const oy = yBot - bb.min.y * sy;
   const oz = frontZ - bb.max.z;
   transformGeometryAndNormals(geo, sx, sy, 1, ox, oy, oz);
+  applyUniformMetricBoxUVs(geo, 0.26);
   return geo;
 }
 
@@ -402,6 +561,7 @@ function createLeaBackrestGeometry(
   const oz = -depth / 2 - bb.min.z;
 
   transformGeometryAndNormals(geo, sx, sy, 1, ox, oy, oz);
+  applyUniformMetricBoxUVs(geo, 0.26);
   return geo;
 }
 
@@ -429,17 +589,17 @@ export const swivelChairLeaBronzePrefab: AssetPrefabDefinition = {
       color: '#ffffff',
       map: bronzeBoucleMap,
       bumpMap: bronzeBoucleBumpMap,
-      bumpScale: 0.0045,
-      roughness: 0.91,
+      bumpScale: 0.0024,
+      roughness: 0.92,
       metalness: 0.03,
     });
 
     // Slightly shaded matching bronze bouclé for the recessed swivel plinth under the overhang
     const bronzePlinthMat = new THREE.MeshStandardMaterial({
-      color: '#e2d8cc',
+      color: '#e5ddd3',
       map: bronzeBoucleMap,
       bumpMap: bronzeBoucleBumpMap,
-      bumpScale: 0.0035,
+      bumpScale: 0.0020,
       roughness: 0.93,
       metalness: 0.02,
     });
@@ -472,7 +632,9 @@ export const swivelChairLeaBronzePrefab: AssetPrefabDefinition = {
       new THREE.Vector2(plinthRadius * 0.975, plinthVisibleH + 0.022),
       new THREE.Vector2(0.001, plinthVisibleH + 0.022),
     ];
-    const plinthGeo = new THREE.LatheGeometry(plinthProfile, 60);
+    const plinthRadialSegs = 60;
+    const plinthGeo = new THREE.LatheGeometry(plinthProfile, plinthRadialSegs);
+    applyUniformLatheUVs(plinthGeo, plinthProfile, plinthRadialSegs, 0.26);
     const plinthMesh = new THREE.Mesh(plinthGeo, bronzePlinthMat);
     plinthMesh.position.set(0, 0, plinthCenterZ);
     group.add(plinthMesh);
