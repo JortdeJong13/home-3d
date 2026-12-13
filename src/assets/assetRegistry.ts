@@ -20,6 +20,7 @@ import { atticHeatPumpBoilerPrefab } from './items/atticHeatPumpBoiler';
 import { bathroomRadiatorElectricPrefab } from './items/bathroomRadiatorElectric';
 import { showerSetChromePrefab } from './items/showerSetChrome';
 import { bathroomCornerShelfPrefab } from './items/bathroomCornerShelf';
+import { bedLivsonNo6Prefab } from './items/bedLivsonNo6';
 import {
   solarPanelAikoPrefab,
   solarMountingRackPrefab,
@@ -56,6 +57,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   bathroom_radiator_electric: bathroomRadiatorElectricPrefab,
   shower_set_chrome: showerSetChromePrefab,
   bathroom_corner_shelf: bathroomCornerShelfPrefab,
+  bed_livson_no6_160x220: bedLivsonNo6Prefab,
   solar_panel_aiko_475: solarPanelAikoPrefab,
   solar_mounting_rack_5x2: solarMountingRackPrefab,
 };
@@ -465,6 +467,17 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 0,
     provenance: 'user_supplied',
     source: 'User reference photo & First floor HomeByMe: slender 26×26 cm 4-tier wooden corner shelf sized snugly to folded bath towels (all 4 tiers)',
+  },
+  {
+    id: 'ff_slaapkamer_bed_livson_no6',
+    prefabId: 'bed_livson_no6_160x220',
+    label: 'Boxspring Swiss Sense LIVSON No. 6 (160 × 220 cm · Totaal 197 × 238 × 100 cm)',
+    floor: 'first',
+    positionXZ: [4.376, -1.97],
+    rotationDeg: 270,
+    provenance: 'user_supplied',
+    source:
+      'Swiss Sense LIVSON No. 6 (160×220 cm, Rivale Shell & Natural Oak; hoofdbord 197×18×100 cm) geplaatst tegen woningscheidende wand (X=5.57 m) op exacte hartlijn Z=-1.97 m uit slaapkamerfoto (101.5 cm boven / 65.9 cm onder)',
   },
   {
     id: 'gf_hal_meterkast',

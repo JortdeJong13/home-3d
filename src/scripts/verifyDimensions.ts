@@ -862,4 +862,56 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   console.log(`  ✓ Velux skylight cutout, Rioolontluchting & WTW combikap collars, and both Kielkeper valleys verified clean`);
 }
 
+// 6. Verify Swiss Sense LIVSON No. 6 Boxspring (160×220 cm) Dimensions & Slaapkamer Placement
+{
+  const bedPrefab = ASSET_PREFABS['bed_livson_no6_160x220'];
+  if (!bedPrefab) {
+    throw new Error('Missing bed_livson_no6_160x220 prefab in ASSET_PREFABS');
+  }
+  const isolatedBed = bedPrefab.build3D({
+    width: bedPrefab.defaultDimensions.width.metres,
+    depth: bedPrefab.defaultDimensions.depth.metres,
+    height: bedPrefab.defaultDimensions.height.metres,
+    getMat: () => new THREE.MeshStandardMaterial(),
+  });
+  isolatedBed.updateMatrixWorld(true);
+  const isoBox = new THREE.Box3().setFromObject(isolatedBed);
+  const isoSize = isoBox.getSize(new THREE.Vector3());
+  const isoCenter = isoBox.getCenter(new THREE.Vector3());
+
+  console.log('\nVerifying Swiss Sense LIVSON No. 6 Boxspring (160×220 cm):');
+  assertClose(isoSize.x, 1.97, 0.005, 'Isolated Livson No. 6 width (headboard 160 + 2×18.5 = 197 cm)');
+  assertClose(isoSize.z, 2.38, 0.005, 'Isolated Livson No. 6 depth (220 bed + 18 headboard = 238 cm)');
+  assertClose(isoSize.y, 1.00, 0.005, 'Isolated Livson No. 6 height (headboard 100 cm)');
+  assertClose(isoBox.min.y, 0.0, 0.001, 'Isolated Livson No. 6 oak legs rest flush on Y = 0.000 m');
+  assertClose(isoCenter.x, 0.0, 0.005, 'Isolated Livson No. 6 centered in X');
+  assertClose(isoCenter.z, 0.0, 0.005, 'Isolated Livson No. 6 centered in Z');
+
+  // Verify placed world bounds inside 1st floor Slaapkamer 2 (X: 0.40..5.57 m, Z: -3.89..-0.40 m, Y: +2.85 m)
+  const placedBedMeshes = house.meshRegistry
+    .filter((e) => e.mesh.userData.id === 'ff_slaapkamer_bed_livson_no6')
+    .map((e) => e.mesh);
+  if (placedBedMeshes.length === 0) {
+    throw new Error('Missing ff_slaapkamer_bed_livson_no6 in meshRegistry');
+  }
+  const worldBedBox = new THREE.Box3();
+  for (const m of placedBedMeshes) {
+    m.updateMatrixWorld(true);
+    worldBedBox.expandByObject(m);
+  }
+  assertClose(worldBedBox.min.y, 2.85, 0.002, 'Placed Livson No. 6 sits flush on 1st floor (+2.850 m)');
+  assertClose(worldBedBox.max.y, 3.85, 0.005, 'Placed Livson No. 6 headboard top reaches +3.850 m');
+  assertClose(worldBedBox.max.x, 5.566, 0.005, 'Placed Livson No. 6 headboard flush at right party wall (X = 5.57 m)');
+  assertClose(worldBedBox.min.x, 3.186, 0.005, 'Placed Livson No. 6 foot at X = 3.186 m (278.6 cm clear to left wall)');
+  if (worldBedBox.max.x > 5.570 || worldBedBox.min.x < 0.40) {
+    throw new Error(`Placed Livson No. 6 clips X bedroom walls: [${worldBedBox.min.x.toFixed(3)}, ${worldBedBox.max.x.toFixed(3)}]`);
+  }
+  if (worldBedBox.min.z < -3.89 || worldBedBox.max.z > -0.40) {
+    throw new Error(`Placed Livson No. 6 clips Z bedroom walls: [${worldBedBox.min.z.toFixed(3)}, ${worldBedBox.max.z.toFixed(3)}]`);
+  }
+  console.log(
+    `  ✓ Placed Livson No. 6 world bounds: X=[${worldBedBox.min.x.toFixed(3)}, ${worldBedBox.max.x.toFixed(3)}], Z=[${worldBedBox.min.z.toFixed(3)}, ${worldBedBox.max.z.toFixed(3)}], Y=[${worldBedBox.min.y.toFixed(3)}, ${worldBedBox.max.y.toFixed(3)}]`
+  );
+}
+
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');
