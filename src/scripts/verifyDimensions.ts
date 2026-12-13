@@ -813,8 +813,8 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   if (maxPerpL >= 0.0235) {
     throw new Error(`Left slope ceramic tile crests (${maxPerpL.toFixed(4)} m) encroach on Layer-1 solar rails (+0.024 m)`);
   }
-  assertClose(maxPerpL, 0.021, 0.001, 'Left slope ceramic OVH wave crest peak clears solar rails (+0.021 m < +0.024 m)');
-  if (minPerpL < -0.021) {
+  assertClose(maxPerpL, 0.022, 0.001, 'Left slope ceramic OVH wave crest peak clears solar rails (+0.022 m < +0.024 m)');
+  if (minPerpL < -0.041) {
     throw new Error(`Left slope ceramic tile dips below underlayment: minPerpL=${minPerpL.toFixed(4)} m`);
   }
   if (minYL <= 6.122) {

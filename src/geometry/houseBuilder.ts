@@ -3681,12 +3681,12 @@ function buildPitchedRoofSystem(
     roofGroup.add(mesh);
   };
 
-  // Uniform vertical recess for Bouwnummer 55's dark structural underlayment below the 3D OVH ceramic tiles:
+  // Uniform vertical recess for Bouwnummer 55's dark structural underlayment below the deep 3D OVH ceramic tiles:
   // keeps underside anchored at exact yTop - tileThickness (meeting walls & ceiling closure with zero gap)
-  // while placing underlayment cleanly >= 20 mm perpendicular beneath all tile troughs and meeting
+  // while placing underlayment cleanly >= 40 mm perpendicular beneath all tile troughs and meeting
   // flush along both diagonal Kielkeper valleys.
-  const underlayDropY = 0.0385;
-  const underlayThick = tileThickness - underlayDropY; // 0.0615 m solid shell
+  const underlayDropY = 0.077;
+  const underlayThick = tileThickness - underlayDropY; // 0.023 m solid shell
 
   const addRecessedUnderlayment = (polygons: Array<Array<[number, number, number]>>) => {
     const outerParts: THREE.BufferGeometry[] = [];
@@ -3813,7 +3813,7 @@ function buildPitchedRoofSystem(
     dripShape.moveTo(leftTileEdgeX, 6.125);
     dripShape.lineTo(leftWallOuterX, yWallOuter - tileThickness);
     dripShape.lineTo(leftWallOuterX, yWallOuter - underlayDropY);
-    dripShape.lineTo(leftTileEdgeX, Math.max(6.127, yTileEdge - underlayDropY));
+    dripShape.lineTo(leftTileEdgeX, 6.132);
     dripShape.closePath();
     const dripGeo = new THREE.ExtrudeGeometry(dripShape, { depth: roofLengthZ, bevelEnabled: false });
     dripGeo.translate(0, 0, roofRearZ);
@@ -3843,11 +3843,13 @@ function buildPitchedRoofSystem(
       m.receiveShadow = true;
       skGroup.add(m);
     };
-    const flashH = 0.055;
-    addSkPart(skSlopeLen + 0.12, flashH, 0.065, 0, 0.015, -skWidthZ / 2 - 0.01, flashMat);
-    addSkPart(skSlopeLen + 0.12, flashH, 0.065, 0, 0.015, skWidthZ / 2 + 0.01, flashMat);
-    addSkPart(0.065, flashH, skWidthZ + 0.12, -skSlopeLen / 2 - 0.01, 0.015, 0, flashMat);
-    addSkPart(0.065, flashH, skWidthZ + 0.12, skSlopeLen / 2 + 0.01, 0.015, 0, flashMat);
+    // Deepened Velux flashing skirt (h: -0.0385 .. +0.0425 m) seals cleanly down to deep tile troughs
+    const flashH = 0.081;
+    const flashCenterY = 0.002;
+    addSkPart(skSlopeLen + 0.12, flashH, 0.065, 0, flashCenterY, -skWidthZ / 2 - 0.01, flashMat);
+    addSkPart(skSlopeLen + 0.12, flashH, 0.065, 0, flashCenterY, skWidthZ / 2 + 0.01, flashMat);
+    addSkPart(0.065, flashH, skWidthZ + 0.12, -skSlopeLen / 2 - 0.01, flashCenterY, 0, flashMat);
+    addSkPart(0.065, flashH, skWidthZ + 0.12, skSlopeLen / 2 + 0.01, flashCenterY, 0, flashMat);
 
     // Slim perimeter sash frame around glass pane (does not protrude across ceiling opening)
     addSkPart(skSlopeLen, sashDepth, frameT, 0, -sashDepth / 2, -skWidthZ / 2 + frameT / 2, sashMat);
@@ -4581,7 +4583,7 @@ function buildPitchedRoofSystem(
         endCoord: 0.065,
         fixedCoord: ridgeX,
         yCenter: ridgeCapY,
-        count: 31,
+        count: 28,
         capStartDome: true,
         capEndDome: true,
         seedOffset: 7,
@@ -4592,7 +4594,7 @@ function buildPitchedRoofSystem(
         endCoord: rightPartyX,
         fixedCoord: nbRidgeZ,
         yCenter: ridgeCapY,
-        count: 9,
+        count: 8,
         capStartDome: false,
         capEndDome: false,
         seedOffset: 19,
