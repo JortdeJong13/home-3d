@@ -669,6 +669,37 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   console.log(
     `  ✓ All 10 panels verified clear of roof exhaust pipe (s=${sVentCenter.toFixed(2)} m vs array s=${SOLAR_ARRAY_SPEC.sRow2Start.toFixed(3)} m, +${(SOLAR_ARRAY_SPEC.sRow2Start - sVentCenter).toFixed(2)} m slope margin)`
   );
+
+  // 4. Verify WTW Combikap roof terminal on rear-left slope (VK-06)
+  const wtwMeshes = house.meshRegistry.filter((e) => e.mesh.userData.id === 'roof_wtw_combikap');
+  if (wtwMeshes.length !== 2) {
+    throw new Error(`Expected 2 meshes for roof_wtw_combikap, got ${wtwMeshes.length}`);
+  }
+  const wtwBody = wtwMeshes.find((e) => e.mesh.name === 'roof_wtw_combikap_body')!.mesh;
+  if (wtwBody.parent?.parent !== house.roofGroup) {
+    throw new Error('roof_wtw_combikap must be mounted on roofGroup (moving in lockstep with 4 · Kap)');
+  }
+  const wtwBox = new THREE.Box3().setFromObject(wtwBody);
+  const wtwCenter = wtwBox.getCenter(new THREE.Vector3());
+  assertClose(wtwCenter.z, -9.89, 0.002, 'WTW combikap centered at Z = -9.890 m (u = 0.57 m from rear gable)');
+  assertClose(wtwCenter.x, 1.643, 0.002, 'WTW combikap centered at X = 1.643 m (s = 3.05 m on left slope)');
+  if (wtwBox.min.z <= -10.46) {
+    throw new Error(`WTW combikap protrudes past rear gable (minZ=${wtwBox.min.z.toFixed(3)} m)`);
+  }
+  const p6Spec = SOLAR_ARRAY_SPEC.panels.find((p) => p.id === 'roof_solar_panel_r2_c1')!;
+  const zClearToP6 = p6Spec.zMin - wtwBox.max.z;
+  if (zClearToP6 < 0.179) {
+    throw new Error(`WTW combikap Z clearance to P6 (${p6Spec.id}) is too small: ${zClearToP6.toFixed(3)} m`);
+  }
+  assertClose(
+    wtwBox.max.y - getZolderRoofTopY(wtwCenter.x, wtwCenter.z),
+    0.52,
+    0.002,
+    'WTW combikap top cap rises 0.520 m above roof tile surface'
+  );
+  console.log(
+    `  ✓ WTW combikap verified clear behind P6 (${p6Spec.id} at Z=${p6Spec.zMin.toFixed(2)} m vs combikap maxZ=${wtwBox.max.z.toFixed(2)} m, +${zClearToP6.toFixed(2)} m Z margin)`
+  );
 }
 
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');

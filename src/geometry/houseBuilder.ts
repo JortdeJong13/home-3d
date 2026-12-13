@@ -3934,6 +3934,127 @@ function buildPitchedRoofSystem(
     roofGroup.add(ventGroup);
   }
 
+  // 1c. WTW-Dakdoorvoer / Combikap (Balanced-ventilation roof terminal on rear-left slope, VK-06)
+  {
+    const wtwS = 3.05; // Center up slope from outer eaves (s = 2.68..3.42 m)
+    const wtwX = wtwS * (leftRunX / leftSlopeLen); // 1.643 m
+    const wtwZ = -10.46 + 0.57; // -9.89 m (0.57 m from rear gable, >= 0.18 m clear behind P6 at -9.56 m)
+    const yBase = getZolderRoofTopY(wtwX, wtwZ);
+    const bodyMat = getMat('roof_tile_anthracite');
+    const louverRecessMat = new THREE.MeshStandardMaterial({
+      color: '#1d2024',
+      roughness: 0.86,
+      metalness: 0.04,
+    });
+
+    const bodyGeos: THREE.BufferGeometry[] = [];
+    const louverGeos: THREE.BufferGeometry[] = [];
+
+    const pushLocalBox = (
+      target: THREE.BufferGeometry[],
+      w: number,
+      h: number,
+      d: number,
+      x: number,
+      y: number,
+      z: number,
+      rotZ = 0
+    ) => {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      if (rotZ !== 0) geo.rotateZ(rotZ);
+      geo.translate(x, y, z);
+      target.push(geo);
+    };
+
+    // Pitched flashing roof collar seated flush onto roof tiles (0.44 m along slope × 0.30 m along Z)
+    pushLocalBox(bodyGeos, 0.44, 0.026, 0.30, 0, 0, 0, leftAngle);
+    // Stepped transition boot bridging sloped flashing into plumb vertical stack
+    pushLocalBox(bodyGeos, 0.21, 0.09, 0.24, 0, 0.015, 0);
+
+    // Main vertical plumb WTW shaft (extends to y = -0.18 m inside tile shell for zero gap on down-slope side)
+    const shaftBottomY = -0.18;
+    const lowerTopY = 0.17;
+    pushLocalBox(
+      bodyGeos,
+      0.18,
+      lowerTopY - shaftBottomY,
+      0.21,
+      0,
+      (shaftBottomY + lowerTopY) / 2,
+      0
+    );
+
+    // Mid-height intake louver section (recessed dark charcoal core + 4 horizontal anthracite louver slats)
+    const louverBotY = 0.17;
+    const louverTopY = 0.32;
+    pushLocalBox(
+      louverGeos,
+      0.168,
+      louverTopY - louverBotY,
+      0.198,
+      0,
+      (louverBotY + louverTopY) / 2,
+      0
+    );
+    for (let i = 0; i < 4; i++) {
+      const slatY = 0.188 + i * 0.038;
+      pushLocalBox(bodyGeos, 0.198, 0.014, 0.226, 0, slatY, 0);
+    }
+
+    // Upper stack body above intake louvers up to exhaust cowl reveal
+    const upperBotY = 0.32;
+    const upperTopY = 0.44;
+    pushLocalBox(
+      bodyGeos,
+      0.18,
+      upperTopY - upperBotY,
+      0.21,
+      0,
+      (upperBotY + upperTopY) / 2,
+      0
+    );
+
+    // Recessed neck shadow reveal under overhanging rain cap
+    pushLocalBox(louverGeos, 0.156, 0.042, 0.186, 0, 0.461, 0);
+
+    // Overhanging anthracite exhaust rain-cap / cowl (0.24 × 0.24 × 0.048 m + stepped crown to y = +0.52 m)
+    pushLocalBox(bodyGeos, 0.24, 0.036, 0.24, 0, 0.492, 0);
+    pushLocalBox(bodyGeos, 0.20, 0.012, 0.20, 0, 0.514, 0);
+
+    const wtwGroup = new THREE.Group();
+    wtwGroup.position.set(wtwX, yBase, wtwZ);
+
+    const mergedBody = mergeGeometries(bodyGeos, false);
+    for (const g of bodyGeos) g.dispose();
+    const bodyMesh = new THREE.Mesh(mergedBody, bodyMat);
+    bodyMesh.name = 'roof_wtw_combikap_body';
+    registerMesh(bodyMesh, 'roof_tile_anthracite', {
+      id: 'roof_wtw_combikap',
+      label: 'WTW-Dakdoorvoer / Combikap (VK-06)',
+      dimensionsLabel: '0.24 × 0.24 × 0.52 m',
+      provenance: 'verified_drawing',
+      source: 'Verkooptekening VK-06 Linkerzijgevel & Achtergevel',
+      floor: 'roof',
+    });
+    wtwGroup.add(bodyMesh);
+
+    const mergedLouvers = mergeGeometries(louverGeos, false);
+    for (const g of louverGeos) g.dispose();
+    const louverMesh = new THREE.Mesh(mergedLouvers, louverRecessMat);
+    louverMesh.name = 'roof_wtw_combikap_louvers';
+    registerMesh(louverMesh, 'roof_tile_anthracite', {
+      id: 'roof_wtw_combikap',
+      label: 'WTW-Dakdoorvoer / Combikap (VK-06)',
+      dimensionsLabel: '0.24 × 0.24 × 0.52 m',
+      provenance: 'verified_drawing',
+      source: 'Verkooptekening VK-06 Linkerzijgevel & Achtergevel',
+      floor: 'roof',
+    });
+    wtwGroup.add(louverMesh);
+
+    roofGroup.add(wtwGroup);
+  }
+
   // 2. Slim Outer Tile Layer — Right Dwarskap Wings of Bouwnummer 55
   addTileSlope(
     'roof_bnr55_right_slope',
