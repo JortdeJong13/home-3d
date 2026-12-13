@@ -569,9 +569,9 @@ function createDrapedDuvetGeometry(
   sideOverhang: number,
   thickness: number
 ): THREE.BufferGeometry {
-  const segX = 44;
-  const segZ = 36;
-  const geo = new THREE.BoxGeometry(1, 1, 1, segX, 4, segZ);
+  const segX = 28;
+  const segZ = 24;
+  const geo = new THREE.BoxGeometry(1, 1, 1, segX, 2, segZ);
   const pos = geo.getAttribute('position');
   const uv = geo.getAttribute('uv');
 
@@ -650,7 +650,7 @@ function createRealisticPillowGeometry(
   d: number,
   seedPhase = 0
 ): THREE.BufferGeometry {
-  const geo = new THREE.BoxGeometry(1, 1, 1, 28, 22, 4);
+  const geo = new THREE.BoxGeometry(1, 1, 1, 20, 16, 2);
   const pos = geo.getAttribute('position');
   const uv = geo.getAttribute('uv');
 

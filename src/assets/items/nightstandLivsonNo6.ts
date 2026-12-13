@@ -248,7 +248,7 @@ function createContinuousSquircleBodyGeometry(
   cavityYMin: number,
   cavityYMax: number
 ): THREE.BufferGeometry {
-  const geo = new THREE.BoxGeometry(1, 1, 1, 56, 44, 44);
+  const geo = new THREE.BoxGeometry(1, 1, 1, 34, 26, 26);
   const pos = geo.getAttribute('position');
   const uv = geo.getAttribute('uv');
 
@@ -402,10 +402,10 @@ function createCurvedFrontPanelGeometry(
   bodyH: number,
   baseHW: number,
   baseHD: number,
-  segX = 28,
-  segY = 12
+  segX = 18,
+  segY = 6
 ): THREE.BufferGeometry {
-  const geo = new THREE.BoxGeometry(1, 1, 1, segX, segY, 2);
+  const geo = new THREE.BoxGeometry(1, 1, 1, segX, segY, 1);
   const pos = geo.getAttribute('position');
   const uv = geo.getAttribute('uv');
 
@@ -583,6 +583,58 @@ function createNightstandOakSledGroup(
 }
 
 /**
+ * Builds the lightweight wooden interior box of a sliding drawer (bottom, left, right & back walls)
+ * sized strictly inside the nightstand cavity so it reveals cleanly when sliding open.
+ */
+function createDrawerInteriorBoxGroup(
+  innerW: number,
+  yMin: number,
+  yMax: number,
+  zFront: number,
+  boxDepth: number,
+  woodMat: THREE.Material,
+  namePrefix: string
+): THREE.Group {
+  const boxGroup = new THREE.Group();
+  boxGroup.name = `${namePrefix}_box`;
+
+  const wallT = 0.010;
+  const floorT = 0.008;
+  const sideH = Math.max(0.03, (yMax - yMin) - 0.018);
+  const yBottom = yMin + 0.006;
+  const zCenter = zFront - boxDepth / 2;
+
+  // Drawer bottom
+  const floorMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(innerW, floorT, boxDepth),
+    woodMat
+  );
+  floorMesh.name = `${namePrefix}_bottom`;
+  floorMesh.position.set(0, yBottom + floorT / 2, zCenter);
+  boxGroup.add(floorMesh);
+
+  // Left & right side walls
+  const sideGeo = new THREE.BoxGeometry(wallT, sideH, boxDepth);
+  for (const side of [-1, 1] as const) {
+    const wall = new THREE.Mesh(sideGeo, woodMat);
+    wall.name = `${namePrefix}_side_${side < 0 ? 'left' : 'right'}`;
+    wall.position.set(side * (innerW / 2 - wallT / 2), yBottom + sideH / 2, zCenter);
+    boxGroup.add(wall);
+  }
+
+  // Rear wall
+  const backMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(innerW - 2 * wallT, sideH, wallT),
+    woodMat
+  );
+  backMesh.name = `${namePrefix}_back`;
+  backMesh.position.set(0, yBottom + sideH / 2, zFront - boxDepth + wallT / 2);
+  boxGroup.add(backMesh);
+
+  return boxGroup;
+}
+
+/**
  * Swiss Sense Nachtkast LIVSON No. 6 — 53 × 42 × 44.5 cm (Rivale Shell 196 / Natural Oak)
  *
  * Dimensionally accurate to the official Swiss Sense Nachtkast LIVSON No. 6 specifications & photos:
@@ -608,7 +660,7 @@ export const nightstandLivsonNo6Prefab: AssetPrefabDefinition = {
     depth: cm(42, 'user_supplied', 'Swiss Sense Nachtkast LIVSON No. 6 diepte 42 cm'),
     height: cm(44.5, 'user_supplied', 'Swiss Sense Nachtkast LIVSON No. 6 hoogte 44.5 cm'),
   },
-  build3D: ({ width, depth, height }) => {
+  build3D: ({ width, depth, height, registerInteractiveDoor }) => {
     const group = new THREE.Group();
     const { boucleMap, oakTopMap, oakLegMap } = getNightstandTextures();
 
@@ -630,10 +682,20 @@ export const nightstandLivsonNo6Prefab: AssetPrefabDefinition = {
       roughness: 0.80,
       metalness: 0.0,
     });
+    const drawerInteriorMat = new THREE.MeshStandardMaterial({
+      color: '#dfd3be',
+      roughness: 0.88,
+      metalness: 0.0,
+    });
     const shadowGapMat = new THREE.MeshStandardMaterial({
       color: '#524d46',
       roughness: 0.96,
       metalness: 0.0,
+    });
+    const triggerMat = new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
     });
 
     const sx = width / 0.53;
@@ -690,7 +752,7 @@ export const nightstandLivsonNo6Prefab: AssetPrefabDefinition = {
     plateMesh.position.set(0, height - rimRiseAboveOak - plateH, 0);
     group.add(plateMesh);
 
-    // 4. Curved Shadow-Gap Backing + 2 Curved Push-to-Open Drawers conforming 100% to the curved front face
+    // 4. Curved Shadow-Gap Backing + 2 Interactive Sliding Push-to-Open Drawers (hover to open, click to pin)
     const gap = 0.005 * Math.min(sx, sy);
 
     const backingGeo = createCurvedFrontPanelGeometry(
@@ -703,8 +765,8 @@ export const nightstandLivsonNo6Prefab: AssetPrefabDefinition = {
       bodyH,
       baseHW,
       baseHD,
-      28,
-      10
+      18,
+      6
     );
     const backingMesh = new THREE.Mesh(backingGeo, shadowGapMat);
     backingMesh.name = 'livson_nightstand_drawer_cavity';
@@ -718,47 +780,89 @@ export const nightstandLivsonNo6Prefab: AssetPrefabDefinition = {
     const drawerInset = 0.0032 * sz; // Uniform 3.2 mm recess parallel to curved outer front face!
     const drawerThick = 0.0082 * sz;
     const drawerBevel = 0.0032 * sz;
+    const drawerSlideDist = 0.165 * sz; // Smooth 16.5 cm pull-out distance
+    const drawerBoxDepth = 0.21 * sz;
+    const drawerBoxInnerW = drawerW - 0.022 * sx;
+    const drawerBoxFrontZ = evalOuterFrontZ(drawerBoxInnerW / 2, cavityYMinLocal + lowerH, bodyH, baseHW, baseHD) - 0.012 * sz;
 
     const lowerYMin = cavityYMinLocal + gap;
     const lowerYMax = lowerYMin + lowerH;
     const upperYMin = lowerYMax + gap;
     const upperYMax = upperYMin + upperH;
 
-    const upperGeo = createCurvedFrontPanelGeometry(
-      drawerW,
-      upperYMin,
-      upperYMax,
-      drawerInset,
-      drawerThick,
-      drawerBevel,
-      bodyH,
-      baseHW,
-      baseHD,
-      28,
-      10
-    );
-    const upperMesh = new THREE.Mesh(upperGeo, boucleMat);
-    upperMesh.name = 'livson_nightstand_drawer_upper';
-    upperMesh.position.set(0, clearanceY, 0);
-    group.add(upperMesh);
+    const buildInteractiveDrawer = (
+      subId: string,
+      yMinLocal: number,
+      yMaxLocal: number,
+      segY: number
+    ) => {
+      const slideGroup = new THREE.Group();
+      slideGroup.name = `livson_nightstand_${subId}_group`;
+      slideGroup.position.set(0, clearanceY, 0);
 
-    const lowerGeo = createCurvedFrontPanelGeometry(
-      drawerW,
-      lowerYMin,
-      lowerYMax,
-      drawerInset,
-      drawerThick,
-      drawerBevel,
-      bodyH,
-      baseHW,
-      baseHD,
-      28,
-      12
-    );
-    const lowerMesh = new THREE.Mesh(lowerGeo, boucleMat);
-    lowerMesh.name = 'livson_nightstand_drawer_lower';
-    lowerMesh.position.set(0, clearanceY, 0);
-    group.add(lowerMesh);
+      const frontGeo = createCurvedFrontPanelGeometry(
+        drawerW,
+        yMinLocal,
+        yMaxLocal,
+        drawerInset,
+        drawerThick,
+        drawerBevel,
+        bodyH,
+        baseHW,
+        baseHD,
+        18,
+        segY
+      );
+      const frontMesh = new THREE.Mesh(frontGeo, boucleMat);
+      frontMesh.name = `livson_nightstand_${subId}`;
+      slideGroup.add(frontMesh);
+
+      const innerBox = createDrawerInteriorBoxGroup(
+        drawerBoxInnerW,
+        yMinLocal,
+        yMaxLocal,
+        drawerBoxFrontZ,
+        drawerBoxDepth,
+        drawerInteriorMat,
+        `livson_nightstand_${subId}`
+      );
+      slideGroup.add(innerBox);
+      group.add(slideGroup);
+
+      // Stationary invisible trigger zone over the closed drawer opening (excluded from shadows/inspector)
+      const triggerH = yMaxLocal - yMinLocal;
+      const triggerMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(drawerW, triggerH, 0.014 * sz),
+        triggerMat
+      );
+      triggerMesh.name = `livson_nightstand_${subId}_trigger`;
+      triggerMesh.userData.isInteractiveTrigger = true;
+      triggerMesh.position.set(
+        0,
+        clearanceY + (yMinLocal + yMaxLocal) / 2,
+        baseHD - 0.012 * sz
+      );
+      group.add(triggerMesh);
+
+      registerInteractiveDoor?.({
+        subId,
+        pivots: [
+          {
+            group: slideGroup,
+            closedAngle: 0,
+            openAngle: 1,
+            currentAngle: 0,
+            onUpdate: (_angle, t) => {
+              slideGroup.position.z = t * drawerSlideDist;
+            },
+          },
+        ],
+        triggerMeshes: [triggerMesh, frontMesh],
+      });
+    };
+
+    buildInteractiveDrawer('drawer_upper', upperYMin, upperYMax, 5);
+    buildInteractiveDrawer('drawer_lower', lowerYMin, lowerYMax, 6);
 
     // 5. Left & Right Sculpted Natural Oak Sled Runners tucked directly UNDERNEATH the lower curve
     const frontFinH = 0.114 * sy;
