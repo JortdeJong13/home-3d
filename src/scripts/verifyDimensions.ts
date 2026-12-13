@@ -499,107 +499,175 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(ridgeRearY, expectedRidgeY, 0.002, 'Overloop right wall ridge crest at rear (-6.36 m)');
 }
 
-// Verify 10× AIKO Neostar 3S+ 475 Wp Full Black Solar Array (5×2 Landscape on main left roof slope)
+// Verify 10× AIKO Neostar 3S+ 475 Wp Full Black Individual Panels & 2-Layer Mounting Rack
 {
-  const solarPrefab = ASSET_PREFABS.solar_panels_aiko_5x2;
-  const solarPlaced = PLACED_ASSETS.find((p) => p.id === 'roof_solar_panels_5x2');
-  if (!solarPrefab || !solarPlaced) {
-    throw new Error('Missing solar_panels_aiko_5x2 prefab or roof_solar_panels_5x2 placement');
+  const panelPrefab = ASSET_PREFABS.solar_panel_aiko_475;
+  const rackPrefab = ASSET_PREFABS.solar_mounting_rack_5x2;
+  const rackPlaced = PLACED_ASSETS.find((p) => p.id === 'roof_solar_mounting_rack');
+  if (!panelPrefab || !rackPrefab || !rackPlaced || !rackPlaced.partOfFloor) {
+    throw new Error('Missing solar_panel_aiko_475, solar_mounting_rack_5x2, or partOfFloor rack placement');
   }
 
-  // 1. Standalone prefab bounding box check (Y=0 at base, XZ centered, exact dimensions)
-  const isolated = solarPrefab.build3D({
-    width: solarPrefab.defaultDimensions.width.metres,
-    depth: solarPrefab.defaultDimensions.depth.metres,
-    height: solarPrefab.defaultDimensions.height.metres,
-    getMat: (id) => new THREE.MeshStandardMaterial({ name: id }),
-  });
-  isolated.updateMatrixWorld(true);
-  const isoBox = new THREE.Box3().setFromObject(isolated);
-  const isoSize = isoBox.getSize(new THREE.Vector3());
-  const isoCenter = isoBox.getCenter(new THREE.Vector3());
-  assertClose(isoBox.min.y, 0.0, 0.0005, 'Solar array prefab base sits flush at local Y = 0.000 m');
-  assertClose(isoCenter.x, 0.0, 0.0005, 'Solar array prefab centered at local X = 0.000 m');
-  assertClose(isoCenter.z, 0.0, 0.0005, 'Solar array prefab centered at local Z = 0.000 m');
-  assertClose(isoSize.x, solarPrefab.defaultDimensions.width.metres, 0.0005, 'Solar array prefab X width matches target');
-  assertClose(isoSize.z, solarPrefab.defaultDimensions.depth.metres, 0.0005, 'Solar array prefab Z depth matches exact 8.890 m');
-  assertClose(isoSize.y, solarPrefab.defaultDimensions.height.metres, 0.0005, 'Solar array prefab Y height matches target');
+  // 1. Standalone prefab bounding box checks (Y=0 at base, XZ centered, exact dimensions)
+  const verifyStandalonePrefab = (prefab: typeof panelPrefab, tag: string) => {
+    const isolated = prefab.build3D({
+      width: prefab.defaultDimensions.width.metres,
+      depth: prefab.defaultDimensions.depth.metres,
+      height: prefab.defaultDimensions.height.metres,
+      getMat: (id) => new THREE.MeshStandardMaterial({ name: id }),
+    });
+    isolated.updateMatrixWorld(true);
+    const isoBox = new THREE.Box3().setFromObject(isolated);
+    const isoSize = isoBox.getSize(new THREE.Vector3());
+    const isoCenter = isoBox.getCenter(new THREE.Vector3());
+    assertClose(isoBox.min.y, 0.0, 0.0005, `${tag} base sits flush at local Y = 0.000 m`);
+    assertClose(isoCenter.x, 0.0, 0.0005, `${tag} centered at local X = 0.000 m`);
+    assertClose(isoCenter.z, 0.0, 0.0005, `${tag} centered at local Z = 0.000 m`);
+    assertClose(isoSize.x, prefab.defaultDimensions.width.metres, 0.0005, `${tag} X width matches target`);
+    assertClose(isoSize.z, prefab.defaultDimensions.depth.metres, 0.0005, `${tag} Z depth matches target`);
+    assertClose(isoSize.y, prefab.defaultDimensions.height.metres, 0.0005, `${tag} Y height matches target`);
+  };
+  verifyStandalonePrefab(panelPrefab, 'Single AIKO panel prefab');
+  verifyStandalonePrefab(rackPrefab, 'Solar mounting rack prefab');
 
-  // 2. World-space placement & slope clearance verification in assembled scene
-  const solarStaggered = house.staggeredAssets.find((s) => s.id === 'roof_solar_panels_5x2');
-  if (!solarStaggered || solarStaggered.floor !== 'roof') {
-    throw new Error('roof_solar_panels_5x2 must be registered on floor: "roof" in staggeredAssets');
+  // 2. Verify mounting rack is part of roof construction (not staggered) & hooks seat into tiles
+  if (house.staggeredAssets.some((s) => s.id === 'roof_solar_mounting_rack')) {
+    throw new Error('roof_solar_mounting_rack should have partOfFloor: true (not in staggeredAssets)');
   }
-  const solarMeshes = house.meshRegistry.filter((e) => e.mesh.userData.id === 'roof_solar_panels_5x2');
-  if (solarMeshes.length !== 4) {
-    throw new Error(`Expected 4 merged meshes for solar array, got ${solarMeshes.length}`);
+  const rackMeshes = house.meshRegistry.filter((e) => e.mesh.userData.id === 'roof_solar_mounting_rack');
+  if (rackMeshes.length !== 2) {
+    throw new Error(`Expected 2 merged meshes for mounting rack, got ${rackMeshes.length}`);
   }
-
-  const cellsMesh = solarMeshes.find((e) => e.mesh.name === 'solar_aiko_abc_cells')!.mesh;
-  const framesMesh = solarMeshes.find((e) => e.mesh.name === 'solar_black_frames_and_clamps')!.mesh;
-  const railsMesh = solarMeshes.find((e) => e.mesh.name === 'solar_black_crossrails_and_hooks')!.mesh;
+  const railsMesh = rackMeshes.find((e) => e.mesh.name === 'solar_black_crossrails_and_hooks')!.mesh;
+  const clampsMesh = rackMeshes.find((e) => e.mesh.name === 'solar_black_clamps')!.mesh;
 
   const cosT = Math.cos(SOLAR_ARRAY_SPEC.slopeAngleRad);
-  const cellPos = cellsMesh.geometry.attributes.position;
   const v = new THREE.Vector3();
-  let minPerpPanel = Infinity;
-  let maxPerpPanel = -Infinity;
-  let minWorldXPanel = Infinity;
-  let maxWorldXPanel = -Infinity;
-  let minWorldZPanel = Infinity;
-  let maxWorldZPanel = -Infinity;
-
-  const framePos = framesMesh.geometry.attributes.position;
-  for (let i = 0; i < framePos.count; i++) {
-    v.fromBufferAttribute(framePos, i).applyMatrix4(framesMesh.matrixWorld);
-    minWorldXPanel = Math.min(minWorldXPanel, v.x);
-    maxWorldXPanel = Math.max(maxWorldXPanel, v.x);
-    minWorldZPanel = Math.min(minWorldZPanel, v.z);
-    maxWorldZPanel = Math.max(maxWorldZPanel, v.z);
-    const roofY = getZolderRoofTopY(v.x, v.z);
-    const perpH = (v.y - roofY) * cosT;
-    minPerpPanel = Math.min(minPerpPanel, perpH);
-    maxPerpPanel = Math.max(maxPerpPanel, perpH);
-  }
-  for (let i = 0; i < cellPos.count; i++) {
-    v.fromBufferAttribute(cellPos, i).applyMatrix4(cellsMesh.matrixWorld);
-    const roofY = getZolderRoofTopY(v.x, v.z);
-    const perpH = (v.y - roofY) * cosT;
-    if (perpH < 0.085) {
-      throw new Error(`Solar cell vertex clips roof clearance: perpH=${perpH.toFixed(4)} m`);
-    }
-  }
-
-  assertClose(minWorldZPanel, -9.56, 0.002, 'Solar array rear edge at Z = -9.560 m (0.90 m from rear gable)');
-  assertClose(maxWorldZPanel, -0.67, 0.002, 'Solar array front edge at Z = -0.670 m (0.67 m from front gable)');
-  if (minWorldXPanel <= 1.34 + 0.05) {
-    throw new Error(`Solar array encroaches on Velux skylight X zone (minWorldX=${minWorldXPanel.toFixed(3)} m)`);
-  }
-  if (maxWorldXPanel >= ROOF_SPEC.ridgeX - 0.10) {
-    throw new Error(`Solar array too close to ridge/nokvorsten (maxWorldX=${maxWorldXPanel.toFixed(3)} m)`);
-  }
-  assertClose(minPerpPanel, 0.086, 0.005, 'Solar frame/end-clamp bottom mounting clearance ~0.09 m off roof tiles');
-  assertClose(maxPerpPanel, 0.1225, 0.004, 'Solar top surface & mid-clamp ~0.12 m perpendicular off roof tiles');
-
-  // Verify hooks connect cleanly down onto roof tiles (h ~ -0.004 m) with zero floating gap
-  const railPos = railsMesh.geometry.attributes.position;
   let minPerpHook = Infinity;
+  const railPos = railsMesh.geometry.attributes.position;
   for (let i = 0; i < railPos.count; i++) {
     v.fromBufferAttribute(railPos, i).applyMatrix4(railsMesh.matrixWorld);
-    const roofY = getZolderRoofTopY(v.x, v.z);
-    const perpH = (v.y - roofY) * cosT;
+    const perpH = (v.y - getZolderRoofTopY(v.x, v.z)) * cosT;
     minPerpHook = Math.min(minPerpHook, perpH);
   }
   assertClose(minPerpHook, -0.004, 0.002, 'Roof-tile hooks seat cleanly into roof tile surface (zero floating gap)');
 
-  // Verify explicit slope clearance from rear/front Velux skylight (winX1=1.34 m) and roof exhaust pipe (ventX=0.88 m)
+  let maxPerpClamp = -Infinity;
+  const clampPos = clampsMesh.geometry.attributes.position;
+  for (let i = 0; i < clampPos.count; i++) {
+    v.fromBufferAttribute(clampPos, i).applyMatrix4(clampsMesh.matrixWorld);
+    const perpH = (v.y - getZolderRoofTopY(v.x, v.z)) * cosT;
+    maxPerpClamp = Math.max(maxPerpClamp, perpH);
+  }
+  assertClose(maxPerpClamp, 0.123, 0.002, 'Mounting clamps top cap clears panel top cleanly (0.123 m)');
+
+  // 3. Verify all 10 individual panels are staggered separately on floor: 'roof' with well-spread timings
+  const panelStaggeredEntries = SOLAR_ARRAY_SPEC.panels.map((spec) => {
+    const entry = house.staggeredAssets.find((s) => s.id === spec.id);
+    if (!entry || entry.floor !== 'roof') {
+      throw new Error(`Panel ${spec.id} must be registered individually on floor: "roof" in staggeredAssets`);
+    }
+    return { spec, entry };
+  });
+
+  const sortedByStagger = [...panelStaggeredEntries].sort(
+    (a, b) => a.entry.staggerRatio - b.entry.staggerRatio
+  );
+  let minGap = Infinity;
+  for (let i = 1; i < sortedByStagger.length; i++) {
+    minGap = Math.min(
+      minGap,
+      sortedByStagger[i].entry.staggerRatio - sortedByStagger[i - 1].entry.staggerRatio
+    );
+  }
+  if (minGap < 0.025) {
+    throw new Error(`Solar panel staggerRatio values cluster too tightly (minGap=${minGap.toFixed(3)})`);
+  }
+  console.log('\nVerifying 10× Staggered AIKO Solar Panel Cascade (floor: roof):');
+  for (const { spec, entry } of sortedByStagger) {
+    const itemStart = 0.08 + entry.staggerRatio * 0.18;
+    const itemEnd = itemStart + 0.74;
+    console.log(
+      `  • ${spec.id.padEnd(23)} staggerRatio=${entry.staggerRatio.toFixed(3)} (roof localT ${itemStart.toFixed(3)} -> ${itemEnd.toFixed(3)})`
+    );
+  }
+
+  // Verify at intermediate scroll (0.875 => roof localT = 0.50) panels are at distinct staggered heights
+  applyScrollProgressToScene(house, 0.875);
+  const distinctDropOffsets = new Set(
+    panelStaggeredEntries.map(({ entry }) => (entry.object.position.y - entry.baseY).toFixed(3))
+  );
+  if (distinctDropOffsets.size < 8) {
+    throw new Error(`Expected staggered panel drop heights at scroll=0.875, got only ${distinctDropOffsets.size} distinct offsets`);
+  }
+  console.log(`  ✓ Verified ${distinctDropOffsets.size}/10 distinct mid-air stagger offsets during Kap scroll`);
+
+  // Restore full assembled state & verify world coordinates and clearances of all 10 panels
+  applyScrollProgressToScene(house, 1.0);
+  house.root.updateMatrixWorld(true);
+
+  let minWorldXAll = Infinity;
+  let maxWorldXAll = -Infinity;
+  let minWorldZAll = Infinity;
+  let maxWorldZAll = -Infinity;
+  let minPerpAll = Infinity;
+  let maxPerpAll = -Infinity;
+
+  for (const spec of SOLAR_ARRAY_SPEC.panels) {
+    const meshes = house.meshRegistry.filter((e) => e.mesh.userData.id === spec.id);
+    if (meshes.length !== 3) {
+      throw new Error(`Expected 3 merged meshes for ${spec.id}, got ${meshes.length}`);
+    }
+    const frameMesh = meshes.find((e) => e.mesh.name === 'solar_aiko_black_frame')!.mesh;
+    const cellMesh = meshes.find((e) => e.mesh.name === 'solar_aiko_abc_cells')!.mesh;
+
+    let pMinZ = Infinity;
+    let pMaxZ = -Infinity;
+    const fPos = frameMesh.geometry.attributes.position;
+    for (let i = 0; i < fPos.count; i++) {
+      v.fromBufferAttribute(fPos, i).applyMatrix4(frameMesh.matrixWorld);
+      pMinZ = Math.min(pMinZ, v.z);
+      pMaxZ = Math.max(pMaxZ, v.z);
+      minWorldXAll = Math.min(minWorldXAll, v.x);
+      maxWorldXAll = Math.max(maxWorldXAll, v.x);
+      minWorldZAll = Math.min(minWorldZAll, v.z);
+      maxWorldZAll = Math.max(maxWorldZAll, v.z);
+      const perpH = (v.y - getZolderRoofTopY(v.x, v.z)) * cosT;
+      minPerpAll = Math.min(minPerpAll, perpH);
+      maxPerpAll = Math.max(maxPerpAll, perpH);
+    }
+    if (Math.abs(pMinZ - spec.zMin) > 0.001 || Math.abs(pMaxZ - spec.zMax) > 0.001) {
+      throw new Error(`${spec.id} Z span mismatch: got [${pMinZ.toFixed(3)}, ${pMaxZ.toFixed(3)}], expected [${spec.zMin.toFixed(3)}, ${spec.zMax.toFixed(3)}]`);
+    }
+
+    const cPos = cellMesh.geometry.attributes.position;
+    for (let i = 0; i < cPos.count; i++) {
+      v.fromBufferAttribute(cPos, i).applyMatrix4(cellMesh.matrixWorld);
+      const perpH = (v.y - getZolderRoofTopY(v.x, v.z)) * cosT;
+      if (perpH < 0.085) {
+        throw new Error(`${spec.id} cell vertex clips roof clearance: perpH=${perpH.toFixed(4)} m`);
+      }
+    }
+  }
+
+  assertClose(minWorldZAll, -9.56, 0.002, '10-panel array rear edge at Z = -9.560 m (0.90 m from rear gable)');
+  assertClose(maxWorldZAll, -0.67, 0.002, '10-panel array front edge at Z = -0.670 m (0.67 m from front gable)');
+  if (minWorldXAll <= 1.34 + 0.05) {
+    throw new Error(`Solar panels encroach on Velux skylight X zone (minWorldX=${minWorldXAll.toFixed(3)} m)`);
+  }
+  if (maxWorldXAll >= ROOF_SPEC.ridgeX - 0.10) {
+    throw new Error(`Solar panels too close to ridge/nokvorsten (maxWorldX=${maxWorldXAll.toFixed(3)} m)`);
+  }
+  assertClose(minPerpAll, 0.090, 0.002, 'All 10 panels underside mounting clearance = 0.090 m off roof tiles');
+  assertClose(maxPerpAll, 0.120, 0.002, 'All 10 panels top frame surface = 0.120 m perpendicular off roof tiles');
+
   const sVeluxTop = 1.34 / cosT + 0.0425;
   const sVentCenter = 0.88 / cosT;
   console.log(
-    `  ✓ Solar array verified clear of Velux skylight (s=${sVeluxTop.toFixed(2)} m vs array s=${SOLAR_ARRAY_SPEC.sRow2Start.toFixed(3)} m, +${(SOLAR_ARRAY_SPEC.sRow2Start - sVeluxTop).toFixed(2)} m slope margin)`
+    `  ✓ All 10 panels verified clear of Velux skylight (s=${sVeluxTop.toFixed(2)} m vs array s=${SOLAR_ARRAY_SPEC.sRow2Start.toFixed(3)} m, +${(SOLAR_ARRAY_SPEC.sRow2Start - sVeluxTop).toFixed(2)} m slope margin)`
   );
   console.log(
-    `  ✓ Solar array verified clear of roof exhaust pipe (s=${sVentCenter.toFixed(2)} m vs array s=${SOLAR_ARRAY_SPEC.sRow2Start.toFixed(3)} m, +${(SOLAR_ARRAY_SPEC.sRow2Start - sVentCenter).toFixed(2)} m slope margin)`
+    `  ✓ All 10 panels verified clear of roof exhaust pipe (s=${sVentCenter.toFixed(2)} m vs array s=${SOLAR_ARRAY_SPEC.sRow2Start.toFixed(3)} m, +${(SOLAR_ARRAY_SPEC.sRow2Start - sVentCenter).toFixed(2)} m slope margin)`
   );
 }
 

@@ -20,7 +20,11 @@ import { atticHeatPumpBoilerPrefab } from './items/atticHeatPumpBoiler';
 import { bathroomRadiatorElectricPrefab } from './items/bathroomRadiatorElectric';
 import { showerSetChromePrefab } from './items/showerSetChrome';
 import { bathroomCornerShelfPrefab } from './items/bathroomCornerShelf';
-import { solarPanelsArrayPrefab, SOLAR_ARRAY_SPEC } from './items/solarPanelsArray';
+import {
+  solarPanelAikoPrefab,
+  solarMountingRackPrefab,
+  SOLAR_ARRAY_SPEC,
+} from './items/solarPanelsArray';
 
 /**
  * CENTRAL ASSET PREFAB CATALOG
@@ -52,7 +56,8 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   bathroom_radiator_electric: bathroomRadiatorElectricPrefab,
   shower_set_chrome: showerSetChromePrefab,
   bathroom_corner_shelf: bathroomCornerShelfPrefab,
-  solar_panels_aiko_5x2: solarPanelsArrayPrefab,
+  solar_panel_aiko_475: solarPanelAikoPrefab,
+  solar_mounting_rack_5x2: solarMountingRackPrefab,
 };
 
 /**
@@ -483,15 +488,30 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     source: 'Verkooptekening VK-06, Tekening 55.3 & Technische omschrijving §6, §19 (171 L boilervat), §21.1, §22.1',
   },
   {
-    id: 'roof_solar_panels_5x2',
-    prefabId: 'solar_panels_aiko_5x2',
-    label: '10× AIKO Neostar 3S+ 475 Wp Full Black · 4,75 kWp (Landscape 5×2)',
+    id: 'roof_solar_mounting_rack',
+    prefabId: 'solar_mounting_rack_5x2',
+    label: 'Montagesysteem Zonnepanelen (Zwarte Kruisrails, Klemmen & Dakhaken · 5×2)',
     floor: 'roof',
-    positionXZ: [SOLAR_ARRAY_SPEC.centerWorldX, SOLAR_ARRAY_SPEC.centerWorldZ],
-    elevationOffsetY: SOLAR_ARRAY_SPEC.elevationOffsetFromRidgeY,
+    positionXZ: [
+      SOLAR_ARRAY_SPEC.rackPlacement.centerWorldX,
+      SOLAR_ARRAY_SPEC.rackPlacement.centerWorldZ,
+    ],
+    elevationOffsetY: SOLAR_ARRAY_SPEC.rackPlacement.elevationOffsetFromRidgeY,
     rotationDeg: 0,
+    partOfFloor: true,
     provenance: 'user_supplied',
     source:
-      '10× AIKO Neostar 3S+ 475 Wp Full Black (1762 × 1134 × 30 mm) in Landscape 5×2 op linker dakvlak (s = 2.966..5.254 m, Z = -9.56..-0.67 m; 0.90 m achtergevel / 0.67 m voorgevel marge, vrij van dakraam & ontluchtingspijp)',
+      '2-laags zwart geanodiseerd kruisrailsysteem (#181a1f) + 32 zwarte dakhaken & eind-/middenklemmen voor 5×2 AIKO opstelling',
   },
+  ...SOLAR_ARRAY_SPEC.panels.map((panel) => ({
+    id: panel.id,
+    prefabId: 'solar_panel_aiko_475',
+    label: panel.label,
+    floor: 'roof' as const,
+    positionXZ: [panel.centerWorldX, panel.centerWorldZ] as [number, number],
+    elevationOffsetY: panel.elevationOffsetFromRidgeY,
+    rotationDeg: 0,
+    provenance: 'user_supplied' as const,
+    source: `10× AIKO Neostar 3S+ 475 Wp Full Black (4,75 kWp · 1762 × 1134 × 30 mm) Landscape Rij ${panel.row} Kolom ${panel.col} (s = ${panel.sStart.toFixed(3)}..${panel.sEnd.toFixed(3)} m, Z = ${panel.zMin.toFixed(3)}..${panel.zMax.toFixed(3)} m)`,
+  })),
 ];
