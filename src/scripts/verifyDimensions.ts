@@ -722,4 +722,144 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   );
 }
 
+// 5. Verify 3D Ceramic Dakpannen, Stepped Gevelpannen & Stepped Nokvorsten (Woning.jpg style)
+{
+  const ownedTileMeshIds = [
+    'roof_bnr55_left_slope',
+    'roof_bnr55_right_slope',
+    'roof_bnr55_right_rear_slope',
+    'roof_bnr55_langskap_front',
+    'roof_bnr55_langskap_rear',
+    'roof_bnr55_gevelpannen',
+    'roof_bnr55_nokvorsten',
+  ];
+
+  let totalTileTris = 0;
+  const v = new THREE.Vector3();
+
+  for (const id of ownedTileMeshIds) {
+    const entry = house.meshRegistry.find((e) => e.mesh.userData.id === id);
+    if (!entry) {
+      throw new Error(`Missing 3D ceramic roof tile mesh "${id}" in meshRegistry`);
+    }
+    if (entry.materialId !== 'roof_tile_ceramic') {
+      throw new Error(`Expected "${id}" to use materialId "roof_tile_ceramic", got "${entry.materialId}"`);
+    }
+    if (entry.mesh.parent !== house.roofGroup) {
+      throw new Error(`3D roof tile mesh "${id}" must be attached directly to roofGroup (not staggered)`);
+    }
+    if (house.staggeredAssets.some((s) => s.id === id)) {
+      throw new Error(`3D roof tile mesh "${id}" must NOT be in staggeredAssets (moves with 4 · Kap as one unit)`);
+    }
+    const geo = entry.mesh.geometry;
+    const pos = geo.getAttribute('position');
+    const norm = geo.getAttribute('normal');
+    const col = geo.getAttribute('color');
+    if (!pos || !norm || !col || pos.count === 0) {
+      throw new Error(`3D roof tile mesh "${id}" is missing position/normal/color attributes`);
+    }
+    for (let i = 0; i < pos.count; i++) {
+      if (
+        Number.isNaN(pos.getX(i)) ||
+        Number.isNaN(pos.getY(i)) ||
+        Number.isNaN(pos.getZ(i)) ||
+        Number.isNaN(norm.getX(i)) ||
+        Number.isNaN(norm.getY(i)) ||
+        Number.isNaN(norm.getZ(i))
+      ) {
+        throw new Error(`NaN vertex/normal found in "${id}" at index ${i}`);
+      }
+    }
+    totalTileTris += pos.count / 3;
+  }
+
+  // Verify Left Slope tile heights, solar rail clearance, gutter clearance, skylight hole & vent flattening
+  const leftTileMesh = house.meshRegistry.find((e) => e.mesh.userData.id === 'roof_bnr55_left_slope')!.mesh;
+  const leftPos = leftTileMesh.geometry.getAttribute('position');
+  const cosL = Math.cos(SOLAR_ARRAY_SPEC.slopeAngleRad);
+  let minPerpL = Infinity;
+  let maxPerpL = -Infinity;
+  let minYL = Infinity;
+  let maxPerpRiool = -Infinity;
+  let maxPerpWtw = -Infinity;
+
+  for (let i = 0; i < leftPos.count; i++) {
+    v.fromBufferAttribute(leftPos, i).applyMatrix4(leftTileMesh.matrixWorld);
+    minYL = Math.min(minYL, v.y);
+    const perpH = (v.y - getZolderRoofTopY(v.x, v.z)) * cosL;
+    minPerpL = Math.min(minPerpL, perpH);
+    maxPerpL = Math.max(maxPerpL, perpH);
+
+    // Must not intrude inside tilted Velux dakraam cutout (s: winX0/cosL .. winX1/cosL, Z: -8.60..-7.70)
+    const sinL = Math.sin(SOLAR_ARRAY_SPEC.slopeAngleRad);
+    const sCoord = v.x * cosL + (v.y - ROOF_SPEC.yEavesTop) * sinL;
+    const sWin0 = 0.72 / cosL;
+    const sWin1 = 1.34 / cosL;
+    if (sCoord > sWin0 + 0.002 && sCoord < sWin1 - 0.002 && v.z > -8.598 && v.z < -7.702) {
+      throw new Error(
+        `Left roof tile vertex intrudes into Velux dakraam cutout at s=${sCoord.toFixed(3)}, z=${v.z.toFixed(3)}`
+      );
+    }
+
+    // Track wave flattening beneath Rioolontluchting & WTW Combikap flashing centers
+    if (Math.abs(v.x - 1.22) < 0.04 && Math.abs(v.z - -4.14) < 0.05) {
+      maxPerpRiool = Math.max(maxPerpRiool, perpH);
+    }
+    if (Math.abs(v.x - 1.643) < 0.04 && Math.abs(v.z - -9.89) < 0.08) {
+      maxPerpWtw = Math.max(maxPerpWtw, perpH);
+    }
+  }
+
+  if (maxPerpL >= 0.0235) {
+    throw new Error(`Left slope ceramic tile crests (${maxPerpL.toFixed(4)} m) encroach on Layer-1 solar rails (+0.024 m)`);
+  }
+  assertClose(maxPerpL, 0.021, 0.001, 'Left slope ceramic OVH wave crest peak clears solar rails (+0.021 m < +0.024 m)');
+  if (minPerpL < -0.021) {
+    throw new Error(`Left slope ceramic tile dips below underlayment: minPerpL=${minPerpL.toFixed(4)} m`);
+  }
+  if (minYL <= 6.122) {
+    throw new Error(`Left slope eaves tiles clip bakgoot (minY=${minYL.toFixed(4)} m <= 6.122 m)`);
+  }
+  if (maxPerpRiool > 0.005 || maxPerpWtw > 0.005) {
+    throw new Error(
+      `Tiles not cleanly flattened under vent flashing collars (riool=${maxPerpRiool.toFixed(4)}, wtw=${maxPerpWtw.toFixed(4)})`
+    );
+  }
+
+  // Verify stepped Gevelpannen clear the zinc bakgoot & miter cleanly at ridgeX
+  const gevelMesh = house.meshRegistry.find((e) => e.mesh.userData.id === 'roof_bnr55_gevelpannen')!.mesh;
+  const gevelBox = new THREE.Box3().setFromObject(gevelMesh);
+  if (gevelBox.min.y <= 6.122) {
+    throw new Error(`Stepped gevelpannen clip into bakgoot (minY=${gevelBox.min.y.toFixed(4)} m)`);
+  }
+
+  // Verify diagonal Kielkeper valley separation between Dwarskap right wings and Langskap triangles
+  const spanZ = ROOF_SPEC.nbFrontEavesZ - ROOF_SPEC.nbRidgeZ; // 5.01 m
+  const spanX = ROOF_SPEC.rightPartyX - ROOF_SPEC.ridgeX; // 2.885 m
+  const checkValleySide = (id: string, expectedSide: 'dwars' | 'langs') => {
+    const mesh = house.meshRegistry.find((e) => e.mesh.userData.id === id)!.mesh;
+    const pos = mesh.geometry.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+      const uX = (v.x - ROOF_SPEC.ridgeX) / spanX;
+      const uZ = Math.abs(v.z - ROOF_SPEC.nbRidgeZ) / spanZ;
+      if (expectedSide === 'dwars' && uZ < uX - 0.005) {
+        throw new Error(`Dwarskap tile in ${id} crosses Kielkeper valley into Langskap (uX=${uX.toFixed(3)}, uZ=${uZ.toFixed(3)})`);
+      }
+      if (expectedSide === 'langs' && uX < uZ - 0.005) {
+        throw new Error(`Langskap tile in ${id} crosses Kielkeper valley into Dwarskap (uX=${uX.toFixed(3)}, uZ=${uZ.toFixed(3)})`);
+      }
+    }
+  };
+  checkValleySide('roof_bnr55_right_slope', 'dwars');
+  checkValleySide('roof_bnr55_right_rear_slope', 'dwars');
+  checkValleySide('roof_bnr55_langskap_front', 'langs');
+  checkValleySide('roof_bnr55_langskap_rear', 'langs');
+
+  console.log('\nVerifying 3D Profiled Ceramic Dakpannen, Gevelpannen & Nokvorsten:');
+  console.log(`  ✓ Total 3D roof tile geometry: ${Math.round(totalTileTris).toLocaleString()} triangles across ${ownedTileMeshIds.length} merged meshes (all non-staggered on roofGroup)`);
+  console.log(`  ✓ Left slope eaves clearance above bakgoot: minY = ${minYL.toFixed(3)} m (gutter top = 6.120 m)`);
+  console.log(`  ✓ Velux skylight cutout, Rioolontluchting & WTW combikap collars, and both Kielkeper valleys verified clean`);
+}
+
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');

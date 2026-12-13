@@ -25,6 +25,7 @@ export type MaterialId =
   | 'floor_upper_oak'
   | 'slab_structural_edge'
   | 'roof_tile_anthracite'
+  | 'roof_tile_ceramic'
   | 'roof_flat_bitumen'
   | 'roof_daktrim_zinc'
   | 'roof_fascia_white'
@@ -233,6 +234,13 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     colorDay: '#42474d',
     colorNight: '#23272b',
     roughness: 0.88,
+    metalness: 0.04,
+  },
+  // Profiled ceramic roof tiles (OVH dakpannen, gevelpannen & nokvorsten) with subtle vertex-color kiln variation & AO
+  roof_tile_ceramic: {
+    colorDay: '#464b52',
+    colorNight: '#25292e',
+    roughness: 0.84,
     metalness: 0.04,
   },
   roof_flat_bitumen: {

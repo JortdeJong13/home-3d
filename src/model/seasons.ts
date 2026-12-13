@@ -168,6 +168,7 @@ export const MATERIAL_SURFACE_WEATHER: Partial<
   Record<MaterialId, { snow?: number; wet?: number; isNeighbour?: boolean }>
 > = {
   roof_tile_anthracite: { snow: 0.85, wet: 0.30 },
+  roof_tile_ceramic: { snow: 0.86, wet: 0.34 },
   roof_flat_bitumen: { snow: 0.88, wet: 0.35 },
   roof_daktrim_zinc: { snow: 0.55, wet: 0.35 },
   roof_fascia_white: { snow: 0.50, wet: 0.25 },

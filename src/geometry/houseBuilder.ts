@@ -32,6 +32,14 @@ import {
 import { ASSET_PREFABS, PLACED_ASSETS } from '../assets/assetRegistry';
 import { InteractiveDoorManager } from '../viewer/interactiveDoors';
 import { buildBushHedgeSegment } from './hedgeStyles';
+import {
+  ROOF_TILE_SPEC,
+  SlopeFrame,
+  buildTiledRoofSlopeGeometry,
+  buildSteppedGevelpannenGeometry,
+  buildSteppedNokvorstenGeometry,
+  buildKilgootValleyGeometry,
+} from './roofTiles';
 
 export type ElementCategory = 'construction' | 'furniture' | 'site';
 
@@ -281,6 +289,11 @@ export function buildHouseScene(): HouseSceneGroups {
       ...(id === 'roof_solar_panel'
         ? {
             map: solarCellTexture,
+          }
+        : {}),
+      ...(id === 'roof_tile_ceramic'
+        ? {
+            vertexColors: true,
           }
         : {}),
     });
@@ -3500,44 +3513,6 @@ function buildRoofSlopeGeometries(
 }
 
 /**
- * Build an anthracite verge-tile strip (Gevelpan) along a gable slope edge,
- * vertically mitered at `X = ridgeX` so left and right halves meet cleanly at the peak.
- */
-function buildMiteredVergeHalf(
-  eavesX: number,
-  eavesY: number,
-  eavesBotY: number,
-  ridgeX: number,
-  ridgeY: number,
-  zCenter: number,
-  zDepth: number,
-  mat: THREE.Material
-): THREE.Mesh {
-  const minX = Math.min(eavesX, ridgeX);
-  const maxX = Math.max(eavesX, ridgeX);
-  const yAtMinX = eavesX < ridgeX ? eavesY : ridgeY;
-  const yAtMaxX = eavesX < ridgeX ? ridgeY : eavesY;
-  const dropTop = 0.025;
-  const dropBotAtRidge = 0.135;
-  const botAtMinX = eavesX < ridgeX ? eavesBotY : ridgeY - dropBotAtRidge;
-  const botAtMaxX = eavesX < ridgeX ? ridgeY - dropBotAtRidge : eavesBotY;
-
-  const shape = new THREE.Shape();
-  shape.moveTo(minX, botAtMinX);
-  shape.lineTo(maxX, botAtMaxX);
-  shape.lineTo(maxX, yAtMaxX + dropTop);
-  shape.lineTo(minX, yAtMinX + dropTop);
-  shape.closePath();
-
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: zDepth, bevelEnabled: false });
-  geo.translate(0, 0, zCenter - zDepth / 2);
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
-/**
  * Build a half-round ridge cap (Nokvorst) along an axis ('x' or 'z') with clean end-caps.
  */
 function buildHalfRoundRidgeCap(
@@ -3706,6 +3681,32 @@ function buildPitchedRoofSystem(
     roofGroup.add(mesh);
   };
 
+  // Uniform vertical recess for Bouwnummer 55's dark structural underlayment below the 3D OVH ceramic tiles:
+  // keeps underside anchored at exact yTop - tileThickness (meeting walls & ceiling closure with zero gap)
+  // while placing underlayment cleanly >= 20 mm perpendicular beneath all tile troughs and meeting
+  // flush along both diagonal Kielkeper valleys.
+  const underlayDropY = 0.0385;
+  const underlayThick = tileThickness - underlayDropY; // 0.0615 m solid shell
+
+  const addRecessedUnderlayment = (polygons: Array<Array<[number, number, number]>>) => {
+    const outerParts: THREE.BufferGeometry[] = [];
+    const botParts: THREE.BufferGeometry[] = [];
+    for (const poly of polygons) {
+      const lowered = poly.map(([x, y, z]) => [x, y - underlayDropY, z] as [number, number, number]);
+      const { outerGeo, ceilingGeo } = buildRoofSlopeGeometries(lowered, underlayThick);
+      outerParts.push(outerGeo);
+      botParts.push(ceilingGeo);
+    }
+    const merged = mergeGeometries([...outerParts, ...botParts], false);
+    outerParts.forEach((g) => g.dispose());
+    botParts.forEach((g) => g.dispose());
+
+    const mesh = new THREE.Mesh(merged, getMat('roof_tile_anthracite'));
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    roofGroup.add(mesh);
+  };
+
   // Skylight bounds (rear-left slope, cut through both tile shell and interior ceiling lining)
   // Positioned ~3-4 tile courses above the bakgoot matching the exterior render & VK-06
   const winX0 = 0.72;
@@ -3719,47 +3720,100 @@ function buildPitchedRoofSystem(
   const yWin0 = getZolderRoofTopY(winX0);
   const yWin1 = getZolderRoofTopY(winX1);
 
-  // 1. Slim Outer Tile Layer — Left Slope of Bouwnummer 55 (split cleanly around Velux dakraam, X = 0.00..2.985)
-  addTileSlope(
-    'roof_bnr55_left_slope',
-    'Schuine Kap Links bnr. 55 (Goothoogte +6.13 m, Nok +10.90 m)',
-    `${leftSlopeLen.toFixed(2)} × ${roofLengthZ.toFixed(2)} m`,
-    'Verkooptekening VK-06 Gevels, Zolder & Doorsnede AA',
-    [
-      [
-        [leftWallOuterX, yWallOuter, roofFrontZ],
-        [ridgeX, yRidge, roofFrontZ],
-        [ridgeX, yRidge, winZ1],
-        [leftWallOuterX, yWallOuter, winZ1],
-      ],
-      [
-        [leftWallOuterX, yWallOuter, winZ0],
-        [ridgeX, yRidge, winZ0],
-        [ridgeX, yRidge, roofRearZ],
-        [leftWallOuterX, yWallOuter, roofRearZ],
-      ],
-      [
-        [leftWallOuterX, yWallOuter, winZ1],
-        [winX0, yWin0, winZ1],
-        [winX0, yWin0, winZ0],
-        [leftWallOuterX, yWallOuter, winZ0],
-      ],
-      [
-        [winX1, yWin1, winZ1],
-        [ridgeX, yRidge, winZ1],
-        [ridgeX, yRidge, winZ0],
-        [winX1, yWin1, winZ0],
-      ],
-    ]
-  );
+  const leftCos = leftRunX / leftSlopeLen;
+  const leftSin = leftRiseY / leftSlopeLen;
+  const leftSlopeFrame: SlopeFrame = {
+    origin: new THREE.Vector3(leftWallOuterX, yWallOuter, roofRearZ),
+    dirW: new THREE.Vector3(0, 0, 1),
+    dirS: new THREE.Vector3(leftCos, leftSin, 0),
+    normalH: new THREE.Vector3(-leftSin, leftCos, 0),
+  };
 
-  // Tapered 4 cm eaves drip lip overhanging over the bakgoot (Y >= 6.125 m, strictly above bakgoot top 6.120 m)
+  // 1. Recessed Underlayment + 3D Profiled Ceramic Dakpannen — Left Slope of Bouwnummer 55
+  addRecessedUnderlayment([
+    [
+      [leftWallOuterX, yWallOuter, roofFrontZ],
+      [ridgeX, yRidge, roofFrontZ],
+      [ridgeX, yRidge, winZ1],
+      [leftWallOuterX, yWallOuter, winZ1],
+    ],
+    [
+      [leftWallOuterX, yWallOuter, winZ0],
+      [ridgeX, yRidge, winZ0],
+      [ridgeX, yRidge, roofRearZ],
+      [leftWallOuterX, yWallOuter, roofRearZ],
+    ],
+    [
+      [leftWallOuterX, yWallOuter, winZ1],
+      [winX0, yWin0, winZ1],
+      [winX0, yWin0, winZ0],
+      [leftWallOuterX, yWallOuter, winZ0],
+    ],
+    [
+      [winX1, yWin1, winZ1],
+      [ridgeX, yRidge, winZ1],
+      [ridgeX, yRidge, winZ0],
+      [winX1, yWin1, winZ0],
+    ],
+  ]);
+
+  {
+    const sEavesDrip = (leftTileEdgeX - leftWallOuterX) / leftCos; // -0.0743 m overhanging bakgoot
+    const leftTilesGeo = buildTiledRoofSlopeGeometry({
+      frame: leftSlopeFrame,
+      wMin: 0,
+      wMax: roofLengthZ,
+      sMin: sEavesDrip,
+      sMax: leftSlopeLen,
+      numCols: ROOF_TILE_SPEC.dwarskapColumns,
+      numRows: ROOF_TILE_SPEC.dwarskapCourses,
+      holes: [
+        {
+          wMin: winZ0 - roofRearZ,
+          wMax: winZ1 - roofRearZ,
+          sMin: winX0 / leftCos,
+          sMax: winX1 / leftCos,
+        },
+      ],
+      flattenZones: [
+        // Rioolontluchtingspijp flashing collar footprint (X = 1.22, Z = -4.14)
+        {
+          wMin: -4.14 - roofRearZ - 0.10,
+          wMax: -4.14 - roofRearZ + 0.10,
+          sMin: 1.22 / leftCos - 0.23,
+          sMax: 1.22 / leftCos + 0.23,
+          feather: 0.04,
+        },
+        // WTW Combikap flashing collar footprint (s = 3.05, Z = -9.89)
+        {
+          wMin: -9.89 - roofRearZ - 0.145,
+          wMax: -9.89 - roofRearZ + 0.145,
+          sMin: 3.05 - 0.21,
+          sMax: 3.05 + 0.21,
+          feather: 0.04,
+        },
+      ],
+      seedOffset: 11,
+    });
+    const leftTilesMesh = new THREE.Mesh(leftTilesGeo, getMat('roof_tile_ceramic'));
+    registerMesh(leftTilesMesh, 'roof_tile_ceramic', {
+      id: 'roof_bnr55_left_slope',
+      label: 'Schuine Kap Links bnr. 55 — Keramische Dakpannen (Goothoogte +6.13 m, Nok +10.90 m)',
+      dimensionsLabel: `${leftSlopeLen.toFixed(2)} × ${roofLengthZ.toFixed(2)} m`,
+      provenance: 'verified_drawing',
+      source: 'Verkooptekening VK-06 Gevels/Doorsnede AA, Technische omschrijving (geprofileerde keramische dakpan) & Woning.jpg',
+      floor: 'roof',
+    });
+    roofGroup.add(leftTilesMesh);
+  }
+
+  // Tapered 4 cm eaves dakvoet / vogelschroot tucked cleanly underneath the overhanging bottom tile row
   {
     const dripShape = new THREE.Shape();
     dripShape.moveTo(leftTileEdgeX, 6.125);
     dripShape.lineTo(leftWallOuterX, yWallOuter - tileThickness);
-    dripShape.lineTo(leftWallOuterX, yWallOuter);
-    dripShape.lineTo(leftTileEdgeX, yTileEdge);
+    dripShape.lineTo(leftWallOuterX, yWallOuter - underlayDropY);
+    dripShape.lineTo(leftTileEdgeX, Math.max(6.127, yTileEdge - underlayDropY));
     dripShape.closePath();
     const dripGeo = new THREE.ExtrudeGeometry(dripShape, { depth: roofLengthZ, bevelEnabled: false });
     dripGeo.translate(0, 0, roofRearZ);
@@ -4062,65 +4116,185 @@ function buildPitchedRoofSystem(
     roofGroup.add(wtwGroup);
   }
 
-  // 2. Slim Outer Tile Layer — Right Dwarskap Wings of Bouwnummer 55
-  addTileSlope(
-    'roof_bnr55_right_slope',
-    'Schuine Kap Rechts bnr. 55 (Dwarskap Voorzijde tot Kielkeper)',
-    `${rightSlopeLen.toFixed(2)} × 5.24 m`,
-    'Verkooptekening VK-06 Gevels, Zolder & Doorsnede AA',
-    [
-      [
-        [ridgeX, yRidge, roofFrontZ],
-        [rightPartyX, yEavesTop, roofFrontZ],
-        [rightPartyX, yEavesTop, nbFrontEavesZ],
-        [ridgeX, yRidge, nbRidgeZ],
-      ],
-    ]
-  );
+  // 2. Recessed Underlayment + 3D Ceramic Dakpannen — Right Dwarskap Wings of Bouwnummer 55
+  const rightCos = rightRunX / rightSlopeLen;
+  const rightSin = leftRiseY / rightSlopeLen;
+  const rightSlopeFrame: SlopeFrame = {
+    origin: new THREE.Vector3(rightPartyX, yEavesTop, roofFrontZ),
+    dirW: new THREE.Vector3(0, 0, -1),
+    dirS: new THREE.Vector3(-rightCos, rightSin, 0),
+    normalH: new THREE.Vector3(rightSin, rightCos, 0),
+  };
 
-  addTileSlope(
-    'roof_bnr55_right_rear_slope',
-    'Schuine Kap Rechts bnr. 55 (Dwarskap Achterzijde tot Kielkeper)',
-    `${rightSlopeLen.toFixed(2)} × 5.24 m`,
-    'Verkooptekening VK-06 Gevels, Zolder & Doorsnede AA',
-    [
-      [
-        [ridgeX, yRidge, nbRidgeZ],
-        [rightPartyX, yEavesTop, nbRearEavesZ],
-        [rightPartyX, yEavesTop, roofRearZ],
-        [ridgeX, yRidge, roofRearZ],
-      ],
-    ]
-  );
+  const langsSpanZ = nbFrontEavesZ - nbRidgeZ; // 5.01 m
+  const langsSlopeLen = Math.hypot(langsSpanZ, leftRiseY);
+  const langsCos = langsSpanZ / langsSlopeLen;
+  const langsSin = leftRiseY / langsSlopeLen;
 
-  // 3. Slim Outer Tile Layer — Bouwnummer 55's Owned Perpendicular Langskap Wing
-  addTileSlope(
-    'roof_bnr55_langskap_front',
-    'Aansluitende Langskap bnr. 55 (Voorzijde boven Eigen Zolder)',
-    '2.89 × 5.01 m (tot Kielkeper)',
-    'Verkooptekening VK-06 Zolder (kielkeper) & Doorsnede AA',
-    [
-      [
-        [ridgeX, yRidge, nbRidgeZ],
-        [rightPartyX, yEavesTop, nbFrontEavesZ],
-        [rightPartyX, yRidge, nbRidgeZ],
-      ],
-    ]
-  );
+  const dwDsRight = langsSpanZ / rightSlopeLen;
+  const valleyDeltaWRight = ROOF_TILE_SPEC.valleyClearancePerp * Math.hypot(1, dwDsRight);
+  const dwDsLangs = rightRunX / langsSlopeLen;
+  const valleyDeltaWLangs = ROOF_TILE_SPEC.valleyClearancePerp * Math.hypot(1, dwDsLangs);
 
-  addTileSlope(
-    'roof_bnr55_langskap_rear',
-    'Aansluitende Langskap bnr. 55 (Achterzijde boven Eigen Zolder)',
-    '2.89 × 5.01 m (tot Kielkeper)',
-    'Verkooptekening VK-06 Zolder (kielkeper) & Doorsnede AA',
+  addRecessedUnderlayment([
     [
-      [
-        [ridgeX, yRidge, nbRidgeZ],
-        [rightPartyX, yRidge, nbRidgeZ],
-        [rightPartyX, yEavesTop, nbRearEavesZ],
+      [ridgeX, yRidge, roofFrontZ],
+      [rightPartyX, yEavesTop, roofFrontZ],
+      [rightPartyX, yEavesTop, nbFrontEavesZ],
+      [ridgeX, yRidge, nbRidgeZ],
+    ],
+    [
+      [ridgeX, yRidge, nbRidgeZ],
+      [rightPartyX, yEavesTop, nbRearEavesZ],
+      [rightPartyX, yEavesTop, roofRearZ],
+      [ridgeX, yRidge, roofRearZ],
+    ],
+    [
+      [ridgeX, yRidge, nbRidgeZ],
+      [rightPartyX, yEavesTop, nbFrontEavesZ],
+      [rightPartyX, yRidge, nbRidgeZ],
+    ],
+    [
+      [ridgeX, yRidge, nbRidgeZ],
+      [rightPartyX, yRidge, nbRidgeZ],
+      [rightPartyX, yEavesTop, nbRearEavesZ],
+    ],
+  ]);
+
+  {
+    const rightFrontGeo = buildTiledRoofSlopeGeometry({
+      frame: rightSlopeFrame,
+      wMin: 0,
+      wMax: roofLengthZ,
+      sMin: 0,
+      sMax: rightSlopeLen,
+      numCols: ROOF_TILE_SPEC.dwarskapColumns,
+      numRows: ROOF_TILE_SPEC.dwarskapCourses,
+      clipHalfPlanes: [
+        { a: -1, b: dwDsRight, c: roofFrontZ - nbFrontEavesZ - valleyDeltaWRight },
       ],
-    ]
-  );
+      seedOffset: 23,
+    });
+    const rightFrontMesh = new THREE.Mesh(rightFrontGeo, getMat('roof_tile_ceramic'));
+    registerMesh(rightFrontMesh, 'roof_tile_ceramic', {
+      id: 'roof_bnr55_right_slope',
+      label: 'Schuine Kap Rechts bnr. 55 — Keramische Dakpannen (Dwarskap Voorzijde tot Kielkeper)',
+      dimensionsLabel: `${rightSlopeLen.toFixed(2)} × 5.24 m`,
+      provenance: 'verified_drawing',
+      source: 'Verkooptekening VK-06 Gevels/Zolder, Technische omschrijving & Woning.jpg',
+      floor: 'roof',
+    });
+    roofGroup.add(rightFrontMesh);
+
+    const rightRearGeo = buildTiledRoofSlopeGeometry({
+      frame: rightSlopeFrame,
+      wMin: 0,
+      wMax: roofLengthZ,
+      sMin: 0,
+      sMax: rightSlopeLen,
+      numCols: ROOF_TILE_SPEC.dwarskapColumns,
+      numRows: ROOF_TILE_SPEC.dwarskapCourses,
+      clipHalfPlanes: [
+        { a: 1, b: dwDsRight, c: -(roofFrontZ - nbRearEavesZ + valleyDeltaWRight) },
+      ],
+      seedOffset: 37,
+    });
+    const rightRearMesh = new THREE.Mesh(rightRearGeo, getMat('roof_tile_ceramic'));
+    registerMesh(rightRearMesh, 'roof_tile_ceramic', {
+      id: 'roof_bnr55_right_rear_slope',
+      label: 'Schuine Kap Rechts bnr. 55 — Keramische Dakpannen (Dwarskap Achterzijde tot Kielkeper)',
+      dimensionsLabel: `${rightSlopeLen.toFixed(2)} × 5.24 m`,
+      provenance: 'verified_drawing',
+      source: 'Verkooptekening VK-06 Gevels/Zolder, Technische omschrijving & Woning.jpg',
+      floor: 'roof',
+    });
+    roofGroup.add(rightRearMesh);
+  }
+
+  // 3. 3D Ceramic Dakpannen — Bouwnummer 55's Owned Perpendicular Langskap Wings + Kilgoot Valley Flashings
+  const langsFrontFrame: SlopeFrame = {
+    origin: new THREE.Vector3(ridgeX, yEavesTop, nbFrontEavesZ),
+    dirW: new THREE.Vector3(1, 0, 0),
+    dirS: new THREE.Vector3(0, langsSin, -langsCos),
+    normalH: new THREE.Vector3(0, langsCos, langsSin),
+  };
+  const langsRearFrame: SlopeFrame = {
+    origin: new THREE.Vector3(rightPartyX, yEavesTop, nbRearEavesZ),
+    dirW: new THREE.Vector3(-1, 0, 0),
+    dirS: new THREE.Vector3(0, langsSin, langsCos),
+    normalH: new THREE.Vector3(0, langsCos, -langsSin),
+  };
+
+  {
+    const langsFrontGeo = buildTiledRoofSlopeGeometry({
+      frame: langsFrontFrame,
+      wMin: 0,
+      wMax: rightRunX,
+      sMin: 0,
+      sMax: langsSlopeLen,
+      numCols: ROOF_TILE_SPEC.langskapColumns,
+      numRows: ROOF_TILE_SPEC.langskapCourses,
+      clipHalfPlanes: [
+        { a: 1, b: dwDsLangs, c: -(rightRunX + valleyDeltaWLangs) },
+      ],
+      seedOffset: 53,
+    });
+    const langsFrontMesh = new THREE.Mesh(langsFrontGeo, getMat('roof_tile_ceramic'));
+    registerMesh(langsFrontMesh, 'roof_tile_ceramic', {
+      id: 'roof_bnr55_langskap_front',
+      label: 'Aansluitende Langskap bnr. 55 — Keramische Dakpannen (Voorzijde boven Eigen Zolder)',
+      dimensionsLabel: '2.89 × 5.01 m (tot Kielkeper)',
+      provenance: 'verified_drawing',
+      source: 'Verkooptekening VK-06 Zolder (kielkeper), Technische omschrijving & Woning.jpg',
+      floor: 'roof',
+    });
+    roofGroup.add(langsFrontMesh);
+
+    const langsRearGeo = buildTiledRoofSlopeGeometry({
+      frame: langsRearFrame,
+      wMin: 0,
+      wMax: rightRunX,
+      sMin: 0,
+      sMax: langsSlopeLen,
+      numCols: ROOF_TILE_SPEC.langskapColumns,
+      numRows: ROOF_TILE_SPEC.langskapCourses,
+      clipHalfPlanes: [
+        { a: -1, b: dwDsLangs, c: -valleyDeltaWLangs },
+      ],
+      seedOffset: 67,
+    });
+    const langsRearMesh = new THREE.Mesh(langsRearGeo, getMat('roof_tile_ceramic'));
+    registerMesh(langsRearMesh, 'roof_tile_ceramic', {
+      id: 'roof_bnr55_langskap_rear',
+      label: 'Aansluitende Langskap bnr. 55 — Keramische Dakpannen (Achterzijde boven Eigen Zolder)',
+      dimensionsLabel: '2.89 × 5.01 m (tot Kielkeper)',
+      provenance: 'verified_drawing',
+      source: 'Verkooptekening VK-06 Zolder (kielkeper), Technische omschrijving & Woning.jpg',
+      floor: 'roof',
+    });
+    roofGroup.add(langsRearMesh);
+
+    // Folded anthracite Kilgoot valley flashings seated in both front and rear Kielkeper creases
+    const kilFrontGeo = buildKilgootValleyGeometry(
+      [ridgeX, yRidge, nbRidgeZ],
+      [rightPartyX, yEavesTop, nbFrontEavesZ],
+      rightSlopeFrame.normalH,
+      langsFrontFrame.normalH
+    );
+    const kilRearGeo = buildKilgootValleyGeometry(
+      [ridgeX, yRidge, nbRidgeZ],
+      [rightPartyX, yEavesTop, nbRearEavesZ],
+      rightSlopeFrame.normalH,
+      langsRearFrame.normalH
+    );
+    const kilMerged = mergeGeometries([kilFrontGeo, kilRearGeo], false);
+    kilFrontGeo.dispose();
+    kilRearGeo.dispose();
+    const kilMesh = new THREE.Mesh(kilMerged, getMat('roof_tile_anthracite'));
+    kilMesh.castShadow = false;
+    kilMesh.receiveShadow = true;
+    roofGroup.add(kilMesh);
+  }
 
   // 4. Slim Interior White Ceiling Lining (strictly inside exterior walls: X 0.40..5.57, Z -10.06..-0.40)
   //    plus perimeter closure walls connecting the ceiling lining up to the outer roof tile shell so
@@ -4368,20 +4542,73 @@ function buildPitchedRoofSystem(
   nbSk.add(new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.065, 1.06), getMat('neighbour_glass_grey')));
   roofGroup.add(nbSk);
 
-  // 6. Mitered Anthracite Verge Tiles (Gevelpannen) strictly outside brick gable faces
-  //    Front: Z = +0.005..+0.071, Rear: Z = -10.531..-10.465 (zero overlap with brick, bakgoot, or main tile shell!)
+  // 6. Stepped Overlapping 3D Ceramic Verge Tiles (Gevelpannen) along Front & Rear Gables
+  //    Aligned to the 16 Dwarskap tile courses, wrapping cleanly outside brick gable faces and mitered at ridgeX.
   const gutterTopY = yEavesTop - tileThickness - 0.01; // 6.120 m
-  const vergeMat = getMat('roof_tile_anthracite');
-  for (const zCenter of [0.038, -10.498]) {
-    roofGroup.add(buildMiteredVergeHalf(leftTileEdgeX, yTileEdge, gutterTopY + 0.005, ridgeX, yRidge, zCenter, 0.066, vergeMat));
-    roofGroup.add(buildMiteredVergeHalf(rightPartyX, yEavesTop, gutterTopY + 0.005, ridgeX, yRidge, zCenter, 0.066, vergeMat));
+  {
+    const gevelGeo = buildSteppedGevelpannenGeometry({
+      leftTileEdgeX,
+      yTileEdge,
+      rightPartyX,
+      yEavesTop,
+      ridgeX,
+      yRidge,
+      gutterTopY,
+      frontGableZ: 0.0,
+      rearGableZ: -10.46,
+      courses: ROOF_TILE_SPEC.dwarskapCourses,
+    });
+    const gevelMesh = new THREE.Mesh(gevelGeo, getMat('roof_tile_ceramic'));
+    registerMesh(gevelMesh, 'roof_tile_ceramic', {
+      id: 'roof_bnr55_gevelpannen',
+      label: 'Keramische Gevelpannen bnr. 55 (Voor- & Achtergevel)',
+      dimensionsLabel: `${ROOF_TILE_SPEC.dwarskapCourses} gestapelde pannen per dakvlak`,
+      provenance: 'verified_drawing',
+      source: 'Technische omschrijving (keramische antraciet dakpan) & Woning.jpg',
+      floor: 'roof',
+    });
+    roofGroup.add(gevelMesh);
   }
 
-  // 7. Half-Round Ridge Caps (Nokvorsten) at the Top Apex (Y = +10.90 m)
+  // 7. Stepped Overlapping Half-Round Ceramic Ridge Caps (Nokvorsten) & Domed End Caps at Apex (+10.90 m)
   const ridgeRadius = 0.095;
-  const ridgeCapY = yRidge - 0.015;
-  roofGroup.add(buildHalfRoundRidgeCap('z', -10.535, 0.075, ridgeX, ridgeCapY, ridgeRadius, vergeMat));
-  roofGroup.add(buildHalfRoundRidgeCap('x', ridgeX, rightPartyX, nbRidgeZ, ridgeCapY, ridgeRadius, vergeMat));
+  const ridgeCapY = yRidge - 0.014;
+  {
+    const nokGeo = buildSteppedNokvorstenGeometry([
+      {
+        axis: 'z',
+        startCoord: -10.525,
+        endCoord: 0.065,
+        fixedCoord: ridgeX,
+        yCenter: ridgeCapY,
+        count: 31,
+        capStartDome: true,
+        capEndDome: true,
+        seedOffset: 7,
+      },
+      {
+        axis: 'x',
+        startCoord: ridgeX,
+        endCoord: rightPartyX,
+        fixedCoord: nbRidgeZ,
+        yCenter: ridgeCapY,
+        count: 9,
+        capStartDome: false,
+        capEndDome: false,
+        seedOffset: 19,
+      },
+    ]);
+    const nokMesh = new THREE.Mesh(nokGeo, getMat('roof_tile_ceramic'));
+    registerMesh(nokMesh, 'roof_tile_ceramic', {
+      id: 'roof_bnr55_nokvorsten',
+      label: 'Keramische Nokvorsten & Beginvorsten bnr. 55 (Nok +10.90 m)',
+      dimensionsLabel: '10.61 m Dwarskap + 2.89 m Langskap',
+      provenance: 'verified_drawing',
+      source: 'Verkooptekening VK-06 Nokhoogte (+10.90 m), Technische omschrijving & Woning.jpg',
+      floor: 'roof',
+    });
+    roofGroup.add(nokMesh);
+  }
   roofGroup.add(buildHalfRoundRidgeCap('x', rightPartyX, neighbourMaxX, nbRidgeZ, ridgeCapY, ridgeRadius, getMat('neighbour_roof_grey')));
 
   // 8. Horizontal Box Gutters (Bakgoten) & Rafter Tails (Klossen) along Eaves
