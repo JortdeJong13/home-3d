@@ -48,10 +48,11 @@ function periodicNoise2D(x: number, y: number, px: number, py: number, seed: num
 interface LivsonTextureSet {
   boucleMap: THREE.DataTexture;
   oakMap: THREE.DataTexture;
-  topperTopMap: THREE.DataTexture;
-  topperSideMap: THREE.DataTexture;
+  hoeslakenMap: THREE.DataTexture;
   duvetMap: THREE.DataTexture;
   throwMap: THREE.DataTexture;
+  pillowLightMap: THREE.DataTexture;
+  pillowDarkMap: THREE.DataTexture;
   badgeMap: THREE.DataTexture;
 }
 
@@ -135,44 +136,60 @@ function getLivsonTextures(): LivsonTextureSet {
     }
   }
 
-  // 3. Rivale Shell matched diamond-quilted topper top surface (same warm cream-oatmeal tone as mattress & headboard)
-  const topperTopData = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
+  // 3. Smooth taut cotton fitted sheet (hoeslaken) in the exact same Rivale Shell cream-beige tone
+  // No diamond quilting or mattress fluting — just fine matte percale cotton with gentle fabric softness
+  const hoeslakenData = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
   for (let py = 0; py < TEX_SIZE; py++) {
     const v = py / TEX_SIZE;
     for (let px = 0; px < TEX_SIZE; px++) {
       const u = px / TEX_SIZE;
-      const d1 = Math.abs(fract((u + v) * 8.0) - 0.5) * 2.0;
-      const d2 = Math.abs(fract((u - v + 4.0) * 8.0) - 0.5) * 2.0;
-      const seam = 1.0 - smoothstep(0.0, 0.12, Math.min(d1, d2));
-      const puff = Math.sin(d1 * Math.PI * 0.5) * Math.sin(d2 * Math.PI * 0.5);
-      const weave = periodicNoise2D(u * 32, v * 32, 32, 32, 83) * 0.04;
-      const shade = 0.94 + puff * 0.05 + weave - seam * 0.05;
+      const broadSoft = periodicNoise2D(u * 3, v * 3, 3, 3, 83);
+      const fineCotton = periodicNoise2D(u * 40, v * 40, 40, 40, 97);
+      const micro = hash2(px, py, 109);
+      const t = broadSoft * 0.50 + fineCotton * 0.35 + micro * 0.15;
 
-      // Exact Rivale Shell warm cream-oatmeal palette matching boucleMap (~226, 220, 208)
+      // Exact Rivale Shell warm cream-beige (#dcd5c9 -> #eae4d9, avg ~227, 221, 209 matching boucleMap)
       const idx = (py * TEX_SIZE + px) * 4;
-      topperTopData[idx] = Math.round(Math.min(255, 236 * shade));
-      topperTopData[idx + 1] = Math.round(Math.min(255, 230 * shade));
-      topperTopData[idx + 2] = Math.round(Math.min(255, 217 * shade));
-      topperTopData[idx + 3] = 255;
+      hoeslakenData[idx] = Math.round(lerp(220, 234, t));
+      hoeslakenData[idx + 1] = Math.round(lerp(214, 228, t));
+      hoeslakenData[idx + 2] = Math.round(lerp(202, 217, t));
+      hoeslakenData[idx + 3] = 255;
     }
   }
 
-  // 4. Rivale Shell matched softly fluted topper side border (unified color with mattress & box)
-  const topperSideData = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
+  // 4. Soft warm ivory-cream woven cotton pillowcase texture (back sleeping pillows)
+  const pillowLightData = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
   for (let py = 0; py < TEX_SIZE; py++) {
     const v = py / TEX_SIZE;
     for (let px = 0; px < TEX_SIZE; px++) {
       const u = px / TEX_SIZE;
-      const flute = Math.sin(u * Math.PI * 2 * 32) * 0.5 + 0.5;
-      const weave = periodicNoise2D(u * 28, v * 28, 28, 28, 97) * 0.05;
-      const edgeDark = v < 0.08 || v > 0.92 ? 0.96 : 1.0;
-      const shade = (0.93 + flute * 0.05 + weave) * edgeDark;
+      const fold = periodicNoise2D(u * 5, v * 5, 5, 5, 163);
+      const weave = periodicNoise2D(u * 44, v * 44, 44, 44, 179);
+      const t = fold * 0.55 + weave * 0.45;
 
       const idx = (py * TEX_SIZE + px) * 4;
-      topperSideData[idx] = Math.round(Math.min(255, 236 * shade));
-      topperSideData[idx + 1] = Math.round(Math.min(255, 230 * shade));
-      topperSideData[idx + 2] = Math.round(Math.min(255, 217 * shade));
-      topperSideData[idx + 3] = 255;
+      pillowLightData[idx] = Math.round(lerp(233, 244, t));
+      pillowLightData[idx + 1] = Math.round(lerp(228, 240, t));
+      pillowLightData[idx + 2] = Math.round(lerp(219, 232, t));
+      pillowLightData[idx + 3] = 255;
+    }
+  }
+
+  // 5. Soft charcoal-taupe matte cotton pillowcase texture (front pillows, matching hero photo)
+  const pillowDarkData = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
+  for (let py = 0; py < TEX_SIZE; py++) {
+    const v = py / TEX_SIZE;
+    for (let px = 0; px < TEX_SIZE; px++) {
+      const u = px / TEX_SIZE;
+      const fold = periodicNoise2D(u * 5, v * 5, 5, 5, 197);
+      const weave = periodicNoise2D(u * 44, v * 44, 44, 44, 223);
+      const t = fold * 0.55 + weave * 0.45;
+
+      const idx = (py * TEX_SIZE + px) * 4;
+      pillowDarkData[idx] = Math.round(lerp(103, 118, t));
+      pillowDarkData[idx + 1] = Math.round(lerp(100, 114, t));
+      pillowDarkData[idx + 2] = Math.round(lerp(97, 111, t));
+      pillowDarkData[idx + 3] = 255;
     }
   }
 
@@ -248,10 +265,11 @@ function getLivsonTextures(): LivsonTextureSet {
   cachedTextures = {
     boucleMap: createDataTexture(boucleData, TEX_SIZE, TEX_SIZE, 2.5, 2.5),
     oakMap: createDataTexture(oakData, TEX_SIZE, TEX_SIZE, 1, 1),
-    topperTopMap: createDataTexture(topperTopData, TEX_SIZE, TEX_SIZE, 2.2, 3.0),
-    topperSideMap: createDataTexture(topperSideData, TEX_SIZE, TEX_SIZE, 4.0, 1.0),
+    hoeslakenMap: createDataTexture(hoeslakenData, TEX_SIZE, TEX_SIZE, 2.0, 2.5),
     duvetMap: createDataTexture(duvetData, TEX_SIZE, TEX_SIZE, 2.0, 2.0),
     throwMap: createDataTexture(throwData, TEX_SIZE, TEX_SIZE, 2.2, 1.4),
+    pillowLightMap: createDataTexture(pillowLightData, TEX_SIZE, TEX_SIZE, 1.5, 1.2),
+    pillowDarkMap: createDataTexture(pillowDarkData, TEX_SIZE, TEX_SIZE, 1.5, 1.2),
     badgeMap: createDataTexture(badgeData, bw, bh, 1, 1),
   };
   return cachedTextures;
@@ -624,10 +642,19 @@ function createDrapedDuvetGeometry(
 }
 
 /**
- * Builds a plump, softly pinched sleeping or decorative cushion pillow.
+ * Builds a realistic soft bed pillow from a subdivided rectangular grid:
+ * - Crisp pinched stitched pillowcase perimeter seam (~10 mm thin around all 4 edges)
+ * - Plump stuffed dome center tapering smoothly down to the knife-edge seam
+ * - Classic subtle mid-edge waist pull & gently flared pillow corners ("oortjes")
+ * - Soft gravity belly near the bottom, relaxed top-center curve, and subtle natural fabric creases
  */
-function createPlumpPillowGeometry(w: number, h: number, d: number): THREE.BufferGeometry {
-  const geo = new THREE.SphereGeometry(1, 32, 20);
+function createRealisticPillowGeometry(
+  w: number,
+  h: number,
+  d: number,
+  seedPhase = 0
+): THREE.BufferGeometry {
+  const geo = new THREE.BoxGeometry(1, 1, 1, 28, 22, 4);
   const pos = geo.getAttribute('position');
   const uv = geo.getAttribute('uv');
 
@@ -636,21 +663,50 @@ function createPlumpPillowGeometry(w: number, h: number, d: number): THREE.Buffe
   const hd = d / 2;
 
   for (let i = 0; i < pos.count; i++) {
-    const ux = pos.getX(i);
-    const uy = pos.getY(i);
-    const uz = pos.getZ(i);
+    const nx = pos.getX(i) * 2; // [-1, +1]
+    const ny = pos.getY(i) * 2; // [-1, +1]
+    const nz = pos.getZ(i) * 2; // [-1, +1]
 
-    // Superellipsoid rectangular pillow profile with soft pinched corners
-    const sx = Math.sign(ux) * Math.pow(Math.abs(ux), 0.72);
-    const sy = Math.sign(uy) * Math.pow(Math.abs(uy), 0.74);
-    const edgePinch = 1.0 - 0.42 * Math.max(sx * sx, sy * sy);
-    const sz = Math.sign(uz) * Math.pow(Math.abs(uz), 0.65) * (0.45 + 0.55 * edgePinch);
+    const ax = Math.abs(nx);
+    const ay = Math.abs(ny);
 
-    // Subtle organic center dimple/puff
-    const centerLoft = (1.0 - sx * sx) * (1.0 - sy * sy) * 0.012 * Math.sign(uz);
+    // Classic stuffed pillowcase outline: subtle inward cinch at edge centers, gently pointed corner ears
+    const cornerMask = Math.pow(ax, 2.2) * Math.pow(ay, 2.2);
+    const flareX = 1.0 - 0.048 * (1.0 - ay * ay) + 0.068 * cornerMask;
+    const flareY = 1.0 - 0.048 * (1.0 - ax * ax) + 0.068 * cornerMask;
 
-    pos.setXYZ(i, sx * hw, sy * hh, sz * hd + centerLoft);
-    uv.setXY(i, (sx + 1) * 0.5, (sy + 1) * 0.5);
+    // Slight natural gravity settling: slightly fuller/wider near the resting bottom edge
+    const bottomSpread = 1.0 + 0.035 * Math.max(0, -ny) * (1.0 - 0.35 * ax);
+
+    // Subtle relaxed hotel-pillow dip along the top center edge
+    const topRelaxDip = ny > 0.25 ? -0.014 * (1.0 - ax * ax) * Math.pow((ny - 0.25) / 0.75, 1.5) : 0;
+
+    const x = nx * hw * flareX * bottomSpread;
+    const y = ny * hh * flareY + topRelaxDip;
+
+    // Smooth plump filling loft dropping cleanly to a crisp thin stitched perimeter seam
+    const edgeFalloffX = Math.cos(Math.min(1, ax) * Math.PI * 0.5);
+    const edgeFalloffY = Math.cos(Math.min(1, ay) * Math.PI * 0.5);
+    const loft = Math.pow(Math.max(0, edgeFalloffX * edgeFalloffY), 0.54);
+
+    // Heavier gravity filling belly slightly below center (ny ≈ -0.22)
+    const gravityBelly = 1.0 + 0.16 * Math.exp(-Math.pow((ny + 0.22) / 0.55, 2));
+
+    // Gentle organic fabric creases radiating softly from corners & center
+    const crease =
+      (Math.sin(nx * 5.2 + ny * 3.1 + seedPhase) * 0.0042 +
+        Math.cos(ny * 5.8 - nx * 3.8 + seedPhase * 1.4) * 0.0032) *
+      (0.25 + 0.75 * loft);
+
+    const seamHalfThick = 0.0045; // Crisp ~9 mm pinched stitched perimeter seam
+    const localHalfZ = seamHalfThick + Math.max(0, hd * gravityBelly - seamHalfThick) * loft + crease;
+
+    // Gentle natural slouch curve in Z so the pillow leans & nestles organically instead of standing stiff
+    const slouchZ = -0.018 * (ny * ny - 0.35) + 0.008 * Math.sin(nx * Math.PI + seedPhase) * (1.0 - ax * ax);
+    const z = Math.sign(nz) * Math.pow(Math.abs(nz), 0.72) * localHalfZ + slouchZ;
+
+    pos.setXYZ(i, x, y, z);
+    uv.setXY(i, (nx + 1) * 0.5, (ny + 1) * 0.5);
   }
 
   geo.computeVertexNormals();
@@ -688,10 +744,11 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
     const {
       boucleMap,
       oakMap,
-      topperTopMap,
-      topperSideMap,
+      hoeslakenMap,
       duvetMap,
       throwMap,
+      pillowLightMap,
+      pillowDarkMap,
       badgeMap,
     } = getLivsonTextures();
 
@@ -713,21 +770,10 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
       roughness: 0.84,
       metalness: 0.0,
     });
-    const topperTopMat = new THREE.MeshStandardMaterial({
+    const hoeslakenMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
-      map: topperTopMap,
-      roughness: 0.91,
-      metalness: 0.0,
-    });
-    const topperSideMat = new THREE.MeshStandardMaterial({
-      color: '#ffffff',
-      map: topperSideMap,
-      roughness: 0.90,
-      metalness: 0.0,
-    });
-    const topperPipingMat = new THREE.MeshStandardMaterial({
-      color: '#ddd6c9',
-      roughness: 0.91,
+      map: hoeslakenMap,
+      roughness: 0.93,
       metalness: 0.0,
     });
     const badgeMat = new THREE.MeshStandardMaterial({
@@ -742,8 +788,8 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
       roughness: 0.93,
       metalness: 0.0,
     });
-    const cuffMat = new THREE.MeshStandardMaterial({
-      color: '#dcd6cc',
+    const duvetFoldMat = new THREE.MeshStandardMaterial({
+      color: '#e8e2d8',
       roughness: 0.93,
       metalness: 0.0,
     });
@@ -754,13 +800,15 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
       metalness: 0.0,
     });
     const pillowCreamMat = new THREE.MeshStandardMaterial({
-      color: '#f1ece3',
-      roughness: 0.93,
+      color: '#ffffff',
+      map: pillowLightMap,
+      roughness: 0.94,
       metalness: 0.0,
     });
     const pillowCharcoalMat = new THREE.MeshStandardMaterial({
-      color: '#6b6966',
-      roughness: 0.92,
+      color: '#ffffff',
+      map: pillowDarkMap,
+      roughness: 0.93,
       metalness: 0.0,
     });
 
@@ -886,51 +934,32 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
     mattressMesh.position.set(0, yBoxTop + mattressH / 2, boxVisualCenterZ);
     group.add(mattressMesh);
 
-    // 6. Quilted Topper in Matching Rivale Shell Tone (160 × 220 × 9 cm at Y: 0.395..0.485 m)
-    const topperW = bedWidth - 0.008;
-    const topperLen = boxVisualLen - 0.008;
-    const topperGeo = createRoundedBoxGeometry(topperW, topperH, topperLen, boxCornerR * 0.92, 0.012, 3);
-    const topperSideMesh = new THREE.Mesh(topperGeo, topperSideMat);
-    topperSideMesh.name = 'livson_topper_body';
-    topperSideMesh.position.set(0, yMattressTop + topperH / 2, zBedCenter);
-    group.add(topperSideMesh);
+    // 6. Topper Wrapped Cleanly in a Smooth Taut Fitted Sheet (Hoeslaken · 160 × 220 × 9 cm at Y: 0.395..0.485 m)
+    // Single seamless matte cotton volume in the same Rivale Shell tone — zero exposed mattress quilting or piping!
+    const topperW = bedWidth - 0.004;
+    const topperLen = boxVisualLen - 0.004;
+    const hoeslakenGeo = createRoundedBoxGeometry(topperW, topperH, topperLen, boxCornerR * 0.95, 0.022, 6);
+    const hoeslakenMesh = new THREE.Mesh(hoeslakenGeo, hoeslakenMat);
+    hoeslakenMesh.name = 'livson_topper_hoeslaken';
+    hoeslakenMesh.position.set(0, yMattressTop + topperH / 2, zBedCenter);
+    group.add(hoeslakenMesh);
 
-    // Diamond-quilted top surface in the same Rivale Shell tone
-    const topperCapGeo = createRoundedBoxGeometry(topperW - 0.016, 0.010, topperLen - 0.016, boxCornerR * 0.85, 0.004, 2);
-    const topperCapMesh = new THREE.Mesh(topperCapGeo, topperTopMat);
-    topperCapMesh.name = 'livson_topper_quilt_top';
-    topperCapMesh.position.set(0, yTopperTop - 0.003, zBedCenter);
-    group.add(topperCapMesh);
-
-    // Double tone-on-tone piping rings along topper top & bottom edges
-    for (const [idx, py] of [
-      ['bottom', yMattressTop + 0.008],
-      ['top', yTopperTop - 0.006],
-    ] as const) {
-      const pGeo = createPerimeterPipingGeometry(topperW - 0.004, topperLen - 0.004, boxCornerR * 0.9, 0.0035, py, zBedCenter);
-      const pMesh = new THREE.Mesh(pGeo, topperPipingMat);
-      pMesh.name = `livson_topper_piping_${idx}`;
-      group.add(pMesh);
-    }
-
-    // 7. Styled Bedding (Warm Stone-Greige Duvet, Soft Turned-Back Cuff, Oatmeal Knit Throw & Layered Pillows)
-    // Soft tone-matched turned-back top cuff peeking out above the duvet
-    const cuffGeo = createDrapedDuvetGeometry(
-      bedWidth,
-      zHbFront + 0.36 * sz,
-      zHbFront + 0.62 * sz,
-      yTopperTop + 0.006,
-      0.065 * sy,
-      0.026 * sx,
-      0.022 * sy
+    // Subtle tucked-in fitted sheet crease where the hoeslaken tucks cleanly between topper & upholstered mattress
+    const tuckSeamGeo = createPerimeterPipingGeometry(
+      topperW - 0.010,
+      topperLen - 0.010,
+      boxCornerR * 0.92,
+      0.0032,
+      yMattressTop + 0.002,
+      zBedCenter
     );
-    const cuffMesh = new THREE.Mesh(cuffGeo, cuffMat);
-    cuffMesh.name = 'livson_duvet_cuff';
-    group.add(cuffMesh);
+    const tuckSeamMesh = new THREE.Mesh(tuckSeamGeo, pipingMat);
+    tuckSeamMesh.name = 'livson_hoeslaken_tuck_seam';
+    group.add(tuckSeamMesh);
 
-    // Main plush draped stone-greige duvet (drapes gently over topper edge so the entire 22.5 cm Rivale Shell
-    // upholstered mattress, horizontal seam, 11 cm base rim, cognac badge & oak legs stay fully visible!)
-    const duvetStartZ = zHbFront + 0.50 * sz;
+    // 7. Styled Bedding (Plush Stone-Greige Duvet with Folded Top Edge, Oatmeal Knit Throw & Realistic Pillows)
+    // Main plush draped stone-greige duvet pulled up neatly right behind the front pillows (matching hero photo)
+    const duvetStartZ = zHbFront + 0.31 * sz;
     const duvetEndZ = depth / 2 - 0.004;
     const duvetGeo = createDrapedDuvetGeometry(
       bedWidth,
@@ -944,6 +973,20 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
     const duvetMesh = new THREE.Mesh(duvetGeo, duvetMat);
     duvetMesh.name = 'livson_duvet';
     group.add(duvetMesh);
+
+    // Soft neatly turned-back duvet top fold resting cleanly on the front edge of the duvet
+    const foldGeo = createDrapedDuvetGeometry(
+      bedWidth,
+      duvetStartZ - 0.015 * sz,
+      duvetStartZ + 0.22 * sz,
+      yTopperTop + 0.040,
+      0.090 * sy,
+      0.046 * sx,
+      0.020 * sy
+    );
+    const foldMesh = new THREE.Mesh(foldGeo, duvetFoldMat);
+    foldMesh.name = 'livson_duvet_fold';
+    group.add(foldMesh);
 
     // Folded chunky oatmeal-cream knit throw across the foot third of the bed (matching hero photo)
     const throwStartZ = depth / 2 - 0.72 * sz;
@@ -961,36 +1004,68 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
     throwMesh.name = 'livson_knit_throw';
     group.add(throwMesh);
 
-    // Four layered pillows leaning softly against the rounded Rivale Shell headboard
-    const backPillowGeo = createPlumpPillowGeometry(0.64 * sx, 0.38 * sy, 0.15 * sz);
-    const frontPillowGeo = createPlumpPillowGeometry(0.54 * sx, 0.30 * sy, 0.13 * sz);
+    // Four realistic soft pillows with pinched stitched seams & flared corners leaning naturally against the headboard
+    const placePillow = (
+      w: number,
+      h: number,
+      d: number,
+      mat: THREE.Material,
+      name: string,
+      x: number,
+      z: number,
+      baseY: number,
+      rotX: number,
+      rotY: number,
+      rotZ: number,
+      seedPhase: number
+    ) => {
+      const pGeo = createRealisticPillowGeometry(w, h, d, seedPhase);
+      const pMesh = new THREE.Mesh(pGeo, mat);
+      pMesh.name = name;
+      pMesh.rotation.order = 'YXZ';
+      pMesh.rotation.set(rotX, rotY, rotZ);
+      // Position bottom of rotated pillow flush onto baseY (with tiny 4 mm natural nesting sink)
+      pMesh.updateMatrixWorld(true);
+      const pBox = new THREE.Box3().setFromObject(pMesh);
+      pMesh.position.set(x, baseY - pBox.min.y - 0.004, z);
+      group.add(pMesh);
+    };
 
     for (const side of [-1, 1] as const) {
       const sideLabel = side < 0 ? 'left' : 'right';
+      const asym = side < 0 ? 0.0 : 1.7;
 
-      // Warm cream-white rear pillow
-      const backPillow = new THREE.Mesh(backPillowGeo, pillowCreamMat);
-      backPillow.name = `livson_pillow_back_${sideLabel}`;
-      backPillow.rotation.order = 'YXZ';
-      backPillow.rotation.set(-0.28, side * -0.05, side * -0.02);
-      backPillow.position.set(
-        side * 0.36 * sx,
-        yTopperTop + 0.165 * sy,
-        zHbFront + 0.145 * sz
+      // Tall warm ivory-cream sleeping pillow leaning snugly against the headboard
+      placePillow(
+        0.68 * sx,
+        0.44 * sy,
+        0.165 * sz,
+        pillowCreamMat,
+        `livson_pillow_back_${sideLabel}`,
+        side * 0.37 * sx,
+        zHbFront + 0.105 * sz,
+        yTopperTop,
+        -0.32 + (side < 0 ? 0.02 : -0.015),
+        side * -0.05,
+        side * -0.015,
+        asym
       );
-      group.add(backPillow);
 
-      // Soft charcoal-taupe front pillow (matching hero photo)
-      const frontPillow = new THREE.Mesh(frontPillowGeo, pillowCharcoalMat);
-      frontPillow.name = `livson_pillow_front_${sideLabel}`;
-      frontPillow.rotation.order = 'YXZ';
-      frontPillow.rotation.set(-0.42, side * 0.06, side * 0.03);
-      frontPillow.position.set(
-        side * 0.34 * sx,
-        yTopperTop + 0.125 * sy,
-        zHbFront + 0.285 * sz
+      // Soft charcoal-taupe front decorative pillow nestled comfortably against the back pillow (matching hero photo)
+      placePillow(
+        0.60 * sx,
+        0.37 * sy,
+        0.145 * sz,
+        pillowCharcoalMat,
+        `livson_pillow_front_${sideLabel}`,
+        side * 0.35 * sx,
+        zHbFront + 0.255 * sz,
+        yTopperTop + 0.014,
+        -0.52 + (side < 0 ? -0.02 : 0.025),
+        side * 0.065,
+        side * 0.025,
+        asym + 3.1
       );
-      group.add(frontPillow);
     }
 
     // 8. Final precision bounding-box check: keep Y flush at 0.000 m and exact height/XZ center
