@@ -473,13 +473,13 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
     id: 'ff_slaapkamer_bed_livson_no6',
     prefabId: 'bed_livson_no6_160x220',
-    label: 'Boxspring Swiss Sense LIVSON No. 6 (160 × 220 cm · Totaal 197 × 230.5 × 100 cm)',
+    label: 'Boxspring Swiss Sense LIVSON No. 6 (160 × 220 cm · Totaal 178.5 × 230.5 × 100 cm)',
     floor: 'first',
     positionXZ: [4.4135, -1.97],
     rotationDeg: 270,
     provenance: 'user_supplied',
     source:
-      'Swiss Sense LIVSON No. 6 (160×220 cm, Rivale Shell & Natural Oak; slank afgerond hoofdbord 197×10.5×100 cm) geplaatst tegen woningscheidende wand (X=5.57 m) op exacte hartlijn Z=-1.97 m uit slaapkamerfoto (101.5 cm boven / 65.9 cm onder)',
+      'Swiss Sense LIVSON No. 6 (160×220 cm, Rivale Shell & Natural Oak; slank afgerond hoofdbord 178.5×10.5×100 cm, +9.25 cm per zijde) geplaatst tegen woningscheidende wand (X=5.57 m) op exacte hartlijn Z=-1.97 m uit slaapkamerfoto (101.5 cm boven / 65.9 cm onder)',
   },
   {
     id: 'ff_slaapkamer_nachtkast_voor',

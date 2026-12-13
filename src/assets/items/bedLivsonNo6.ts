@@ -716,16 +716,16 @@ function createRealisticPillowGeometry(
  *
  * Dimensionally accurate to the official Swiss Sense LIVSON No. 6 specifications & styling:
  * - Sleeping surface / mattress & box size: 160 cm (W) × 220 cm (L)
- * - Slim rounded headboard: 197 cm wide (+18.5 cm per side) × 10.5 cm deep × 100 cm high,
+ * - Slim rounded headboard: 178.5 cm wide (+9.25 cm per side / +18.5 cm total) × 10.5 cm deep × 100 cm high,
  *   rounded both at top corners (X-Y) and deeply bullnose-rounded across its depth (X-Z & Y-Z)
- * - Overall outer footprint: 197 cm (W) × 230.5 cm (D) × 100 cm (H)
+ * - Overall outer footprint: 178.5 cm (W) × 230.5 cm (D) × 100 cm (H)
  * - Base box (11 cm), seamless upholstered mattress (22.5 cm), and topper (9 cm) unified in the
  *   same Rivale Shell warm cream-oatmeal tone (~48.5 cm sleeping height; 6 cm floor clearance)
  * - Sculpted natural oak corner legs (17 cm tall; 4 on box + 2 on headboard), cognac leather
  *   "livson | no6" badge, and soft layered bedding leaving the upholstered mattress & box clearly visible.
  *
  * Local convention (rotationDeg = 0):
- * - X spans [-width/2, +width/2] (1.97 m overall headboard width; mattress centered at 1.60 m)
+ * - X spans [-width/2, +width/2] (1.785 m overall headboard width; mattress centered at 1.60 m)
  * - Y spans [0, height] (1.00 m total height; oak legs flush on Y = 0)
  * - Z spans [-depth/2, +depth/2] (2.305 m overall length; headboard at -Z, foot of bed at +Z)
  */
@@ -733,7 +733,7 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
   prefabId: 'bed_livson_no6_160x220',
   defaultLabel: 'Boxspring Swiss Sense LIVSON No. 6 (160 × 220 cm)',
   defaultDimensions: {
-    width: cm(197, 'user_supplied', 'Swiss Sense LIVSON No. 6 (160×220): 160 cm bed + 2×18.5 cm hoofdbord = 197 cm'),
+    width: cm(178.5, 'user_supplied', 'Swiss Sense LIVSON No. 6 (160×220): 160 cm bed + 18.5 cm totaal overstek (9.25 cm per zijde) = 178.5 cm'),
     depth: cm(230.5, 'user_supplied', 'Swiss Sense LIVSON No. 6 (160×220): 220 cm bedlengte + 10.5 cm slank afgerond hoofdbord = 230.5 cm'),
     height: cm(100, 'user_supplied', 'Swiss Sense LIVSON No. 6 hoofdbord hoogte 100 cm'),
   },
@@ -810,8 +810,8 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
       metalness: 0.0,
     });
 
-    // Proportional dimensions (canonical 160×220 -> 1.97 × 2.305 × 1.00 m)
-    const sx = width / 1.97;
+    // Proportional dimensions (canonical 160×220 -> 1.785 × 2.305 × 1.00 m)
+    const sx = width / 1.785;
     const sz = depth / 2.305;
     const sy = height / 1.00;
 

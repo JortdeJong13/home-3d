@@ -880,7 +880,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   const isoCenter = isoBox.getCenter(new THREE.Vector3());
 
   console.log('\nVerifying Swiss Sense LIVSON No. 6 Boxspring (160×220 cm):');
-  assertClose(isoSize.x, 1.97, 0.005, 'Isolated Livson No. 6 width (headboard 160 + 2×18.5 = 197 cm)');
+  assertClose(isoSize.x, 1.785, 0.005, 'Isolated Livson No. 6 width (headboard 160 + 2×9.25 = 178.5 cm)');
   assertClose(isoSize.z, 2.305, 0.005, 'Isolated Livson No. 6 depth (220 bed + 10.5 slim headboard = 230.5 cm)');
   assertClose(isoSize.y, 1.00, 0.005, 'Isolated Livson No. 6 height (headboard 100 cm)');
   assertClose(isoBox.min.y, 0.0, 0.001, 'Isolated Livson No. 6 oak legs rest flush on Y = 0.000 m');
