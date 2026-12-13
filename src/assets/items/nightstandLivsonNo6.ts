@@ -104,44 +104,41 @@ function getNightstandTextures(): NightstandTextureSet {
     }
   }
 
-  // 2. Ultra-soft, low-contrast diorama oak grain for top plate (horizontal flowing ribbons along U)
+  // 2. Silky smooth, ultra-low-contrast pale natural oak (matches Swiss Sense LIVSON product photos)
   const oakTopData = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
   for (let py = 0; py < TEX_SIZE; py++) {
     const v = py / TEX_SIZE;
     for (let px = 0; px < TEX_SIZE; px++) {
       const u = px / TEX_SIZE;
-      const warp1 = periodicNoise2D(u * 3, v * 6, 3, 6, 71);
-      const warp2 = periodicNoise2D(u * 6, v * 12, 6, 12, 97);
-      const ringCoord = v * 7.5 + warp1 * 1.8 + warp2 * 0.4 + Math.sin(u * Math.PI * 2) * 0.2;
-      const ringPhase = fract(ringCoord);
-      const ringBand = Math.sin(ringPhase * Math.PI);
-      const latewood = 1.0 - smoothstep(0.16, 0.72, ringBand);
+      const gentleDrift = periodicNoise2D(u * 2, v * 4, 2, 4, 71);
+      const fineStreak = periodicNoise2D(u * 3, v * 14, 3, 14, 97);
+      const grainWave = Math.sin((v * 5.0 + gentleDrift * 0.55) * Math.PI * 2) * 0.5 + 0.5;
+      const t = grainWave * 0.55 + fineStreak * 0.45;
 
+      // Ultra-soft pale satin oak (#e2cca9 -> #dbc39f — only ~6 RGB points range, silky smooth!)
       const idx = (py * TEX_SIZE + px) * 4;
-      oakTopData[idx] = Math.round(lerp(222, 213, latewood));
-      oakTopData[idx + 1] = Math.round(lerp(200, 188, latewood));
-      oakTopData[idx + 2] = Math.round(lerp(168, 152, latewood));
+      oakTopData[idx] = Math.round(lerp(226, 220, t));
+      oakTopData[idx + 1] = Math.round(lerp(204, 196, t));
+      oakTopData[idx + 2] = Math.round(lerp(170, 160, t));
       oakTopData[idx + 3] = 255;
     }
   }
 
-  // 3. Ultra-soft, low-contrast diorama oak grain for legs (vertical along V)
+  // 3. Silky smooth, ultra-low-contrast pale natural oak for legs (fine vertical grain along V)
   const oakLegData = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
   for (let py = 0; py < TEX_SIZE; py++) {
     const v = py / TEX_SIZE;
     for (let px = 0; px < TEX_SIZE; px++) {
       const u = px / TEX_SIZE;
-      const warp1 = periodicNoise2D(u * 4, v * 2, 4, 2, 107);
-      const warp2 = periodicNoise2D(u * 8, v * 4, 8, 4, 149);
-      const ringCoord = u * 7.5 + warp1 * 1.6 + warp2 * 0.35 + Math.sin(v * Math.PI * 2) * 0.15;
-      const ringPhase = fract(ringCoord);
-      const ringBand = Math.sin(ringPhase * Math.PI);
-      const latewood = 1.0 - smoothstep(0.16, 0.72, ringBand);
+      const gentleDrift = periodicNoise2D(u * 4, v * 2, 4, 2, 107);
+      const fineStreak = periodicNoise2D(u * 14, v * 3, 14, 3, 149);
+      const grainWave = Math.sin((u * 5.0 + gentleDrift * 0.55) * Math.PI * 2) * 0.5 + 0.5;
+      const t = grainWave * 0.55 + fineStreak * 0.45;
 
       const idx = (py * TEX_SIZE + px) * 4;
-      oakLegData[idx] = Math.round(lerp(222, 213, latewood));
-      oakLegData[idx + 1] = Math.round(lerp(199, 188, latewood));
-      oakLegData[idx + 2] = Math.round(lerp(166, 152, latewood));
+      oakLegData[idx] = Math.round(lerp(226, 220, t));
+      oakLegData[idx + 1] = Math.round(lerp(204, 196, t));
+      oakLegData[idx + 2] = Math.round(lerp(170, 160, t));
       oakLegData[idx + 3] = 255;
     }
   }
@@ -494,8 +491,9 @@ function createRoundedRunnerBar(
 }
 
 /**
- * Builds one sculpted continuous natural oak sled/leg assembly tucked snugly into the lower
- * squircle curve of either the left (-1) or right (+1) side of the Nachtkast LIVSON No. 6.
+ * Builds one sculpted continuous natural oak sled/leg assembly positioned UNDERNEATH the
+ * curved lower belly of the Nachtkast LIVSON No. 6 (inset inside the bowed outer sides,
+ * with the domed front corner fin cradling the lower front-left/right corner just outside the drawers).
  */
 function createNightstandOakSledGroup(
   side: -1 | 1,
@@ -509,9 +507,9 @@ function createNightstandOakSledGroup(
   const sledGroup = new THREE.Group();
   sledGroup.name = `livson_nightstand_oak_sled_${side < 0 ? 'left' : 'right'}`;
 
-  const rFoot = 0.016;
-  const rMid = 0.014;
-  const rTop = 0.010;
+  const rFoot = 0.0145;
+  const rMid = 0.0130;
+  const rTop = 0.0095;
 
   const makeFinMesh = (finH: number, name: string): THREE.Mesh => {
     const pts: THREE.Vector2[] = [
@@ -538,42 +536,47 @@ function createNightstandOakSledGroup(
     return mesh;
   };
 
-  // Position corner legs along the exact squircle corner curve so they hug the rounded belly seamlessly
-  const [sqX, sqZ] = evalSquircleXZ(0.84, 0.84);
-  const legX = side * (halfW * sqX - 0.004);
-  const frontZ = halfD * sqZ + 0.004;
-  const rearZ = -(halfD * sqZ - 0.002);
+  // Tucked cleanly UNDERNEATH the curved lower belly (~5.6 cm inward from the bowed outer sides,
+  // right outside the drawer corners, matching the official Swiss Sense studio & front close-up photos!)
+  const finX = side * (halfW * 0.775); // ±20.5 cm (bowed outer side is ±26.5 cm)
+  const runnerX = side * (halfW * 0.745); // ±19.7 cm — directly underneath the flat/curved bottom
+  const frontZ = halfD * 0.825; // +17.3 cm — hugs the curved lower front corner flush
+  const rearZ = -(halfD * 0.80); // -16.8 cm — tucked cleanly under the rear lower curve
 
+  // Front vertical domed oak corner fin nestled into the curved lower front corner
   const frontFin = makeFinMesh(frontFinH, `${sledGroup.name}_front_fin`);
-  frontFin.position.set(legX, 0, frontZ);
+  frontFin.position.set(finX, 0, frontZ);
   sledGroup.add(frontFin);
 
+  // Rear vertical domed oak corner fin tucked cleanly under rear corner
   const rearFin = makeFinMesh(rearFinH, `${sledGroup.name}_rear_fin`);
-  rearFin.position.set(legX, 0, rearZ);
+  rearFin.position.set(finX - side * 0.004, 0, rearZ);
   sledGroup.add(rearFin);
 
-  const runnerLen = frontZ - rearZ + rFoot * 0.7;
-  const runnerH = clearanceY + 0.006;
-  const runnerW = rFoot * 1.7;
+  // Continuous front-to-back sculpted oak sled runner directly UNDERNEATH the nightstand body
+  const runnerLen = frontZ - rearZ + rFoot * 0.6;
+  const runnerH = clearanceY + 0.005;
+  const runnerW = rFoot * 1.9;
   const runnerGeo = createRoundedRunnerBar(runnerW, runnerH, runnerLen, 0.010, 0.005);
   const runnerMesh = new THREE.Mesh(runnerGeo, oakMat);
   runnerMesh.name = `${sledGroup.name}_runner`;
-  runnerMesh.position.set(legX - side * 0.005, runnerH / 2 + 0.001, (frontZ + rearZ) / 2);
+  runnerMesh.position.set(runnerX, runnerH / 2 + 0.0005, (frontZ + rearZ) / 2);
   sledGroup.add(runnerMesh);
 
-  const cradleW = 0.056;
-  const cradleH = clearanceY + 0.007;
+  // Subtle inward-sweeping oak cradle feet directly underneath the front & rear lower curves
+  const cradleW = 0.060;
+  const cradleH = clearanceY + 0.006;
   const cradleD = 0.022;
   const cradleGeo = createRoundedRunnerBar(cradleW, cradleH, cradleD, 0.010, 0.005);
 
   const frontCradle = new THREE.Mesh(cradleGeo, oakMat);
   frontCradle.name = `${sledGroup.name}_front_cradle`;
-  frontCradle.position.set(legX - side * 0.022, cradleH / 2 + 0.001, frontZ - 0.005);
+  frontCradle.position.set(finX - side * 0.024, cradleH / 2 + 0.0005, frontZ - 0.006);
   sledGroup.add(frontCradle);
 
   const rearCradle = new THREE.Mesh(cradleGeo, oakMat);
   rearCradle.name = `${sledGroup.name}_rear_cradle`;
-  rearCradle.position.set(legX - side * 0.022, cradleH / 2 + 0.001, rearZ + 0.005);
+  rearCradle.position.set(finX - side * 0.024, cradleH / 2 + 0.0005, rearZ + 0.006);
   sledGroup.add(rearCradle);
 
   return sledGroup;
@@ -618,13 +621,13 @@ export const nightstandLivsonNo6Prefab: AssetPrefabDefinition = {
     const oakTopMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
       map: oakTopMap,
-      roughness: 0.87,
+      roughness: 0.80,
       metalness: 0.0,
     });
     const oakLegMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
       map: oakLegMap,
-      roughness: 0.87,
+      roughness: 0.80,
       metalness: 0.0,
     });
     const shadowGapMat = new THREE.MeshStandardMaterial({
@@ -757,9 +760,9 @@ export const nightstandLivsonNo6Prefab: AssetPrefabDefinition = {
     lowerMesh.position.set(0, clearanceY, 0);
     group.add(lowerMesh);
 
-    // 5. Left & Right Sculpted Natural Oak Sled Runners tucked into the curved lower corners
-    const frontFinH = 0.122 * sy;
-    const rearFinH = 0.104 * sy;
+    // 5. Left & Right Sculpted Natural Oak Sled Runners tucked directly UNDERNEATH the lower curve
+    const frontFinH = 0.114 * sy;
+    const rearFinH = 0.095 * sy;
     for (const side of [-1, 1] as const) {
       const sled = createNightstandOakSledGroup(
         side,
