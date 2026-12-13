@@ -510,11 +510,11 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: 'swivel_chair_lea_bronze',
     label: 'Draaifauteuil Léa Brons (DÉJA Living · 85 × 95 × 71 cm)',
     floor: 'first',
-    positionXZ: [1.00, -1.00],
+    positionXZ: [1.04, -1.04],
     rotationDeg: 138,
     provenance: 'user_supplied',
     source:
-      'DÉJA Living Draaifauteuil Léa (Leen Bakker art. 1000218873, 85 × 95 × 71 cm, zithoogte 41 cm, zitdiepte 58 cm) uitgevoerd in warm brons bouclé, diagonaal in de linkervoorhoek van Slaapkamer 2 (60 cm uit linker- en voorgevel voor vrije draairuimte)',
+      'DÉJA Living Draaifauteuil Léa (Leen Bakker art. 1000218873, 85 × 95 × 71 cm, zithoogte 41 cm, zitdiepte 58 cm) uitgevoerd in warm brons bouclé, diagonaal in de linkervoorhoek van Slaapkamer 2 (64 cm uit linker- en voorgevel voor ~11 cm vrije draairuimte)',
   },
   {
     id: 'gf_hal_meterkast',

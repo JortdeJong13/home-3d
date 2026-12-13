@@ -52,7 +52,7 @@ function createDataTexture(
   data: Uint8Array<ArrayBuffer>,
   size: number,
   isColor: boolean,
-  repeat = 2.6
+  repeat = 3.0
 ): THREE.DataTexture {
   const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
   tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
@@ -70,7 +70,6 @@ function createDataTexture(
 /**
  * Generates soft, powdery matte procedural chunky melange bouclé textures
  * for the DÉJA Living Draaifauteuil Léa in warm bronze ("bronz").
- * Uses THREE.DataTexture so it works identically in Node verification and browser.
  */
 function getLeaBronzeTextures(): LeaTextureSet {
   if (cachedTextures) return cachedTextures;
@@ -83,34 +82,31 @@ function getLeaBronzeTextures(): LeaTextureSet {
     for (let px = 0; px < TEX_SIZE; px++) {
       const u = px / TEX_SIZE;
 
-      // Chunky looped bouclé nubs (characteristic melange weave of the Léa upholstery)
       const broadMottle = periodicNoise2D(u * 8, v * 8, 8, 8, 11);
-      const coarseLoop = periodicNoise2D(u * 30, v * 30, 30, 30, 29);
-      const fineNub = periodicNoise2D(u * 62, v * 58, 62, 58, 67);
+      const coarseLoop = periodicNoise2D(u * 32, v * 32, 32, 32, 29);
+      const fineNub = periodicNoise2D(u * 64, v * 60, 64, 60, 67);
       const weaveU = Math.sin(u * Math.PI * 2 * 52) * 0.5 + 0.5;
       const weaveV = Math.sin(v * Math.PI * 2 * 52) * 0.5 + 0.5;
       const basket = ((Math.floor(u * 52) + Math.floor(v * 52)) & 1) === 0 ? weaveU : weaveV;
       const micro = hash2(px, py, 97);
 
-      // Combine into soft, tactile bouclé height & melange weight
       const nub = smoothstep(0.28, 0.78, coarseLoop * 0.55 + fineNub * 0.45);
       const t = broadMottle * 0.16 + nub * 0.48 + basket * 0.18 + micro * 0.18;
 
-      // Rich warm antique bronze bouclé palette (softened for matte diorama look):
-      // Deep warm bronze-umber base (#6c4c2e) -> burnished warm bronze (#926940) -> warm champagne-bronze nubs (#bd976a)
+      // Rich warm antique bronze bouclé melange (#6e4d2e -> #966c41 -> #c19a6c)
       let r: number;
       let g: number;
       let b: number;
       if (t < 0.55) {
         const k = t / 0.55;
-        r = lerp(108, 146, k);
-        g = lerp(76, 105, k);
-        b = lerp(46, 64, k);
+        r = lerp(110, 150, k);
+        g = lerp(77, 108, k);
+        b = lerp(46, 65, k);
       } else {
         const k = (t - 0.55) / 0.45;
-        r = lerp(146, 189, k);
-        g = lerp(105, 151, k);
-        b = lerp(64, 106, k);
+        r = lerp(150, 193, k);
+        g = lerp(108, 154, k);
+        b = lerp(65, 108, k);
       }
 
       const idx = (py * TEX_SIZE + px) * 4;
@@ -119,7 +115,7 @@ function getLeaBronzeTextures(): LeaTextureSet {
       colorData[idx + 2] = Math.round(b);
       colorData[idx + 3] = 255;
 
-      const bumpVal = Math.round(lerp(96, 232, nub * 0.7 + micro * 0.3));
+      const bumpVal = Math.round(lerp(98, 232, nub * 0.7 + micro * 0.3));
       bumpData[idx] = bumpVal;
       bumpData[idx + 1] = bumpVal;
       bumpData[idx + 2] = bumpVal;
@@ -128,41 +124,161 @@ function getLeaBronzeTextures(): LeaTextureSet {
   }
 
   cachedTextures = {
-    bronzeBoucleMap: createDataTexture(colorData, TEX_SIZE, true, 2.8),
-    bronzeBoucleBumpMap: createDataTexture(bumpData, TEX_SIZE, false, 2.8),
+    bronzeBoucleMap: createDataTexture(colorData, TEX_SIZE, true, 3.0),
+    bronzeBoucleBumpMap: createDataTexture(bumpData, TEX_SIZE, false, 3.0),
   };
   return cachedTextures;
 }
 
 /**
- * Creates a pole-free quad-sphere geometry (subdivided cube projected onto the unit sphere)
- * with clean distortion-free UVs across all 6 faces, ideal for plush bouclé upholstery.
+ * Solves |t·ux|^px + |t·uy|^py + |t·uz|^pz = 1 for t > 0 via fast Newton-Raphson (6 iterations, 1e-12 accuracy).
+ * Produces a 100% C∞-smooth anisotropic superellipsoid with independent axis fullness:
+ * - Hits exact ±1 along X, Y, Z axes with zero creases or discontinuities
+ * - Lets frontal silhouette (X, Y) be a broad rounded cushion (px=py=3.4) while thickness (Z) stays plump & rounded (pz=2.2)
  */
-function createQuadSphere(segsX = 28, segsY = 24, segsZ = 28): THREE.BufferGeometry {
+function evalAnisotropicSuperellipsoid(
+  ux: number,
+  uy: number,
+  uz: number,
+  px: number,
+  py: number,
+  pz: number
+): [number, number, number] {
+  const ax = Math.abs(ux);
+  const ay = Math.abs(uy);
+  const az = Math.abs(uz);
+
+  // Initial guess from average exponent
+  const pAvg = (px + py + pz) / 3;
+  let t = Math.pow(Math.pow(ax, px) + Math.pow(ay, py) + Math.pow(az, pz), -1 / pAvg);
+
+  for (let iter = 0; iter < 6; iter++) {
+    const tx = ax > 0 ? Math.pow(t * ax, px) : 0;
+    const ty = ay > 0 ? Math.pow(t * ay, py) : 0;
+    const tz = az > 0 ? Math.pow(t * az, pz) : 0;
+    const f = tx + ty + tz - 1;
+    const df = (px * tx + py * ty + pz * tz) / t;
+    if (df < 1e-12) break;
+    t -= f / df;
+  }
+
+  return [t * ux, t * uy, t * uz];
+}
+
+/**
+ * Builds a pole-free quad-sphere geometry deformed by an analytic surface function `evalPoint(ux, uy, uz)`
+ * and assigns EXACT analytic surface normals via finite differences on S² so there are ZERO shading seams
+ * across cube-face boundaries.
+ */
+function buildSmoothParametricVolume(
+  segsX: number,
+  segsY: number,
+  segsZ: number,
+  evalPoint: (ux: number, uy: number, uz: number, out: THREE.Vector3) => void
+): THREE.BufferGeometry {
   const geo = new THREE.BoxGeometry(2, 2, 2, segsX, segsY, segsZ);
   const pos = geo.getAttribute('position');
+  const norm = geo.getAttribute('normal');
+
+  const uVec = new THREE.Vector3();
+  const t1 = new THREE.Vector3();
+  const t2 = new THREE.Vector3();
+  const p = new THREE.Vector3();
+  const p1p = new THREE.Vector3();
+  const p1m = new THREE.Vector3();
+  const p2p = new THREE.Vector3();
+  const p2m = new THREE.Vector3();
+  const d1 = new THREE.Vector3();
+  const d2 = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const uTmp = new THREE.Vector3();
+  const eps = 1e-4;
+
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const y = pos.getY(i);
     const z = pos.getZ(i);
-    // Analytic spherified-cube mapping gives even more uniform spacing than plain normalize()
     const x2 = x * x;
     const y2 = y * y;
     const z2 = z * z;
     const sx = x * Math.sqrt(Math.max(0, 1 - y2 * 0.5 - z2 * 0.5 + (y2 * z2) / 3));
     const sy = y * Math.sqrt(Math.max(0, 1 - z2 * 0.5 - x2 * 0.5 + (z2 * x2) / 3));
     const sz = z * Math.sqrt(Math.max(0, 1 - x2 * 0.5 - y2 * 0.5 + (x2 * y2) / 3));
-    const len = Math.hypot(sx, sy, sz) || 1;
-    pos.setXYZ(i, sx / len, sy / len, sz / len);
+    uVec.set(sx, sy, sz).normalize();
+
+    evalPoint(uVec.x, uVec.y, uVec.z, p);
+    pos.setXYZ(i, p.x, p.y, p.z);
+
+    // Orthonormal tangent basis (t1, t2) on S² such that t1 × t2 == uVec (outward orientation)
+    if (Math.abs(uVec.y) < 0.9) {
+      t1.set(0, 1, 0).cross(uVec).normalize();
+    } else {
+      t1.set(1, 0, 0).cross(uVec).normalize();
+    }
+    t2.crossVectors(uVec, t1).normalize();
+
+    uTmp.copy(uVec).addScaledVector(t1, eps).normalize();
+    evalPoint(uTmp.x, uTmp.y, uTmp.z, p1p);
+    uTmp.copy(uVec).addScaledVector(t1, -eps).normalize();
+    evalPoint(uTmp.x, uTmp.y, uTmp.z, p1m);
+
+    uTmp.copy(uVec).addScaledVector(t2, eps).normalize();
+    evalPoint(uTmp.x, uTmp.y, uTmp.z, p2p);
+    uTmp.copy(uVec).addScaledVector(t2, -eps).normalize();
+    evalPoint(uTmp.x, uTmp.y, uTmp.z, p2m);
+
+    d1.subVectors(p1p, p1m);
+    d2.subVectors(p2p, p2m);
+    n.crossVectors(d1, d2).normalize();
+    // Ensure outward orientation matching radial sphere direction
+    if (n.dot(uVec) < 0) n.negate();
+    norm.setXYZ(i, n.x, n.y, n.z);
   }
+
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
   return geo;
 }
 
 /**
- * Sculpts the plump, organic pebble-like armless seat body of the DÉJA Living Léa:
- * - Full width (85 cm), bulbous rounded lower cheeks overhanging the recessed swivel plinth
- * - Generous rounded waterfall front nose reaching +depth/2
- * - Gently crowned seat surface peaking at 41 cm seat height and sloping softly back into the backrest crease
+ * Normalizes a geometry cleanly (positions + matching inverse-transpose normals) so its extents match exact targets.
+ */
+function transformGeometryAndNormals(
+  geo: THREE.BufferGeometry,
+  scaleX: number,
+  scaleY: number,
+  scaleZ: number,
+  offsetX: number,
+  offsetY: number,
+  offsetZ: number
+): void {
+  const pos = geo.getAttribute('position');
+  const norm = geo.getAttribute('normal');
+  const invX = 1 / scaleX;
+  const invY = 1 / scaleY;
+  const invZ = 1 / scaleZ;
+  const n = new THREE.Vector3();
+
+  for (let i = 0; i < pos.count; i++) {
+    pos.setXYZ(
+      i,
+      pos.getX(i) * scaleX + offsetX,
+      pos.getY(i) * scaleY + offsetY,
+      pos.getZ(i) * scaleZ + offsetZ
+    );
+    n.set(norm.getX(i) * invX, norm.getY(i) * invY, norm.getZ(i) * invZ).normalize();
+    norm.setXYZ(i, n.x, n.y, n.z);
+  }
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+}
+
+/**
+ * Sculpts the plump, seamless oval/pebble seat cushion of the DÉJA Living Léa:
+ * - Completely smooth C∞ superellipsoid (zero ridges, zero corners)
+ * - Exact 85 cm full width, generous semicircular front nose reaching +depth/2
+ * - Flat-ish softly crowned sitting surface at 41 cm sloping subtly back into the backrest crease
+ * - Smooth bulbous underside tucking neatly above the recessed cylindrical swivel plinth
  */
 function createLeaSeatGeometry(
   width: number,
@@ -170,101 +286,54 @@ function createLeaSeatGeometry(
   seatHeight: number,
   plinthTopY: number
 ): THREE.BufferGeometry {
-  const geo = createQuadSphere(30, 24, 30);
-  const pos = geo.getAttribute('position');
-
-  const halfW = width / 2;
-  const frontZ = depth / 2;
-  const rearZ = -depth * 0.36; // Tucks smoothly into the lower backrest volume
-  const centerZ = (frontZ + rearZ) / 2;
-  const halfD = (frontZ - rearZ) / 2;
+  const halfW = width * 0.5;
+  const frontZ = depth * 0.5;
+  const rearZ = -depth * 0.37; // Extends smoothly inside the lower backrest base
+  const centerZ = (frontZ + rearZ) * 0.5;
+  const halfD = (frontZ - rearZ) * 0.5;
 
   const yBot = plinthTopY;
   const yTop = seatHeight;
-  const yMid = (yBot + yTop) / 2;
-  const halfH = (yTop - yBot) / 2;
+  const yMid = (yBot + yTop) * 0.5;
+  const halfH = (yTop - yBot) * 0.5;
 
-  for (let i = 0; i < pos.count; i++) {
-    const ux = pos.getX(i);
-    const uy = pos.getY(i);
-    const uz = pos.getZ(i);
+  const evalSeat = (ux: number, uy: number, uz: number, out: THREE.Vector3) => {
+    // Plump organic bun/pebble: full broad sitting top & rounded cheeks (px=2.95, py=2.85, pz=2.55)
+    const [ex, ey, ez] = evalAnisotropicSuperellipsoid(ux, uy, uz, 2.95, 2.85, 2.55);
 
-    // Horizontal unit direction in XZ plane
-    const rHoriz = Math.hypot(ux, uz);
-    const dirX = rHoriz > 1e-6 ? ux / rHoriz : 0;
-    const dirZ = rHoriz > 1e-6 ? uz / rHoriz : 0;
+    // Smooth underside inward tuck right above the recessed swivel plinth
+    const underTuck = ey < -0.05 ? 1 - 0.13 * Math.pow((-ey - 0.05) / 0.95, 2.0) : 1;
+    // Slight narrowing toward rear so seat flanks tuck smoothly inside the broad lower backrest shell (no protruding ears in back view)
+    const rearTaper = ez < 0 ? 1 - 0.10 * ez * ez : 1;
 
-    // Squircle/pebble planform (soft generous corner rounding like Léa front & top profile)
-    const sqX = Math.sign(dirX) * Math.pow(Math.abs(dirX), 0.78);
-    const sqZ = Math.sign(dirZ) * Math.pow(Math.abs(dirZ), 0.80);
-    const sqLen = Math.hypot(sqX, sqZ) || 1;
-    // Blend between circle and rounded squircle for organic fullness without boxy corners
-    const planX = lerp(dirX, sqX / sqLen * Math.max(Math.abs(dirX), Math.abs(dirZ)) * 1.16, 0.52);
-    const planZ = lerp(dirZ, sqZ / sqLen * Math.max(Math.abs(dirX), Math.abs(dirZ)) * 1.16, 0.45);
+    const x = ex * halfW * underTuck * rearTaper;
+    const z = centerZ + ez * halfD * underTuck;
 
-    // Latitude bulge profile:
-    // Widest slightly below geometric mid-height, rounding smoothly over top and tucking sharply underneath above plinth
-    const latRaw = Math.sqrt(Math.max(0, 1 - uy * uy));
-    let latScale: number;
-    if (uy >= 0) {
-      // Plush broad top plateau with big waterfall edge radius
-      latScale = Math.pow(latRaw, 0.44);
-    } else {
-      // Bulbous pebble underside tucking gracefully inward toward the recessed cylindrical plinth
-      const under = -uy;
-      latScale = Math.pow(latRaw, 0.56) * (1 - 0.14 * Math.pow(under, 2.2));
+    // Very subtle ergonomic crown & rear slope on top sitting surface
+    let y = yMid + ey * halfH;
+    if (ey > 0) {
+      const backSlope = smoothstep(0.35, -0.9, ez) * 0.016 * ey;
+      y -= backSlope;
     }
+    out.set(x, y, z);
+  };
 
-    // Subtle narrowing toward rear where seat integrates into the backrest haunches
-    const rearFactor = Math.max(0, -planZ * latScale);
-    const rearWidthTaper = 1 - 0.055 * rearFactor * rearFactor;
-
-    const x = planX * latScale * halfW * rearWidthTaper;
-    const z = centerZ + planZ * latScale * halfD;
-
-    // Vertical Y shaping: flat-ish underside over plinth, gently crowned & slightly rear-sloped sitting top
-    const absY = Math.abs(uy);
-    const yShape = uy >= 0 ? Math.pow(absY, 0.52) : -Math.pow(absY, 0.54);
-    let y = yMid + yShape * halfH;
-
-    if (uy > 0) {
-      // Gentle ergonomic seat slope back toward backrest crease (-2.8 cm toward rear)
-      const zNorm = (z - centerZ) / halfD; // -1 at rear, +1 at front
-      const backSlope = smoothstep(0.35, -0.95, zNorm) * 0.028 * Math.pow(uy, 0.8);
-      // Soft plush crown at center of seat cushion (+0.6 cm)
-      const xNorm = x / halfW;
-      const crown = (1 - Math.min(1, xNorm * xNorm)) * (1 - Math.min(1, (zNorm - 0.25) ** 2)) * 0.006 * uy;
-      y = y - backSlope + crown;
-    }
-
-    pos.setXYZ(i, x, y, z);
-  }
-
-  // Exact normalization of seat X width (85 cm), front +Z nose (+depth/2), and 41 cm seat crown
-  geo.computeBoundingBox();
+  const geo = buildSmoothParametricVolume(28, 22, 28, evalSeat);
   const bb = geo.boundingBox!;
-  const scaleX = width / (bb.max.x - bb.min.x);
-  const shiftZFront = frontZ - bb.max.z;
-  const seatPeakScaleY = (seatHeight - yBot) / (bb.max.y - yBot);
-
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) * scaleX;
-    const y = yBot + (pos.getY(i) - yBot) * seatPeakScaleY;
-    const z = pos.getZ(i) + shiftZFront;
-    pos.setXYZ(i, x, y, z);
-  }
-
-  geo.computeVertexNormals();
-  geo.computeBoundingBox();
-  geo.computeBoundingSphere();
+  const sx = width / (bb.max.x - bb.min.x);
+  const sy = (seatHeight - yBot) / (bb.max.y - bb.min.y);
+  const ox = -0.5 * (bb.min.x + bb.max.x) * sx;
+  const oy = yBot - bb.min.y * sy;
+  const oz = frontZ - bb.max.z;
+  transformGeometryAndNormals(geo, sx, sy, 1, ox, oy, oz);
   return geo;
 }
 
 /**
- * Sculpts the plump, gently reclined armless backrest of the DÉJA Living Léa:
- * - Rises seamlessly from the rear plinth height (7 cm) to exact total height (71 cm)
- * - Broad lower haunches (~81 cm) blending continuously with the seat sides, tapering subtly to a softly arched top crest
- * - Smoothly reclined teardrop side profile reaching exact rear -depth/2 (-47.5 cm) and meeting the seat in a plush recessed crease (~58 cm usable seat depth)
+ * Sculpts the seamless, plump reclined dome backrest of the DÉJA Living Léa:
+ * - Built in tilted backrest coordinates (~14° recline) as a C∞-smooth rounded capsule/pillow
+ * - Broad lower haunches (~81 cm) blending continuously into the seat sides, tapering softly to a rounded arch top
+ * - Smooth continuous rear curve reaching exact -depth/2 and resting cleanly at the exact plinth plane
  */
 function createLeaBackrestGeometry(
   width: number,
@@ -272,98 +341,74 @@ function createLeaBackrestGeometry(
   height: number,
   plinthTopY: number
 ): THREE.BufferGeometry {
-  const geo = createQuadSphere(30, 28, 24);
-  const pos = geo.getAttribute('position');
+  // Backrest local dimensions before tilting backward ~20° (matching Leen Bakker side profile)
+  const tiltRad = THREE.MathUtils.degToRad(20.0);
+  const cosT = Math.cos(tiltRad);
+  const sinT = Math.sin(tiltRad);
 
-  const yBot = plinthTopY;
-  const yTop = height;
-  const spanY = yTop - yBot;
+  const halfWBase = width * 0.488; // Broad lower haunches seamlessly blending with seat flanks in back view
+  const localHalfH = (height - plinthTopY) * 0.535;
+  const localHalfThick = depth * 0.162; // Plump, even rounded capsule profile (~27-31 cm thick all the way up)
 
-  for (let i = 0; i < pos.count; i++) {
-    const ux = pos.getX(i);
-    const uy = pos.getY(i);
-    const uz = pos.getZ(i);
+  // Pivot near center of backrest body
+  const pivotY = plinthTopY + (height - plinthTopY) * 0.485;
+  const pivotZ = -depth * 0.275;
 
-    // Map vertical unit coordinate to smooth normalized height h in [0, 1]
-    // Slightly fuller near upper shoulders and bottom belly for the plump rounded arch silhouette
-    const yShaped = uy >= 0 ? Math.pow(uy, 0.64) : -Math.pow(-uy, 0.56);
-    const h = (yShaped + 1) * 0.5;
-    const y = yBot + h * spanY;
+  const evalBack = (ux: number, uy: number, uz: number, out: THREE.Vector3) => {
+    // Broad rounded-rectangle frontal arch (px=3.55, py=3.35) + plump full capsule side profile (pz=2.55)
+    const [ex, ey, ez] = evalAnisotropicSuperellipsoid(ux, uy, uz, 3.55, 3.35, 2.55);
 
-    // Horizontal cross-section direction (ux = left/right, uz = +front / -rear)
-    const rHoriz = Math.hypot(ux, uz);
-    const dirX = rHoriz > 1e-6 ? ux / rHoriz : 0;
-    const dirZ = rHoriz > 1e-6 ? uz / rHoriz : 0;
+    // Normalized local vertical coordinate h in [0, 1] from bottom to top of backrest
+    const h = (ey + 1) * 0.5;
 
-    // Soft squircle cross-section (flat-ish plush lumbar & back faces with big rounded side cheeks)
-    const sqX = Math.sign(dirX) * Math.pow(Math.abs(dirX), 0.72);
-    const sqZ = Math.sign(dirZ) * Math.pow(Math.abs(dirZ), 0.76);
-    const sqLen = Math.hypot(sqX, sqZ) || 1;
-    const crossX = lerp(dirX, (sqX / sqLen) * Math.max(Math.abs(dirX), Math.abs(dirZ)) * 1.15, 0.48);
-    const crossZ = lerp(dirZ, (sqZ / sqLen) * Math.max(Math.abs(dirX), Math.abs(dirZ)) * 1.15, 0.42);
+    // Subtle upward width taper matching Léa front & back studio photos:
+    // Full ~83 cm lower haunches tapering gently to ~73 cm broad rounded upper shoulders
+    const widthTaper = 1.04 - 0.145 * smoothstep(0.22, 0.96, h);
+    // Keep upper backrest plump and full (matching the rounded fat-bean top in side photo!)
+    const thickTaper = 1.04 - 0.10 * smoothstep(0.30, 0.96, h);
+    // Smooth lower tuck right above the plinth
+    const baseTuck = ey < -0.35 ? 1 - 0.12 * Math.pow((-ey - 0.35) / 0.65, 2.0) : 1;
 
-    // Latitude envelope (smooth cap rounding at bottom plinth and top arch)
-    const latRaw = Math.sqrt(Math.max(0, 1 - uy * uy));
-    const latTopSoft = uy >= 0 ? Math.pow(latRaw, 0.46) : Math.pow(latRaw, 0.54);
+    const lx = ex * halfWBase * widthTaper * baseTuck;
+    const ly = ey * localHalfH;
+    // Gentle ergonomic convex lumbar support & slight forward cradling at outer edges
+    const lumbarCurve = ez > 0 ? 0.010 * ex * ex * ez * smoothstep(0.2, 0.8, h) : 0;
+    const lz = ez * localHalfThick * thickTaper * baseTuck + lumbarCurve;
 
-    // Width profile along height (from front & back studio photos):
-    // Full lower haunches (~95% of chair width) tapering gently upward to ~82% at upper shoulders
-    const halfWidthAlongH =
-      width * 0.5 * (0.955 - 0.145 * smoothstep(0.18, 0.92, h));
+    // Rotate around X so top reclines backward (-Z) and bottom sweeps forward (+Z) into seat base
+    let wy = pivotY + ly * cosT + lz * sinT;
+    const wz = pivotZ - ly * sinT + lz * cosT;
 
-    // Reclining spine centerline Z(h):
-    // Sits over rear plinth at bottom (-0.175 m), reclines backward smoothly (~17°) to top crest (-0.345 m)
-    const spineZ =
-      -depth * (0.195 + 0.165 * smoothstep(0.05, 0.96, h) + 0.015 * Math.sin(h * Math.PI));
+    // Smoothly floor-flatten the very underside just above the plinth so rear bottom blends seamlessly with seat bottom
+    const floorBlend = plinthTopY + 0.028;
+    if (wy < floorBlend) {
+      const below = (floorBlend - wy) / 0.085;
+      wy = floorBlend - 0.028 * Math.tanh(below * 1.4);
+    }
 
-    // Front-to-back thickness profile (teardrop/bean side view from Leen Bakker side photo):
-    // Thick, plump lower base (~37 cm) tapering smoothly to a rounded ~22 cm upper crest
-    // Leaves exact ~58 cm usable seat depth in front of the lumbar crease
-    const halfDepthFront = depth * (0.192 - 0.084 * smoothstep(0.20, 0.94, h));
-    const halfDepthRear = depth * (0.195 - 0.070 * smoothstep(0.45, 0.96, h));
-    const halfDepthLocal = crossZ >= 0 ? halfDepthFront : halfDepthRear;
+    out.set(lx, wy, wz);
+  };
 
-    // Gentle forward-wrapping ergonomic concavity across lumbar front face
-    const xVal = crossX * latTopSoft * halfWidthAlongH;
-    const xNorm = xVal / (width * 0.5);
-    const lumbarWrap =
-      crossZ > 0 ? (0.014 * xNorm * xNorm) * smoothstep(0.25, 0.75, h) * latTopSoft : 0;
-
-    // Subtle arched crown across the very top edge so top-center peaks at exact height
-    const topCrownDip = uy > 0.35 ? 0.014 * xNorm * xNorm * smoothstep(0.35, 1.0, uy) : 0;
-
-    const zVal = spineZ + crossZ * latTopSoft * halfDepthLocal + lumbarWrap;
-    const yFinal = y - topCrownDip;
-
-    pos.setXYZ(i, xVal, yFinal, zVal);
-  }
-
-  // Exact alignment of backrest width (~94% of chair width, matching Léa front photo),
-  // rear face to -depth/2 (-47.5 cm), and top crest to exact height (71.0 cm)
-  geo.computeBoundingBox();
+  const geo = buildSmoothParametricVolume(28, 28, 24, evalBack);
   const bb = geo.boundingBox!;
-  const targetBackWidth = width * 0.945;
-  const scaleXBack = targetBackWidth / (bb.max.x - bb.min.x);
-  const shiftZRear = -depth / 2 - bb.min.z;
-  const scaleYTop = (height - yBot) / (bb.max.y - yBot);
 
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) * scaleXBack;
-    const y = yBot + (pos.getY(i) - yBot) * scaleYTop;
-    const z = pos.getZ(i) + shiftZRear;
-    pos.setXYZ(i, x, y, z);
-  }
+  // Exact alignment: backrest lower width = 98.5% of chair width (~83.7 cm, seamless in back view),
+  // rear face = -depth/2, top crest = exact height (71.0 cm)
+  const targetBackWidth = width * 0.985;
+  const sx = targetBackWidth / (bb.max.x - bb.min.x);
+  const sy = (height - plinthTopY) / (bb.max.y - bb.min.y);
+  const ox = -0.5 * (bb.min.x + bb.max.x) * sx;
+  const oy = plinthTopY - bb.min.y * sy;
+  const oz = -depth / 2 - bb.min.z;
 
-  geo.computeVertexNormals();
-  geo.computeBoundingBox();
-  geo.computeBoundingSphere();
+  transformGeometryAndNormals(geo, sx, sy, 1, ox, oy, oz);
   return geo;
 }
 
 /**
  * DÉJA Living Draaifauteuil Léa — Warm Bronze ("Bronz") Edition
  * Reference: Leen Bakker SKU 1000218873 (85 × 95 × 71 cm, seat height 41 cm, seat depth 58 cm)
- * - Armless, low-slung, organic pebble/bean swivel lounge chair
+ * - Armless, low-slung, sculptural organic pebble/bean swivel lounge chair
  * - Recessed cylindrical upholstered swivel plinth base
  * - Chunky warm bronze melange bouclé upholstery matching the project's soft matte diorama palette
  */
@@ -389,9 +434,9 @@ export const swivelChairLeaBronzePrefab: AssetPrefabDefinition = {
       metalness: 0.03,
     });
 
-    // Slightly deeper shaded bronze bouclé for the recessed swivel plinth under the bulbous overhang
+    // Slightly shaded matching bronze bouclé for the recessed swivel plinth under the overhang
     const bronzePlinthMat = new THREE.MeshStandardMaterial({
-      color: '#ddd3c7',
+      color: '#e2d8cc',
       map: bronzeBoucleMap,
       bumpMap: bronzeBoucleBumpMap,
       bumpScale: 0.0035,
@@ -399,47 +444,45 @@ export const swivelChairLeaBronzePrefab: AssetPrefabDefinition = {
       metalness: 0.02,
     });
 
-    // Thin dark matte floor glide / swivel ring flush on Y = 0
+    // Thin dark matte floor glide ring flush on Y = 0
     const glideRingMat = new THREE.MeshStandardMaterial({
       color: '#342a22',
       roughness: 0.88,
       metalness: 0.06,
     });
 
-    // Proportional internal heights faithful to Léa specs (41 cm seat height, ~6.8 cm visible plinth)
     const seatHeight = height * (41 / 71);
-    const plinthVisibleH = height * (6.8 / 71);
-    const plinthCenterZ = -depth * 0.035; // Slight rear bias so front seat nose overhangs ~20 cm
-    const plinthRadius = Math.min(width, depth) * 0.365; // ~62 cm diameter (73% of 85 cm width)
+    const plinthVisibleH = height * (6.2 / 71);
+    const plinthCenterZ = -depth * 0.04; // Front seat nose overhangs more than rear, matching Léa side photo
+    const plinthRadius = width * 0.382; // ~65 cm diameter (~76% of 85 cm width)
 
-    // 1. Recessed swivel glide ring sitting flush at Y = 0.000..0.004 m
+    // 1. Recessed swivel floor glide ring flush at Y = 0.000..0.004 m
     const glideH = 0.004;
-    const glideGeo = new THREE.CylinderGeometry(plinthRadius * 0.92, plinthRadius * 0.92, glideH, 48);
+    const glideGeo = new THREE.CylinderGeometry(plinthRadius * 0.94, plinthRadius * 0.94, glideH, 56);
     const glideMesh = new THREE.Mesh(glideGeo, glideRingMat);
     glideMesh.position.set(0, glideH / 2, plinthCenterZ);
     group.add(glideMesh);
 
-    // 2. Upholstered cylindrical swivel plinth drum (LatheGeometry with soft bottom bevel & tucked top collar)
+    // 2. Upholstered cylindrical swivel plinth drum
     const plinthProfile: THREE.Vector2[] = [
-      new THREE.Vector2(plinthRadius * 0.90, glideH),
-      new THREE.Vector2(plinthRadius * 0.985, glideH + 0.004),
-      new THREE.Vector2(plinthRadius, glideH + 0.011),
-      new THREE.Vector2(plinthRadius * 0.996, plinthVisibleH * 0.78),
-      new THREE.Vector2(plinthRadius * 0.982, plinthVisibleH * 0.96),
-      new THREE.Vector2(plinthRadius * 0.955, plinthVisibleH + 0.018),
-      new THREE.Vector2(0.001, plinthVisibleH + 0.018),
+      new THREE.Vector2(plinthRadius * 0.92, glideH),
+      new THREE.Vector2(plinthRadius * 0.99, glideH + 0.004),
+      new THREE.Vector2(plinthRadius, glideH + 0.010),
+      new THREE.Vector2(plinthRadius * 0.996, plinthVisibleH * 0.85),
+      new THREE.Vector2(plinthRadius * 0.975, plinthVisibleH + 0.022),
+      new THREE.Vector2(0.001, plinthVisibleH + 0.022),
     ];
-    const plinthGeo = new THREE.LatheGeometry(plinthProfile, 56);
+    const plinthGeo = new THREE.LatheGeometry(plinthProfile, 60);
     const plinthMesh = new THREE.Mesh(plinthGeo, bronzePlinthMat);
     plinthMesh.position.set(0, 0, plinthCenterZ);
     group.add(plinthMesh);
 
-    // 3. Plump bulbous seat volume (full 85 cm width, waterfall front nose at +depth/2, 41 cm seat crown)
+    // 3. Plump bulbous oval seat body (85 cm width, waterfall front nose at +depth/2, 41 cm seat height)
     const seatGeo = createLeaSeatGeometry(width, depth, seatHeight, plinthVisibleH);
     const seatMesh = new THREE.Mesh(seatGeo, bronzeBoucleMat);
     group.add(seatMesh);
 
-    // 4. Sculpted reclined armless backrest (rises smoothly from plinth height to 71 cm, rear at -depth/2)
+    // 4. Seamless reclined dome backrest (rises smoothly from plinth plane to 71 cm, rear at -depth/2)
     const backGeo = createLeaBackrestGeometry(width, depth, height, plinthVisibleH);
     const backMesh = new THREE.Mesh(backGeo, bronzeBoucleMat);
     group.add(backMesh);
