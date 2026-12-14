@@ -1368,28 +1368,22 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     `  ✓ Verified Arvolo LED arch mirrors: +${(mirrorClearAboveFaucets * 100).toFixed(1)} cm above faucets, ${((rightMirrorBox.min.z - leftMirrorBox.max.z) * 100).toFixed(1)} cm spacing between arches`
   );
 
-  // Placed Saqu Nemo Brushed Copper Towel Hooks (neatly between vanity and electric radiator)
+  // Placed Saqu Nemo Brushed Copper Towel Hook (single lower hook beside vanity)
   const radBox = getPlacedAssetBox('ff_badkamer_radiator');
-  const hook1Box = getPlacedAssetBox('ff_badkamer_handdoekhaak_1');
-  const hook2Box = getPlacedAssetBox('ff_badkamer_handdoekhaak_2');
-  for (const [tag, hBox, expectedCenterZ] of [
-    ['Saqu Nemo hook 1', hook1Box, BATH_REAR_TILE_Z + 2.450],
-    ['Saqu Nemo hook 2', hook2Box, BATH_REAR_TILE_Z + 2.630],
-  ] as const) {
-    assertClose(hBox.max.x, BATH_RIGHT_TILE_X, 0.001, `${tag} rosette flush on right tiled wall (X = 2.404 m)`);
-    assertClose(hBox.min.x, BATH_RIGHT_TILE_X - 0.040, 0.001, `${tag} front peg projects 4.0 cm (X = 2.364 m)`);
-    assertClose(hBox.min.y, Y1_BATH + 1.300, 0.001, `${tag} bottom at +1.30 m above bath floor`);
-    assertClose(hBox.getCenter(new THREE.Vector3()).z, expectedCenterZ, 0.001, `${tag} Z center matches wall offset`);
-  }
-  const hook1ClearFromVanity = hook1Box.min.z - vanityBox.max.z;
-  const hook2ClearFromRad = radBox.min.z - hook2Box.max.z;
-  if (hook1ClearFromVanity < 0.25 || hook2ClearFromRad < 0.25) {
+  const hookBox = getPlacedAssetBox('ff_badkamer_handdoekhaak');
+  assertClose(hookBox.max.x, BATH_RIGHT_TILE_X, 0.001, 'Saqu Nemo hook rosette flush on right tiled wall (X = 2.404 m)');
+  assertClose(hookBox.min.x, BATH_RIGHT_TILE_X - 0.040, 0.001, 'Saqu Nemo hook front peg projects 4.0 cm (X = 2.364 m)');
+  assertClose(hookBox.min.y, Y1_BATH + 0.950, 0.001, 'Saqu Nemo hook bottom at +0.95 m above bath floor');
+  assertClose(hookBox.getCenter(new THREE.Vector3()).z, BATH_REAR_TILE_Z + 2.450, 0.001, 'Saqu Nemo hook Z center matches 245 cm wall offset');
+  const hookClearFromVanity = hookBox.min.z - vanityBox.max.z;
+  const hookClearFromRad = radBox.min.z - hookBox.max.z;
+  if (hookClearFromVanity < 0.25 || hookClearFromRad < 0.25) {
     throw new Error(
-      `Saqu Nemo towel hooks too tight between vanity (${hook1ClearFromVanity.toFixed(3)} m) and radiator (${hook2ClearFromRad.toFixed(3)} m)`
+      `Saqu Nemo towel hook too tight between vanity (${hookClearFromVanity.toFixed(3)} m) and radiator (${hookClearFromRad.toFixed(3)} m)`
     );
   }
   console.log(
-    `  ✓ Verified Saqu Nemo copper towel hooks: +${(hook1ClearFromVanity * 100).toFixed(1)} cm clear from vanity, +${(hook2ClearFromRad * 100).toFixed(1)} cm clear from electric radiator`
+    `  ✓ Verified single Saqu Nemo copper towel hook (+0.95 m): +${(hookClearFromVanity * 100).toFixed(1)} cm clear from vanity, +${(hookClearFromRad * 100).toFixed(1)} cm clear from electric radiator`
   );
 }
 

@@ -538,28 +538,16 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
       'Maxaro Arvolo M21-0400-83080 (40×75×5 cm, met verwarming & indirecte warme LED-verlichting), vlak op rechter tegelwand (X = 2.404 m) exact gecentreerd boven rechter Clasico waskom (Z = -8.324 m, 172.2 cm uit achterwand) op +1.20..+1.95 m',
   },
   {
-    id: 'ff_badkamer_handdoekhaak_1',
+    id: 'ff_badkamer_handdoekhaak',
     prefabId: 'saqu_nemo_towel_hook_copper',
-    label: 'Saqu Nemo Handdoekhaak Geborsteld Koper 1 (Ø 5,5 × 4 cm)',
+    label: 'Saqu Nemo Handdoekhaak Geborsteld Koper (Ø 5,5 × 4 cm)',
     floor: 'first',
     positionXZ: [2.384, -7.596],
-    elevationOffsetY: 1.30,
+    elevationOffsetY: 0.95,
     rotationDeg: 270,
     provenance: 'user_supplied',
     source:
-      'Saqu Nemo ronde handdoekhaak geborsteld koper (Ø 5.5 × 4.0 cm), vlak op rechter tegelwand (X = 2.404 m) tussen wastafelmeubel en radiator (245 cm uit achterwand, +1.30 m hoogte)',
-  },
-  {
-    id: 'ff_badkamer_handdoekhaak_2',
-    prefabId: 'saqu_nemo_towel_hook_copper',
-    label: 'Saqu Nemo Handdoekhaak Geborsteld Koper 2 (Ø 5,5 × 4 cm)',
-    floor: 'first',
-    positionXZ: [2.384, -7.416],
-    elevationOffsetY: 1.30,
-    rotationDeg: 270,
-    provenance: 'user_supplied',
-    source:
-      'Saqu Nemo ronde handdoekhaak geborsteld koper (Ø 5.5 × 4.0 cm), vlak op rechter tegelwand (X = 2.404 m) 18 cm naast haak 1 (263 cm uit achterwand, +1.30 m hoogte, >38 cm vrij van elektrische radiator)',
+      'Saqu Nemo ronde handdoekhaak geborsteld koper (Ø 5.5 × 4.0 cm), vlak op rechter tegelwand (X = 2.404 m) naast wastafelmeubel (245 cm uit achterwand, +0.95 m handdoekhoogte)',
   },
   {
     id: 'ff_slaapkamer_bed_livson_no6',
