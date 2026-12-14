@@ -98,15 +98,15 @@ export const OPENING_PREFABS: Record<OpeningPrefabId, OpeningPrefabSpec> = {
   // 4. Narrow Vertical Slot Window (2nd Floor Front/Rear Gables)
   window_gable_slot: {
     prefabId: 'window_gable_slot',
-    defaultLabel: 'Smalle Verticale Raamstrook (42 × 145 cm)',
-    width: 0.42,
+    defaultLabel: 'Topgevelraam Zolder (35 × 145 cm)',
+    width: 0.35,
     height: 1.45,
     sillHeight: 0.85,
     frameMaterial: 'window_frame_cream',
     panelMaterial: 'window_glass_day',
     hasTerracottaSurround: true,
     provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06 gevels & Woning.jpg',
+    source: 'Verkooptekening VK-06 (Voorgevel, Achtergevel, Doorsnede AA & Zolder 1:50 — 35 × 145 cm, borstwering 85 cm, bovenkant 230 cm)',
   },
 
   // 5. Shared 1st Floor Slim Window (Overloop Side & Badkamer Rear)
