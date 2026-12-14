@@ -19,6 +19,8 @@ import { meterkastUnitPrefab } from './items/meterkastUnit';
 import { atticHeatPumpBoilerPrefab } from './items/atticHeatPumpBoiler';
 import { bathroomRadiatorElectricPrefab } from './items/bathroomRadiatorElectric';
 import { showerSetChromePrefab } from './items/showerSetChrome';
+import { fortifuraCalviShowerCopperPrefab } from './items/fortifuraCalviShowerCopper';
+import { saquModuloShowerGlassPrefab } from './items/saquModuloShowerGlass';
 import { bathroomCornerShelfPrefab } from './items/bathroomCornerShelf';
 import { bedLivsonNo6Prefab } from './items/bedLivsonNo6';
 import { nightstandLivsonNo6Prefab } from './items/nightstandLivsonNo6';
@@ -58,6 +60,8 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   attic_heat_pump_boiler: atticHeatPumpBoilerPrefab,
   bathroom_radiator_electric: bathroomRadiatorElectricPrefab,
   shower_set_chrome: showerSetChromePrefab,
+  fortifura_calvi_shower_copper: fortifuraCalviShowerCopperPrefab,
+  saqu_modulo_shower_glass: saquModuloShowerGlassPrefab,
   bathroom_corner_shelf: bathroomCornerShelfPrefab,
   bed_livson_no6_160x220: bedLivsonNo6Prefab,
   nightstand_livson_no6: nightstandLivsonNo6Prefab,
@@ -453,14 +457,33 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'ff_badkamer_doucheset',
-    prefabId: 'shower_set_chrome',
-    label: 'Doucheset Verchroomd (Thermostaatkraan, Glijstang & Handdouche)',
+    prefabId: 'fortifura_calvi_shower_copper',
+    label: 'Fortifura Calvi Doucheset PVD Geborsteld Koper (Thermostaat & 90 cm Glijstang)',
     floor: 'first',
-    positionXZ: [0.514, -7.886],
-    elevationOffsetY: 0.70,
+    positionXZ: [0.4645, -7.886],
+    elevationOffsetY: 0.76,
     rotationDeg: 90,
-    provenance: 'verified_drawing',
-    source: 'Technische omschrijving §23 (verchroomde douchemengkraan, glijstang en douchekop midden in 0,9 × 1,2 m douchehoek) & Tekening 55.2',
+    provenance: 'user_supplied',
+    source:
+      'Fortifura Calvi SW970036 opbouw douchethermostaat (27.2×10.1 cm, 15 cm h.o.h., hart op +1.05 m) & SW1239442 90 cm glijstangset met Ø 2.6 cm staafhanddouche en gladde slang (PVD geborsteld koper), vlak op linker tegelwand (X = 0.414 m) midden in 1.20 m douchehoek',
+  },
+  {
+    id: 'ff_badkamer_douchewand_saqu_modulo',
+    prefabId: 'saqu_modulo_shower_glass',
+    label: 'Saqu Modulo Inloopdouche Glaswand 120 × 210 cm (Geborsteld Koper)',
+    floor: 'first',
+    positionXZ: [0.860, -7.886],
+    rotationDeg: 180,
+    dimensionsOverride: {
+      width: m(
+        0.892,
+        'calculated',
+        'Netto betegelde douchebreedte 0.414..1.306 m (stabilisatiestang ingekort op 90 cm nis minus pleister/tegel)'
+      ),
+    },
+    provenance: 'user_supplied',
+    source:
+      'Saqu Modulo MDW120HGBK (120×210 cm, 8 mm helder veiligheidsglas, geborsteld koper wandprofiel vlak tegen 0.90 m betegelde douchewand op Z = -7.286 m / X = 1.306 m, 10×25 mm stabilisatiestang ingekort tot linker douchewand X = 0.414 m)',
   },
   {
     id: 'ff_badkamer_hoekrek',

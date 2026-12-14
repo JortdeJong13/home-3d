@@ -123,9 +123,10 @@ export function getBathroomWallTileTextures(): WallTileTextureSet {
 }
 
 /**
- * Applies exact real-world portrait wall-tile UVs (22.5 cm wide × 45.0 cm tall)
- * to a BoxGeometry based on its world position and face normals so tiles align
- * seamlessly around corners, above doors/windows, and across the toilet cistern.
+ * Applies exact real-world horizontal (liggend / landscape) wall-tile UVs
+ * (45.0 cm wide × 22.5 cm tall) to a BoxGeometry based on its world position and
+ * face normals so tiles align seamlessly around corners, above doors/windows,
+ * and across the toilet cistern.
  */
 export function applyWorldWallTileUVs(
   geo: THREE.BufferGeometry,

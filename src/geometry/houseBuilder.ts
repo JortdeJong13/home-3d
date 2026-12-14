@@ -15,6 +15,7 @@ import { getGroundFloorTileTextures, applyWorldFloorTileUVs } from '../model/flo
 import { getBathroomWallTileTextures, applyWorldWallTileUVs } from '../model/wallTileTexture';
 import {
   getBathroomFloorTileTextures,
+  getShowerFloorTileTextures,
   applyWorldBathroomFloorTileUVs,
 } from '../model/bathroomFloorTileTexture';
 import {
@@ -229,6 +230,7 @@ export function buildHouseScene(): HouseSceneGroups {
   const groundTileTextures = getGroundFloorTileTextures();
   const bathroomWallTileTextures = getBathroomWallTileTextures();
   const bathroomFloorTileTextures = getBathroomFloorTileTextures();
+  const showerFloorTileTextures = getShowerFloorTileTextures();
   const upperFloorOakTextures = getUpperFloorOakTextures();
   const solarCellTexture = getSolarCellTexture();
   const seasonUniforms: SeasonSurfaceUniforms = {
@@ -275,6 +277,13 @@ export function buildHouseScene(): HouseSceneGroups {
         ? {
             map: bathroomFloorTileTextures.map,
             bumpMap: bathroomFloorTileTextures.bumpMap,
+            bumpScale: 0.0011,
+          }
+        : {}),
+      ...(id === 'floor_bathroom_shower_tile'
+        ? {
+            map: showerFloorTileTextures.map,
+            bumpMap: showerFloorTileTextures.bumpMap,
             bumpScale: 0.0011,
           }
         : {}),
@@ -2691,6 +2700,85 @@ function buildRoomSlab(
     return;
   }
 
+  // 1st-floor Badkamer: split cleanly into non-overlapping 30×30 cm main floor + 15×15 cm shower zone
+  // (Opdrachtbevestiging T11b: Mosa Terra Maestricht Mat Lichtbeige 266v, 15×15 cm in 0.90×1.20 m douchehoek).
+  // Both slabs share exact top elevation (room.elevationY + 0.005 m) and meet edge-to-edge along shared
+  // tile grout seams (X = 1.314 m = 0.414 + 6×0.15 m, Z = -8.486 m = -7.286 - 8×0.15 m) with zero Z-fighting.
+  if (room.id === 'room_ff_badkamer') {
+    const showerCutMaxX = 1.314; // 0.414 m (tiled left wall face) + 0.900 m (6 × 15 cm = 3 × 30 cm)
+    const showerCutMinZ = -8.486; // -7.286 m (tiled divider face) - 1.200 m (8 × 15 cm = 4 × 30 cm)
+    const showerCutMaxZ = -7.286;
+
+    // 1. Main 30×30 cm bathroom floor (full room bounds minus the exact shower rectangle)
+    // Traced CCW in 2D (x, y = -z) so after rotateX(-PI/2) top face lies at room.elevationY + 0.005 m
+    const mainShape = new THREE.Shape();
+    mainShape.moveTo(minX, -maxZ);
+    mainShape.lineTo(maxX, -maxZ);
+    mainShape.lineTo(maxX, -minZ);
+    mainShape.lineTo(minX, -minZ);
+    mainShape.lineTo(minX, -showerCutMinZ);
+    mainShape.lineTo(showerCutMaxX, -showerCutMinZ);
+    mainShape.lineTo(showerCutMaxX, -showerCutMaxZ);
+    mainShape.lineTo(minX, -showerCutMaxZ);
+    mainShape.closePath();
+
+    const mainGeo = new THREE.ExtrudeGeometry(mainShape, {
+      depth: finishThickness,
+      bevelEnabled: false,
+    });
+    mainGeo.rotateX(-Math.PI / 2);
+    const finishPosY = room.elevationY - finishThickness + 0.005;
+    applyWorldBathroomFloorTileUVs(mainGeo, 0, 0);
+
+    const mainMesh = new THREE.Mesh(mainGeo, getMat('floor_bathroom_tile'));
+    mainMesh.position.y = finishPosY;
+    registerMesh(
+      mainMesh,
+      'floor_bathroom_tile',
+      {
+        id: room.id,
+        label: `${room.label} (${room.areaSqm} m²)`,
+        dimensionsLabel: room.dimensionsLabel,
+        provenance: room.provenance,
+        source: room.source,
+        floor: room.floor,
+      },
+      false,
+      true
+    );
+    targetGroup.add(mainMesh);
+
+    // 2. Flush 15×15 cm shower zone floor slab filling the exact cutout (0.90 × 1.20 m visible inside tiled walls)
+    const showerW = showerCutMaxX - minX; // 0.914 m (0.400..1.314 m; 0.414..1.314 m = exact 0.900 m visible)
+    const showerD = showerCutMaxZ - showerCutMinZ; // 1.200 m (-8.486..-7.286 m)
+    const showerCX = (minX + showerCutMaxX) / 2;
+    const showerCY = room.elevationY - finishThickness / 2 + 0.005;
+    const showerCZ = (showerCutMinZ + showerCutMaxZ) / 2;
+
+    const showerGeo = new THREE.BoxGeometry(showerW, finishThickness, showerD);
+    applyWorldBathroomFloorTileUVs(showerGeo, showerCX, showerCZ);
+    const showerMesh = new THREE.Mesh(showerGeo, getMat('floor_bathroom_shower_tile'));
+    showerMesh.position.set(showerCX, showerCY, showerCZ);
+    registerMesh(
+      showerMesh,
+      'floor_bathroom_shower_tile',
+      {
+        id: 'ff_badkamer_douchevloer',
+        label: 'Douchevloer Badkamer (Terra Maestricht 150×150 · 1.08 m²)',
+        dimensionsLabel: '0.90 × 1.20 m (15 × 15 cm tegels op afschot)',
+        provenance: 'verified_drawing',
+        source:
+          'Opdrachtbevestiging T11b (Mosa Terra Maestricht 150×150 Mat Lichtbeige 266v in douchehoek, recht geplaatst, grijs gevoegd) & Tekening 55.2',
+        floor: room.floor,
+        category: 'construction',
+      },
+      false,
+      true
+    );
+    targetGroup.add(showerMesh);
+    return;
+  }
+
   const width = maxX - minX;
   const depth = maxZ - minZ;
   const centerX = (minX + maxX) / 2;
@@ -4805,16 +4893,24 @@ function buildPlacedAssets(
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh;
         if (mesh.userData?.isInteractiveTrigger || mesh.userData?.isLightBeam) return;
-        const matName = (mesh.material as THREE.Material)?.name as MaterialId | undefined;
-        registerMesh(mesh, matName && MATERIAL_PALETTE[matName] ? matName : 'interior_wall_plaster', {
-          id: placed.id,
-          label,
-          dimensionsLabel: dimsLabel,
-          provenance: prov,
-          source: src,
-          floor: placed.floor,
-          category: isPartOfFloor ? 'construction' : 'furniture',
-        });
+        const mat = mesh.material as THREE.Material | undefined;
+        const matName = mat?.name as MaterialId | undefined;
+        const isTransparent = !!mat?.transparent;
+        registerMesh(
+          mesh,
+          matName && MATERIAL_PALETTE[matName] ? matName : 'interior_wall_plaster',
+          {
+            id: placed.id,
+            label,
+            dimensionsLabel: dimsLabel,
+            provenance: prov,
+            source: src,
+            floor: placed.floor,
+            category: isPartOfFloor ? 'construction' : 'furniture',
+          },
+          !isTransparent,
+          !isTransparent
+        );
       }
     });
 
@@ -4830,7 +4926,7 @@ function buildPlacedAssets(
 /**
  * Builds the built-in concealed toilet cisterns (inbouwreservoirs, 17 cm deep × 100 cm high)
  * with tiled plateaus & dual-flush actuator plates, plus the T21c Motto Lake 450 × 225 mm
- * White Mat wall tiles ("staand geplaatst, zilvergrijs gevoegd") in both the Ground-Floor
+ * White Mat wall tiles ("liggend geplaatst, zilvergrijs gevoegd") in both the Ground-Floor
  * Toiletruimte (up to 1.35 m) and 1st-Floor Badkamer (full ceiling height 2.60 m).
  *
  * Added directly to `groundGroup` and `firstGroup` (category: 'construction') so they
@@ -5053,7 +5149,7 @@ function buildSanitaryFinishesAndCisterns(
   //    - Wall tiles: T21c Motto Lake 450 × 225 White Mat up to 1.35 m (§16.2)
   // ===========================================================================
   const gfTileSource =
-    'Tekening 55.1 (T21c Motto Lake 450×225 White Mat) & Technische omschrijving §16.2 (tot 1,35 m, staand, zilvergrijs gevoegd)';
+    'Tekening 55.1 (T21c Motto Lake 450×225 White Mat) & Opdrachtbevestiging (tot 1,35 m, liggend, zilvergrijs gevoegd)';
   const gfCisternSource =
     'HomeByMe (17 cm diep × 100 cm hoog inbouwreservoir) & Technische omschrijving §16.2 (betegeld plateau)';
 
@@ -5093,7 +5189,7 @@ function buildSanitaryFinishesAndCisterns(
   const H1 = HOUSE_DIMENSIONS.firstFloorCeilingHeight.metres; // 2.60 m
   const Y1Top = Y1 + H1;
   const ffTileSource =
-    'Tekening 55.2 (T21c Motto Lake 450×225 White Mat) & Technische omschrijving §16.2 (tot plafond, staand, zilvergrijs gevoegd)';
+    'Tekening 55.2 & Opdrachtbevestiging (T21c Motto Lake 450×225 White Mat, liggend tot 2,60 m plafond, zilvergrijs gevoegd)';
   const ffCisternSource =
     'HomeByMe (17 cm diep × 100 cm hoog inbouwreservoir, 91 cm nis) & Technische omschrijving §16.2 (betegeld plateau)';
 
@@ -5187,17 +5283,16 @@ function buildSanitaryFinishesAndCisterns(
   );
   firstGroup.add(shaftInfill);
 
-  // 8. Shower Zone (0.90 × 1.20 m) — Continuous 30 × 30 cm bathroom floor tiles + flush 15 × 15 cm RVS doucheput
-  //    The continuous 30×30 cm Terra Maestricht Mat Lichtbeige floor of room_ff_badkamer runs seamlessly
-  //    across the shower floor (top surface at Y1 + 0.005 m). The square 15×15 cm brushed-stainless
-  //    doucheput sits cleanly above it with progressive polygonOffset so it stays crisp at all angles.
+  // 8. Shower Zone (0.90 × 1.20 m) — Flush 15 × 15 cm RVS doucheput aligned to the 15 × 15 cm shower tile grid
+  //    The dedicated 15×15 cm Terra Maestricht Mat Lichtbeige shower floor (ff_badkamer_douchevloer)
+  //    starts at (X = 0.414 m, Z = -7.286 m), so the 15×15 cm doucheput lands cleanly on tile (col 1, row 1).
+  //    The Saqu Modulo 120×210 cm brushed copper walk-in glass screen is placed via PLACED_ASSETS.
   const showerMinX = bathLeftInnerX + WALL_GAP + TILE_T; // 0.414 m
-  const showerMaxX = 1.30 + WALL_GAP + TILE_T;           // 1.306 m (~0.892 m flush with tiled divider end)
   const showerMaxZ = -7.28 - WALL_GAP - TILE_T;          // -7.286 m (flush with tiled divider shower face)
 
-  const drainX = showerMinX + 0.15 + 0.075; // Near left/divider-wall corner per Tekening 55.2
+  const drainX = showerMinX + 0.15 + 0.075; // Exact tile (col 1, row 1) near left/divider corner per Tekening 55.2
   const drainZ = showerMaxZ - 0.15 - 0.075;
-  const drainBaseY = Y1 + 0.006; // Cleanly above room_ff_badkamer top surface (Y1 + 0.005)
+  const drainBaseY = Y1 + 0.006; // Cleanly above ff_badkamer_douchevloer top surface (Y1 + 0.005)
   const drainGroup = new THREE.Group();
   drainGroup.position.set(drainX, drainBaseY, drainZ);
 
@@ -5255,97 +5350,4 @@ function buildSanitaryFinishesAndCisterns(
   drainGroup.add(drainCover);
 
   firstGroup.add(drainGroup);
-
-  // 9. Modern Frameless Walk-In Glass Shower Panel (Inloopdouche Glaswand 120 × 225 cm)
-  //    Attached directly to the tiled end of the 90 cm shower divider wall (Z = -7.286 m, X = 1.298 m)
-  //    extending 1.20 m along the shower zone with slim chrome U-channels & overhead stabilizer bar.
-  const glassX = showerMaxX - 0.008;  // 1.298 m: flush with outer tiled face of divider end
-  const glassStartZ = showerMaxZ;     // -7.286 m: anchored directly to divider wall shower face
-  const glassLen = 1.20;              // -7.286..-8.486 m (exact 1.20 m shower depth)
-  const glassEndZ = glassStartZ - glassLen;
-  const glassH = 2.25;                // 2.25 m tall walk-in glass screen (aligns nicely with 2.20–2.30 m openings)
-  const glassBottomY = Y1 + 0.0052;
-  const glassCenterZ = (glassStartZ + glassEndZ) / 2;
-
-  const showerGlassMat = new THREE.MeshStandardMaterial({
-    color: '#d6ebf0',
-    roughness: 0.08,
-    metalness: 0.10,
-    transparent: true,
-    opacity: 0.28,
-    depthWrite: false,
-  });
-  const glassEdgeMat = new THREE.MeshStandardMaterial({
-    color: '#b7d4dc',
-    roughness: 0.22,
-    metalness: 0.10,
-    transparent: true,
-    opacity: 0.52,
-    depthWrite: false,
-  });
-
-  const glassMeta = {
-    id: 'ff_badkamer_douchewand_glas',
-    label: 'Inloopdouche Glaswand (120 × 225 cm · Helder Veiligheidsglas)',
-    dimensionsLabel: '120 × 225 × 0.8 cm (incl. chroom U-profiel & stabilisatiestang)',
-    provenance: 'user_supplied' as const,
-    source: 'User specification & First floor HomeByMe: frameless walk-in glass screen attached to tiled shower divider wall',
-    floor: 'first' as const,
-    category: 'construction' as const,
-  };
-
-  // Clear 8 mm tempered glass panel
-  const glassPane = new THREE.Mesh(
-    new THREE.BoxGeometry(0.008, glassH - 0.014, glassLen - 0.018),
-    showerGlassMat
-  );
-  glassPane.position.set(glassX, glassBottomY + 0.014 + (glassH - 0.014) / 2, glassCenterZ - 0.009);
-  registerMesh(glassPane, 'window_glass_day', glassMeta, false, false);
-  firstGroup.add(glassPane);
-
-  // Subtle polished glass-edge lines along exposed top and rear edges so the plane reads crisply
-  const glassTopEdge = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.005, glassLen - 0.016), glassEdgeMat);
-  glassTopEdge.position.set(glassX, glassBottomY + glassH - 0.0025, glassCenterZ - 0.008);
-  registerMesh(glassTopEdge, 'window_glass_day', glassMeta, false, false);
-  firstGroup.add(glassTopEdge);
-
-  const glassRearEdge = new THREE.Mesh(new THREE.BoxGeometry(0.009, glassH - 0.014, 0.005), glassEdgeMat);
-  glassRearEdge.position.set(glassX, glassBottomY + 0.014 + (glassH - 0.014) / 2, glassEndZ + 0.0025);
-  registerMesh(glassRearEdge, 'window_glass_day', glassMeta, false, false);
-  firstGroup.add(glassRearEdge);
-
-  // Slim satin-chrome vertical wall U-channel anchored directly onto the end of the little tiled wall
-  const wallProfile = new THREE.Mesh(new THREE.BoxGeometry(0.018, glassH, 0.020), chromeMat);
-  wallProfile.position.set(glassX, glassBottomY + glassH / 2, glassStartZ - 0.010);
-  registerMesh(wallProfile, 'interior_wall_plaster', glassMeta, true, true);
-  firstGroup.add(wallProfile);
-
-  // Slim satin-chrome floor U-channel sealing the glass cleanly onto the shower tiles
-  const floorProfile = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.014, glassLen), chromeMat);
-  floorProfile.position.set(glassX, glassBottomY + 0.007, glassCenterZ);
-  registerMesh(floorProfile, 'interior_wall_plaster', glassMeta, false, true);
-  firstGroup.add(floorProfile);
-
-  // Horizontal chrome overhead stabilizer bar (stabilisatiestang) from glass top rear to left tiled wall
-  const stabY = glassBottomY + glassH - 0.022;
-  const stabZ = glassEndZ + 0.065;
-  const stabSpan = glassX - showerMinX;
-  const stabBar = new THREE.Mesh(
-    new THREE.BoxGeometry(stabSpan, 0.014, 0.014),
-    chromeMat
-  );
-  stabBar.position.set((showerMinX + glassX) / 2, stabY, stabZ);
-  registerMesh(stabBar, 'interior_wall_plaster', glassMeta, true, true);
-  firstGroup.add(stabBar);
-
-  // Wall mount plate & glass clamp for stabilizer bar
-  const stabWallPlate = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.032, 0.032), chromeMat);
-  stabWallPlate.position.set(showerMinX + 0.004, stabY, stabZ);
-  registerMesh(stabWallPlate, 'interior_wall_plaster', glassMeta, false, true);
-  firstGroup.add(stabWallPlate);
-
-  const stabGlassClamp = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.032, 0.032), chromeMat);
-  stabGlassClamp.position.set(glassX, stabY, stabZ);
-  registerMesh(stabGlassClamp, 'interior_wall_plaster', glassMeta, false, true);
-  firstGroup.add(stabGlassClamp);
 }

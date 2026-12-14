@@ -18,6 +18,7 @@ export type MaterialId =
   | 'floor_hall_warm'
   | 'floor_ground_tile'
   | 'floor_bathroom_tile'
+  | 'floor_bathroom_shower_tile'
   | 'floor_tile_beige'
   | 'floor_berging_concrete'
   | 'floor_bedroom_soft'
@@ -176,6 +177,15 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
   },
   // Bathroom & Ground Toilet Floor Tiles (T11b Terra Maestricht 300×300 Mat Lichtbeige 266v)
   floor_bathroom_tile: {
+    colorDay: '#ffffff',
+    colorNight: '#c9bfb0',
+    roughness: 0.84,
+    metalness: 0.01,
+    emissiveNight: '#ffd6a1',
+    emissiveIntensityNight: 0.12,
+  },
+  // Bathroom Shower Zone Floor Tiles (T11b Terra Maestricht 150×150 Mat Lichtbeige 266v)
+  floor_bathroom_shower_tile: {
     colorDay: '#ffffff',
     colorNight: '#c9bfb0',
     roughness: 0.84,

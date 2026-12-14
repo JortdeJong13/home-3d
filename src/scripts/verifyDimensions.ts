@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HOUSE_DIMENSIONS, getHouseWalls, getRoomFloors } from '../model/houseData';
+import { WALL_TILE_W_M, WALL_TILE_H_M } from '../model/wallTileTexture';
 import { formatDimension } from '../model/units';
 import { OPENING_PREFABS } from '../geometry/componentCatalog';
 import { ASSET_PREFABS, PLACED_ASSETS } from '../assets/assetRegistry';
@@ -1024,6 +1025,174 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   }
   console.log(
     `  ✓ Placed Draaifauteuil Léa world bounds: X=[${leaMinX.toFixed(3)}, ${leaMaxX.toFixed(3)}] (+${((leaMinX - 0.40) * 100).toFixed(1)} cm from left wall), Z=[${leaMinZ.toFixed(3)}, ${leaMaxZ.toFixed(3)}] (+${((-0.40 - leaMaxZ) * 100).toFixed(1)} cm from front wall), Y=[${leaMinY.toFixed(3)}, ${leaMaxY.toFixed(3)}]`
+  );
+}
+
+// 8. Verify 1st-Floor Bathroom Updates (15×15 cm Shower Tiles, 45×22.5 cm Wall Tiles, Fortifura Calvi Copper Set & Saqu Modulo Glass Screen)
+{
+  console.log('\nVerifying 1st-Floor Bathroom Floor/Wall Tiles, Fortifura Calvi Copper Shower Set & Saqu Modulo Glass Screen:');
+
+  // 8a. Confirm wall tiles are 45 × 22.5 cm horizontal (liggend)
+  assertClose(WALL_TILE_W_M, 0.450, 0.0005, 'Bathroom wall tile horizontal width (45.0 cm liggend)');
+  assertClose(WALL_TILE_H_M, 0.225, 0.0005, 'Bathroom wall tile vertical height (22.5 cm liggend)');
+
+  // 8b. Verify non-overlapping 30×30 cm main bathroom floor + 15×15 cm shower zone floor + aligned 15×15 cm doucheput
+  const mainBathEntry = house.meshRegistry.find((e) => e.mesh.userData.id === 'room_ff_badkamer');
+  const showerFloorEntry = house.meshRegistry.find((e) => e.mesh.userData.id === 'ff_badkamer_douchevloer');
+  const drainEntry = house.meshRegistry.find((e) => e.mesh.userData.id === 'ff_badkamer_doucheput');
+  if (!mainBathEntry || !showerFloorEntry || !drainEntry) {
+    throw new Error('Missing room_ff_badkamer, ff_badkamer_douchevloer, or ff_badkamer_doucheput in meshRegistry');
+  }
+  if (mainBathEntry.materialId !== 'floor_bathroom_tile') {
+    throw new Error(`Expected room_ff_badkamer materialId floor_bathroom_tile, got ${mainBathEntry.materialId}`);
+  }
+  if (showerFloorEntry.materialId !== 'floor_bathroom_shower_tile') {
+    throw new Error(`Expected ff_badkamer_douchevloer materialId floor_bathroom_shower_tile, got ${showerFloorEntry.materialId}`);
+  }
+  if (house.meshRegistry.some((e) => e.mesh.userData.id === 'ff_badkamer_douchewand_glas')) {
+    throw new Error('Legacy hardcoded chrome glass panel ff_badkamer_douchewand_glas should be removed');
+  }
+
+  mainBathEntry.mesh.updateMatrixWorld(true);
+  showerFloorEntry.mesh.updateMatrixWorld(true);
+  const mainBathBox = new THREE.Box3().setFromObject(mainBathEntry.mesh);
+  const showerFloorBox = new THREE.Box3().setFromObject(showerFloorEntry.mesh);
+  const drainBox = new THREE.Box3().setFromObject(drainEntry.mesh);
+
+  assertClose(mainBathBox.max.y, 2.855, 0.0005, 'Main 30×30 cm bathroom floor top at Y = +2.855 m');
+  assertClose(showerFloorBox.max.y, 2.855, 0.0005, 'Shower 15×15 cm floor top coplanar at Y = +2.855 m');
+  assertClose(showerFloorBox.min.x, 0.400, 0.0005, 'Shower 15×15 cm floor starts at left wall X = 0.400 m (0.414 m tiled)');
+  assertClose(showerFloorBox.max.x, 1.314, 0.0005, 'Shower 15×15 cm floor meets 30×30 cm grout seam at X = 1.314 m (0.900 m visible = 6×15 cm)');
+  assertClose(showerFloorBox.min.z, -8.486, 0.0005, 'Shower 15×15 cm floor rear edge aligns to Z = -8.486 m (1.200 m = 8×15 cm)');
+  assertClose(showerFloorBox.max.z, -7.286, 0.0005, 'Shower 15×15 cm floor front edge flush at divider tiles Z = -7.286 m');
+  assertClose(drainBox.min.x, 0.564, 0.001, 'RVS 15×15 cm doucheput minX aligns to col 1 (0.414 + 0.15 = 0.564 m)');
+  assertClose(drainBox.max.x, 0.714, 0.001, 'RVS 15×15 cm doucheput maxX aligns to col 2 (0.414 + 0.30 = 0.714 m)');
+  assertClose(drainBox.min.z, -7.586, 0.001, 'RVS 15×15 cm doucheput minZ aligns to row 2 (-7.286 - 0.30 = -7.586 m)');
+  assertClose(drainBox.max.z, -7.436, 0.001, 'RVS 15×15 cm doucheput maxZ aligns to row 1 (-7.286 - 0.15 = -7.436 m)');
+
+  // Verify zero top-face triangles of main 30×30 cm bathroom floor intrude into the 15×15 cm shower zone (zero Z-fighting)
+  {
+    const pos = mainBathEntry.mesh.geometry.getAttribute('position');
+    const norm = mainBathEntry.mesh.geometry.getAttribute('normal');
+    const a = new THREE.Vector3();
+    const b = new THREE.Vector3();
+    const c = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i += 3) {
+      if (norm && norm.getY(i) < 0.5) continue;
+      a.fromBufferAttribute(pos, i).applyMatrix4(mainBathEntry.mesh.matrixWorld);
+      b.fromBufferAttribute(pos, i + 1).applyMatrix4(mainBathEntry.mesh.matrixWorld);
+      c.fromBufferAttribute(pos, i + 2).applyMatrix4(mainBathEntry.mesh.matrixWorld);
+      const cx = (a.x + b.x + c.x) / 3;
+      const cz = (a.z + b.z + c.z) / 3;
+      if (cx > 0.402 && cx < 1.312 && cz > -8.484 && cz < -7.288) {
+        throw new Error(
+          `Main 30×30 cm bathroom floor triangle overlaps 15×15 cm shower zone at (${cx.toFixed(3)}, ${cz.toFixed(3)})!`
+        );
+      }
+    }
+    console.log('  ✓ Verified zero triangle overlap between 30×30 cm main floor and 15×15 cm shower zone (zero Z-fighting)');
+  }
+
+  // 8c. Verify Fortifura Calvi PVD Geborsteld Koper Shower Set (SW970036 + SW1239442)
+  const calviPrefab = ASSET_PREFABS['fortifura_calvi_shower_copper'];
+  if (!calviPrefab) {
+    throw new Error('Missing fortifura_calvi_shower_copper in ASSET_PREFABS');
+  }
+  const isolatedCalvi = calviPrefab.build3D({
+    width: calviPrefab.defaultDimensions.width.metres,
+    depth: calviPrefab.defaultDimensions.depth.metres,
+    height: calviPrefab.defaultDimensions.height.metres,
+    getMat: () => new THREE.MeshStandardMaterial(),
+  });
+  isolatedCalvi.updateMatrixWorld(true);
+  const isoCalviBox = new THREE.Box3().setFromObject(isolatedCalvi);
+  const isoCalviSize = isoCalviBox.getSize(new THREE.Vector3());
+  const isoCalviCenter = isoCalviBox.getCenter(new THREE.Vector3());
+
+  assertClose(isoCalviSize.x, 0.272, 0.001, 'Isolated Fortifura Calvi width (27.2 cm SW970036)');
+  assertClose(isoCalviSize.z, 0.101, 0.001, 'Isolated Fortifura Calvi depth (10.1 cm SW970036)');
+  assertClose(isoCalviSize.y, 1.420, 0.002, 'Isolated Fortifura Calvi total height (142.0 cm incl. 90 cm glijstang)');
+  assertClose(isoCalviBox.min.y, 0.0, 0.001, 'Isolated Fortifura Calvi hose loop sits flush at local Y = 0.000 m');
+  assertClose(isoCalviCenter.x, 0.0, 0.001, 'Isolated Fortifura Calvi centered in X');
+  assertClose(isoCalviCenter.z, 0.0, 0.001, 'Isolated Fortifura Calvi centered in Z');
+
+  const calviMeshes = house.meshRegistry
+    .filter((e) => e.mesh.userData.id === 'ff_badkamer_doucheset')
+    .map((e) => e.mesh);
+  if (calviMeshes.length === 0) {
+    throw new Error('Missing placed ff_badkamer_doucheset in meshRegistry');
+  }
+  const placedCalviBox = new THREE.Box3();
+  for (const m of calviMeshes) {
+    m.updateMatrixWorld(true);
+    placedCalviBox.expandByObject(m);
+  }
+  const placedCalviCenter = placedCalviBox.getCenter(new THREE.Vector3());
+  assertClose(placedCalviBox.min.x, 0.414, 0.001, 'Placed Fortifura Calvi rosettes/brackets flush on left shower tiles (X = 0.414 m)');
+  assertClose(placedCalviBox.max.x, 0.515, 0.001, 'Placed Fortifura Calvi projects 10.1 cm into shower (X = 0.515 m)');
+  assertClose(placedCalviCenter.z, -7.886, 0.001, 'Placed Fortifura Calvi centered in 1.20 m shower zone (Z = -7.886 m)');
+  assertClose(placedCalviBox.min.y, 2.85 + 0.76, 0.002, 'Placed Fortifura Calvi hose loop bottom at +0.76 m above bath floor');
+  assertClose(placedCalviBox.max.y, 2.85 + 2.18, 0.002, 'Placed Fortifura Calvi 90 cm slide bar top at +2.18 m above bath floor');
+
+  // 8d. Verify Saqu Modulo 120 × 210 cm Geborsteld Koper Walk-In Glass Screen (MDW120HGBK)
+  const saquPrefab = ASSET_PREFABS['saqu_modulo_shower_glass'];
+  if (!saquPrefab) {
+    throw new Error('Missing saqu_modulo_shower_glass in ASSET_PREFABS');
+  }
+  const isolatedSaqu = saquPrefab.build3D({
+    width: saquPrefab.defaultDimensions.width.metres,
+    depth: saquPrefab.defaultDimensions.depth.metres,
+    height: saquPrefab.defaultDimensions.height.metres,
+    getMat: () => new THREE.MeshStandardMaterial(),
+  });
+  isolatedSaqu.updateMatrixWorld(true);
+  const isoSaquBox = new THREE.Box3().setFromObject(isolatedSaqu);
+  const isoSaquSize = isoSaquBox.getSize(new THREE.Vector3());
+  const isoSaquCenter = isoSaquBox.getCenter(new THREE.Vector3());
+
+  assertClose(isoSaquSize.x, 0.900, 0.001, 'Isolated Saqu Modulo default stabilizer width (90.0 cm)');
+  assertClose(isoSaquSize.z, 1.200, 0.001, 'Isolated Saqu Modulo glass + profile depth (120.0 cm)');
+  assertClose(isoSaquSize.y, 2.100, 0.001, 'Isolated Saqu Modulo glass height (210.0 cm)');
+  assertClose(isoSaquBox.min.y, 0.0, 0.0005, 'Isolated Saqu Modulo rests flush at local Y = 0.000 m');
+  assertClose(isoSaquCenter.x, 0.0, 0.001, 'Isolated Saqu Modulo centered in X');
+  assertClose(isoSaquCenter.z, 0.0, 0.001, 'Isolated Saqu Modulo centered in Z');
+
+  const saquMeshes = house.meshRegistry
+    .filter((e) => e.mesh.userData.id === 'ff_badkamer_douchewand_saqu_modulo')
+    .map((e) => e.mesh);
+  if (saquMeshes.length === 0) {
+    throw new Error('Missing placed ff_badkamer_douchewand_saqu_modulo in meshRegistry');
+  }
+  const placedSaquBox = new THREE.Box3();
+  let glassCastShadowCount = 0;
+  for (const m of saquMeshes) {
+    m.updateMatrixWorld(true);
+    placedSaquBox.expandByObject(m);
+    if ((m.material as THREE.Material)?.transparent && m.castShadow) {
+      glassCastShadowCount++;
+    }
+  }
+  if (glassCastShadowCount > 0) {
+    throw new Error('Transparent Saqu Modulo glass meshes should not cast opaque shadows');
+  }
+  assertClose(placedSaquBox.min.y, 2.850, 0.001, 'Placed Saqu Modulo glass screen rests flush on 1st floor (+2.850 m)');
+  assertClose(placedSaquBox.max.y, 2.850 + 2.100, 0.001, 'Placed Saqu Modulo top reaches exact +2.100 m above 1st floor (+4.950 m)');
+  assertClose(placedSaquBox.min.x, 0.414, 0.001, 'Placed Saqu Modulo stabilizer wall bracket flush on left shower tiles (X = 0.414 m)');
+  assertClose(placedSaquBox.max.x, 1.306, 0.001, 'Placed Saqu Modulo U-profile outer face flush with divider wall end (X = 1.306 m)');
+  assertClose(placedSaquBox.max.z, -7.286, 0.001, 'Placed Saqu Modulo U-profile back flush on divider wall shower face (Z = -7.286 m)');
+  assertClose(placedSaquBox.min.z, -8.486, 0.001, 'Placed Saqu Modulo free rear glass edge aligns with 15×15 cm shower floor (Z = -8.486 m)');
+
+  const stabBarMesh = saquMeshes.find((m) => m.name === 'saqu_stabilizer_bar_90cm');
+  if (!stabBarMesh) {
+    throw new Error('Missing saqu_stabilizer_bar_90cm mesh in placed Saqu Modulo');
+  }
+  const stabBarBox = new THREE.Box3().setFromObject(stabBarMesh);
+  const zClearShowerToStab = placedCalviBox.min.z - stabBarBox.max.z;
+  if (zClearShowerToStab < 0.30) {
+    throw new Error(`Stabilizer bar too close to Fortifura Calvi shower set (clear=${zClearShowerToStab.toFixed(3)} m)`);
+  }
+  console.log(
+    `  ✓ Verified Fortifura Calvi shower set & Saqu Modulo stabilizer clearance: +${(zClearShowerToStab * 100).toFixed(1)} cm along left shower wall`
   );
 }
 
