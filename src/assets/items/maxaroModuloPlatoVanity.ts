@@ -1,0 +1,1064 @@
+import * as THREE from 'three';
+import { AssetPrefabDefinition } from '../assetTypes';
+import { cm } from '../../model/units';
+import { createBrushedCopperMaterials } from './brushedCopperMaterial';
+
+const OAK_TEX_SIZE = 512;
+
+function clamp(v: number, min: number, max: number): number {
+  return v < min ? min : v > max ? max : v;
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function hash2D(ix: number, iy: number, seed = 0): number {
+  let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
+  n = (n ^ (n >>> 13)) >>> 0;
+  n = Math.imul(n, 1274126177) >>> 0;
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+function periodicNoise2D(x: number, y: number, px: number, py: number, seed: number): number {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+
+  const x0 = ((ix % px) + px) % px;
+  const x1 = (x0 + 1) % px;
+  const y0 = ((iy % py) + py) % py;
+  const y1 = (y0 + 1) % py;
+
+  const a = hash2D(x0, y0, seed);
+  const b = hash2D(x1, y0, seed);
+  const c = hash2D(x0, y1, seed);
+  const d = hash2D(x1, y1, seed);
+
+  return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
+}
+
+interface LightOakTextureSet {
+  map: THREE.DataTexture;
+  bumpMap: THREE.DataTexture;
+}
+
+let cachedLightOakTextures: LightOakTextureSet | null = null;
+
+/**
+ * Generates (and caches) a seamless procedural 512×512 "Lichtbruin eiken" wood grain texture
+ * matched to the Maxaro Modulo Plato light-oak finish (horizontal flowing oak grain along U,
+ * gentle cathedral bands, subtle tactile wood pores, and occasional soft natural oak knots).
+ */
+function getModuloLightOakTextures(): LightOakTextureSet {
+  if (cachedLightOakTextures) return cachedLightOakTextures;
+
+  const albedo = new Uint8Array(OAK_TEX_SIZE * OAK_TEX_SIZE * 4);
+  const bump = new Uint8Array(OAK_TEX_SIZE * OAK_TEX_SIZE * 4);
+
+  // Subtle organic oak knots matching the natural light-oak fronts in the Maxaro photo
+  const knots: Array<{ u: number; v: number; ru: number; rv: number; strength: number }> = [
+    { u: 0.18, v: 0.32, ru: 0.028, rv: 0.015, strength: 0.34 },
+    { u: 0.56, v: 0.68, ru: 0.022, rv: 0.013, strength: 0.28 },
+    { u: 0.81, v: 0.24, ru: 0.025, rv: 0.014, strength: 0.30 },
+    { u: 0.39, v: 0.84, ru: 0.018, rv: 0.011, strength: 0.24 },
+  ];
+
+  for (let py = 0; py < OAK_TEX_SIZE; py++) {
+    const v = (py + 0.5) / OAK_TEX_SIZE;
+    for (let px = 0; px < OAK_TEX_SIZE; px++) {
+      const u = (px + 0.5) / OAK_TEX_SIZE;
+
+      // Knot warp + subtle warm-brown oak knot shading (periodic wrap across tile edges)
+      let knotShade = 0;
+      let knotWarp = 0;
+      for (const k of knots) {
+        let du = u - k.u;
+        if (du > 0.5) du -= 1;
+        if (du < -0.5) du += 1;
+        let dv = v - k.v;
+        if (dv > 0.5) dv -= 1;
+        if (dv < -0.5) dv += 1;
+
+        const nx = du / k.ru;
+        const ny = dv / k.rv;
+        const dist2 = nx * nx + ny * ny;
+        if (dist2 < 10.0) {
+          const dist = Math.sqrt(dist2);
+          knotWarp += Math.exp(-dist2 * 0.40) * 0.024 * (ny >= 0 ? 1 : -1);
+          knotShade += (1.0 - smoothstep(0.28, 1.35, dist)) * k.strength;
+        }
+      }
+
+      // Flowing horizontal grain along U, gentle undulating cathedral rings across V
+      const macroFlow = periodicNoise2D(u * 3, v * 10, 3, 10, 19);
+      const medFlow = periodicNoise2D(u * 6, v * 22, 6, 22, 47);
+      const fiberStreak = periodicNoise2D(u * 8, v * 64, 8, 64, 89);
+      const finePore = periodicNoise2D(u * 24, v * 128, 24, 128, 137);
+      const boardTone = periodicNoise2D(u * 2, v * 4, 2, 4, 211);
+
+      const warpedV = v + (macroFlow - 0.5) * 0.085 + (medFlow - 0.5) * 0.025 + knotWarp;
+      const ringWave = 0.5 + 0.5 * Math.sin(warpedV * Math.PI * 16 + macroFlow * 3.8);
+      const softRing = Math.pow(ringWave, 0.72);
+      const poreIndent = smoothstep(0.78, 0.96, finePore);
+
+      const grainVal = clamp(
+        0.52 +
+          (softRing - 0.5) * 0.28 +
+          (fiberStreak - 0.5) * 0.20 +
+          (boardTone - 0.5) * 0.16 -
+          poreIndent * 0.06 -
+          knotShade,
+        0,
+        1
+      );
+
+      // Warm sandy-honey "Lichtbruin eiken" palette matched to reference photo:
+      // Deep grain #ab8c68 -> Mid oak #c9ab87 -> Warm light oak highlight #dcc3a2
+      let r: number;
+      let g: number;
+      let b: number;
+      if (grainVal < 0.5) {
+        const t = grainVal * 2.0;
+        r = lerp(171, 201, t);
+        g = lerp(140, 171, t);
+        b = lerp(104, 135, t);
+      } else {
+        const t = (grainVal - 0.5) * 2.0;
+        r = lerp(201, 220, t);
+        g = lerp(171, 195, t);
+        b = lerp(135, 162, t);
+      }
+
+      const idx = (py * OAK_TEX_SIZE + px) * 4;
+      albedo[idx] = Math.round(clamp(r, 0, 255));
+      albedo[idx + 1] = Math.round(clamp(g, 0, 255));
+      albedo[idx + 2] = Math.round(clamp(b, 0, 255));
+      albedo[idx + 3] = 255;
+
+      const h = clamp(
+        128 + (softRing - 0.5) * 24 + (fiberStreak - 0.5) * 28 - poreIndent * 32 - knotShade * 28,
+        0,
+        255
+      );
+      const hb = Math.round(h);
+      bump[idx] = hb;
+      bump[idx + 1] = hb;
+      bump[idx + 2] = hb;
+      bump[idx + 3] = 255;
+    }
+  }
+
+  const makeTex = (data: Uint8Array<ArrayBuffer>, colorSpace: THREE.ColorSpace) => {
+    const tex = new THREE.DataTexture(data, OAK_TEX_SIZE, OAK_TEX_SIZE, THREE.RGBAFormat);
+    tex.colorSpace = colorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = true;
+    tex.anisotropy = 8;
+    tex.needsUpdate = true;
+    return tex;
+  };
+
+  cachedLightOakTextures = {
+    map: makeTex(albedo, THREE.SRGBColorSpace),
+    bumpMap: makeTex(bump, THREE.NoColorSpace),
+  };
+  return cachedLightOakTextures;
+}
+
+/**
+ * Applies clean planar UVs to a box or extruded cabinet panel.
+ * - `verticalGrain = false` (default): oak grain runs horizontally along X/Z faces (drawer fronts).
+ * - `verticalGrain = true`: oak grain runs vertically along Y (12 mm outer side panels, matching photo).
+ */
+function applyOakPanelUVs(
+  geometry: THREE.BufferGeometry,
+  uOffset: number,
+  vOffset: number,
+  verticalGrain = false
+): void {
+  const pos = geometry.getAttribute('position');
+  const norm = geometry.getAttribute('normal');
+  const uv = geometry.getAttribute('uv');
+  if (!pos || !norm || !uv) return;
+
+  const scaleU = 1.05; // ~0.95 m per horizontal grain repeat
+  const scaleV = 1.45; // ~0.69 m per cross-grain repeat
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const nx = Math.abs(norm.getX(i));
+    const ny = Math.abs(norm.getY(i));
+
+    let u: number;
+    let v: number;
+    if (verticalGrain) {
+      if (nx >= 0.5) {
+        u = y * scaleU + uOffset;
+        v = z * scaleV + vOffset;
+      } else if (ny >= 0.5) {
+        u = z * scaleU + uOffset;
+        v = x * scaleV + vOffset;
+      } else {
+        u = y * scaleU + uOffset;
+        v = x * scaleV + vOffset;
+      }
+    } else {
+      if (nx >= 0.5) {
+        u = z * scaleU + uOffset;
+        v = y * scaleV + vOffset;
+      } else if (ny >= 0.5) {
+        u = x * scaleU + uOffset;
+        v = z * scaleV + vOffset;
+      } else {
+        u = x * scaleU + uOffset;
+        v = y * scaleV + vOffset;
+      }
+    }
+    uv.setXY(i, u, v);
+  }
+  uv.needsUpdate = true;
+}
+
+/**
+ * Builds an extruded handleless (FP50 greeploos) drawer front with a crisp 42° recessed
+ * top finger-pull bevel groove along its upper edge, centered in X, spanning:
+ * - X: [-frontW/2, +frontW/2]
+ * - Y: [0, frontH]
+ * - Z: [0, frontThick] (back at Z = 0, flat front face at Z = +frontThick)
+ */
+function createHandlelessDrawerFrontGeo(
+  frontW: number,
+  frontH: number,
+  frontThick: number,
+  uOffset: number,
+  vOffset: number
+): THREE.BufferGeometry {
+  const bevelH = 0.018; // 1.8 cm crisp angled finger-pull chamfer along top edge
+  const topLipT = 0.005; // 5 mm flat back lip at top of bevel
+
+  // 2D profile in (X_shape = -Z_local, Y_shape = Y_local), extruded along +Z_shape -> rotated +90° around Y!
+  // Let's trace directly in (x = zLocal, y = yLocal) and rotateY(-Math.PI / 2):
+  // After rotateY(-PI/2): (x, y, z) -> (-z, y, x). So x -> +Z_local, -z -> X_local!
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.lineTo(frontThick, 0);
+  shape.lineTo(frontThick, frontH - bevelH);
+  shape.lineTo(topLipT, frontH);
+  shape.lineTo(0, frontH);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: frontW,
+    bevelEnabled: false,
+    steps: 1,
+  });
+  geo.rotateY(-Math.PI / 2);
+  geo.translate(frontW / 2, 0, 0);
+  geo.computeVertexNormals();
+  applyOakPanelUVs(geo, uOffset, vOffset, false);
+  return geo;
+}
+
+/**
+ * Builds the 1.2 cm Solid Surface countertop with a subtle architectural micro-bevel on
+ * the top perimeter, normalized to exact `width × thick × depth` centered in XZ, Y in [0, thick].
+ */
+function createSolidSurfaceTopGeo(
+  width: number,
+  thick: number,
+  depth: number
+): THREE.BufferGeometry {
+  const bevel = 0.0014;
+  const hw = width / 2 - bevel;
+  const hd = depth / 2 - bevel;
+  const r = 0.002; // crisp 2 mm architectural corner ease
+
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw + r, -hd);
+  shape.lineTo(hw - r, -hd);
+  shape.quadraticCurveTo(hw, -hd, hw, -hd + r);
+  shape.lineTo(hw, hd - r);
+  shape.quadraticCurveTo(hw, hd, hw - r, hd);
+  shape.lineTo(-hw + r, hd);
+  shape.quadraticCurveTo(-hw, hd, -hw, hd - r);
+  shape.lineTo(-hw, -hd + r);
+  shape.quadraticCurveTo(-hw, -hd, -hw + r, -hd);
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: Math.max(0.004, thick - 2 * bevel),
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 2,
+    curveSegments: 6,
+  });
+  geo.rotateX(-Math.PI / 2);
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox!;
+  geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
+
+  // Normalize to exact target dimensions (0.0 mm error)
+  geo.computeBoundingBox();
+  const bb2 = geo.boundingBox!;
+  geo.scale(
+    width / (bb2.max.x - bb2.min.x),
+    thick / (bb2.max.y - bb2.min.y),
+    depth / (bb2.max.z - bb2.min.z)
+  );
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Builds the Maxaro Clasico round thin-walled ceramic vessel bowl (`K120-0280MW`):
+ * - Outer diameter: exact Ø 35.5 cm (R = 0.1775 m)
+ * - Height: exact 12.0 cm (Y: 0.000 .. 0.120 m)
+ * - Vertical upper walls transitioning smoothly via a soft bottom curve to the countertop base,
+ *   thin ~8 mm rounded upper rim, and gently sloped concave inner basin floor.
+ */
+function createClasicoVesselBowlGeo(): THREE.BufferGeometry {
+  const outerR = 0.1775; // Exact Ø 35.5 cm
+  const wallT = 0.008;   // Crisp 8 mm thin-walled ceramic
+  const innerR = outerR - wallT; // 0.1695 m
+  const h = 0.120;       // Exact 12.0 cm height
+  const baseR = 0.136;   // Slightly tapered seated base per Maxaro photo
+  const curveH = 0.038;  // Smooth lower curve height
+
+  const pts: THREE.Vector2[] = [];
+  // Center bottom (closed solid base resting flush on countertop Y = 0)
+  pts.push(new THREE.Vector2(0.0005, 0.0));
+  pts.push(new THREE.Vector2(baseR, 0.0));
+
+  // Smooth lower exterior transition curve (quarter-ellipse from baseR -> outerR)
+  const lowerSegs = 10;
+  for (let i = 1; i <= lowerSegs; i++) {
+    const a = (i / lowerSegs) * (Math.PI / 2);
+    const r = baseR + (outerR - baseR) * Math.sin(a);
+    const y = curveH * (1 - Math.cos(a));
+    pts.push(new THREE.Vector2(r, y));
+  }
+
+  // Straight vertical upper exterior wall
+  pts.push(new THREE.Vector2(outerR, h - 0.004));
+
+  // Smoothly rounded 8 mm ceramic top lip peaking at exact Y = 0.120 m
+  const rimR = wallT / 2;
+  const rimMidR = outerR - rimR;
+  const rimMidY = h - rimR;
+  for (let i = 1; i <= 8; i++) {
+    const a = (i / 8) * Math.PI;
+    const r = rimMidR + rimR * Math.cos(a);
+    const y = rimMidY + rimR * Math.sin(a);
+    pts.push(new THREE.Vector2(r, y));
+  }
+
+  // Straight vertical inner basin wall
+  pts.push(new THREE.Vector2(innerR, 0.046));
+
+  // Smooth inner concave bowl floor curving gently into central drain recess
+  const innerCurvePts: Array<[number, number]> = [
+    [0.166, 0.036],
+    [0.156, 0.027],
+    [0.138, 0.021],
+    [0.110, 0.0175],
+    [0.072, 0.0155],
+    [0.036, 0.014],
+    [0.033, 0.0115],
+    [0.0005, 0.0115],
+  ];
+  for (const [r, y] of innerCurvePts) {
+    pts.push(new THREE.Vector2(r, y));
+  }
+
+  const geo = new THREE.LatheGeometry(pts, 48);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Builds one Maxaro Radius High Brushed Copper Opbouw Basin Faucet (`55.003.591KP`):
+ * - Total height: exact 32.5 cm (Y: 0.000 .. 0.325 m)
+ * - Spout height: 22.5 cm (aerator outlet at Y = 0.225 m)
+ * - Extended spout length: 20.0 cm (aerator outlet at Z = +0.200 m along local +Z)
+ * - Slim cylindrical column (Ø 3.7 cm) with Ø 4.8 cm base ring, slender horizontal
+ *   spout curving down softly at the tip, and slim upper pin lever parallel to the spout.
+ */
+function buildRadiusHighCopperFaucetGroup(
+  copperMat: THREE.MeshStandardMaterial,
+  copperAccentMat: THREE.MeshStandardMaterial,
+  copperSeamMat: THREE.MeshStandardMaterial,
+  namePrefix: string
+): THREE.Group {
+  const faucet = new THREE.Group();
+  faucet.name = namePrefix;
+
+  const totalH = 0.325; // Exact 32.5 cm total height
+  const bodyR = 0.0185; // Ø 3.7 cm slender cylindrical column
+  const baseR = 0.024;  // Ø 4.8 cm base collar ring
+  const baseH = 0.006;
+
+  // 1. Slim base escutcheon collar resting flush on countertop (Y = 0)
+  const baseCollar = new THREE.Mesh(
+    new THREE.CylinderGeometry(baseR * 0.96, baseR, baseH, 28),
+    copperAccentMat
+  );
+  baseCollar.name = `${namePrefix}_base_collar`;
+  baseCollar.position.y = baseH / 2;
+  faucet.add(baseCollar);
+
+  // 2. Tall slender vertical column up to top mixer cartridge seam
+  const seamY = 0.286;
+  const seamH = 0.0016;
+  const lowerBodyH = seamY - baseH;
+  const lowerBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(bodyR, bodyR, lowerBodyH, 28),
+    copperMat
+  );
+  lowerBody.name = `${namePrefix}_body`;
+  lowerBody.position.y = baseH + lowerBodyH / 2;
+  faucet.add(lowerBody);
+
+  // Hairline dark bronze seam ring below upper mixer cap
+  const seamRing = new THREE.Mesh(
+    new THREE.CylinderGeometry(bodyR * 0.96, bodyR * 0.96, seamH, 24),
+    copperSeamMat
+  );
+  seamRing.name = `${namePrefix}_seam`;
+  seamRing.position.y = seamY + seamH / 2;
+  faucet.add(seamRing);
+
+  // Upper cylindrical mixer cap reaching exact Y = 0.325 m
+  const capBottomY = seamY + seamH;
+  const capH = totalH - capBottomY;
+  const topCap = new THREE.Mesh(
+    new THREE.CylinderGeometry(bodyR, bodyR, capH, 28),
+    copperMat
+  );
+  topCap.name = `${namePrefix}_top_cap`;
+  topCap.position.y = capBottomY + capH / 2;
+  faucet.add(topCap);
+
+  // 3. Slim horizontal pin mixer lever near top of cap (extending along +Z above spout, matching photo)
+  const leverY = 0.307;
+  const leverHubLen = 0.010;
+  const leverHubGeo = new THREE.CylinderGeometry(0.0065, 0.0075, leverHubLen, 16);
+  leverHubGeo.rotateX(Math.PI / 2);
+  const leverHub = new THREE.Mesh(leverHubGeo, copperAccentMat);
+  leverHub.name = `${namePrefix}_lever_hub`;
+  leverHub.position.set(0, leverY, bodyR + leverHubLen / 2 - 0.002);
+  faucet.add(leverHub);
+
+  const leverPinLen = 0.048;
+  const leverPinGeo = new THREE.CylinderGeometry(0.0030, 0.0038, leverPinLen, 14);
+  leverPinGeo.rotateX(Math.PI / 2);
+  const leverPin = new THREE.Mesh(leverPinGeo, copperMat);
+  leverPin.name = `${namePrefix}_lever_pin`;
+  leverPin.position.set(0, leverY, bodyR + leverHubLen - 0.003 + leverPinLen / 2);
+  faucet.add(leverPin);
+
+  // 4. Slender extended horizontal spout (20.0 cm reach, 22.5 cm spout outlet height)
+  // Exits at Y = 0.258 m, gently horizontal with slight clean downward arc to aerator tip at (0, 0.225, 0.200)
+  const spoutR = 0.0085; // Ø 1.7 cm sleek cylindrical spout
+  const spoutPath = new THREE.CurvePath<THREE.Vector3>();
+  spoutPath.add(
+    new THREE.LineCurve3(
+      new THREE.Vector3(0, 0.258, bodyR - 0.004),
+      new THREE.Vector3(0, 0.258, 0.162)
+    )
+  );
+  spoutPath.add(
+    new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(0, 0.258, 0.162),
+      new THREE.Vector3(0, 0.258, 0.194),
+      new THREE.Vector3(0, 0.233, 0.199)
+    )
+  );
+  spoutPath.add(
+    new THREE.LineCurve3(
+      new THREE.Vector3(0, 0.233, 0.199),
+      new THREE.Vector3(0, 0.226, 0.200)
+    )
+  );
+
+  const spoutMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(spoutPath, 32, spoutR, 18, false),
+    copperMat
+  );
+  spoutMesh.name = `${namePrefix}_spout`;
+  faucet.add(spoutMesh);
+
+  // Subtle recessed aerator nozzle collar at exact spout height Y = 0.225 m, reach Z = 0.200 m
+  const aerator = new THREE.Mesh(
+    new THREE.CylinderGeometry(spoutR * 0.92, spoutR * 0.88, 0.004, 18),
+    copperAccentMat
+  );
+  aerator.name = `${namePrefix}_aerator`;
+  aerator.position.set(0, 0.225, 0.200);
+  faucet.add(aerator);
+
+  return faucet;
+}
+
+/**
+ * Maxaro Modulo Plato 160 cm Floating Double Vanity + Solid Surface Top + 2× Clasico Bowls + 2× Radius High Copper Faucets
+ *
+ * Exact verified product composition (finalized Maxaro bathroom configuration):
+ * - Cabinet (`BMK18-02563`): 2× `C17-0800` modules + 4× `FP50-0800` handleless oak fronts + 12 mm side panels
+ *   - Overall size: 160.4 × 46.0 × 63.0 cm (Lichtbruin eiken), wall-hung at +13.8 cm above bathroom floor
+ *   - All 4 drawers (`drawer_tl`, `drawer_bl`, `drawer_tr`, `drawer_br`) smoothly slide open 35.0 cm on hover
+ *     and toggle-pin open on click, with matte metal interior boxes and open-rear U-shaped siphon cutouts on upper drawers.
+ * - Countertop (`T16-1600-19500`): 160.4 × 46.0 × 1.2 cm matte white Solid Surface (Y = +76.8..+78.0 cm)
+ * - 2× Maxaro Clasico round ceramic vessel bowls (`K120-0280MW`): Ø 35.5 × 12.0 cm (Y = +78.0..+90.0 cm)
+ *   centered at X = ±40.0 cm, Z = +2.5 cm, each with Ø 6.3 cm brushed-copper click-clack drain (`99.000.604KP`).
+ * - 2× Maxaro Radius High copper opbouw faucets (`55.003.591KP`): 32.5 cm tall (Y = +78.0..+110.5 cm),
+ *   22.5 cm spout height, 20.0 cm extended spout length, mounted symmetrically at 10 o'clock / 2 o'clock (`Schuin`).
+ *
+ * Local coordinate system (160.4 × 46.0 × 96.7 cm, placed at elevationOffsetY = 0.138 m):
+ * - X spans [-0.802, +0.802 m] (exact 160.4 cm)
+ * - Y spans [0.000, +0.967 m] (0.000 = cabinet bottom -> 0.630 = cabinet top -> 0.642 = countertop -> 0.762 = bowl rim -> 0.967 = faucet top)
+ * - Z spans [-0.230, +0.230 m] (back panel flush on tiled wall at -0.230 m, closed drawer fronts & top flush at +0.230 m)
+ */
+export const maxaroModuloPlatoVanityPrefab: AssetPrefabDefinition = {
+  prefabId: 'maxaro_modulo_plato_vanity_160',
+  defaultLabel: 'Maxaro Modulo Plato 160 cm Badkamermeubel (Lichtbruin Eiken · Clasico · Radius Koper)',
+  defaultDimensions: {
+    width: cm(
+      160.4,
+      'user_supplied',
+      'Maxaro Modulo Plato BMK18-02563 (2× C17-0800 + 12 mm zijpanelen) + Solid Surface top T16-1600-19500: 160.4 cm'
+    ),
+    depth: cm(
+      46.0,
+      'user_supplied',
+      'Maxaro Modulo Plato 160 cm onderkast & Solid Surface top diepte: 46.0 cm'
+    ),
+    height: cm(
+      96.7,
+      'calculated',
+      '63.0 cm kast + 1.2 cm Solid Surface top + 32.5 cm Radius High koperen kraan = 96.7 cm (gemonteerd op +13.8 cm -> +110.5 cm)'
+    ),
+  },
+  build3D: ({ width, depth, height, registerInteractiveDoor }) => {
+    const group = new THREE.Group();
+    const oakTex = getModuloLightOakTextures();
+    const { primary: copperMat, accent: copperAccentMat, seam: copperSeamMat } =
+      createBrushedCopperMaterials();
+
+    // --- Materials (soft matte architectural diorama calibration) ---
+    const oakFrontMat = new THREE.MeshStandardMaterial({
+      color: '#ffffff',
+      map: oakTex.map,
+      bumpMap: oakTex.bumpMap,
+      bumpScale: 0.0007,
+      roughness: 0.85,
+      metalness: 0.0,
+    });
+    const oakGripShadowMat = new THREE.MeshStandardMaterial({
+      color: '#b2936f',
+      roughness: 0.89,
+      metalness: 0.0,
+    });
+    const carcassMat = new THREE.MeshStandardMaterial({
+      color: '#eae7e1',
+      roughness: 0.89,
+      metalness: 0.0,
+    });
+    const drawerMetalSideMat = new THREE.MeshStandardMaterial({
+      color: '#d4d6d9',
+      roughness: 0.58,
+      metalness: 0.14,
+    });
+    const drawerFloorMat = new THREE.MeshStandardMaterial({
+      color: '#e6e4df',
+      roughness: 0.86,
+      metalness: 0.0,
+    });
+    const runnerSteelMat = new THREE.MeshStandardMaterial({
+      color: '#b5bac0',
+      roughness: 0.42,
+      metalness: 0.36,
+    });
+    const siphonMat = new THREE.MeshStandardMaterial({
+      color: '#cfd2d6',
+      roughness: 0.52,
+      metalness: 0.22,
+    });
+    const solidSurfaceMat = new THREE.MeshStandardMaterial({
+      color: '#f5f4f0',
+      roughness: 0.86,
+      metalness: 0.0,
+    });
+    const ceramicBowlMat = new THREE.MeshStandardMaterial({
+      color: '#f7f6f3',
+      roughness: 0.82,
+      metalness: 0.0,
+    });
+    const drainRecessMat = new THREE.MeshStandardMaterial({
+      color: '#524942',
+      roughness: 0.76,
+      metalness: 0.12,
+    });
+    const triggerMat = new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+
+    // --- Canonical Sub-Assembly Coordinates ---
+    const halfW = width / 2;       // 0.802 m
+    const halfD = depth / 2;       // 0.230 m
+    const cabinetH = 0.630;        // 63.0 cm cabinet body
+    const topThick = 0.012;        // 1.2 cm Solid Surface countertop
+    const topSurfaceY = cabinetH + topThick; // 0.642 m (+78.0 cm above bathroom floor)
+    const sidePanelT = 0.012;      // 12 mm outer light-oak side panels
+    const frontThick = 0.022;      // 2.2 cm FP50-0800 drawer fronts
+    const frontBackZ = halfD - frontThick; // +0.208 m
+
+    // =========================================================================
+    // 1. CABINET CARCASS + 12 MM LIGHT-OAK SIDE PANELS (Y: 0.000 .. 0.630 m)
+    // =========================================================================
+    const sidePanelDepth = depth - frontThick; // 0.438 m (from back wall -0.230 to +0.208)
+    for (const side of [-1, 1] as const) {
+      const sideGeo = new THREE.BoxGeometry(sidePanelT, cabinetH, sidePanelDepth);
+      applyOakPanelUVs(sideGeo, side < 0 ? 0.14 : 0.62, side < 0 ? 0.21 : 0.48, true);
+      const sidePanel = new THREE.Mesh(sideGeo, oakFrontMat);
+      sidePanel.name = side < 0 ? 'vanity_side_panel_left' : 'vanity_side_panel_right';
+      sidePanel.position.set(
+        side * (halfW - sidePanelT / 2),
+        cabinetH / 2,
+        -halfD + sidePanelDepth / 2
+      );
+      group.add(sidePanel);
+    }
+
+    const innerSpanW = width - 2 * sidePanelT; // 1.580 m between oak side panels
+    const backT = 0.016;
+    const carcassBack = new THREE.Mesh(
+      new THREE.BoxGeometry(innerSpanW, cabinetH, backT),
+      carcassMat
+    );
+    carcassBack.name = 'vanity_carcass_back';
+    carcassBack.position.set(0, cabinetH / 2, -halfD + backT / 2);
+    group.add(carcassBack);
+
+    const botT = 0.016;
+    const carcassInteriorDepth = sidePanelDepth - backT - 0.002; // stops 2 mm behind drawer fronts
+    const carcassInteriorCenterZ = -halfD + backT + carcassInteriorDepth / 2;
+    const carcassBottom = new THREE.Mesh(
+      new THREE.BoxGeometry(innerSpanW, botT, carcassInteriorDepth),
+      carcassMat
+    );
+    carcassBottom.name = 'vanity_carcass_bottom';
+    carcassBottom.position.set(0, botT / 2, carcassInteriorCenterZ);
+    group.add(carcassBottom);
+
+    // Inner carcass melamine side liners (1.4 cm inside the 12 mm oak exterior cheeks)
+    const innerSideT = 0.014;
+    for (const side of [-1, 1] as const) {
+      const liner = new THREE.Mesh(
+        new THREE.BoxGeometry(innerSideT, cabinetH - botT, carcassInteriorDepth),
+        carcassMat
+      );
+      liner.name = side < 0 ? 'vanity_inner_wall_left' : 'vanity_inner_wall_right';
+      liner.position.set(
+        side * (halfW - sidePanelT - innerSideT / 2),
+        botT + (cabinetH - botT) / 2,
+        carcassInteriorCenterZ
+      );
+      group.add(liner);
+    }
+
+    // Central structural divider wall between the two C17-0800 80 cm cabinet modules
+    const centerDivT = 0.018;
+    const centerDivider = new THREE.Mesh(
+      new THREE.BoxGeometry(centerDivT, cabinetH - botT, carcassInteriorDepth),
+      carcassMat
+    );
+    centerDivider.name = 'vanity_center_divider';
+    centerDivider.position.set(0, botT + (cabinetH - botT) / 2, carcassInteriorCenterZ);
+    group.add(centerDivider);
+
+    // Top rear structural rail & recessed warm-oak finger-pull shadow rails behind bevel grooves
+    const topRearRail = new THREE.Mesh(
+      new THREE.BoxGeometry(innerSpanW - 2 * innerSideT, 0.018, 0.065),
+      carcassMat
+    );
+    topRearRail.name = 'vanity_top_rear_rail';
+    topRearRail.position.set(0, cabinetH - 0.009, -halfD + backT + 0.0325);
+    group.add(topRearRail);
+
+    // Subtle recessed warm-oak grip-channel rails tucked behind the upper & lower bevel grooves
+    for (const [tag, railY, railH] of [
+      ['upper', cabinetH - 0.010, 0.018],
+      ['lower', 0.312, 0.016],
+    ] as const) {
+      const gripBacking = new THREE.Mesh(
+        new THREE.BoxGeometry(innerSpanW - 2 * innerSideT, railH, 0.016),
+        oakGripShadowMat
+      );
+      gripBacking.name = `vanity_grip_channel_${tag}`;
+      gripBacking.position.set(0, railY, frontBackZ - 0.010);
+      group.add(gripBacking);
+    }
+
+    // Horizontal steel soft-close drawer runner rails inside both bays
+    const bayOuterInnerX = halfW - sidePanelT - innerSideT; // 0.776 m
+    const bayCenterInnerX = centerDivT / 2;                 // 0.009 m
+    const runnerLen = 0.375;
+    const runnerGeo = new THREE.BoxGeometry(0.008, 0.016, runnerLen);
+    for (const side of [-1, 1] as const) {
+      for (const runnerY of [0.044, 0.360]) {
+        const outerRunner = new THREE.Mesh(runnerGeo, runnerSteelMat);
+        outerRunner.position.set(side * (bayOuterInnerX - 0.004), runnerY, frontBackZ - runnerLen / 2 - 0.006);
+        group.add(outerRunner);
+
+        const innerRunner = new THREE.Mesh(runnerGeo, runnerSteelMat);
+        innerRunner.position.set(side * (bayCenterInnerX + 0.004), runnerY, frontBackZ - runnerLen / 2 - 0.006);
+        group.add(innerRunner);
+      }
+    }
+
+    // Compact space-saving flat siphon traps inside the top rear of each bay (aligned cleanly inside
+    // the upper drawers' open-rear U-cutouts — zero collision when drawers slide forward 35 cm!)
+    const bowlCentersX = [-0.400, 0.400] as const;
+    const bowlCenterZ = 0.025;
+    for (const bx of bowlCentersX) {
+      const tag = bx < 0 ? 'left' : 'right';
+      const downPipe = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.020, 0.020, 0.105, 16),
+        siphonMat
+      );
+      downPipe.name = `vanity_siphon_down_${tag}`;
+      downPipe.position.set(bx, cabinetH - 0.0525, bowlCenterZ);
+      group.add(downPipe);
+
+      const elbow = new THREE.Mesh(
+        new THREE.SphereGeometry(0.023, 14, 12),
+        siphonMat
+      );
+      elbow.position.set(bx, cabinetH - 0.105, bowlCenterZ);
+      group.add(elbow);
+
+      const wallLen = bowlCenterZ - (-halfD + backT);
+      const wallPipeGeo = new THREE.CylinderGeometry(0.019, 0.019, wallLen, 16);
+      wallPipeGeo.rotateX(Math.PI / 2);
+      const wallPipe = new THREE.Mesh(wallPipeGeo, siphonMat);
+      wallPipe.name = `vanity_siphon_wall_${tag}`;
+      wallPipe.position.set(bx, cabinetH - 0.105, bowlCenterZ - wallLen / 2);
+      group.add(wallPipe);
+    }
+
+    // =========================================================================
+    // 2. FOUR INDEPENDENT INTERACTIVE SLIDING DRAWERS (35.0 cm smooth travel)
+    //    `drawer_tl`, `drawer_bl`, `drawer_tr`, `drawer_br`
+    // =========================================================================
+    const centerReveal = 0.005;  // 5 mm crisp center vertical seam
+    const outerInset = 0.0005;   // 0.5 mm flush outer alignment within 160.4 cm
+    const drawerFrontW = halfW - centerReveal / 2 - outerInset; // 0.799 m (~79.9 cm)
+    const rowGap = 0.007;        // 7 mm horizontal finger-pull shadow gap between upper & lower rows
+    const topReveal = 0.001;     // 1 mm crisp shadow hairline beneath Solid Surface top
+    const drawerFrontH = (cabinetH - rowGap - topReveal) / 2; // 0.311 m (31.1 cm)
+    const drawerSlideDist = 0.350; // Exact 35.0 cm smooth slide-out travel along local +Z
+
+    // Interior metal drawer box dimensions (Blum-style thin matte-grey double walls)
+    const bayCenterOffset = (bayCenterInnerX + bayOuterInnerX) / 2; // 0.3925 m
+    const boxOuterW = 0.736;  // 1.55 cm runner clearance per side inside 76.7 cm bay
+    const boxDepth = 0.386;   // Z: -0.178 .. +0.208 m (3.6 cm rear clearance inside carcass)
+    const boxWallT = 0.012;   // 1.2 cm sleek matte-grey drawer side/back walls
+    const boxFloorT = 0.012;  // 1.2 cm drawer floor plate
+    const boxRearZ = frontBackZ - boxDepth; // -0.178 m
+
+    const drawerSpecs: Array<{
+      subId: 'drawer_tl' | 'drawer_bl' | 'drawer_tr' | 'drawer_br';
+      colSign: -1 | 1;
+      isUpper: boolean;
+      frontBottomY: number;
+      uOffset: number;
+      vOffset: number;
+    }> = [
+      { subId: 'drawer_tl', colSign: -1, isUpper: true, frontBottomY: drawerFrontH + rowGap, uOffset: 0.03, vOffset: 0.14 },
+      { subId: 'drawer_bl', colSign: -1, isUpper: false, frontBottomY: 0.0, uOffset: 0.27, vOffset: 0.52 },
+      { subId: 'drawer_tr', colSign: 1, isUpper: true, frontBottomY: drawerFrontH + rowGap, uOffset: 0.61, vOffset: 0.28 },
+      { subId: 'drawer_br', colSign: 1, isUpper: false, frontBottomY: 0.0, uOffset: 0.44, vOffset: 0.71 },
+    ];
+
+    for (const ds of drawerSpecs) {
+      const frontCenterX = ds.colSign * (centerReveal / 2 + drawerFrontW / 2);
+      const bayCenterX = ds.colSign * bayCenterOffset;
+      const bowlX = ds.colSign * 0.400;
+
+      // Sliding root group moves strictly along local +Z from 0.000 -> +0.350 m
+      const slideGroup = new THREE.Group();
+      slideGroup.name = `slide_${ds.subId}`;
+      group.add(slideGroup);
+
+      // 2a. Handleless beveled light-oak drawer front (FP50-0800)
+      const frontGeo = createHandlelessDrawerFrontGeo(
+        drawerFrontW,
+        drawerFrontH,
+        frontThick,
+        ds.uOffset,
+        ds.vOffset
+      );
+      const frontMesh = new THREE.Mesh(frontGeo, oakFrontMat);
+      frontMesh.name = `vanity_${ds.subId}_front`;
+      frontMesh.position.set(frontCenterX, ds.frontBottomY, frontBackZ);
+      slideGroup.add(frontMesh);
+
+      // 2b. Interior Drawer Box (matte light-grey metal sides + light floor; upper drawers with U siphon cutout!)
+      const boxFloorY = ds.isUpper ? ds.frontBottomY + 0.022 : 0.024;
+      const boxSideH = ds.isUpper ? 0.135 : 0.165;
+      const boxMidY = boxFloorY + boxSideH / 2;
+      const boxMidZ = boxRearZ + boxDepth / 2;
+      const innerFrontLinerT = 0.006;
+
+      const drawerInteractiveMeshes: THREE.Object3D[] = [frontMesh];
+
+      // Left & right sleek metal drawer sides
+      for (const s of [-1, 1] as const) {
+        const sideMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(boxWallT, boxSideH, boxDepth),
+          drawerMetalSideMat
+        );
+        sideMesh.name = `vanity_${ds.subId}_side_${s < 0 ? 'l' : 'r'}`;
+        sideMesh.position.set(bayCenterX + s * (boxOuterW / 2 - boxWallT / 2), boxMidY, boxMidZ);
+        slideGroup.add(sideMesh);
+        drawerInteractiveMeshes.push(sideMesh);
+      }
+
+      // Inner metal front panel tucked directly behind the oak front
+      const innerFront = new THREE.Mesh(
+        new THREE.BoxGeometry(boxOuterW - 2 * boxWallT, boxSideH, innerFrontLinerT),
+        drawerMetalSideMat
+      );
+      innerFront.position.set(bayCenterX, boxMidY, frontBackZ - innerFrontLinerT / 2);
+      slideGroup.add(innerFront);
+
+      if (!ds.isUpper) {
+        // Full uninterrupted rectangular lower drawer box
+        const floorPlate = new THREE.Mesh(
+          new THREE.BoxGeometry(boxOuterW - 2 * boxWallT, boxFloorT, boxDepth - innerFrontLinerT - boxWallT),
+          drawerFloorMat
+        );
+        floorPlate.name = `vanity_${ds.subId}_floor`;
+        floorPlate.position.set(
+          bayCenterX,
+          boxFloorY + boxFloorT / 2,
+          boxRearZ + boxWallT + (boxDepth - innerFrontLinerT - boxWallT) / 2
+        );
+        slideGroup.add(floorPlate);
+        drawerInteractiveMeshes.push(floorPlate);
+
+        const rearWall = new THREE.Mesh(
+          new THREE.BoxGeometry(boxOuterW - 2 * boxWallT, boxSideH, boxWallT),
+          drawerMetalSideMat
+        );
+        rearWall.name = `vanity_${ds.subId}_rear`;
+        rearWall.position.set(bayCenterX, boxMidY, boxRearZ + boxWallT / 2);
+        slideGroup.add(rearWall);
+      } else {
+        // Upper drawer with authentic open-rear U-shaped siphon cutout centered on bowl drain (X = ±0.400 m)
+        const cutoutW = 0.170; // 17.0 cm wide around Ø 4.6 cm siphon trap
+        const cutoutFrontZ = 0.095; // 7.0 cm clear in front of siphon center (Z = +0.025 m)
+        const cutMinX = bowlX - cutoutW / 2;
+        const cutMaxX = bowlX + cutoutW / 2;
+        const boxMinX = bayCenterX - boxOuterW / 2 + boxWallT;
+        const boxMaxX = bayCenterX + boxOuterW / 2 - boxWallT;
+
+        // Front floor strip (Z: cutoutFrontZ .. frontBackZ - innerFrontLinerT)
+        const frontFloorD = frontBackZ - innerFrontLinerT - cutoutFrontZ;
+        const frontFloor = new THREE.Mesh(
+          new THREE.BoxGeometry(boxOuterW - 2 * boxWallT, boxFloorT, frontFloorD),
+          drawerFloorMat
+        );
+        frontFloor.name = `vanity_${ds.subId}_floor_front`;
+        frontFloor.position.set(bayCenterX, boxFloorY + boxFloorT / 2, cutoutFrontZ + frontFloorD / 2);
+        slideGroup.add(frontFloor);
+        drawerInteractiveMeshes.push(frontFloor);
+
+        // Left & right floor wings beside the U-cutout (Z: boxRearZ + boxWallT .. cutoutFrontZ)
+        const wingD = cutoutFrontZ - (boxRearZ + boxWallT);
+        const wingCenterZ = boxRearZ + boxWallT + wingD / 2;
+        const leftWingW = cutMinX - boxMinX;
+        const rightWingW = boxMaxX - cutMaxX;
+
+        const leftFloor = new THREE.Mesh(
+          new THREE.BoxGeometry(leftWingW, boxFloorT, wingD),
+          drawerFloorMat
+        );
+        leftFloor.position.set(boxMinX + leftWingW / 2, boxFloorY + boxFloorT / 2, wingCenterZ);
+        slideGroup.add(leftFloor);
+        drawerInteractiveMeshes.push(leftFloor);
+
+        const rightFloor = new THREE.Mesh(
+          new THREE.BoxGeometry(rightWingW, boxFloorT, wingD),
+          drawerFloorMat
+        );
+        rightFloor.position.set(cutMaxX + rightWingW / 2, boxFloorY + boxFloorT / 2, wingCenterZ);
+        slideGroup.add(rightFloor);
+        drawerInteractiveMeshes.push(rightFloor);
+
+        // Split left & right rear drawer walls flanking the open U-cutout
+        const leftRear = new THREE.Mesh(
+          new THREE.BoxGeometry(leftWingW, boxSideH, boxWallT),
+          drawerMetalSideMat
+        );
+        leftRear.position.set(boxMinX + leftWingW / 2, boxMidY, boxRearZ + boxWallT / 2);
+        slideGroup.add(leftRear);
+
+        const rightRear = new THREE.Mesh(
+          new THREE.BoxGeometry(rightWingW, boxSideH, boxWallT),
+          drawerMetalSideMat
+        );
+        rightRear.position.set(cutMaxX + rightWingW / 2, boxMidY, boxRearZ + boxWallT / 2);
+        slideGroup.add(rightRear);
+
+        // 3-sided matte-grey U-collar framing the siphon cutout (left side, right side, front bridge)
+        const uWallT = 0.010;
+        const uSideLen = cutoutFrontZ - boxRearZ;
+        const uLeftWall = new THREE.Mesh(
+          new THREE.BoxGeometry(uWallT, boxSideH, uSideLen),
+          drawerMetalSideMat
+        );
+        uLeftWall.name = `vanity_${ds.subId}_siphon_wall_l`;
+        uLeftWall.position.set(cutMinX - uWallT / 2, boxMidY, boxRearZ + uSideLen / 2);
+        slideGroup.add(uLeftWall);
+
+        const uRightWall = new THREE.Mesh(
+          new THREE.BoxGeometry(uWallT, boxSideH, uSideLen),
+          drawerMetalSideMat
+        );
+        uRightWall.name = `vanity_${ds.subId}_siphon_wall_r`;
+        uRightWall.position.set(cutMaxX + uWallT / 2, boxMidY, boxRearZ + uSideLen / 2);
+        slideGroup.add(uRightWall);
+
+        const uFrontWall = new THREE.Mesh(
+          new THREE.BoxGeometry(cutoutW + 2 * uWallT, boxSideH, uWallT),
+          drawerMetalSideMat
+        );
+        uFrontWall.name = `vanity_${ds.subId}_siphon_wall_front`;
+        uFrontWall.position.set(bowlX, boxMidY, cutoutFrontZ + uWallT / 2);
+        slideGroup.add(uFrontWall);
+      }
+
+      // 2c. Stationary invisible doorway/drawer opening trigger (excluded from shadows & inspector)
+      const trigger = new THREE.Mesh(
+        new THREE.BoxGeometry(drawerFrontW, drawerFrontH, frontThick + 0.036),
+        triggerMat
+      );
+      trigger.name = `trigger_${ds.subId}`;
+      trigger.userData.isInteractiveTrigger = true;
+      trigger.position.set(frontCenterX, ds.frontBottomY + drawerFrontH / 2, frontBackZ + frontThick / 2 + 0.012);
+      group.add(trigger);
+
+      registerInteractiveDoor?.({
+        subId: ds.subId,
+        pivots: [],
+        slides: [
+          {
+            group: slideGroup,
+            axis: 'z',
+            closedPos: 0,
+            openPos: drawerSlideDist,
+            currentPos: 0,
+          },
+        ],
+        triggerMeshes: [trigger, ...drawerInteractiveMeshes],
+      });
+    }
+
+    // =========================================================================
+    // 3. SOLID SURFACE COUNTERTOP (`T16-1600-19500`, 160.4 × 46.0 × 1.2 cm)
+    // =========================================================================
+    const countertop = new THREE.Mesh(
+      createSolidSurfaceTopGeo(width, topThick, depth),
+      solidSurfaceMat
+    );
+    countertop.name = 'vanity_solid_surface_top';
+    countertop.position.set(0, cabinetH, 0);
+    group.add(countertop);
+
+    // =========================================================================
+    // 4. 2× MAXARO CLASICO ROUND VESSEL BOWLS (`K120-0280MW`, Ø 35.5 × 12.0 cm)
+    //    + 2× BRUSHED COPPER POP-UP DRAIN PLUGS (`99.000.604KP`, Ø 6.3 cm)
+    // =========================================================================
+    const bowlGeo = createClasicoVesselBowlGeo();
+    const drainWellGeo = new THREE.CylinderGeometry(0.033, 0.033, 0.0025, 28);
+    // Single-piece smoothly domed brushed-copper click-clack waste cap (exact Ø 6.3 cm)
+    const drainCapPts: THREE.Vector2[] = [
+      new THREE.Vector2(0.0005, 0.000),
+      new THREE.Vector2(0.0295, 0.000),
+      new THREE.Vector2(0.0315, 0.0018),
+      new THREE.Vector2(0.0315, 0.0042),
+      new THREE.Vector2(0.0280, 0.0054),
+      new THREE.Vector2(0.0160, 0.0063),
+      new THREE.Vector2(0.0005, 0.0066),
+    ];
+    const drainPlugGeo = new THREE.LatheGeometry(drainCapPts, 32);
+    drainPlugGeo.computeVertexNormals();
+
+    for (const bx of bowlCentersX) {
+      const tag = bx < 0 ? 'left' : 'right';
+      const bowl = new THREE.Mesh(bowlGeo, ceramicBowlMat);
+      bowl.name = `vanity_clasico_bowl_${tag}`;
+      bowl.position.set(bx, topSurfaceY, bowlCenterZ);
+      group.add(bowl);
+
+      const drainWell = new THREE.Mesh(drainWellGeo, drainRecessMat);
+      drainWell.name = `vanity_drain_well_${tag}`;
+      drainWell.position.set(bx, topSurfaceY + 0.013, bowlCenterZ);
+      group.add(drainWell);
+
+      const drainPlug = new THREE.Mesh(drainPlugGeo, copperMat);
+      drainPlug.name = `vanity_copper_drain_${tag}`;
+      drainPlug.position.set(bx, topSurfaceY + 0.014, bowlCenterZ);
+      group.add(drainPlug);
+    }
+
+    // =========================================================================
+    // 5. 2× MAXARO RADIUS HIGH COPPER FAUCETS (`55.003.591KP`, 32.5 cm tall)
+    //    Symmetrical 10 o'clock (left) & 2 o'clock (right) "Schuin" layout
+    // =========================================================================
+    // Faucet mount centers at (±0.590 m, -0.115 m):
+    // - 23.6 cm from bowl center (3.45 cm clean gap from Ø 35.5 cm bowl rim to Ø 4.8 cm faucet base)
+    // - 9.1 cm behind base collar to countertop rear edge (-0.230 m)
+    // - 20.0 cm extended spout reaches cleanly over the bowl center & copper drain plug!
+    const faucetOffsetX = 0.590;
+    const faucetZ = -0.115;
+
+    for (const side of [-1, 1] as const) {
+      const tag = side < 0 ? 'left' : 'right';
+      const fx = side * faucetOffsetX;
+      const targetBowlX = side * 0.400;
+      const yaw = Math.atan2(targetBowlX - fx, bowlCenterZ - faucetZ);
+
+      const faucet = buildRadiusHighCopperFaucetGroup(
+        copperMat,
+        copperAccentMat,
+        copperSeamMat,
+        `vanity_radius_faucet_${tag}`
+      );
+      faucet.position.set(fx, topSurfaceY, faucetZ);
+      faucet.rotation.y = yaw;
+      group.add(faucet);
+    }
+
+    // Sanity check: top of faucet sits at topSurfaceY (0.642) + 0.325 = 0.967 m (matches `height`)
+    void height;
+    return group;
+  },
+};

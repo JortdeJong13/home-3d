@@ -374,14 +374,23 @@ if (doors.length < 12) {
   throw new Error(`Expected at least 12 interactive doors/gates registered, got ${doors.length}`);
 }
 for (const door of doors) {
-  if (door.pivots.length === 0) {
-    throw new Error(`Interactive door "${door.id}" has no pivots`);
+  const slideCount = door.slides?.length ?? 0;
+  if (door.pivots.length === 0 && slideCount === 0) {
+    throw new Error(`Interactive door "${door.id}" has neither pivots nor slides`);
   }
   if (door.triggerMeshes.length === 0) {
     throw new Error(`Interactive door "${door.id}" has no triggerMeshes`);
   }
   for (const pivot of door.pivots) {
     assertClose(pivot.group.rotation.y, 0.0, 0.0001, `Door ${door.id} starts closed at 0.000 rad`);
+  }
+  for (const slide of door.slides ?? []) {
+    assertClose(
+      slide.group.position[slide.axis],
+      slide.closedPos,
+      0.0001,
+      `Slide ${door.id} starts closed at ${slide.closedPos.toFixed(3)} m`
+    );
   }
 }
 // Simulate hover open + close on first registered door
@@ -1193,6 +1202,194 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   }
   console.log(
     `  ✓ Verified Fortifura Calvi shower set & Saqu Modulo stabilizer clearance: +${(zClearShowerToStab * 100).toFixed(1)} cm along left shower wall`
+  );
+
+  // 8e. Verify Maxaro Modulo Plato 160 cm Vanity (4 Animated Sliding Drawers), 2× Arvolo LED Arch Mirrors & 2× Saqu Nemo Copper Towel Hooks
+  console.log('\nVerifying 1st-Floor Bathroom Vanity (4 Sliding Drawers), 2× Arvolo LED Arch Mirrors & 2× Saqu Nemo Copper Hooks:');
+
+  const verifyIsolatedBathroomAsset = (
+    prefabId: string,
+    expectedW: number,
+    expectedD: number,
+    expectedH: number,
+    label: string
+  ) => {
+    const prefab = ASSET_PREFABS[prefabId];
+    if (!prefab) {
+      throw new Error(`Missing ${prefabId} in ASSET_PREFABS`);
+    }
+    const iso = prefab.build3D({
+      width: prefab.defaultDimensions.width.metres,
+      depth: prefab.defaultDimensions.depth.metres,
+      height: prefab.defaultDimensions.height.metres,
+      getMat: () => new THREE.MeshStandardMaterial(),
+    });
+    iso.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    iso.traverse((child) => {
+      const m = child as THREE.Mesh;
+      if (m.isMesh && !m.userData.isInteractiveTrigger && !m.userData.isLightBeam) {
+        box.expandByObject(m);
+      }
+    });
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    assertClose(size.x, expectedW, 0.001, `Isolated ${label} width`);
+    assertClose(size.z, expectedD, 0.001, `Isolated ${label} depth`);
+    assertClose(size.y, expectedH, 0.001, `Isolated ${label} height`);
+    assertClose(box.min.y, 0.0, 0.0005, `Isolated ${label} sits flush at local Y = 0.000 m`);
+    assertClose(center.x, 0.0, 0.001, `Isolated ${label} centered in X`);
+    assertClose(center.z, 0.0, 0.001, `Isolated ${label} centered in Z`);
+  };
+
+  verifyIsolatedBathroomAsset('maxaro_modulo_plato_vanity_160', 1.604, 0.460, 0.967, 'Maxaro Modulo Plato 160 cm Vanity');
+  verifyIsolatedBathroomAsset('maxaro_arvolo_mirror_40x75', 0.400, 0.050, 0.750, 'Maxaro Arvolo LED Arch Mirror');
+  verifyIsolatedBathroomAsset('saqu_nemo_towel_hook_copper', 0.055, 0.040, 0.055, 'Saqu Nemo Copper Towel Hook');
+
+  const getPlacedAssetBox = (assetId: string): THREE.Box3 => {
+    const meshes = house.meshRegistry
+      .filter((e) => e.mesh.userData.id === assetId)
+      .map((e) => e.mesh);
+    if (meshes.length === 0) {
+      throw new Error(`Missing placed asset "${assetId}" in meshRegistry`);
+    }
+    const b = new THREE.Box3();
+    for (const mesh of meshes) {
+      mesh.updateMatrixWorld(true);
+      b.expandByObject(mesh);
+    }
+    return b;
+  };
+
+  const BATH_RIGHT_TILE_X = 2.404;
+  const BATH_REAR_TILE_Z = -10.046;
+  const Y1_BATH = HOUSE_DIMENSIONS.firstFloorElevation.metres; // +2.850 m
+
+  // Placed Vanity Bounds & Clearances
+  const vanityBox = getPlacedAssetBox('ff_badkamer_wastafelmeubel');
+  assertClose(vanityBox.max.x, BATH_RIGHT_TILE_X, 0.001, 'Placed Vanity back sits flush on right tiled wall (X = 2.404 m)');
+  assertClose(vanityBox.min.x, BATH_RIGHT_TILE_X - 0.460, 0.001, 'Placed Vanity closed front at X = 1.944 m');
+  assertClose(vanityBox.min.z, BATH_REAR_TILE_Z + 0.520, 0.001, 'Placed Vanity rear edge exactly 52.0 cm from rear tiled wall (Z = -9.526 m)');
+  assertClose(vanityBox.max.z, BATH_REAR_TILE_Z + 0.520 + 1.604, 0.001, 'Placed Vanity front edge at Z = -7.922 m');
+  assertClose(vanityBox.min.y, Y1_BATH + 0.138, 0.001, 'Placed Vanity wall-hung cabinet bottom at +13.8 cm above bath floor');
+  assertClose(vanityBox.max.y, Y1_BATH + 1.105, 0.001, 'Placed Vanity Radius High copper faucet tops at +110.5 cm above bath floor');
+
+  // Verify Clasico bowls & Solid Surface top heights + bowl centers
+  const vanityMeshes = house.meshRegistry
+    .filter((e) => e.mesh.userData.id === 'ff_badkamer_wastafelmeubel')
+    .map((e) => e.mesh);
+  const countertopMesh = vanityMeshes.find((m) => m.name === 'vanity_solid_surface_top');
+  const leftBowlMesh = vanityMeshes.find((m) => m.name === 'vanity_clasico_bowl_left');
+  const rightBowlMesh = vanityMeshes.find((m) => m.name === 'vanity_clasico_bowl_right');
+  if (!countertopMesh || !leftBowlMesh || !rightBowlMesh) {
+    throw new Error('Missing countertop or Clasico bowl meshes in ff_badkamer_wastafelmeubel');
+  }
+  const topBox = new THREE.Box3().setFromObject(countertopMesh);
+  const leftBowlBox = new THREE.Box3().setFromObject(leftBowlMesh);
+  const rightBowlBox = new THREE.Box3().setFromObject(rightBowlMesh);
+  assertClose(topBox.max.y, Y1_BATH + 0.780, 0.001, 'Solid Surface countertop top surface at +78.0 cm above bath floor');
+  assertClose(leftBowlBox.max.y, Y1_BATH + 0.900, 0.001, 'Left Clasico vessel bowl rim at +90.0 cm above bath floor');
+  assertClose(rightBowlBox.max.y, Y1_BATH + 0.900, 0.001, 'Right Clasico vessel bowl rim at +90.0 cm above bath floor');
+  const leftBowlCenterZ = leftBowlBox.getCenter(new THREE.Vector3()).z;
+  const rightBowlCenterZ = rightBowlBox.getCenter(new THREE.Vector3()).z;
+  assertClose(leftBowlCenterZ, -9.124, 0.001, 'Left Clasico bowl centered at Z = -9.124 m (92.2 cm from rear tiled wall)');
+  assertClose(rightBowlCenterZ, -8.324, 0.001, 'Right Clasico bowl centered at Z = -8.324 m (172.2 cm from rear tiled wall)');
+
+  // Verify ALL 4 Animated Sliding Drawers (registration, stationary triggers, 35 cm travel & zero shower glass collision!)
+  const expectedDrawerIds = [
+    'ff_badkamer_wastafelmeubel_drawer_tl',
+    'ff_badkamer_wastafelmeubel_drawer_bl',
+    'ff_badkamer_wastafelmeubel_drawer_tr',
+    'ff_badkamer_wastafelmeubel_drawer_br',
+  ];
+  const drawerDoors = expectedDrawerIds.map((id) => {
+    const d = house.doorManager.getDoors().find((entry) => entry.id === id);
+    if (!d) {
+      throw new Error(`Missing interactive vanity drawer "${id}" in doorManager`);
+    }
+    if (!d.slides || d.slides.length !== 1) {
+      throw new Error(`Expected 1 slide entry on "${id}", got ${d.slides?.length ?? 0}`);
+    }
+    const slide = d.slides[0];
+    assertClose(slide.openPos - slide.closedPos, 0.350, 0.0005, `${id} configured for exact 35.0 cm slide travel`);
+    const hasStationaryTrigger = d.triggerMeshes.some((m) => m.userData?.isInteractiveTrigger === true);
+    const hasMovingFrontTrigger = d.triggerMeshes.some((m) => !m.userData?.isInteractiveTrigger);
+    if (!hasStationaryTrigger || !hasMovingFrontTrigger) {
+      throw new Error(`${id} must include both stationary invisible trigger and moving drawer meshes in triggerMeshes`);
+    }
+    return d;
+  });
+
+  // Simulate sliding ALL 4 drawers open simultaneously & verify clearance to Saqu Modulo shower glass
+  for (const d of drawerDoors) d.isHovered = true;
+  for (let i = 0; i < 80; i++) house.doorManager.update(0.05);
+  house.root.updateMatrixWorld(true);
+  for (const d of drawerDoors) {
+    assertClose(d.slides![0].group.position.z, 0.350, 0.001, `${d.id} smoothly glides open to +35.0 cm`);
+  }
+  const vanityOpenBox = getPlacedAssetBox('ff_badkamer_wastafelmeubel');
+  assertClose(vanityOpenBox.min.x, BATH_RIGHT_TILE_X - 0.460 - 0.350, 0.002, 'Fully-open vanity drawer front reaches X = 1.594 m');
+  const openDrawerToGlassClearance = vanityOpenBox.min.x - placedSaquBox.max.x;
+  if (openDrawerToGlassClearance < 0.25) {
+    throw new Error(
+      `Open vanity drawer collides or comes too close to Saqu Modulo shower glass: clear=${openDrawerToGlassClearance.toFixed(3)} m`
+    );
+  }
+  console.log(
+    `  ✓ Verified zero collision between vanity and Saqu Modulo shower glass: +${((vanityBox.min.x - placedSaquBox.max.x) * 100).toFixed(1)} cm closed / +${(openDrawerToGlassClearance * 100).toFixed(1)} cm with drawers fully open 35 cm`
+  );
+
+  // Close all 4 drawers back to rest position
+  for (const d of drawerDoors) d.isHovered = false;
+  for (let i = 0; i < 80; i++) house.doorManager.update(0.05);
+  house.root.updateMatrixWorld(true);
+  for (const d of drawerDoors) {
+    assertClose(d.slides![0].group.position.z, 0.0, 0.001, `${d.id} glides smoothly closed back to 0.000 m`);
+  }
+
+  // Placed Arvolo LED Arch Mirrors (centered directly above the two bowls)
+  const leftMirrorBox = getPlacedAssetBox('ff_badkamer_spiegel_links');
+  const rightMirrorBox = getPlacedAssetBox('ff_badkamer_spiegel_rechts');
+  for (const [tag, mBox, expectedCenterZ] of [
+    ['Left Arvolo mirror', leftMirrorBox, leftBowlCenterZ],
+    ['Right Arvolo mirror', rightMirrorBox, rightBowlCenterZ],
+  ] as const) {
+    assertClose(mBox.max.x, BATH_RIGHT_TILE_X, 0.001, `${tag} rear housing flush on right tiled wall (X = 2.404 m)`);
+    assertClose(mBox.min.x, BATH_RIGHT_TILE_X - 0.050, 0.001, `${tag} mirror glass projects 5.0 cm (X = 2.354 m)`);
+    assertClose(mBox.min.y, Y1_BATH + 1.200, 0.001, `${tag} bottom edge at +1.20 m above bath floor`);
+    assertClose(mBox.max.y, Y1_BATH + 1.950, 0.001, `${tag} arch apex at +1.95 m above bath floor`);
+    assertClose(mBox.getCenter(new THREE.Vector3()).z, expectedCenterZ, 0.001, `${tag} centered directly above its Clasico bowl`);
+  }
+  const mirrorClearAboveFaucets = leftMirrorBox.min.y - vanityBox.max.y;
+  if (mirrorClearAboveFaucets < 0.08) {
+    throw new Error(`Arvolo mirror too close above Radius High faucets: ${mirrorClearAboveFaucets.toFixed(3)} m`);
+  }
+  console.log(
+    `  ✓ Verified Arvolo LED arch mirrors: +${(mirrorClearAboveFaucets * 100).toFixed(1)} cm above faucets, ${((rightMirrorBox.min.z - leftMirrorBox.max.z) * 100).toFixed(1)} cm spacing between arches`
+  );
+
+  // Placed Saqu Nemo Brushed Copper Towel Hooks (neatly between vanity and electric radiator)
+  const radBox = getPlacedAssetBox('ff_badkamer_radiator');
+  const hook1Box = getPlacedAssetBox('ff_badkamer_handdoekhaak_1');
+  const hook2Box = getPlacedAssetBox('ff_badkamer_handdoekhaak_2');
+  for (const [tag, hBox, expectedCenterZ] of [
+    ['Saqu Nemo hook 1', hook1Box, BATH_REAR_TILE_Z + 2.450],
+    ['Saqu Nemo hook 2', hook2Box, BATH_REAR_TILE_Z + 2.630],
+  ] as const) {
+    assertClose(hBox.max.x, BATH_RIGHT_TILE_X, 0.001, `${tag} rosette flush on right tiled wall (X = 2.404 m)`);
+    assertClose(hBox.min.x, BATH_RIGHT_TILE_X - 0.040, 0.001, `${tag} front peg projects 4.0 cm (X = 2.364 m)`);
+    assertClose(hBox.min.y, Y1_BATH + 1.300, 0.001, `${tag} bottom at +1.30 m above bath floor`);
+    assertClose(hBox.getCenter(new THREE.Vector3()).z, expectedCenterZ, 0.001, `${tag} Z center matches wall offset`);
+  }
+  const hook1ClearFromVanity = hook1Box.min.z - vanityBox.max.z;
+  const hook2ClearFromRad = radBox.min.z - hook2Box.max.z;
+  if (hook1ClearFromVanity < 0.25 || hook2ClearFromRad < 0.25) {
+    throw new Error(
+      `Saqu Nemo towel hooks too tight between vanity (${hook1ClearFromVanity.toFixed(3)} m) and radiator (${hook2ClearFromRad.toFixed(3)} m)`
+    );
+  }
+  console.log(
+    `  ✓ Verified Saqu Nemo copper towel hooks: +${(hook1ClearFromVanity * 100).toFixed(1)} cm clear from vanity, +${(hook2ClearFromRad * 100).toFixed(1)} cm clear from electric radiator`
   );
 }
 

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Dimension, ProvenanceType } from '../model/units';
 import { MaterialId } from '../model/materials';
 import { FloorLayerId } from '../model/houseData';
-import { InteractiveDoorPivot } from '../viewer/interactiveDoors';
+import { InteractiveDoorPivot, InteractiveDoorSlide } from '../viewer/interactiveDoors';
 
 /**
  * Target Dimensions for an Asset in Canonical Metres.
@@ -18,9 +18,10 @@ export interface AssetDimensions {
 }
 
 export interface InteractiveDoorRegistration {
-  /** Optional suffix if an asset has multiple interactive doors (e.g. 'left', 'right') */
+  /** Optional suffix if an asset has multiple interactive doors or sliding drawers (e.g. 'left', 'drawer_tl') */
   subId?: string;
-  pivots: InteractiveDoorPivot[];
+  pivots?: InteractiveDoorPivot[];
+  slides?: InteractiveDoorSlide[];
   triggerMeshes: THREE.Object3D[];
 }
 

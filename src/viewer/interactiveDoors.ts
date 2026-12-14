@@ -10,11 +10,22 @@ export interface InteractiveDoorPivot {
   onUpdate?: (currentAngle: number, t: number) => void;
 }
 
+export interface InteractiveDoorSlide {
+  group: THREE.Object3D;
+  axis: 'x' | 'y' | 'z';
+  closedPos: number;
+  openPos: number;
+  currentPos: number;
+  /** Optional custom transform callback receiving the current axis position and normalized t in [0, 1]. */
+  onUpdate?: (currentPos: number, t: number) => void;
+}
+
 export interface InteractiveDoor {
   id: string;
   label: string;
   floor: FloorLayerId;
   pivots: InteractiveDoorPivot[];
+  slides?: InteractiveDoorSlide[];
   triggerMeshes: THREE.Object3D[];
   isHovered: boolean;
   isPinned: boolean;
@@ -49,10 +60,10 @@ export class InteractiveDoorManager {
   }
 
   /**
-   * Check if a door's hierarchy is currently visible in the Three.js scene graph.
+   * Check if a door or sliding drawer's hierarchy is currently visible in the Three.js scene graph.
    */
   private isDoorVisible(door: InteractiveDoor): boolean {
-    const root = door.pivots[0]?.group;
+    const root = door.pivots[0]?.group ?? door.slides?.[0]?.group;
     if (!root) return false;
     let curr: THREE.Object3D | null = root;
     while (curr) {
@@ -108,9 +119,9 @@ export class InteractiveDoorManager {
   }
 
   /**
-   * Smoothly interpolate pivot rotation angles toward their target using
-   * frame-rate-independent exponential damping.
-   * Returns true if any door pivot changed angle this frame.
+   * Smoothly interpolate pivot rotation angles and linear slide positions toward their target
+   * using frame-rate-independent exponential damping.
+   * Returns true if any door pivot or sliding drawer moved this frame.
    */
   public update(dt: number): boolean {
     const lambda = 1 - Math.exp(-dt * 5.7);
@@ -139,6 +150,31 @@ export class InteractiveDoorManager {
           pivot.onUpdate(pivot.currentAngle, t);
         } else {
           pivot.group.rotation.y = pivot.currentAngle;
+        }
+      }
+
+      if (door.slides) {
+        for (const slide of door.slides) {
+          const target = wantOpen ? slide.openPos : slide.closedPos;
+          const diff = target - slide.currentPos;
+
+          if (Math.abs(diff) > 0.0002) {
+            slide.currentPos += diff * lambda;
+            moved = true;
+          } else if (slide.currentPos !== target) {
+            slide.currentPos = target;
+            moved = true;
+          } else {
+            continue;
+          }
+
+          if (slide.onUpdate) {
+            const span = slide.openPos - slide.closedPos;
+            const t = Math.abs(span) > 1e-6 ? (slide.currentPos - slide.closedPos) / span : 0;
+            slide.onUpdate(slide.currentPos, t);
+          } else {
+            slide.group.position[slide.axis] = slide.currentPos;
+          }
         }
       }
     }

@@ -22,6 +22,9 @@ import { showerSetChromePrefab } from './items/showerSetChrome';
 import { fortifuraCalviShowerCopperPrefab } from './items/fortifuraCalviShowerCopper';
 import { saquModuloShowerGlassPrefab } from './items/saquModuloShowerGlass';
 import { bathroomCornerShelfPrefab } from './items/bathroomCornerShelf';
+import { maxaroModuloPlatoVanityPrefab } from './items/maxaroModuloPlatoVanity';
+import { maxaroArvoloMirrorPrefab } from './items/maxaroArvoloMirror';
+import { saquNemoTowelHookPrefab } from './items/saquNemoTowelHook';
 import { bedLivsonNo6Prefab } from './items/bedLivsonNo6';
 import { nightstandLivsonNo6Prefab } from './items/nightstandLivsonNo6';
 import { swivelChairLeaBronzePrefab } from './items/swivelChairLeaBronze';
@@ -63,6 +66,9 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   fortifura_calvi_shower_copper: fortifuraCalviShowerCopperPrefab,
   saqu_modulo_shower_glass: saquModuloShowerGlassPrefab,
   bathroom_corner_shelf: bathroomCornerShelfPrefab,
+  maxaro_modulo_plato_vanity_160: maxaroModuloPlatoVanityPrefab,
+  maxaro_arvolo_mirror_40x75: maxaroArvoloMirrorPrefab,
+  saqu_nemo_towel_hook_copper: saquNemoTowelHookPrefab,
   bed_livson_no6_160x220: bedLivsonNo6Prefab,
   nightstand_livson_no6: nightstandLivsonNo6Prefab,
   swivel_chair_lea_bronze: swivelChairLeaBronzePrefab,
@@ -494,6 +500,66 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 0,
     provenance: 'user_supplied',
     source: 'User reference photo & First floor HomeByMe: slender 26×26 cm 4-tier wooden corner shelf sized snugly to folded bath towels (all 4 tiers)',
+  },
+  {
+    id: 'ff_badkamer_wastafelmeubel',
+    prefabId: 'maxaro_modulo_plato_vanity_160',
+    label: 'Maxaro Modulo Plato 160 cm Badkamermeubel (Lichtbruin Eiken · 2× Clasico · 2× Radius Koper)',
+    floor: 'first',
+    positionXZ: [2.174, -8.724],
+    elevationOffsetY: 0.138,
+    rotationDeg: 270,
+    provenance: 'user_supplied',
+    source:
+      'Finalized Maxaro bathroom configuration: Modulo Plato BMK18-02563 (160.4×46×63 cm, +13.8 cm zwevend, 4× greeploze schuifladen) + Solid Surface top T16-1600-19500 (1.2 cm) + 2× Clasico Ø 35.5×12 cm waskommen + 2× Radius High 32.5 cm koperen kranen (10/2 uur schuin), vlak op rechter tegelwand (X = 2.404 m) op exact 52.0 cm vanaf betegelde achterwand (Z = -10.046 m)',
+  },
+  {
+    id: 'ff_badkamer_spiegel_links',
+    prefabId: 'maxaro_arvolo_mirror_40x75',
+    label: 'Maxaro Arvolo LED Boogspiegel Links (40 × 75 cm)',
+    floor: 'first',
+    positionXZ: [2.379, -9.124],
+    elevationOffsetY: 1.20,
+    rotationDeg: 270,
+    provenance: 'user_supplied',
+    source:
+      'Maxaro Arvolo M21-0400-83080 (40×75×5 cm, met verwarming & indirecte warme LED-verlichting), vlak op rechter tegelwand (X = 2.404 m) exact gecentreerd boven linker Clasico waskom (Z = -9.124 m, 92.2 cm uit achterwand) op +1.20..+1.95 m',
+  },
+  {
+    id: 'ff_badkamer_spiegel_rechts',
+    prefabId: 'maxaro_arvolo_mirror_40x75',
+    label: 'Maxaro Arvolo LED Boogspiegel Rechts (40 × 75 cm)',
+    floor: 'first',
+    positionXZ: [2.379, -8.324],
+    elevationOffsetY: 1.20,
+    rotationDeg: 270,
+    provenance: 'user_supplied',
+    source:
+      'Maxaro Arvolo M21-0400-83080 (40×75×5 cm, met verwarming & indirecte warme LED-verlichting), vlak op rechter tegelwand (X = 2.404 m) exact gecentreerd boven rechter Clasico waskom (Z = -8.324 m, 172.2 cm uit achterwand) op +1.20..+1.95 m',
+  },
+  {
+    id: 'ff_badkamer_handdoekhaak_1',
+    prefabId: 'saqu_nemo_towel_hook_copper',
+    label: 'Saqu Nemo Handdoekhaak Geborsteld Koper 1 (Ø 5,5 × 4 cm)',
+    floor: 'first',
+    positionXZ: [2.384, -7.596],
+    elevationOffsetY: 1.30,
+    rotationDeg: 270,
+    provenance: 'user_supplied',
+    source:
+      'Saqu Nemo ronde handdoekhaak geborsteld koper (Ø 5.5 × 4.0 cm), vlak op rechter tegelwand (X = 2.404 m) tussen wastafelmeubel en radiator (245 cm uit achterwand, +1.30 m hoogte)',
+  },
+  {
+    id: 'ff_badkamer_handdoekhaak_2',
+    prefabId: 'saqu_nemo_towel_hook_copper',
+    label: 'Saqu Nemo Handdoekhaak Geborsteld Koper 2 (Ø 5,5 × 4 cm)',
+    floor: 'first',
+    positionXZ: [2.384, -7.416],
+    elevationOffsetY: 1.30,
+    rotationDeg: 270,
+    provenance: 'user_supplied',
+    source:
+      'Saqu Nemo ronde handdoekhaak geborsteld koper (Ø 5.5 × 4.0 cm), vlak op rechter tegelwand (X = 2.404 m) 18 cm naast haak 1 (263 cm uit achterwand, +1.30 m hoogte, >38 cm vrij van elektrische radiator)',
   },
   {
     id: 'ff_slaapkamer_bed_livson_no6',
