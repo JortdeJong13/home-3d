@@ -82,6 +82,7 @@ Use `m(value, provenance, source)` or `cm(value, provenance, source)` from [src/
 2. **Visual Style (Soft Architectural Diorama):**
    - Match the soft, warm, matte aesthetic of the house:
      - Use high roughness (`0.82–0.94`) and near-zero metalness (`0.0–0.1`) so objects look like soft architectural clay/felt/wood rather than shiny plastic.
+     - **Smooth, ultra-low-contrast wood grain**: Keep all wood textures silky smooth with barely perceptible grain/veins (~8–15 RGB spread between light and dark tones, no dark knots, no pore speckles, no wood-grain bump maps; see `diningTableOak.ts` and `bedLivsonNo6.ts`).
      - Break objects into clean sub-parts (e.g., for a couch: timber/matte-black legs, base frame, individual seat cushions, back cushions, armrests; for a kitchen island: recessed plinth toe-kick, cabinet carcass, rounded side panels, stone countertop, sink/cooktop).
      - You can use existing semantic materials via `getMat('floor_living_oak')` or create custom `new THREE.MeshStandardMaterial({ color: '...', roughness: 0.9, metalness: 0.0 })` for specific fabric/surface colours.
 

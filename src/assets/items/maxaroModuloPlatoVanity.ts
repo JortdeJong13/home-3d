@@ -13,11 +13,6 @@ function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
-function smoothstep(edge0: number, edge1: number, x: number): number {
-  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
-  return t * t * (3 - 2 * t);
-}
-
 function hash2D(ix: number, iy: number, seed = 0): number {
   let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
   n = (n ^ (n >>> 13)) >>> 0;
@@ -46,135 +41,59 @@ function periodicNoise2D(x: number, y: number, px: number, py: number, seed: num
   return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
 }
 
-interface LightOakTextureSet {
-  map: THREE.DataTexture;
-  bumpMap: THREE.DataTexture;
-}
-
-let cachedLightOakTextures: LightOakTextureSet | null = null;
+let cachedLightOakTexture: THREE.DataTexture | null = null;
 
 /**
- * Generates (and caches) a seamless procedural 512×512 "Lichtbruin eiken" wood grain texture
- * matched to the Maxaro Modulo Plato light-oak finish (horizontal flowing oak grain along U,
- * gentle cathedral bands, subtle tactile wood pores, and occasional soft natural oak knots).
+ * Generates (and caches) a silky smooth, ultra-low-contrast 512×512 "Lichtbruin eiken"
+ * wood texture matched to the house's soft architectural diorama standard (no harsh veins,
+ * knots, pore speckles, or bump relief — just a whisper-soft horizontal warm-oak flow).
  */
-function getModuloLightOakTextures(): LightOakTextureSet {
-  if (cachedLightOakTextures) return cachedLightOakTextures;
+function getModuloLightOakTexture(): THREE.DataTexture {
+  if (cachedLightOakTexture) return cachedLightOakTexture;
 
   const albedo = new Uint8Array(OAK_TEX_SIZE * OAK_TEX_SIZE * 4);
-  const bump = new Uint8Array(OAK_TEX_SIZE * OAK_TEX_SIZE * 4);
-
-  // Subtle organic oak knots matching the natural light-oak fronts in the Maxaro photo
-  const knots: Array<{ u: number; v: number; ru: number; rv: number; strength: number }> = [
-    { u: 0.18, v: 0.32, ru: 0.028, rv: 0.015, strength: 0.34 },
-    { u: 0.56, v: 0.68, ru: 0.022, rv: 0.013, strength: 0.28 },
-    { u: 0.81, v: 0.24, ru: 0.025, rv: 0.014, strength: 0.30 },
-    { u: 0.39, v: 0.84, ru: 0.018, rv: 0.011, strength: 0.24 },
-  ];
 
   for (let py = 0; py < OAK_TEX_SIZE; py++) {
     const v = (py + 0.5) / OAK_TEX_SIZE;
     for (let px = 0; px < OAK_TEX_SIZE; px++) {
       const u = (px + 0.5) / OAK_TEX_SIZE;
 
-      // Knot warp + subtle warm-brown oak knot shading (periodic wrap across tile edges)
-      let knotShade = 0;
-      let knotWarp = 0;
-      for (const k of knots) {
-        let du = u - k.u;
-        if (du > 0.5) du -= 1;
-        if (du < -0.5) du += 1;
-        let dv = v - k.v;
-        if (dv > 0.5) dv -= 1;
-        if (dv < -0.5) dv += 1;
+      // Broad, silky low-frequency horizontal wood drift — no sharp rings, knots, or speckles
+      const broadTone = periodicNoise2D(u * 2, v * 4, 2, 4, 19);
+      const gentleDrift = periodicNoise2D(u * 3, v * 8, 3, 8, 47);
+      const fineStreak = periodicNoise2D(u * 4, v * 18, 4, 18, 89);
+      const softWave = 0.5 + 0.5 * Math.sin((v * 5.0 + gentleDrift * 0.55) * Math.PI * 2);
 
-        const nx = du / k.ru;
-        const ny = dv / k.rv;
-        const dist2 = nx * nx + ny * ny;
-        if (dist2 < 10.0) {
-          const dist = Math.sqrt(dist2);
-          knotWarp += Math.exp(-dist2 * 0.40) * 0.024 * (ny >= 0 ? 1 : -1);
-          knotShade += (1.0 - smoothstep(0.28, 1.35, dist)) * k.strength;
-        }
-      }
-
-      // Flowing horizontal grain along U, gentle undulating cathedral rings across V
-      const macroFlow = periodicNoise2D(u * 3, v * 10, 3, 10, 19);
-      const medFlow = periodicNoise2D(u * 6, v * 22, 6, 22, 47);
-      const fiberStreak = periodicNoise2D(u * 8, v * 64, 8, 64, 89);
-      const finePore = periodicNoise2D(u * 24, v * 128, 24, 128, 137);
-      const boardTone = periodicNoise2D(u * 2, v * 4, 2, 4, 211);
-
-      const warpedV = v + (macroFlow - 0.5) * 0.085 + (medFlow - 0.5) * 0.025 + knotWarp;
-      const ringWave = 0.5 + 0.5 * Math.sin(warpedV * Math.PI * 16 + macroFlow * 3.8);
-      const softRing = Math.pow(ringWave, 0.72);
-      const poreIndent = smoothstep(0.78, 0.96, finePore);
-
-      const grainVal = clamp(
-        0.52 +
-          (softRing - 0.5) * 0.28 +
-          (fiberStreak - 0.5) * 0.20 +
-          (boardTone - 0.5) * 0.16 -
-          poreIndent * 0.06 -
-          knotShade,
+      const t = clamp(
+        broadTone * 0.35 + softWave * 0.35 + fineStreak * 0.30,
         0,
         1
       );
 
-      // Warm sandy-honey "Lichtbruin eiken" palette matched to reference photo:
-      // Deep grain #ab8c68 -> Mid oak #c9ab87 -> Warm light oak highlight #dcc3a2
-      let r: number;
-      let g: number;
-      let b: number;
-      if (grainVal < 0.5) {
-        const t = grainVal * 2.0;
-        r = lerp(171, 201, t);
-        g = lerp(140, 171, t);
-        b = lerp(104, 135, t);
-      } else {
-        const t = (grainVal - 0.5) * 2.0;
-        r = lerp(201, 220, t);
-        g = lerp(171, 195, t);
-        b = lerp(135, 162, t);
-      }
+      // Silky low-contrast warm "Lichtbruin eiken" palette (~11–14 RGB spread: #c9ae8e -> #d5bd9e)
+      const r = lerp(201, 213, t);
+      const g = lerp(174, 189, t);
+      const b = lerp(142, 158, t);
 
       const idx = (py * OAK_TEX_SIZE + px) * 4;
-      albedo[idx] = Math.round(clamp(r, 0, 255));
-      albedo[idx + 1] = Math.round(clamp(g, 0, 255));
-      albedo[idx + 2] = Math.round(clamp(b, 0, 255));
+      albedo[idx] = Math.round(r);
+      albedo[idx + 1] = Math.round(g);
+      albedo[idx + 2] = Math.round(b);
       albedo[idx + 3] = 255;
-
-      const h = clamp(
-        128 + (softRing - 0.5) * 24 + (fiberStreak - 0.5) * 28 - poreIndent * 32 - knotShade * 28,
-        0,
-        255
-      );
-      const hb = Math.round(h);
-      bump[idx] = hb;
-      bump[idx + 1] = hb;
-      bump[idx + 2] = hb;
-      bump[idx + 3] = 255;
     }
   }
 
-  const makeTex = (data: Uint8Array<ArrayBuffer>, colorSpace: THREE.ColorSpace) => {
-    const tex = new THREE.DataTexture(data, OAK_TEX_SIZE, OAK_TEX_SIZE, THREE.RGBAFormat);
-    tex.colorSpace = colorSpace;
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.minFilter = THREE.LinearMipmapLinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-    tex.generateMipmaps = true;
-    tex.anisotropy = 8;
-    tex.needsUpdate = true;
-    return tex;
-  };
-
-  cachedLightOakTextures = {
-    map: makeTex(albedo, THREE.SRGBColorSpace),
-    bumpMap: makeTex(bump, THREE.NoColorSpace),
-  };
-  return cachedLightOakTextures;
+  const tex = new THREE.DataTexture(albedo, OAK_TEX_SIZE, OAK_TEX_SIZE, THREE.RGBAFormat);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  cachedLightOakTexture = tex;
+  return tex;
 }
 
 /**
@@ -554,21 +473,19 @@ export const maxaroModuloPlatoVanityPrefab: AssetPrefabDefinition = {
   },
   build3D: ({ width, depth, height, registerInteractiveDoor }) => {
     const group = new THREE.Group();
-    const oakTex = getModuloLightOakTextures();
+    const oakMap = getModuloLightOakTexture();
     const { primary: copperMat, accent: copperAccentMat, seam: copperSeamMat } =
       createBrushedCopperMaterials();
 
     // --- Materials (soft matte architectural diorama calibration) ---
     const oakFrontMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
-      map: oakTex.map,
-      bumpMap: oakTex.bumpMap,
-      bumpScale: 0.0007,
-      roughness: 0.85,
+      map: oakMap,
+      roughness: 0.86,
       metalness: 0.0,
     });
     const oakGripShadowMat = new THREE.MeshStandardMaterial({
-      color: '#b2936f',
+      color: '#baa080',
       roughness: 0.89,
       metalness: 0.0,
     });
