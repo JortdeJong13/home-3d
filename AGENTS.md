@@ -128,30 +128,26 @@ All chains are automatically asserted by `npm run verify` (`src/scripts/verifyDi
 
 ---
 
-## 7. Reference Files & Visual Inspiration (`references/`)
-The `references/` directory is gitignored (contains personal house documents and local symlinks) and organized into three subdirectories:
+## 7. House Reference Documents (`Wonen aan de Hulk` Workspace)
+All house drawings, specifications, kitchen plans, and visual renders live directly in the sibling workspace `/Users/jortdejong/Documents/Wonen aan de Hulk/` (treat this folder as read-only reference material — do not create symlinks or copy files into `home-3d/`, and avoid reading personal legal/financial folders such as `Notaris/`, `Facturen /`, or `Inschrijving/` unless explicitly requested).
 
-### `references/technical/` — Technical Drawings & Specifications
-| File | When to Use | Notes |
+### Technical Drawings & Specifications
+| Path (under `/Users/jortdejong/Documents/Wonen aan de Hulk/`) | When to Use | Notes |
 | --- | --- | --- |
-| `Tekening woonwensen 55.1.pdf` | Ground floor (*Begane Grond*) layout with selected buyer options (e.g. `2.40 m` rear extension `B11a`, interior doors). | Option drawing; contains limited measurements. |
-| `Tekening woonwensen 55.2.pdf` | 1st floor (*1e Verdieping*) layout with selected buyer options (walk-in closet, bathroom, office). | Option drawing; contains limited measurements. |
-| `Tekening woonwensen 55.3.pdf` | 2nd floor (*Zolder*) layout with selected buyer options (overloop walls, *knieschotten*, *dakraam*, WP unit). | Option drawing; contains limited measurements. |
-| `Verkooptekening.pdf` | Base architectural floorplans, exact room & wall dimensions, façade elevations (*Voor-/Achter-/Zijgevel*), and cross-sections (*Doorsnede AA*). | Primary source for verified base measurements (`VK-01`..`VK-06`). |
-| `Technische omschrijving.pdf` | Material specifications, brickwork/roof tile/window frame finishes, wall build-ups, and technical installation details. | Textual specification document. |
-| `Doorsnede.png` | Quick visual reference for vertical heights (*Peil*, `2.60 m` ceilings, `0.25 m` slabs, eaves `+6.13 m`, ridge `+10.90 m`, *knieschot* heights). | Cropped cross-section image. |
-| `Plattegrond.png` | High-level coloured overview of the floorplans and room arrangement. | Marketing overview; use `Verkooptekening.pdf` for exact dimensions. |
+| `Tekeningen/Verkooptekening.pdf` | Base architectural floorplans, exact room & wall dimensions, façade elevations (*Voor-/Achter-/Zijgevel*), and cross-sections (*Doorsnede AA*). | Primary source for verified base measurements (`VK-01`..`VK-06`). |
+| `Tekeningen/Tekening woonwensen 55.1.pdf` | Ground floor (*Begane Grond*) layout with selected buyer options (e.g. `2.40 m` rear extension `B11a`, interior doors). | Option drawing; contains limited measurements. |
+| `Tekeningen/Tekening woonwensen 55.2.pdf` | 1st floor (*1e Verdieping*) layout with selected buyer options (walk-in closet, bathroom, office). | Option drawing; contains limited measurements. |
+| `Tekeningen/Tekening woonwensen 55.3.pdf` | 2nd floor (*Zolder*) layout with selected buyer options (overloop walls, *knieschotten*, *dakraam*, WP unit). | Option drawing; contains limited measurements. |
+| `Tekeningen/Optietekeningen-twee-onder-een-kapwoningen.pdf` & `Situatie tekening.pdf` | Catalogue of standard builder options and site/plot orientation context. | Supplementary technical drawings. |
+| `Overeenkomsten/Technische omschrijving.pdf` & `Koperskeuzes.pdf` | Material specifications, brickwork/roof tile/window frame finishes, wall build-ups, installation details, and selected buyer options. | Textual specification documents. |
+| `Keuken/Tekening.pdf`, `Keuken/De Jong - 47359_1 - Alternatief - 1 - Aangepaste order.pdf`, & `Keuken/Leidingschema/47359_1_1_*.pdf` | Exact kitchen cabinetry layout, island dimensions, tall cabinet wall, cooking side, and electrical/plumbing schematics. | Primary source for kitchen geometry & appliances. |
+| `Zonnepanelen plan.html` & `Hornbach deur.pdf` | Solar panel layout plan and specific door product reference. | Supplementary project files. |
 
-### `references/visual/` — Visual Inspiration & Renders
-| File | When to Use | Notes |
+### Visual Renders & Inspiration
+| Path (under `/Users/jortdejong/Documents/Wonen aan de Hulk/`) | When to Use | Notes |
 | --- | --- | --- |
-| `3d-rendering-isometric-house.jpg` | Visual inspiration for the 3D isometric diorama aesthetic, lighting, and cutaway presentation style. | **From the internet** — style inspiration only, not Bouwnummer 55 geometry. |
-| `Woning.jpg` | Exterior architectural look & feel (yellow-tan brickwork, terracotta trim, dark roof tiles, gutters, front door). | Project exterior render. |
-| `Eetkamer 3.png` | Interior dining/living mood, colour palette, and furniture styling inspiration. | Interior render. |
-| `Garden layout.png` | Back garden, terrace, *Berging* exterior, and fence/gate layout inspiration. | Exterior garden render. |
-| `Ground level HomeByMe.png` | Ground floor furniture placement and room flow reference. | HomeByMe layout export. |
-| `First floor HomeByMe.png` | 1st floor furniture placement and room flow reference. | HomeByMe layout export. |
-| `Keuken rose groot.webp` | Kitchen cabinetry/island colour and style reference. | Kitchen inspiration image. |
-
-### `references/files-used/` — Development Screenshots
-- Holds screenshots and ad-hoc visual captures shared during development so AI agents can re-reference them when needed.
+| `Afbeeldingen/Woning.jpg` | Exterior architectural look & feel (yellow-tan brickwork, terracotta trim, dark roof tiles, gutters, front door). | Project exterior render. |
+| `Afbeeldingen/Plattegrond.png` | High-level coloured overview of the floorplans and room arrangement. | Marketing overview; use `Verkooptekening.pdf` for exact dimensions. |
+| `Afbeeldingen/Renders/Eetkamer*.png` | Interior dining/living mood, colour palette, and furniture styling inspiration. | Interior renders. |
+| `Afbeeldingen/Renders/Garden layout.png` & `Garden.png` | Back garden, terrace, *Berging* exterior, and fence/gate layout inspiration. | Exterior garden renders. |
+| `Keuken/Keuken rose groot.webp`, `Kraan rose.webp`, & `Kitchen area*.png` | Kitchen cabinetry/island colour, tap finish, and styling references. | Kitchen visual references. |

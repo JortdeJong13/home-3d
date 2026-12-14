@@ -4,4 +4,3 @@ dist/
 *.log
 dist-asset/
 asset-viewer-standalone.html
-references/
