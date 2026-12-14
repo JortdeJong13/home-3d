@@ -44,41 +44,145 @@ function periodicNoise2D(x: number, y: number, px: number, py: number, seed: num
 let cachedLightOakTexture: THREE.DataTexture | null = null;
 
 /**
- * Generates (and caches) a silky smooth, ultra-low-contrast 512×512 "Lichtbruin eiken"
- * wood texture matched to the house's soft architectural diorama standard (no harsh veins,
- * knots, pore speckles, or bump relief — just a whisper-soft horizontal warm-oak flow).
+ * Generates (and caches) a realistic, low-contrast 512×512 "Lichtbruin eiken" oak veneer texture
+ * calibrated directly to the Maxaro Modulo Plato close-up reference:
+ * - Warm muted natural oak hue (#bf9f82 -> #c7a88a -> #cfb092, ~13 RGB typical spread)
+ * - Fine, straight, silky horizontal European oak fibers + whisper-soft cathedral grain flow
+ * - Compact, naturally textured low-contrast pin-knots with gentle local grain wrap
+ * - Smooth powdery-matte diorama surface (no bump map, no harsh dark stripes or speckles)
+ *
+ * Designed for a 2:1 physical UV aspect (~0.88 m wide × 0.44 m tall per repeat tile).
  */
-function getModuloLightOakTexture(): THREE.DataTexture {
+export function getModuloLightOakTexture(): THREE.DataTexture {
   if (cachedLightOakTexture) return cachedLightOakTexture;
 
   const albedo = new Uint8Array(OAK_TEX_SIZE * OAK_TEX_SIZE * 4);
+
+  // Compact organic oak knots sized in physical tile units (2:1 U:V aspect) matching Maxaro close-up
+  const knots: Array<{
+    u: number;
+    v: number;
+    rx: number;
+    ry: number;
+    angle: number;
+    strength: number;
+  }> = [
+    { u: 0.13, v: 0.24, rx: 0.025, ry: 0.032, angle: 0.22, strength: 0.72 },
+    { u: 0.37, v: 0.68, rx: 0.020, ry: 0.026, angle: -0.28, strength: 0.58 },
+    { u: 0.63, v: 0.42, rx: 0.028, ry: 0.038, angle: 0.48, strength: 0.78 },
+    { u: 0.84, v: 0.78, rx: 0.020, ry: 0.025, angle: -0.18, strength: 0.60 },
+    { u: 0.49, v: 0.16, rx: 0.011, ry: 0.016, angle: 0.12, strength: 0.48 },
+    { u: 0.78, v: 0.20, rx: 0.012, ry: 0.017, angle: -0.22, strength: 0.50 },
+    { u: 0.22, v: 0.86, rx: 0.013, ry: 0.018, angle: 0.25, strength: 0.52 },
+    { u: 0.92, v: 0.50, rx: 0.010, ry: 0.014, angle: -0.14, strength: 0.44 },
+  ];
 
   for (let py = 0; py < OAK_TEX_SIZE; py++) {
     const v = (py + 0.5) / OAK_TEX_SIZE;
     for (let px = 0; px < OAK_TEX_SIZE; px++) {
       const u = (px + 0.5) / OAK_TEX_SIZE;
 
-      // Broad, silky low-frequency horizontal wood drift — no sharp rings, knots, or speckles
-      const broadTone = periodicNoise2D(u * 2, v * 4, 2, 4, 19);
-      const gentleDrift = periodicNoise2D(u * 3, v * 8, 3, 8, 47);
-      const fineStreak = periodicNoise2D(u * 4, v * 18, 4, 18, 89);
-      const softWave = 0.5 + 0.5 * Math.sin((v * 5.0 + gentleDrift * 0.55) * Math.PI * 2);
+      // Multi-scale organic turbulence for crisp-yet-soft oak texture
+      const warpNoise = periodicNoise2D(u * 2, v * 4, 2, 4, 19);
+      const medTurb = periodicNoise2D(u * 8, v * 18, 8, 18, 131);
+      const fineTurb = periodicNoise2D(u * 22, v * 48, 22, 48, 197);
 
-      const t = clamp(
-        broadTone * 0.35 + softWave * 0.35 + fineStreak * 0.30,
+      // 1. Compact natural oak knots with faint surrounding growth-ring whorl & gentle grain deflection
+      let knotCore = 0;
+      let knotWhorl = 0;
+      let knotWarpV = 0;
+      for (const k of knots) {
+        let du = u - k.u;
+        if (du > 0.5) du -= 1;
+        if (du < -0.5) du += 1;
+        let dv = v - k.v;
+        if (dv > 0.5) dv -= 1;
+        if (dv < -0.5) dv += 1;
+
+        // Work in physical proportions (2:1 tile aspect -> physical X = du * 2, Y = dv)
+        const pxDiff = du * 2.0;
+        const pyDiff = dv;
+        const ca = Math.cos(k.angle);
+        const sa = Math.sin(k.angle);
+        const ru = pxDiff * ca + pyDiff * sa;
+        const rv = -pxDiff * sa + pyDiff * ca;
+
+        const rPhysX = k.rx * 2.0;
+        const rPhysY = k.ry;
+        const nx = ru / rPhysX;
+        const ny = rv / rPhysY;
+        const dist2 = nx * nx + ny * ny;
+        if (dist2 < 18.0) {
+          const dist = Math.sqrt(dist2);
+          // Organic textured knot edge (slightly irregular like real timber knots)
+          const organicDist = dist * (0.76 + medTurb * 0.30 + fineTurb * 0.18);
+          // Warm nutty-brown knot center fading softly outward
+          const heart = Math.exp(-organicDist * organicDist * 2.4) * k.strength * 0.72;
+          const halo = Math.exp(-organicDist * organicDist * 0.42) * k.strength * 0.36;
+          // Soft concentric growth-ring crease hugging the knot
+          const whorlRing =
+            Math.exp(-Math.pow((organicDist - 1.28) / 0.52, 2)) *
+            (0.5 + 0.5 * Math.sin(organicDist * 5.6)) *
+            k.strength *
+            0.30;
+          knotCore += heart + halo;
+          knotWhorl += whorlRing;
+          knotWarpV += Math.exp(-dist2 * 0.22) * 0.025 * (dv >= 0 ? 1 : -1) * k.strength;
+        }
+      }
+
+      // 2. Calm, straight-flowing European oak veneer grain + subtle broad cathedral arches
+      const vWarped = v + (warpNoise - 0.5) * 0.036 + knotWarpV;
+
+      // Broad, soft flat-sawn oak cathedral band (very low contrast, elongated along U)
+      const cathedralField =
+        vWarped * 3.4 +
+        Math.sin(u * Math.PI * 2 + 0.7) * 0.30 +
+        (warpNoise - 0.5) * 0.85 +
+        (medTurb - 0.5) * 0.16;
+      const cathedralWave = 0.5 + 0.5 * Math.sin(cathedralField * Math.PI * 2);
+      const softCathedral = Math.pow(cathedralWave, 0.85);
+
+      // Gentle horizontal veneer plank-zone warmth variation
+      const plankBand = periodicNoise2D(u * 2, vWarped * 5, 2, 5, 47);
+      const subBand = periodicNoise2D(u * 4, vWarped * 14, 4, 14, 73);
+
+      // Crisp-yet-delicate fine horizontal oak fibers & subtle linear oak vessels
+      const oakFiber = periodicNoise2D(u * 6, vWarped * 52, 6, 52, 109);
+      const fineFiber = periodicNoise2D(u * 14, vWarped * 144, 14, 144, 163);
+      const microVessel = periodicNoise2D(u * 26, vWarped * 256, 26, 256, 251);
+      const vesselHairline = Math.max(0, microVessel - 0.62) * 1.85;
+
+      // Preserve exact ~13 RGB natural oak spread (matching p10..p90 of the Maxaro close-up!)
+      const baseTone = clamp(
+        0.50 +
+          (plankBand - 0.5) * 0.54 +
+          (subBand - 0.5) * 0.34 +
+          (softCathedral - 0.5) * 0.36 +
+          (oakFiber - 0.5) * 0.40 +
+          (fineFiber - 0.5) * 0.28 -
+          vesselHairline * 0.20 -
+          knotWhorl * 0.52,
         0,
         1
       );
 
-      // Silky low-contrast warm "Lichtbruin eiken" palette (~11–14 RGB spread: #c9ae8e -> #d5bd9e)
-      const r = lerp(201, 213, t);
-      const g = lerp(174, 189, t);
-      const b = lerp(142, 158, t);
+      // Exact natural warm light-brown oak calibrated to Maxaro close-up:
+      // Typical p10..p90: ~#bf9e81 (191,158,129) -> #cca98c (204,172,142), mean ~#c6a688 (198,166,136)
+      // Soft natural knots dip smoothly toward #a78468 (167,132,104 -> p01 ~178,146,118)
+      let r = lerp(183, 213, baseTone);
+      let g = lerp(150, 181, baseTone);
+      let b = lerp(122, 151, baseTone);
+
+      const kFactor = clamp(knotCore, 0, 0.90);
+      r = lerp(r, 165, kFactor);
+      g = lerp(g, 132, kFactor);
+      b = lerp(b, 105, kFactor);
 
       const idx = (py * OAK_TEX_SIZE + px) * 4;
-      albedo[idx] = Math.round(r);
-      albedo[idx + 1] = Math.round(g);
-      albedo[idx + 2] = Math.round(b);
+      albedo[idx] = Math.round(clamp(r, 0, 255));
+      albedo[idx + 1] = Math.round(clamp(g, 0, 255));
+      albedo[idx + 2] = Math.round(clamp(b, 0, 255));
       albedo[idx + 3] = 255;
     }
   }
@@ -112,8 +216,8 @@ function applyOakPanelUVs(
   const uv = geometry.getAttribute('uv');
   if (!pos || !norm || !uv) return;
 
-  const scaleU = 1.05; // ~0.95 m per horizontal grain repeat
-  const scaleV = 1.45; // ~0.69 m per cross-grain repeat
+  const scaleU = 1.12; // ~0.89 m per horizontal grain repeat (matches 80 cm drawer front width)
+  const scaleV = 2.15; // ~0.46 m per cross-grain repeat (fine straight oak veneer proportions)
 
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
@@ -481,11 +585,11 @@ export const maxaroModuloPlatoVanityPrefab: AssetPrefabDefinition = {
     const oakFrontMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
       map: oakMap,
-      roughness: 0.86,
+      roughness: 0.87,
       metalness: 0.0,
     });
     const oakGripShadowMat = new THREE.MeshStandardMaterial({
-      color: '#baa080',
+      color: '#ae8d71',
       roughness: 0.89,
       metalness: 0.0,
     });
@@ -683,12 +787,12 @@ export const maxaroModuloPlatoVanityPrefab: AssetPrefabDefinition = {
     // 2. FOUR INDEPENDENT INTERACTIVE SLIDING DRAWERS (35.0 cm smooth travel)
     //    `drawer_tl`, `drawer_bl`, `drawer_tr`, `drawer_br`
     // =========================================================================
-    const centerReveal = 0.005;  // 5 mm crisp center vertical seam
+    const centerReveal = 0.004;  // 4 mm crisp center vertical seam matching Maxaro close-up
     const outerInset = 0.0005;   // 0.5 mm flush outer alignment within 160.4 cm
-    const drawerFrontW = halfW - centerReveal / 2 - outerInset; // 0.799 m (~79.9 cm)
-    const rowGap = 0.007;        // 7 mm horizontal finger-pull shadow gap between upper & lower rows
+    const drawerFrontW = halfW - centerReveal / 2 - outerInset; // 0.7995 m (~80.0 cm)
+    const rowGap = 0.005;        // 5 mm crisp horizontal finger-pull shadow gap between upper & lower rows
     const topReveal = 0.001;     // 1 mm crisp shadow hairline beneath Solid Surface top
-    const drawerFrontH = (cabinetH - rowGap - topReveal) / 2; // 0.311 m (31.1 cm)
+    const drawerFrontH = (cabinetH - rowGap - topReveal) / 2; // 0.312 m (31.2 cm)
     const drawerSlideDist = 0.350; // Exact 35.0 cm smooth slide-out travel along local +Z
 
     // Interior metal drawer box dimensions (Blum-style thin matte-grey double walls)
