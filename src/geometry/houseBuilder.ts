@@ -29,6 +29,7 @@ import {
   ResolvedOpeningInstance,
   instantiateOpeningPrefab3D,
   instantiateWhiteDoubleTurnStaircase3D,
+  instantiateFirstFloorStairwellBalustrade3D,
 } from './componentCatalog';
 import { ASSET_PREFABS, PLACED_ASSETS } from '../assets/assetRegistry';
 import { InteractiveDoorManager } from '../viewer/interactiveDoors';
@@ -565,7 +566,7 @@ void main() {`
       label: 'Click PVC Dorpel Overloop naar Slaapkamer 2',
       floor: 'first',
       elevationY: Y1_THRESH,
-      bounds: [2.90, -3.96, 3.80, -3.84],
+      bounds: [3.05, -3.96, 3.95, -3.84],
     },
     {
       id: 'ff_threshold_kast',
@@ -687,6 +688,14 @@ void main() {`
   // Staircases are secondary assets: they drop in separately, right behind their floor.
   registerStaggered('stair_gf_to_ff', stairGfGroup, 'ground', 0);
   registerStaggered('stair_ff_to_sf', stairFfGroup, 'first', 0);
+
+  // White wooden spindle balustrade ("traphek") enclosing the open 1st-floor stairwell edges (VK-06, 55.2 & §14.1)
+  instantiateFirstFloorStairwellBalustrade3D(
+    firstGroup,
+    getMat,
+    registerMesh,
+    HOUSE_DIMENSIONS.firstFloorElevation.metres
+  );
 
   // ===========================================================================
   // 5. ZOLDER TECHNICAL INSTALLATIONS

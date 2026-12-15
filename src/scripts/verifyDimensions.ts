@@ -1534,4 +1534,67 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   console.log('  ✓ Verified unified Zolder oak floor & structural slab have zero internal seams and clean cutouts');
 }
 
+// 10. Verify 1st-Floor Stairwell Balustrade ("Traphek / Spijlenbalustrade", VK-06, 55.2 & §14.1)
+{
+  console.log('\nVerifying 1st-Floor Stairwell Balustrade (Traphek Overloop):');
+  const balustradeEntry = house.meshRegistry.find(
+    (e) => e.mesh.userData.id === 'ff_stairwell_balustrade'
+  );
+  if (!balustradeEntry) {
+    throw new Error('Missing ff_stairwell_balustrade in meshRegistry');
+  }
+  if (balustradeEntry.category !== 'construction') {
+    throw new Error(`Expected ff_stairwell_balustrade category "construction", got "${balustradeEntry.category}"`);
+  }
+  if (balustradeEntry.mesh.parent?.parent !== house.firstGroup) {
+    throw new Error('ff_stairwell_balustrade must be mounted inside firstGroup');
+  }
+
+  balustradeEntry.mesh.updateMatrixWorld(true);
+  const balBox = new THREE.Box3().setFromObject(balustradeEntry.mesh);
+  const Y1_BAL = HOUSE_DIMENSIONS.firstFloorElevation.metres; // +2.850 m
+
+  assertClose(balBox.max.y, Y1_BAL + 1.000, 0.001, 'Stairwell balustrade newel post tops reach exact +1.000 m above 1st floor (+3.850 m)');
+  assertClose(balBox.min.y, Y1_BAL - 0.190, 0.001, 'Exit newel post base rests flush on Step 14 (+2.660 m) with zero floating edge');
+  assertClose(balBox.max.x, 3.005, 0.001, 'Right balustrade outer face at X = 3.005 m (flush to stairwell edge X = 2.940 m)');
+  assertClose(balBox.min.x, 1.2955, 0.001, 'Middle balustrade starts flush at leftPost right face (X = 1.2955 m)');
+  assertClose(balBox.max.z, -3.960, 0.001, 'Front-right wall post sits flush against 12 cm stair wall (Z = -3.960 m)');
+  assertClose(balBox.min.z, -5.220, 0.001, 'Exit newel posts align flush with 1st-floor stairwell rear edge (Z = -5.220 m)');
+
+  // Verify bedroom 2 door casing clears right balustrade outer face (X = 3.005 m) & Inloopkast wall (X = 4.000 m)
+  const ffStairWall = walls.find((w) => w.id === 'ff_int_bedroom2_overloop');
+  const bed2Door = ffStairWall?.openings?.find((o) => o.id === 'ff_door_bedroom2');
+  if (!ffStairWall || !bed2Door) {
+    throw new Error('Missing ff_door_bedroom2 on ff_int_bedroom2_overloop');
+  }
+  const bed2DoorW = OPENING_PREFABS[bed2Door.prefabId].width;
+  const bed2DoorLeftX = ffStairWall.start[0] + bed2Door.offsetAlongWall - bed2DoorW / 2;
+  const bed2DoorRightX = ffStairWall.start[0] + bed2Door.offsetAlongWall + bed2DoorW / 2;
+  if (bed2DoorLeftX < balBox.max.x + 0.004) {
+    throw new Error(
+      `Bedroom 2 door casing (leftX=${bed2DoorLeftX.toFixed(3)} m) collides with stairwell balustrade (maxX=${balBox.max.x.toFixed(3)} m)`
+    );
+  }
+  if (bed2DoorRightX > 4.000 - 0.004) {
+    throw new Error(
+      `Bedroom 2 door casing (rightX=${bed2DoorRightX.toFixed(3)} m) collides with Inloopkast wall (X=4.000 m)`
+    );
+  }
+
+  // Verify middle horizontal handrail clears underside of 1st->2nd floor staircase middle stringer (+3.863 m at leftPost)
+  const balPos = balustradeEntry.mesh.geometry.getAttribute('position');
+  const bv = new THREE.Vector3();
+  let midRunMaxY = -Infinity;
+  for (let i = 0; i < balPos.count; i++) {
+    bv.fromBufferAttribute(balPos, i).applyMatrix4(balustradeEntry.mesh.matrixWorld);
+    if (bv.x > 1.29 && bv.x < 2.055 && Math.abs(bv.z - -4.810) < 0.04) {
+      midRunMaxY = Math.max(midRunMaxY, bv.y);
+    }
+  }
+  assertClose(midRunMaxY, Y1_BAL + 0.975, 0.001, 'Middle balustrade handrail top at +0.975 m (+3.825 m, +3.8 cm clear under 2nd-floor stair stringer)');
+  console.log(
+    `  ✓ Bedroom 2 door frame X=[${bed2DoorLeftX.toFixed(3)}, ${bed2DoorRightX.toFixed(3)}] m clears balustrade (+${((bed2DoorLeftX - balBox.max.x) * 1000).toFixed(1)} mm) & Inloopkast wall (+${((4.000 - bed2DoorRightX) * 1000).toFixed(1)} mm)`
+  );
+}
+
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');

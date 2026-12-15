@@ -801,7 +801,7 @@ export function getHouseWalls(): WallSpec[] {
           id: 'ff_door_bedroom2',
           prefabId: 'door_inner_standard_b77b',
           label: 'Deur Slaapkamer Voorzijde B77b (98 × 220 cm)',
-          offsetAlongWall: 2.95,
+          offsetAlongWall: 3.10, // Center X = 3.50 m (frame X = 3.01..3.99 m), cleanly between stairwell balustrade (X = 3.005 m) & Kast wall (X = 4.00 m)
           hingeSide: 'start', // 55.2: hinged on west/stair jamb, swinging inward (+z) into Slaapkamer 2
           swingSide: '+z',
         },
