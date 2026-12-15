@@ -18,6 +18,8 @@ const _dayHemiGround = new THREE.Color(0, 0, 0);
 const _nightHemiGround = new THREE.Color(0, 0, 0);
 const _dayAmb = new THREE.Color(0, 0, 0);
 const _nightAmb = new THREE.Color(0, 0, 0);
+const _dayRim = new THREE.Color(0, 0, 0);
+const _nightRim = new THREE.Color(0, 0, 0);
 const _scratchColor = new THREE.Color();
 
 export interface SceneLightingRig {
@@ -29,16 +31,16 @@ export interface SceneLightingRig {
 
 export function createLightingRig(scene: THREE.Scene): SceneLightingRig {
   // Soft warm-to-cool architectural diorama hemisphere light (inspired by Bruno Simon's My Room in 3D)
-  const hemiLight = new THREE.HemisphereLight('#eef7fa', '#f3e5d0', 1.20);
+  const hemiLight = new THREE.HemisphereLight('#f0f7fa', '#f3ecde', 1.20);
   hemiLight.position.set(0, 25, 0);
   scene.add(hemiLight);
 
   // Subtle ambient fill to keep shadows powdery and readable, never harsh black
-  const ambientLight = new THREE.AmbientLight('#fff8ee', 0.42);
+  const ambientLight = new THREE.AmbientLight('#fff9f2', 0.42);
   scene.add(ambientLight);
 
   // Primary Directional Sun / Moon light with high-resolution soft shadow map
-  const sunLight = new THREE.DirectionalLight('#fff5e4', 1.85);
+  const sunLight = new THREE.DirectionalLight('#fff6e8', 1.85);
   sunLight.position.set(-14, 24, 15);
   sunLight.target.position.set(1.2, 1.5, -6.5);
   sunLight.castShadow = true;
@@ -62,7 +64,7 @@ export function createLightingRig(scene: THREE.Scene): SceneLightingRig {
   scene.add(sunLight.target);
 
   // Secondary soft bounce/rim light from opposite diagonal for clay/diorama softness
-  const rimLight = new THREE.DirectionalLight('#d8ecf5', 0.52);
+  const rimLight = new THREE.DirectionalLight('#eef5f8', 0.52);
   rimLight.position.set(18, 14, -18);
   scene.add(rimLight);
 
@@ -107,6 +109,8 @@ export function applyDayNightState(
   const nightHemiGround = _nightHemiGround.setRGB(0, 0, 0);
   const dayAmb = _dayAmb.setRGB(0, 0, 0);
   const nightAmb = _nightAmb.setRGB(0, 0, 0);
+  const dayRim = _dayRim.setRGB(0, 0, 0);
+  const nightRim = _nightRim.setRGB(0, 0, 0);
   const scratchColor = _scratchColor;
   const addScaledColor = (dst: THREE.Color, src: THREE.Color, w: number) => {
     dst.r += src.r * w;
@@ -149,6 +153,10 @@ export function applyDayNightState(
     addScaledColor(dayAmb, scratchColor, w);
     scratchColor.set(p.ambNight);
     addScaledColor(nightAmb, scratchColor, w);
+    scratchColor.set(p.rimColorDay);
+    addScaledColor(dayRim, scratchColor, w);
+    scratchColor.set(p.rimColorNight);
+    addScaledColor(nightRim, scratchColor, w);
 
     sunIntDay += p.sunIntensityDay * w;
     sunIntNight += p.sunIntensityNight * w;
@@ -177,6 +185,7 @@ export function applyDayNightState(
   rig.ambientLight.color.lerpColors(dayAmb, nightAmb, t);
   rig.ambientLight.intensity = THREE.MathUtils.lerp(ambIntDay, ambIntNight, t);
 
+  rig.rimLight.color.lerpColors(dayRim, nightRim, t);
   rig.rimLight.intensity = THREE.MathUtils.lerp(rimIntDay, rimIntNight, t);
 
   // 4. Interior Warm Point Lights & Exterior Garden Uplight Spotlights (turn on smoothly at dusk/night)

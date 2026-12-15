@@ -316,8 +316,8 @@ export function buildHouseScene(): HouseSceneGroups {
     const weatherSurf = MATERIAL_SURFACE_WEATHER[id];
     const maskedLightsBegin = THREE.ShaderChunk.lights_fragment_begin
       .replace(
-        '#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )',
-        `#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )
+        'IncidentLight directLight;',
+        `IncidentLight directLight;
 	float zMinInterior = (vHouseWorldPos.y < 2.85) ? -12.51 : -10.11;
 	float inHouseInterior = step(0.35, vHouseWorldPos.x) * step(vHouseWorldPos.x, 5.62)
 		* step(-0.05, vHouseWorldPos.y)
@@ -327,6 +327,11 @@ export function buildHouseScene(): HouseSceneGroups {
         'getPointLightInfo( pointLight, geometryPosition, directLight );',
         `getPointLightInfo( pointLight, geometryPosition, directLight );
 		directLight.color *= inHouseInterior;`
+      )
+      .replace(
+        'getSpotLightInfo( spotLight, geometryPosition, directLight );',
+        `getSpotLightInfo( spotLight, geometryPosition, directLight );
+		directLight.color *= (1.0 - inHouseInterior);`
       );
 
     if (weatherSurf) {
@@ -746,22 +751,27 @@ void main() {`
   );
 
   // ===========================================================================
-  // 9. WARM INTERIOR LIGHTS (For Night Mode)
+  // 9. WARM INTERIOR LIGHTS (For Night Mode — balanced 3000K warm-white coverage across all rooms)
   // ===========================================================================
   const lightPositions: Array<{ pos: [number, number, number]; group: THREE.Group; intensity: number }> = [
-    { pos: [2.98, 2.30, -2.10], group: groundGroup, intensity: 6.0 },  // Woonkamer front
+    { pos: [2.98, 2.30, -2.10], group: groundGroup, intensity: 5.5 },  // Woonkamer front
     { pos: [4.25, 2.30, -5.60], group: groundGroup, intensity: 3.6 },  // Woonkamer passage
-    { pos: [2.98, 2.30, -9.80], group: groundGroup, intensity: 6.5 },  // Woonkeuken / Eetkamer
+    { pos: [3.20, 2.30, -9.80], group: groundGroup, intensity: 5.8 },  // Woonkeuken / Eetkamer
     { pos: [1.65, 2.30, -5.15], group: groundGroup, intensity: 3.4 },  // Hal
-    { pos: [2.98, 5.15, -2.10], group: firstGroup, intensity: 5.5 },   // Slaapkamer 2 front
+    { pos: [2.19, 2.30, -6.91], group: groundGroup, intensity: 2.0 },  // Toilet
+    { pos: [2.98, 5.15, -2.10], group: firstGroup, intensity: 5.2 },   // Slaapkamer 2 front
     { pos: [2.40, 5.15, -5.10], group: firstGroup, intensity: 3.2 },   // Overloop 1e verdieping
-    { pos: [4.00, 5.15, -8.20], group: firstGroup, intensity: 5.5 },   // Kantoor / Slaapkamer 1 rear
+    { pos: [4.82, 5.15, -5.07], group: firstGroup, intensity: 2.8 },   // Inloopkast
+    { pos: [4.00, 5.15, -8.20], group: firstGroup, intensity: 5.2 },   // Kantoor / Slaapkamer 1 rear
     { pos: [1.40, 5.15, -8.20], group: firstGroup, intensity: 3.6 },   // Badkamer
-    { pos: [3.25, 8.10, -5.00], group: secondGroup, intensity: 4.5 },  // Zolder
+    { pos: [2.98, 7.85, -2.10], group: secondGroup, intensity: 3.6 },  // Zolder front
+    { pos: [1.85, 7.85, -5.10], group: secondGroup, intensity: 2.6 },  // Zolder Overloop
+    { pos: [4.35, 7.85, -5.10], group: secondGroup, intensity: 3.4 },  // Zolder right-mid
+    { pos: [3.25, 7.85, -8.15], group: secondGroup, intensity: 3.8 },  // Zolder rear
   ];
 
   for (const lp of lightPositions) {
-    const pt = new THREE.PointLight('#ffc780', 0, 11.5, 1.5);
+    const pt = new THREE.PointLight('#ffeac4', 0, 11.5, 1.5);
     pt.position.set(lp.pos[0], lp.pos[1], lp.pos[2]);
     pt.userData = { maxNightIntensity: lp.intensity };
     lp.group.add(pt);
@@ -3380,7 +3390,10 @@ function buildWallWithOpenings(
     mainWallGeo = split.mainGeo;
     applyWorldBrickUVs(mainWallGeo, 0, wall.baseY, 0);
     if (split.topCapGeo) {
-      const topCapMesh = new THREE.Mesh(split.topCapGeo, getMat('slab_structural_edge'));
+      const topCapMat = wall.interiorMaterial === 'interior_wall_plaster'
+        ? getMat('interior_wall_plaster')
+        : getMat('slab_structural_edge');
+      const topCapMesh = new THREE.Mesh(split.topCapGeo, topCapMat);
       topCapMesh.castShadow = true;
       topCapMesh.receiveShadow = true;
       wallContainer.add(topCapMesh);

@@ -339,13 +339,13 @@ function buildTopBrickRollaag(
     source,
     floor,
   } = opts;
-  const mortarRecess = 0.005; // Authentic 5 mm Dutch "iets verdiept" mortar recess so beige joints stay crisp at 45° isometric view
+  const mortarRecess = 0.007; // Subtle 7 mm Dutch "iets verdiept" mortar recess
   const mortarDepth = reliefDepth - mortarRecess;
   const baseZ = wallThickness / 2 - 0.002;
   const mortarZ = baseZ + mortarDepth / 2;
   const brickZ = baseZ + reliefDepth / 2;
   const centerY = openingHeight / 2 + lintelHeight / 2;
-  const jointGap = 0.011; // 11 mm beige mortar joint matching main wall brick texture
+  const jointGap = 0.007; // Refined 7 mm soft mortar joint
 
   const numBricks = Math.max(4, Math.round(lintelWidth / brickPitchTarget));
   const brickW = Math.max(0.024, (lintelWidth - (numBricks - 1) * jointGap) / numBricks);
@@ -829,12 +829,12 @@ export function instantiateOpeningPrefab3D(
   if (brickTrim === 'surround') {
     const bandWidth = 0.115; // 11.5 cm brick border width around window opening
     const reliefDepth = 0.044; // 4.4 cm relief matching front door brick arch
-    const mortarRecess = 0.005; // 5 mm recessed Dutch "iets verdiept" beige mortar joints
+    const mortarRecess = 0.007; // Subtle 7 mm recessed Dutch "iets verdiept" mortar joints
     const mortarDepth = reliefDepth - mortarRecess;
     const baseZ = wallThickness / 2 - 0.002;
     const mortarZ = baseZ + mortarDepth / 2;
     const brickZ = baseZ + reliefDepth / 2;
-    const jointGap = 0.011; // 11 mm beige mortar joints for crisp legibility at both far and close zoom
+    const jointGap = 0.007; // Refined 7 mm soft mortar joints (clean masonry without harsh stripes)
 
     const topH = bandWidth * 1.15;
     const hasBottomBand =
@@ -867,7 +867,7 @@ export function instantiateOpeningPrefab3D(
     // Top horizontal lintel: recessed beige mortar backing + flush-ended vertical soldier bricks
     const topCenterY = op.height / 2 + topH / 2;
     addColoredBox(fullW - 0.004, topH - 0.004, mortarDepth, 0, topCenterY, mortarZ, mortarColor, true);
-    const numTopBricks = Math.max(6, Math.round(fullW / 0.062));
+    const numTopBricks = Math.max(6, Math.round(fullW / 0.058));
     const topBrickW = Math.max(0.024, (fullW - (numTopBricks - 1) * jointGap) / numTopBricks);
     let prevTopTier = -1;
     for (let i = 0; i < numTopBricks; i++) {
@@ -894,7 +894,7 @@ export function instantiateOpeningPrefab3D(
     const jambBottomY = -op.height / 2 + (hasBottomBand ? jointGap : 0);
     const jambTopY = op.height / 2 - jointGap;
     const jambBrickSpan = Math.max(0.10, jambTopY - jambBottomY);
-    const numSideRows = Math.max(4, Math.round(jambBrickSpan / 0.068));
+    const numSideRows = Math.max(4, Math.round(jambBrickSpan / 0.062));
     const sideBrickH = Math.max(0.028, (jambBrickSpan - (numSideRows - 1) * jointGap) / numSideRows);
     for (const side of [-1, 1]) {
       const sx = side * (op.width / 2 + bandWidth / 2);
@@ -932,7 +932,7 @@ export function instantiateOpeningPrefab3D(
       lintelHeight: topH,
       openingHeight: op.height,
       wallThickness,
-      brickPitchTarget: 0.060,
+      brickPitchTarget: 0.058,
       materialId: trimMatId,
       provenance: 'verified_drawing',
       source: 'Verkooptekening VK-06 achtergevel (gemetselde rollaag uitsluitend boven kozijn)',
