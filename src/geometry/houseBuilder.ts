@@ -604,7 +604,7 @@ void main() {`
       label: 'Click PVC Dorpel Overloop naar Zolder',
       floor: 'second',
       elevationY: Y2_THRESH,
-      bounds: [2.94, -5.999, 3.065, -5.099],
+      bounds: [2.94, -6.200, 3.065, -5.220],
     },
   ];
   for (const strip of upperDoorwayThresholds) {

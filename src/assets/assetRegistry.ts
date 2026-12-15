@@ -1201,7 +1201,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: 'wall_switch_single',
     label: 'Lichtschakelaar Zolder (p · rechts naast deur · 105 cm+)',
     floor: 'second',
-    positionXZ: [3.0725, -4.86],
+    positionXZ: [3.0725, -5.06],
     elevationOffsetY: 1.009,
     rotationDeg: 90,
     partOfFloor: true,

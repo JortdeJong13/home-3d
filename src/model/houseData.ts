@@ -1210,8 +1210,8 @@ export function getHouseWalls(): WallSpec[] {
         {
           id: 'sf_door_overloop_to_zolder',
           prefabId: 'door_inner_standard_b77b',
-          label: 'Deur Overloop naar Zolder B77b (98 × 220 cm — 19.6 cm van achterwand)',
-          offsetAlongWall: 1.689, // Rear edge is 19.6 cm from inner rear wall (32.1 cm from outer corner)
+          label: 'Deur Overloop naar Zolder B77b (98 × 220 cm — 3.5 cm kozijn / 10.0 cm dagmaat van achterwand)',
+          offsetAlongWall: 1.850, // Center Z = -5.710 m; outer frame Z = [-6.200, -5.220] (3.5 cm from inner rear wall -6.235 m, 6.0 cm clear past stairwell exit -5.160 m; exact VK-06 10.0 cm clear doorway offset!)
           hingeSide: 'end', // VK-06 & 55.3: hinged on rear/north jamb, swinging (+z) into Zolder
           swingSide: '+z',
         },

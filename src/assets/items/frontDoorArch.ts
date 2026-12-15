@@ -64,7 +64,7 @@ export function buildDecorativeBrickArchMeshes(
   borderShape.closePath();
 
   const borderGeos: THREE.BufferGeometry[] = [];
-  const mortarDepthOuter = outerReliefDepth - 0.005; // Gentle 5 mm mortar recess
+  const mortarDepthOuter = outerReliefDepth - 0.003; // Whisper-soft 3 mm micro-recess
   const borderBacking = new THREE.ExtrudeGeometry(borderShape, {
     depth: mortarDepthOuter,
     bevelEnabled: false,
@@ -75,8 +75,8 @@ export function buildDecorativeBrickArchMeshes(
 
   const legWidth = rOuter - rInner; // 0.13 m
   const legCenterX = (rInner + rOuter) / 2;
-  const legJoint = 0.006; // Slim 6 mm horizontal mortar joints
-  const legSpanY = springY - legJoint; // Leaves slim 6 mm mortar bed joint beneath arch springline
+  const legJoint = 0.005; // Fine 5 mm subtle horizontal mortar joints
+  const legSpanY = springY - legJoint; // Leaves fine 5 mm mortar bed joint beneath arch springline
   const legRows = Math.round(legSpanY / 0.060);
   const legBrickH = (legSpanY - (legRows - 1) * legJoint) / legRows;
   const brickZOuter = outerReliefDepth / 2;
@@ -98,7 +98,7 @@ export function buildDecorativeBrickArchMeshes(
   // Radial arch voussoirs (0 -> PI)
   const rMid = (rInner + rOuter) / 2;
   const archArcLen = Math.PI * rMid;
-  const archJoint = 0.006;
+  const archJoint = 0.005;
   const archBricks = Math.round(archArcLen / 0.058);
   const dTheta = Math.PI / archBricks;
   const archBrickThick = (archArcLen / archBricks) - archJoint;
@@ -131,7 +131,7 @@ export function buildDecorativeBrickArchMeshes(
   infillShape.closePath();
 
   const infillGeos: THREE.BufferGeometry[] = [];
-  const mortarDepthInfill = infillReliefDepth - 0.0045;
+  const mortarDepthInfill = infillReliefDepth - 0.003;
   const infillBacking = new THREE.ExtrudeGeometry(infillShape, {
     depth: mortarDepthInfill,
     bevelEnabled: false,
@@ -143,7 +143,7 @@ export function buildDecorativeBrickArchMeshes(
   const colSpan = rInner * 2;
   const numCols = Math.round(colSpan / 0.058);
   const colPitch = colSpan / numCols;
-  const colBrickW = colPitch - 0.006;
+  const colBrickW = colPitch - 0.005;
   const rowPitchV = 0.21;
   const brickZInfill = infillReliefDepth / 2;
 
@@ -159,8 +159,8 @@ export function buildDecorativeBrickArchMeshes(
     let rowIdx = 0;
     let prevRowTier = -1;
     for (let y0 = yBottom - stagger; y0 < archTopY; y0 += rowPitchV) {
-      const clamped0 = Math.max(yBottom, y0 + 0.003);
-      const clamped1 = Math.min(archTopY - 0.003, y0 + rowPitchV - 0.003);
+      const clamped0 = Math.max(yBottom, y0 + 0.0025);
+      const clamped1 = Math.min(archTopY - 0.0025, y0 + rowPitchV - 0.0025);
       const bh = clamped1 - clamped0;
       if (bh < 0.035) continue;
       const { color, tier } = pickAccentBrickColor(archSeed + 313 + c * 37, rowIdx++, prevRowTier);

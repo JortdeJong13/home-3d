@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 
 /**
- * Subtle Terracotta-Red Accent Brick Palette & Low-Contrast Mortar
+ * Ultra-Subtle Terracotta-Red Accent Brick Palette & Whisper-Soft Mortar
  *
- * Keeps the window surrounds, top rollagen, and front entrance arch predominantly
- * warm terracotta red (`#b5654d`), with only the occasional slightly darker red-brown
- * brick (~18%) and a soft, close-value warm mortar (`#b4725e` shaded to `#ad6e5a`,
- * ~1.06× core brick luminance — matching `brickTexture.ts`'s gentle 1.07× mortar ratio).
+ * Keeps all window surrounds, top rollagen, and the front entrance brick arch
+ * calm and predominantly warm terracotta red (`#b5654d`, ~85% of bricks within
+ * ±3% linear luminance), with only the odd subtly darker red brick (~15%, max
+ * ~16% linear dip) and whisper-soft close-value warm mortar so ACES Filmic tone
+ * mapping never creates harsh contrast or stripy outlines.
  */
 
-export const ACCENT_BRICK_MORTAR_HEX = '#b4725e';
+export const ACCENT_BRICK_MORTAR_HEX = '#b36851';
 
 interface AccentBrickTone {
   hex: string;
@@ -18,17 +19,17 @@ interface AccentBrickTone {
 }
 
 /**
- * Predominantly warm terracotta red (~82%), with occasional subtly darker red bricks (~18%):
- * - ~82% core terracotta red clustered tightly around `#b5654d` (`#b1624a`..`#b76850`)
- * - ~12% gently darker red-brown (`#a55741`)
- * -  ~6% occasional deeper red-brown accent (`#9d513c`)
+ * Predominantly core terracotta red (~85%), with occasional subtly darker red bricks (~15%):
+ * - ~85% core terracotta red (`#b3634b`..`#b6674f`, within ±3% linear of `#b5654d`)
+ * - ~10% subtly darker warm red (`#ae5e47`, ~0.89× linear)
+ * -  ~5% occasional slightly deeper red (`#aa5b44`, ~0.84× linear)
  */
 const ACCENT_BRICK_TONES: readonly AccentBrickTone[] = [
-  { hex: '#b76850', weight: 26 },
-  { hex: '#b5654d', weight: 32 },
-  { hex: '#b1624a', weight: 24 },
-  { hex: '#a55741', weight: 12, isDarkAccent: true },
-  { hex: '#9d513c', weight: 6, isDarkAccent: true },
+  { hex: '#b6674f', weight: 25 },
+  { hex: '#b5654d', weight: 38 },
+  { hex: '#b3634b', weight: 22 },
+  { hex: '#ae5e47', weight: 10, isDarkAccent: true },
+  { hex: '#aa5b44', weight: 5, isDarkAccent: true },
 ];
 
 /** Deterministic FNV-1a string hash for stable per-opening brick seeds. */
@@ -50,8 +51,8 @@ function hashInt(a: number, b: number, salt: number): number {
 }
 
 /**
- * Pick a deterministic terracotta-red brick color: mostly warm red, with occasional
- * single darker red-brown bricks (never two dark accent bricks side-by-side).
+ * Pick a deterministic terracotta-red brick color: predominantly uniform warm red
+ * with only the occasional subtly darker red brick (never two dark bricks adjacent).
  */
 export function pickAccentBrickColor(
   seed: number,
@@ -81,8 +82,8 @@ export function pickAccentBrickColor(
 
   const color = new THREE.Color(ACCENT_BRICK_TONES[chosenSlot].hex);
 
-  // Barely-there organic variation (±1.5%) so adjacent core red bricks stay calm and cohesive
-  const lumJitter = 0.985 + hashInt(seed, brickIndex, 97) * 0.03;
+  // Whisper-soft per-brick organic nuance (±0.8%)
+  const lumJitter = 0.992 + hashInt(seed, brickIndex, 97) * 0.016;
   color.r = Math.min(1, color.r * lumJitter);
   color.g = Math.min(1, color.g * lumJitter);
   color.b = Math.min(1, color.b * lumJitter);
@@ -91,8 +92,8 @@ export function pickAccentBrickColor(
 }
 
 /**
- * Bake linear-space vertex colors onto a brick or mortar BufferGeometry with minimal,
- * soft powdery shading matching the diorama matte aesthetic.
+ * Bake linear-space vertex colors onto a brick or mortar BufferGeometry with ultra-soft
+ * shading matching the powdery matte diorama aesthetic.
  */
 export function applyAccentBrickVertexColors(
   geo: THREE.BufferGeometry,
@@ -105,20 +106,20 @@ export function applyAccentBrickVertexColors(
   const colors = new Float32Array(count * 3);
 
   for (let i = 0; i < count; i++) {
-    let shade = isMortar ? 0.92 : 1.0;
+    let shade = isMortar ? 0.97 : 1.0;
     if (normAttr) {
       const nx = normAttr.getX(i);
       const ny = normAttr.getY(i);
       const nz = normAttr.getZ(i);
       if (isMortar) {
-        if (nz > 0.5) shade = 0.92;
-        else if (ny > 0.5) shade = 0.94;
-        else shade = 0.89;
+        if (nz > 0.5) shade = 0.97;
+        else if (ny > 0.5) shade = 0.98;
+        else shade = 0.95;
       } else {
-        if (ny > 0.5) shade = 1.01;
-        else if (ny < -0.5) shade = 0.97;
-        else if (Math.abs(nx) > 0.5) shade = 0.98;
-        else if (nz < -0.5) shade = 0.97;
+        if (ny > 0.5) shade = 1.005;
+        else if (ny < -0.5) shade = 0.985;
+        else if (Math.abs(nx) > 0.5) shade = 0.99;
+        else if (nz < -0.5) shade = 0.985;
         else shade = 1.0;
       }
     }

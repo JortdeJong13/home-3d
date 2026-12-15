@@ -73,7 +73,7 @@ All chains are automatically asserted by `npm run verify` (`src/scripts/verifyDi
   - Depth: `346 cm` (Zolder voor) + `12.5 cm` (Wand) + `225 cm` (Overloop) + `12.5 cm` (Wand) + `370 cm` (Zolder achter) = **`966 cm`**.
   - Right-side Party Wall & `H = 1.50 m` Contour Depth: `157.5 cm` (Front `1.50 m` contour zone) + `651 cm` (Middle party wall span) + `157.5 cm` (Rear `1.50 m` contour zone) = **`966 cm`**.
   - Width at `H = 1.50 m`: `74 cm` (Left eaves storage behind *knieschot*) + `178 cm` (Overloop) + `12.5 cm` (Wand) + `252.5 cm` (Zolder rechts) = **`517 cm`** (`443 cm` from left knieschot to shared wall; `364 cm` between left and right `H = 1.50 m` contour lines).
-  - Overloop Door (`sf_door_overloop_to_zolder`): Positioned at `offsetAlongWall: 1.714 m` on `sf_int_overloop_right` so its rear/top edge is **`19.6 cm`** from the inner rear wall (`32.1 cm` from outer corner), clear of the stairs.
+  - Overloop Door (`sf_door_overloop_to_zolder`): Positioned at `offsetAlongWall: 1.850 m` (center `Z = -5.710 m`, outer frame `Z = -6.200..-5.220 m`) on `sf_int_overloop_right` so its rear casing sits **`3.5 cm`** from the inner rear wall (`10.0 cm` clear doorway opening, matching VK-06) and its front casing clears the stairwell exit (`Z = -5.160 m`) by **`6.0 cm`** (`12.5 cm` clear to the door leaf).
 
 ---
 

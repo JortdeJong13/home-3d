@@ -297,7 +297,7 @@ console.log(
   `  ✓ Attic roof underside & VK-06 H=1.50m alignment verified (left=${hLeft150.toFixed(2)} m, right=${hRight150.toFixed(2)} m)`
 );
 
-// Verify Zolder Overloop door distance to top/rear wall (~19.6 cm inner / 32.1 cm outer)
+// Verify Zolder Overloop door placement per VK-06 (clear of rear wall AND stairwell exit at Z = -5.160 m)
 const zolderOverloopRightWall = walls.find((w) => w.id === 'sf_int_overloop_right');
 const zolderDoor = zolderOverloopRightWall?.openings?.find((o) => o.id === 'sf_door_overloop_to_zolder');
 if (!zolderDoor || !zolderOverloopRightWall) {
@@ -305,12 +305,22 @@ if (!zolderDoor || !zolderOverloopRightWall) {
 }
 const zolderDoorPrefabWidth = OPENING_PREFABS[zolderDoor.prefabId].width;
 // sf_int_overloop_right spans Z: -3.86 -> -6.36 (length 2.50 m), with inner rear wall face at Z = -6.235 m (offset 2.375 m from start)
-const distFromInnerRearWall = 2.375 - (zolderDoor.offsetAlongWall + zolderDoorPrefabWidth / 2);
+const zolderDoorCenterZ = zolderOverloopRightWall.start[1] - zolderDoor.offsetAlongWall;
+const zolderDoorRearFrameZ = zolderDoorCenterZ - zolderDoorPrefabWidth / 2;
+const zolderDoorFrontFrameZ = zolderDoorCenterZ + zolderDoorPrefabWidth / 2;
+const distFromInnerRearWall = zolderDoorRearFrameZ - -6.235;
+const clearanceFromStairExit = -5.160 - zolderDoorFrontFrameZ;
 assertClose(
   distFromInnerRearWall,
-  0.196,
+  0.035,
   0.002,
-  'Attic Overloop door top edge distance from inner rear wall (19.6 cm inner / 32.1 cm outer)'
+  'Attic Overloop door rear casing distance from inner rear wall (3.5 cm casing / 10.0 cm clear opening per VK-06)'
+);
+assertClose(
+  clearanceFromStairExit,
+  0.060,
+  0.002,
+  'Attic Overloop door front casing clearance past stairwell exit at Z = -5.160 m (+6.0 cm casing / +12.5 cm clear opening)'
 );
 // Verify that all owned exterior walls have their local +Z normal pointing OUTWARD
 const ownedExteriorWalls = walls.filter((w) => w.isExterior && !w.isNeighbour);
@@ -1667,6 +1677,32 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   console.log(
     `  ✓ Zolder stairwell balustrade clears sloped roof underside everywhere (min clearance +${(minRoofClearance * 1000).toFixed(1)} mm at left knieschot) & leaves 81.3 cm clear stair exit`
   );
+
+  // Verify Attic Overloop door leaf, threshold & light switch p stay 100% clear of the stairwell exit (Z = -5.160 m)
+  const sfDoorBox = getBoundsById('sf_door_overloop_to_zolder');
+  const sfThresholdBox = getBoundsById('sf_threshold_overloop_to_zolder');
+  const sfSwitchPBox = new THREE.Box3();
+  for (const e of house.meshRegistry.filter((m) => m.mesh.userData.id === 'sf_sw_zolder_p')) {
+    e.mesh.updateMatrixWorld(true);
+    sfSwitchPBox.expandByObject(e.mesh);
+  }
+  assertClose(sfDoorBox.min.z, -6.135, 0.001, 'Attic Overloop door leaf rear edge aligns with VK-06 10.0 cm clear opening (-6.135 m)');
+  assertClose(sfDoorBox.max.z, -5.285, 0.001, 'Attic Overloop door leaf front edge clears stairwell exit by +12.5 cm (-5.285 m)');
+  assertClose(sfThresholdBox.min.z, -6.200, 0.001, 'Attic Overloop PVC threshold aligns with rear door casing (-6.200 m)');
+  assertClose(sfThresholdBox.max.z, -5.220, 0.001, 'Attic Overloop PVC threshold clears stairwell exit by +6.0 cm (-5.220 m)');
+  if (sfThresholdBox.max.z > sfBalBox.min.z - 0.05) {
+    throw new Error(
+      `Attic Overloop doorway/threshold (maxZ=${sfThresholdBox.max.z.toFixed(3)} m) overlaps or crowds stairwell exit (minZ=${sfBalBox.min.z.toFixed(3)} m)`
+    );
+  }
+  if (sfSwitchPBox.min.z < sfThresholdBox.max.z + 0.08) {
+    throw new Error(
+      `Attic switch p (minZ=${sfSwitchPBox.min.z.toFixed(3)} m) collides with Overloop door casing (maxZ=${sfThresholdBox.max.z.toFixed(3)} m)`
+    );
+  }
+  console.log(
+    `  ✓ Attic Overloop door & threshold sit cleanly behind stairwell exit (+${((sfBalBox.min.z - sfThresholdBox.max.z) * 100).toFixed(1)} cm casing / +${((sfBalBox.min.z - sfDoorBox.max.z) * 100).toFixed(1)} cm leaf clearance) while stairs remain stacked directly above 1st floor`
+  );
 }
 
 // 11. Verify Rear Facade Window Brick Trim (Top-Only Rollaag on Back, Full Surround Preserved on Front & Side)
@@ -1760,9 +1796,9 @@ checkRightXSlant('sf_knieschot_rear_right_x');
       maxLum = Math.max(maxLum, lum);
     }
     const lumSpan = maxLum - minLum;
-    if (lumSpan < 0.015 || lumSpan > 0.11) {
+    if (lumSpan < 0.005 || lumSpan > 0.055) {
       throw new Error(
-        `Accent brick mesh "${mesh.name || mesh.userData.id}" has out-of-range contrast (linear lum range ${lumSpan.toFixed(3)}, expected subtle 0.015..0.11)`
+        `Accent brick mesh "${mesh.name || mesh.userData.id}" has out-of-range contrast (linear lum range ${lumSpan.toFixed(3)}, expected ultra-subtle 0.005..0.055)`
       );
     }
     checkedAccentMeshes++;
