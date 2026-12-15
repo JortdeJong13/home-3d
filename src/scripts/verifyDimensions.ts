@@ -1703,6 +1703,79 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   console.log(
     `  ✓ Attic Overloop door & threshold sit cleanly behind stairwell exit (+${((sfBalBox.min.z - sfThresholdBox.max.z) * 100).toFixed(1)} cm casing / +${((sfBalBox.min.z - sfDoorBox.max.z) * 100).toFixed(1)} cm leaf clearance) while stairs remain stacked directly above 1st floor`
   );
+
+  // 10c. Verify Attic Overloop Potted Ficus Elastica (74 × 68 × 96 cm) Dimensions, Rim Clearance & Sloped-Roof Fit
+  console.log('\nVerifying Attic Overloop Ficus Elastica Plant (74 × 68 × 96 cm):');
+  const ficusPrefab = ASSET_PREFABS['indoor_plant_ficus_elastica'];
+  if (!ficusPrefab) {
+    throw new Error('Missing indoor_plant_ficus_elastica in ASSET_PREFABS');
+  }
+  const isoFicus = ficusPrefab.build3D({
+    width: ficusPrefab.defaultDimensions.width.metres,
+    depth: ficusPrefab.defaultDimensions.depth.metres,
+    height: ficusPrefab.defaultDimensions.height.metres,
+    getMat: () => new THREE.MeshStandardMaterial(),
+  });
+  isoFicus.updateMatrixWorld(true);
+  const isoFicusBox = new THREE.Box3().setFromObject(isoFicus);
+  const isoFicusSize = isoFicusBox.getSize(new THREE.Vector3());
+  const isoFicusCenter = isoFicusBox.getCenter(new THREE.Vector3());
+  assertClose(isoFicusSize.x, 0.740, 0.001, 'Isolated Ficus Elastica width (74.0 cm)');
+  assertClose(isoFicusSize.z, 0.680, 0.001, 'Isolated Ficus Elastica depth (68.0 cm)');
+  assertClose(isoFicusSize.y, 0.960, 0.001, 'Isolated Ficus Elastica height (96.0 cm)');
+  assertClose(isoFicusBox.min.y, 0.000, 0.0005, 'Isolated Ficus ceramic pot base sits flush at local Y = 0.000 m');
+  assertClose(isoFicusCenter.x, 0.000, 0.001, 'Isolated Ficus Elastica centered in X');
+  assertClose(isoFicusCenter.z, 0.000, 0.001, 'Isolated Ficus Elastica centered in Z');
+
+  const placedFicusMeshes = house.meshRegistry
+    .filter((e) => e.mesh.userData.id === 'sf_overloop_ficus_plant')
+    .map((e) => e.mesh);
+  if (placedFicusMeshes.length !== 4) {
+    throw new Error(`Expected 4 merged meshes for sf_overloop_ficus_plant, got ${placedFicusMeshes.length}`);
+  }
+  if (!house.staggeredAssets.some((s) => s.id === 'sf_overloop_ficus_plant' && s.floor === 'second')) {
+    throw new Error('sf_overloop_ficus_plant must be registered in staggeredAssets on floor "second"');
+  }
+
+  let fMinX = Infinity;
+  let fMaxX = -Infinity;
+  let fMinZ = Infinity;
+  let fMaxZ = -Infinity;
+  let fMinY = Infinity;
+  let fMaxY = -Infinity;
+  let fMinRoofClear = Infinity;
+  const fv = new THREE.Vector3();
+  for (const m of placedFicusMeshes) {
+    m.updateMatrixWorld(true);
+    const pos = m.geometry.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      fv.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+      fMinX = Math.min(fMinX, fv.x);
+      fMaxX = Math.max(fMaxX, fv.x);
+      fMinZ = Math.min(fMinZ, fv.z);
+      fMaxZ = Math.max(fMaxZ, fv.z);
+      fMinY = Math.min(fMinY, fv.y);
+      fMaxY = Math.max(fMaxY, fv.y);
+      fMinRoofClear = Math.min(fMinRoofClear, getZolderRoofUndersideY(fv.x, fv.z) - fv.y);
+    }
+  }
+  assertClose(fMinY, Y2_BAL, 0.001, 'Placed Ficus pot sits flush on Zolder Overloop floor (+5.700 m)');
+  assertClose(fMaxY, Y2_BAL + 0.960, 0.001, 'Placed Ficus top leaf reaches +6.660 m (+96.0 cm)');
+  if (fMinX < 0.720 + 0.04) {
+    throw new Error(`Placed Ficus clips or crowds left knieschot X=0.720 m (minX=${fMinX.toFixed(3)} m)`);
+  }
+  if (fMinZ < -6.235 + 0.08) {
+    throw new Error(`Placed Ficus clips or crowds rear overloop wall Z=-6.235 m (minZ=${fMinZ.toFixed(3)} m)`);
+  }
+  if (fMaxZ > -4.866 - 0.30) {
+    throw new Error(`Placed Ficus encroaches on stairwell balustrade Z=-4.866 m (maxZ=${fMaxZ.toFixed(3)} m)`);
+  }
+  if (fMinRoofClear < 0.25) {
+    throw new Error(`Placed Ficus comes too close to sloped attic roof underside (minClear=${fMinRoofClear.toFixed(3)} m)`);
+  }
+  console.log(
+    `  ✓ Placed Ficus Elastica fits cleanly at attic hall dead end: +${((fMinX - 0.720) * 100).toFixed(1)} cm from left knieschot, +${((fMinZ - -6.235) * 100).toFixed(1)} cm from rear wall, +${((-4.866 - fMaxZ) * 100).toFixed(1)} cm from balustrade, +${(fMinRoofClear * 100).toFixed(1)} cm under sloped roof`
+  );
 }
 
 // 11. Verify Rear Facade Window Brick Trim (Top-Only Rollaag on Back, Full Surround Preserved on Front & Side)

@@ -28,6 +28,7 @@ import { saquNemoTowelHookPrefab } from './items/saquNemoTowelHook';
 import { bedLivsonNo6Prefab } from './items/bedLivsonNo6';
 import { nightstandLivsonNo6Prefab } from './items/nightstandLivsonNo6';
 import { swivelChairLeaBronzePrefab } from './items/swivelChairLeaBronze';
+import { indoorPlantFicusPrefab } from './items/indoorPlantFicus';
 import {
   solarPanelAikoPrefab,
   solarMountingRackPrefab,
@@ -83,6 +84,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   bed_livson_no6_160x220: bedLivsonNo6Prefab,
   nightstand_livson_no6: nightstandLivsonNo6Prefab,
   swivel_chair_lea_bronze: swivelChairLeaBronzePrefab,
+  indoor_plant_ficus_elastica: indoorPlantFicusPrefab,
   solar_panel_aiko_475: solarPanelAikoPrefab,
   solar_mounting_rack_5x2: solarMountingRackPrefab,
   wall_outlet_double: wallOutletDoublePrefab,
@@ -620,6 +622,17 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 180,
     provenance: 'verified_drawing',
     source: 'Verkooptekening VK-06, Tekening 55.3 & Technische omschrijving §6, §19 (171 L boilervat), §21.1, §22.1',
+  },
+  {
+    id: 'sf_overloop_ficus_plant',
+    prefabId: 'indoor_plant_ficus_elastica',
+    label: 'Kamerplant Ficus Elastica (Overloop Zolder · 74 × 68 × 96 cm)',
+    floor: 'second',
+    positionXZ: [1.10, -5.78],
+    rotationDeg: 72,
+    provenance: 'user_supplied',
+    source:
+      'User reference photo: Ficus Elastica in matte cream curved ceramic pot (Ø 34 × 34 cm, total 74 × 68 × 96 cm) placed at the dead end of the attic hall facing the stairs & door',
   },
   {
     id: 'roof_solar_mounting_rack',
