@@ -2186,25 +2186,10 @@ export function instantiateWhiteDoubleTurnStaircase3D(
 }
 
 /**
- * Reusable Prefab: White Dutch Wooden Spindle Stairwell Balustrade ("Traphek / Spijlenhekwerk")
- * for the open sides of the 1st-floor stairwell (Overloop, Y = +2.85 m).
- *
- * Matches Verkooptekening VK-06, Tekening woonwensen 55.2, and Technische omschrijving §14.1 & §18:
- * - White primed wooden spindle balustrade (~1.00 m high, `window_frame_cream`) matching the staircase.
- * - Encloses all three open fall edges around the 1st-floor stairwell cutout (`trapgat`):
- *   1. Right hallway edge along X = 2.940..3.005 m (Z = -3.960..-5.220 m, 1.26 m span) from front 12 cm stair wall to top step exit.
- *   2. Middle rear gap along Z = -4.810 m (X = 1.2955..2.0525 m, 0.76 m clear span) between the staircase's left & right corner newel posts.
- *   3. Exit pocket cheek along X = 2.090 m (Z = -4.8475..-5.220 m) from the right corner newel post to the exit end post.
+ * Shared Geometry Builder Helpers for White Dutch Wooden Spindle Stairwell Balustrades
+ * ("Traphek / Spijlenhekwerk" per Verkooptekening VK-06, 55.2/55.3 & Technische omschrijving §14.1 / §18).
  */
-export function instantiateFirstFloorStairwellBalustrade3D(
-  targetGroup: THREE.Group,
-  getMat: (id: MaterialId) => THREE.MeshStandardMaterial,
-  registerMesh: RegisterMeshFn,
-  baseY: number
-): THREE.Group {
-  const group = new THREE.Group();
-  group.name = 'ff_stairwell_balustrade_group';
-
+function createBalustradeGeometryBuilder(baseY: number) {
   const geos: THREE.BufferGeometry[] = [];
   const pushGeo = (raw: THREE.BufferGeometry) => {
     const g = raw.index ? raw.toNonIndexed() : raw;
@@ -2267,13 +2252,13 @@ export function instantiateFirstFloorStairwellBalustrade3D(
     }
   };
 
-  const postTopY = baseY + 1.000;      // +3.850 m (exact 1.00 m balustrade height per §14.1)
-  const handrailTopY = baseY + 0.975;  // +3.825 m (clears 2nd-floor stair stringer at +3.863 m)
+  const postTopY = baseY + 1.000;      // exact 1.00 m balustrade height per §14.1
+  const handrailTopY = baseY + 0.975;  // +0.975 m handrail top
   const handrailMainH = 0.036;
   const handrailCapH = 0.008;
-  const handrailBotY = handrailTopY - handrailMainH - handrailCapH; // +3.781 m
-  const bottomRailBotY = baseY + 0.050; // +2.900 m (4.5 cm shadow gap above oak floor)
-  const bottomRailTopY = baseY + 0.090; // +2.940 m
+  const handrailBotY = handrailTopY - handrailMainH - handrailCapH;
+  const bottomRailBotY = baseY + 0.050; // 4.5 cm shadow gap above oak floor
+  const bottomRailTopY = baseY + 0.090;
   const bottomRailH = bottomRailTopY - bottomRailBotY;
   const spindleH = handrailBotY - bottomRailTopY;
   const spindleCenterY = (bottomRailTopY + handrailBotY) / 2;
@@ -2288,7 +2273,8 @@ export function instantiateFirstFloorStairwellBalustrade3D(
     fixedCoord: number,
     startCoord: number,
     endCoord: number,
-    spindleCount: number
+    spindleCount: number,
+    spindleRangeOverride?: [number, number]
   ) => {
     const minC = Math.min(startCoord, endCoord);
     const maxC = Math.max(startCoord, endCoord);
@@ -2309,9 +2295,12 @@ export function instantiateFirstFloorStairwellBalustrade3D(
       addBox(span, bottomRailH, bottomRailW, midC, botY, fixedCoord);
     }
 
+    const [sStart, sEnd] = spindleRangeOverride ?? [minC, maxC];
+    const sMin = Math.min(sStart, sEnd);
+    const sMax = Math.max(sStart, sEnd);
     for (let i = 1; i <= spindleCount; i++) {
       const t = i / (spindleCount + 1);
-      const c = THREE.MathUtils.lerp(minC, maxC, t);
+      const c = THREE.MathUtils.lerp(sMin, sMax, t);
       if (axis === 'z') {
         addBox(spindleSize, spindleH, spindleSize, fixedCoord, spindleCenterY, c);
       } else {
@@ -2319,6 +2308,44 @@ export function instantiateFirstFloorStairwellBalustrade3D(
       }
     }
   };
+
+  const buildMerged = (): THREE.BufferGeometry => {
+    const mergedGeo = mergeGeometries(geos, false);
+    for (const g of geos) g.dispose();
+    return mergedGeo;
+  };
+
+  return {
+    postTopY,
+    handrailTopY,
+    addNewelPost,
+    addHorizontalRun,
+    buildMerged,
+  };
+}
+
+/**
+ * Reusable Prefab: White Dutch Wooden Spindle Stairwell Balustrade ("Traphek / Spijlenhekwerk")
+ * for the open sides of the 1st-floor stairwell (Overloop, Y = +2.85 m).
+ *
+ * Matches Verkooptekening VK-06, Tekening woonwensen 55.2, and Technische omschrijving §14.1 & §18:
+ * - White primed wooden spindle balustrade (~1.00 m high, `window_frame_cream`) matching the staircase.
+ * - Encloses all three open fall edges around the 1st-floor stairwell cutout (`trapgat`):
+ *   1. Right hallway edge along X = 2.940..3.005 m (Z = -3.960..-5.220 m, 1.26 m span) from front 12 cm stair wall to top step exit.
+ *   2. Middle rear gap along Z = -4.810 m (X = 1.2955..2.0525 m, 0.76 m clear span) between the staircase's left & right corner newel posts.
+ *   3. Exit pocket cheek along X = 2.090 m (Z = -4.8475..-5.220 m) from the right corner newel post to the exit end post.
+ */
+export function instantiateFirstFloorStairwellBalustrade3D(
+  targetGroup: THREE.Group,
+  getMat: (id: MaterialId) => THREE.MeshStandardMaterial,
+  registerMesh: RegisterMeshFn,
+  baseY: number
+): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'ff_stairwell_balustrade_group';
+
+  const { postTopY, addNewelPost, addHorizontalRun, buildMerged } =
+    createBalustradeGeometryBuilder(baseY);
 
   // ---------------------------------------------------------------------------
   // 1. RIGHT HALLWAY BALUSTRADE (X = 2.940..3.005 m, Z = -3.960..-5.220 m)
@@ -2382,10 +2409,7 @@ export function instantiateFirstFloorStairwellBalustrade3D(
   // Short 0.2975 m clear span with 3 evenly spaced vertical spindles (5.2 cm clear gap < 10 cm)
   addHorizontalRun('z', 2.090, -4.810 - stairPostHalf, -5.220 + exitPostSize, 3);
 
-  const mergedGeo = mergeGeometries(geos, false);
-  for (const g of geos) g.dispose();
-
-  const mesh = new THREE.Mesh(mergedGeo, getMat('window_frame_cream'));
+  const mesh = new THREE.Mesh(buildMerged(), getMat('window_frame_cream'));
   mesh.name = 'ff_stairwell_balustrade_mesh';
   registerMesh(
     mesh,
@@ -2398,6 +2422,113 @@ export function instantiateFirstFloorStairwellBalustrade3D(
       source:
         'Verkooptekening VK-06, Tekening woonwensen 55.2 & Technische omschrijving §14.1 / §18 (wit gegrond houten spijlen traphek langs open zijden trapgat, H = 1.00 m)',
       floor: 'first',
+      category: 'construction',
+    },
+    true,
+    true
+  );
+
+  group.add(mesh);
+  targetGroup.add(group);
+  return group;
+}
+
+/**
+ * Reusable Prefab: White Dutch Wooden Spindle Stairwell Balustrade ("Traphek / Spijlenhekwerk")
+ * for the open sides of the 2nd-floor stairwell (Zolder Overloop, Y = +5.70 m).
+ *
+ * Matches Verkooptekening VK-06, Tekening woonwensen 55.3, and Technische omschrijving §14.1 & §18:
+ * - Right side of the Zolder stairwell is enclosed by the 12.5 cm Overloop wall (`sf_int_overloop_right`).
+ * - Encloses both open fall edges on the Zolder Overloop:
+ *   1. Rear stairwell span from left 1.00 m knieschot (X = 0.720 m) across to corner post (X = 2.090 m),
+ *      flush on the Overloop oak floor (Z = -4.810..-4.870 m) and clear below the sloped roof underside.
+ *   2. Exit pocket cheek along X = 2.090 m from the corner post to the top-step exit edge (Z = -5.160 m).
+ */
+export function instantiateSecondFloorStairwellBalustrade3D(
+  targetGroup: THREE.Group,
+  getMat: (id: MaterialId) => THREE.MeshStandardMaterial,
+  registerMesh: RegisterMeshFn,
+  baseY: number
+): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'sf_stairwell_balustrade_group';
+
+  const { postTopY, addNewelPost, addHorizontalRun, buildMerged } =
+    createBalustradeGeometryBuilder(baseY);
+
+  const stairPostSize = 0.075;
+  const stairPostHalf = stairPostSize / 2; // 0.0375 m
+  const rearCenterZ = -4.838; // front face of 5.6 cm handrail sits flush at stairwell edge Z = -4.810 m
+
+  // ---------------------------------------------------------------------------
+  // 1. REAR STAIRWELL BALUSTRADE (Z = -4.838 m, X = 0.720..2.090 m)
+  //    Left wall cleat sits flush against left knieschot (X = 0.720 m, top +0.990 m clear under roof +0.996 m)
+  //    and 100% on top of the Overloop oak floor (Z = -4.870..-4.810 m).
+  // ---------------------------------------------------------------------------
+  const wallCleatW = 0.038;
+  const wallCleatD = 0.060;
+  addNewelPost(
+    0.720 + wallCleatW / 2,
+    -4.810 - wallCleatD / 2,
+    wallCleatW,
+    wallCleatD,
+    baseY,
+    baseY + 0.990, // +6.690 m: aligns with 1.00 m knieschot & clears sloped roof underside (+6.696 m)
+    false
+  );
+
+  // Corner newel post cap extending stair_ff_to_sf's rightPost cleanly from +0.950 m to +1.000 m
+  addNewelPost(
+    2.090,
+    -4.810,
+    stairPostSize,
+    stairPostSize,
+    baseY + 0.950,
+    postTopY,
+    true
+  );
+
+  // Full 1.2945 m clear span between left wall cleat (0.758 m) and rightPost (2.0525 m) with 12 spindles (7.8 cm clear gap)
+  addHorizontalRun('x', rearCenterZ, 0.720 + wallCleatW, 2.090, 12, [
+    0.720 + wallCleatW,
+    2.090 - stairPostHalf,
+  ]);
+
+  // ---------------------------------------------------------------------------
+  // 2. EXIT POCKET CHEEK BALUSTRADE (X = 2.090 m, Z = -4.838..-5.160 m)
+  //    Collinear with rightPost (X = 2.090 m) to exit post flush at Zolder stairwell rear edge (Z = -5.160 m).
+  //    Post base rests flush on Step 14 of stair_ff_to_sf (Y = 5.510 m).
+  // ---------------------------------------------------------------------------
+  const step14TopY = baseY - 2.85 / 15; // 5.70 - 0.19 = 5.510 m
+  addNewelPost(
+    2.090,
+    -5.160 + stairPostHalf,
+    stairPostSize,
+    stairPostSize,
+    step14TopY,
+    postTopY,
+    true
+  );
+
+  // Short exit cheek span with 2 evenly spaced vertical spindles (5.1 cm clear gap < 10 cm)
+  addHorizontalRun('z', 2.090, rearCenterZ, -5.160 + stairPostSize, 2, [
+    rearCenterZ - 0.028,
+    -5.160 + stairPostSize,
+  ]);
+
+  const mesh = new THREE.Mesh(buildMerged(), getMat('window_frame_cream'));
+  mesh.name = 'sf_stairwell_balustrade_mesh';
+  registerMesh(
+    mesh,
+    'window_frame_cream',
+    {
+      id: 'sf_stairwell_balustrade',
+      label: 'Traphek / Spijlenbalustrade Overloop (2e Verdieping / Zolder)',
+      dimensionsLabel: '1.37 m achterzijde · 0.35 m uitloop (H = 1.00 m)',
+      provenance: 'verified_drawing',
+      source:
+        'Verkooptekening VK-06, Tekening woonwensen 55.3 & Technische omschrijving §14.1 / §18 (wit gegrond houten spijlen traphek langs open zijden trapgat zolder, H = 1.00 m)',
+      floor: 'second',
       category: 'construction',
     },
     true,

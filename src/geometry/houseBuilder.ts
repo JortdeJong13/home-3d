@@ -30,6 +30,7 @@ import {
   instantiateOpeningPrefab3D,
   instantiateWhiteDoubleTurnStaircase3D,
   instantiateFirstFloorStairwellBalustrade3D,
+  instantiateSecondFloorStairwellBalustrade3D,
 } from './componentCatalog';
 import { ASSET_PREFABS, PLACED_ASSETS } from '../assets/assetRegistry';
 import { InteractiveDoorManager } from '../viewer/interactiveDoors';
@@ -689,12 +690,18 @@ void main() {`
   registerStaggered('stair_gf_to_ff', stairGfGroup, 'ground', 0);
   registerStaggered('stair_ff_to_sf', stairFfGroup, 'first', 0);
 
-  // White wooden spindle balustrade ("traphek") enclosing the open 1st-floor stairwell edges (VK-06, 55.2 & §14.1)
+  // White wooden spindle balustrades ("traphekken") enclosing the open 1st & 2nd floor stairwell edges (VK-06, 55.2/55.3 & §14.1)
   instantiateFirstFloorStairwellBalustrade3D(
     firstGroup,
     getMat,
     registerMesh,
     HOUSE_DIMENSIONS.firstFloorElevation.metres
+  );
+  instantiateSecondFloorStairwellBalustrade3D(
+    secondGroup,
+    getMat,
+    registerMesh,
+    HOUSE_DIMENSIONS.secondFloorElevation.metres
   );
 
   // ===========================================================================

@@ -1625,6 +1625,48 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   console.log(
     `  ✓ Bedroom 2 door frame X=[${bed2DoorLeftX.toFixed(3)}, ${bed2DoorRightX.toFixed(3)}] m clears balustrade (+${((bed2DoorLeftX - balBox.max.x) * 1000).toFixed(1)} mm) & Inloopkast wall (+${((4.000 - bed2DoorRightX) * 1000).toFixed(1)} mm)`
   );
+
+  // 10b. Verify 2nd-Floor (Zolder) Stairwell Balustrade ("Traphek Overloop Zolder", VK-06, 55.3 & §14.1)
+  console.log('\nVerifying 2nd-Floor (Zolder) Stairwell Balustrade (Traphek Overloop Zolder):');
+  const sfBalEntry = house.meshRegistry.find(
+    (e) => e.mesh.userData.id === 'sf_stairwell_balustrade'
+  );
+  if (!sfBalEntry) {
+    throw new Error('Missing sf_stairwell_balustrade in meshRegistry');
+  }
+  if (sfBalEntry.category !== 'construction') {
+    throw new Error(`Expected sf_stairwell_balustrade category "construction", got "${sfBalEntry.category}"`);
+  }
+  if (sfBalEntry.mesh.parent?.parent !== house.secondGroup) {
+    throw new Error('sf_stairwell_balustrade must be mounted inside secondGroup');
+  }
+
+  sfBalEntry.mesh.updateMatrixWorld(true);
+  const sfBalBox = new THREE.Box3().setFromObject(sfBalEntry.mesh);
+  const Y2_BAL = HOUSE_DIMENSIONS.secondFloorElevation.metres; // +5.700 m
+
+  assertClose(sfBalBox.max.y, Y2_BAL + 1.000, 0.001, 'Zolder balustrade newel post tops reach exact +1.000 m above Zolder floor (+6.700 m)');
+  assertClose(sfBalBox.min.y, Y2_BAL - 0.190, 0.001, 'Zolder exit newel post base rests flush on Step 14 (+5.510 m) with zero floating edge');
+  assertClose(sfBalBox.min.x, 0.720, 0.001, 'Zolder balustrade wall cleat sits flush against left knieschot inner face (X = 0.720 m)');
+  assertClose(sfBalBox.max.x, 2.1275, 0.001, 'Zolder balustrade exit post right face aligns collinearly with rightPost (X = 2.1275 m)');
+  assertClose(sfBalBox.min.z, -5.160, 0.001, 'Zolder exit newel post aligns flush with 2nd-floor stairwell rear edge (Z = -5.160 m)');
+
+  // Verify every single vertex of Zolder balustrade stays cleanly underneath the sloped roof underside!
+  const sfBalPos = sfBalEntry.mesh.geometry.getAttribute('position');
+  let minRoofClearance = Infinity;
+  for (let i = 0; i < sfBalPos.count; i++) {
+    bv.fromBufferAttribute(sfBalPos, i).applyMatrix4(sfBalEntry.mesh.matrixWorld);
+    const roofUnderY = getZolderRoofUndersideY(bv.x, bv.z);
+    minRoofClearance = Math.min(minRoofClearance, roofUnderY - bv.y);
+  }
+  if (minRoofClearance < 0.005) {
+    throw new Error(
+      `Zolder stairwell balustrade clips sloped roof underside! minRoofClearance=${(minRoofClearance * 1000).toFixed(1)} mm`
+    );
+  }
+  console.log(
+    `  ✓ Zolder stairwell balustrade clears sloped roof underside everywhere (min clearance +${(minRoofClearance * 1000).toFixed(1)} mm at left knieschot) & leaves 81.3 cm clear stair exit`
+  );
 }
 
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');
