@@ -23,7 +23,7 @@ import { fortifuraCalviShowerCopperPrefab } from './items/fortifuraCalviShowerCo
 import { saquModuloShowerGlassPrefab } from './items/saquModuloShowerGlass';
 import { bathroomCornerShelfPrefab } from './items/bathroomCornerShelf';
 import { maxaroModuloPlatoVanityPrefab } from './items/maxaroModuloPlatoVanity';
-import { maxaroArvoloMirrorPrefab } from './items/maxaroArvoloMirror';
+import { saniclassOrganicMirrorPrefab } from './items/saniclassOrganicMirror';
 import { saquNemoTowelHookPrefab } from './items/saquNemoTowelHook';
 import { bedLivsonNo6Prefab } from './items/bedLivsonNo6';
 import { nightstandLivsonNo6Prefab } from './items/nightstandLivsonNo6';
@@ -67,7 +67,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   saqu_modulo_shower_glass: saquModuloShowerGlassPrefab,
   bathroom_corner_shelf: bathroomCornerShelfPrefab,
   maxaro_modulo_plato_vanity_160: maxaroModuloPlatoVanityPrefab,
-  maxaro_arvolo_mirror_40x75: maxaroArvoloMirrorPrefab,
+  saniclass_organic_mirror_140x93: saniclassOrganicMirrorPrefab,
   saqu_nemo_towel_hook_copper: saquNemoTowelHookPrefab,
   bed_livson_no6_160x220: bedLivsonNo6Prefab,
   nightstand_livson_no6: nightstandLivsonNo6Prefab,
@@ -504,38 +504,26 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
     id: 'ff_badkamer_wastafelmeubel',
     prefabId: 'maxaro_modulo_plato_vanity_160',
-    label: 'Maxaro Modulo Plato 160 cm Badkamermeubel (Lichtbruin Eiken · 2× Clasico · 2× Radius Koper)',
+    label: 'Maxaro Modulo Plato 160 cm Badkamermeubel (Lichtbruin Eiken · 2× Clasico · 2× Fortifura Calvi Slim 32 cm Koper)',
     floor: 'first',
     positionXZ: [2.174, -8.724],
     elevationOffsetY: 0.138,
     rotationDeg: 270,
     provenance: 'user_supplied',
     source:
-      'Finalized Maxaro bathroom configuration: Modulo Plato BMK18-02563 (160.4×46×63 cm, +13.8 cm zwevend, 4× greeploze schuifladen) + Solid Surface top T16-1600-19500 (1.2 cm) + 2× Clasico Ø 35.5×12 cm waskommen + 2× Radius High 32.5 cm koperen kranen (10/2 uur schuin), vlak op rechter tegelwand (X = 2.404 m) op exact 52.0 cm vanaf betegelde achterwand (Z = -10.046 m)',
+      'Finalized bathroom vanity configuration: Maxaro Modulo Plato BMK18-02563 (160.4×46×63 cm, +13.8 cm zwevend, 4× greeploze schuifladen) + Solid Surface top T16-1600-19500 (1.2 cm) + 2× Clasico Ø 35.5×12 cm waskommen + 2× Fortifura Calvi Always Open afvoerpluggen (SW799405, Ø 7.2 cm PVD geborsteld koper) + 2× Fortifura Calvi Slim 32 cm opbouwkranen (SW970030, PVD geborsteld koper, 10/2 uur schuin, bovenkant +110.0 cm), vlak op rechter tegelwand (X = 2.404 m) op exact 52.0 cm vanaf betegelde achterwand (Z = -10.046 m)',
   },
   {
-    id: 'ff_badkamer_spiegel_links',
-    prefabId: 'maxaro_arvolo_mirror_40x75',
-    label: 'Maxaro Arvolo LED Boogspiegel Links (40 × 75 cm)',
+    id: 'ff_badkamer_spiegel',
+    prefabId: 'saniclass_organic_mirror_140x93',
+    label: 'Saniclass Organic LED Badkamerspiegel (140 × 93,3 cm)',
     floor: 'first',
-    positionXZ: [2.379, -9.124],
-    elevationOffsetY: 1.20,
+    positionXZ: [2.387, -8.724],
+    elevationOffsetY: 1.167,
     rotationDeg: 270,
     provenance: 'user_supplied',
     source:
-      'Maxaro Arvolo M21-0400-83080 (40×75×5 cm, met verwarming & indirecte warme LED-verlichting), vlak op rechter tegelwand (X = 2.404 m) exact gecentreerd boven linker Clasico waskom (Z = -9.124 m, 92.2 cm uit achterwand) op +1.20..+1.95 m',
-  },
-  {
-    id: 'ff_badkamer_spiegel_rechts',
-    prefabId: 'maxaro_arvolo_mirror_40x75',
-    label: 'Maxaro Arvolo LED Boogspiegel Rechts (40 × 75 cm)',
-    floor: 'first',
-    positionXZ: [2.379, -8.324],
-    elevationOffsetY: 1.20,
-    rotationDeg: 270,
-    provenance: 'user_supplied',
-    source:
-      'Maxaro Arvolo M21-0400-83080 (40×75×5 cm, met verwarming & indirecte warme LED-verlichting), vlak op rechter tegelwand (X = 2.404 m) exact gecentreerd boven rechter Clasico waskom (Z = -8.324 m, 172.2 cm uit achterwand) op +1.20..+1.95 m',
+      'Saniclass Organic (PM-01-14093, 140 × 93,3 × 3,4 cm) met indirecte dimbare LED-verlichting, IR-sensor & spiegelverwarming, vlak op rechter tegelwand (X = 2.404 m) exact gecentreerd boven 160 cm wastafelmeubel (Z = -8.724 m, 132.2 cm uit achterwand) op +1.167..+2.100 m (gelijk met Saqu Modulo douchewand)',
   },
   {
     id: 'ff_badkamer_handdoekhaak',

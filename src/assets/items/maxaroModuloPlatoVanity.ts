@@ -413,14 +413,14 @@ function createClasicoVesselBowlGeo(): THREE.BufferGeometry {
 }
 
 /**
- * Builds one Maxaro Radius High Brushed Copper Opbouw Basin Faucet (`55.003.591KP`):
- * - Total height: exact 32.5 cm (Y: 0.000 .. 0.325 m)
- * - Spout height: 22.5 cm (aerator outlet at Y = 0.225 m)
- * - Extended spout length: 20.0 cm (aerator outlet at Z = +0.200 m along local +Z)
- * - Slim cylindrical column (Ø 3.7 cm) with Ø 4.8 cm base ring, slender horizontal
- *   spout curving down softly at the tip, and slim upper pin lever parallel to the spout.
+ * Builds one Fortifura Calvi Slim 32 cm PVD Brushed Copper Opbouw Basin Faucet (`SW970030`):
+ * - Total height: exact 32.0 cm (Y: 0.000 .. 0.320 m)
+ * - Slim straight vertical cylindrical body (Ø 3.5 cm) with flat base escutcheon (Ø 4.8 cm)
+ * - Slim horizontal tubular spout (16.8 cm reach, Ø 1.96 cm) exiting at Y = 25.8 cm with a crisp
+ *   tight 90° downward bend at the tip, machined aerator seam ring, and recessed aerator at Y = 20.0 cm
+ * - Slim cylindrical top mixer cap with thin straight round pin lever parallel above the spout
  */
-function buildRadiusHighCopperFaucetGroup(
+function buildFortifuraCalviSlimFaucetGroup(
   copperMat: THREE.MeshStandardMaterial,
   copperAccentMat: THREE.MeshStandardMaterial,
   copperSeamMat: THREE.MeshStandardMaterial,
@@ -429,23 +429,30 @@ function buildRadiusHighCopperFaucetGroup(
   const faucet = new THREE.Group();
   faucet.name = namePrefix;
 
-  const totalH = 0.325; // Exact 32.5 cm total height
-  const bodyR = 0.0185; // Ø 3.7 cm slender cylindrical column
-  const baseR = 0.024;  // Ø 4.8 cm base collar ring
-  const baseH = 0.006;
+  const totalH = 0.320; // Exact 32.0 cm total height (SW970030)
+  const bodyR = 0.0175; // Ø 3.5 cm slim cylindrical column
+  const baseR = 0.024;  // Ø 4.8 cm flat base escutcheon
+  const baseH = 0.005;  // Crisp 5 mm thin flat escutcheon ring
 
-  // 1. Slim base escutcheon collar resting flush on countertop (Y = 0)
-  const baseCollar = new THREE.Mesh(
-    new THREE.CylinderGeometry(baseR * 0.96, baseR, baseH, 28),
-    copperAccentMat
-  );
-  baseCollar.name = `${namePrefix}_base_collar`;
-  baseCollar.position.y = baseH / 2;
+  // 1. Subtle flat base escutcheon collar resting flush on countertop (Y = 0)
+  const basePts: THREE.Vector2[] = [
+    new THREE.Vector2(0.0005, 0.0),
+    new THREE.Vector2(baseR, 0.0),
+    new THREE.Vector2(baseR, 0.0028),
+    new THREE.Vector2(baseR - 0.0018, 0.0044),
+    new THREE.Vector2(bodyR + 0.001, baseH),
+    new THREE.Vector2(bodyR, baseH),
+    new THREE.Vector2(0.0005, baseH),
+  ];
+  const baseGeo = new THREE.LatheGeometry(basePts, 28);
+  baseGeo.computeVertexNormals();
+  const baseCollar = new THREE.Mesh(baseGeo, copperAccentMat);
+  baseCollar.name = `${namePrefix}_base_escutcheon`;
   faucet.add(baseCollar);
 
-  // 2. Tall slender vertical column up to top mixer cartridge seam
-  const seamY = 0.286;
-  const seamH = 0.0016;
+  // 2. Slim straight vertical cylindrical column up to top mixer cartridge seam
+  const seamY = 0.285;
+  const seamH = 0.0015;
   const lowerBodyH = seamY - baseH;
   const lowerBody = new THREE.Mesh(
     new THREE.CylinderGeometry(bodyR, bodyR, lowerBodyH, 28),
@@ -464,7 +471,7 @@ function buildRadiusHighCopperFaucetGroup(
   seamRing.position.y = seamY + seamH / 2;
   faucet.add(seamRing);
 
-  // Upper cylindrical mixer cap reaching exact Y = 0.325 m
+  // Slim cylindrical upper mixer cap reaching exact Y = 0.320 m
   const capBottomY = seamY + seamH;
   const capH = totalH - capBottomY;
   const topCap = new THREE.Mesh(
@@ -475,89 +482,111 @@ function buildRadiusHighCopperFaucetGroup(
   topCap.position.y = capBottomY + capH / 2;
   faucet.add(topCap);
 
-  // 3. Slim horizontal pin mixer lever near top of cap (extending along +Z above spout, matching photo)
-  const leverY = 0.307;
-  const leverHubLen = 0.010;
-  const leverHubGeo = new THREE.CylinderGeometry(0.0065, 0.0075, leverHubLen, 16);
-  leverHubGeo.rotateX(Math.PI / 2);
-  const leverHub = new THREE.Mesh(leverHubGeo, copperAccentMat);
-  leverHub.name = `${namePrefix}_lever_hub`;
-  leverHub.position.set(0, leverY, bodyR + leverHubLen / 2 - 0.002);
-  faucet.add(leverHub);
-
-  const leverPinLen = 0.048;
-  const leverPinGeo = new THREE.CylinderGeometry(0.0030, 0.0038, leverPinLen, 14);
+  // 3. Minimalist thin round pin lever pointing forward along +Z above spout (matching photo & CAD)
+  const leverY = 0.304;
+  const leverPinR = 0.0036; // Ø 7.2 mm slender uniform pin lever
+  const leverPinLen = 0.056;
+  const leverPinGeo = new THREE.CylinderGeometry(leverPinR * 0.94, leverPinR, leverPinLen, 16);
   leverPinGeo.rotateX(Math.PI / 2);
   const leverPin = new THREE.Mesh(leverPinGeo, copperMat);
   leverPin.name = `${namePrefix}_lever_pin`;
-  leverPin.position.set(0, leverY, bodyR + leverHubLen - 0.003 + leverPinLen / 2);
+  leverPin.position.set(0, leverY, bodyR - 0.002 + leverPinLen / 2);
   faucet.add(leverPin);
 
-  // 4. Slender extended horizontal spout (20.0 cm reach, 22.5 cm spout outlet height)
-  // Exits at Y = 0.258 m, gently horizontal with slight clean downward arc to aerator tip at (0, 0.225, 0.200)
-  const spoutR = 0.0085; // Ø 1.7 cm sleek cylindrical spout
+  // Clean small rounded tip on pin lever
+  const leverTip = new THREE.Mesh(new THREE.SphereGeometry(leverPinR * 0.94, 12, 10), copperMat);
+  leverTip.name = `${namePrefix}_lever_tip`;
+  leverTip.position.set(0, leverY, bodyR - 0.002 + leverPinLen);
+  faucet.add(leverTip);
+
+  // 4. Slim horizontal tubular spout (16.8 cm reach) with crisp tight 90° downward bend
+  // Exits at Y = 0.258 m, straight horizontal to Z = 0.134 m, tight quarter-circle bend (R = 0.034 m)
+  // down to straight vertical nozzle section ending at exact aerator tip (0, 0.200, 0.168)
+  const spoutR = 0.0098; // Ø 1.96 cm crisp tubular spout per Calvi Slim CAD
+  const spoutExitY = 0.258;
+  const spoutReachZ = 0.168;
+  const bendR = 0.034;
+  const bendStartZ = spoutReachZ - bendR; // 0.134 m
+  const bendEndY = spoutExitY - bendR;    // 0.224 m
+  const nozzleBottomY = 0.200;
+
   const spoutPath = new THREE.CurvePath<THREE.Vector3>();
   spoutPath.add(
     new THREE.LineCurve3(
-      new THREE.Vector3(0, 0.258, bodyR - 0.004),
-      new THREE.Vector3(0, 0.258, 0.162)
+      new THREE.Vector3(0, spoutExitY, bodyR - 0.004),
+      new THREE.Vector3(0, spoutExitY, bendStartZ)
     )
   );
+  // Crisp circular-arc cubic Bézier quarter-bend (kappa = 0.55228475 * R)
+  const k = 0.55228475 * bendR;
   spoutPath.add(
-    new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(0, 0.258, 0.162),
-      new THREE.Vector3(0, 0.258, 0.194),
-      new THREE.Vector3(0, 0.233, 0.199)
+    new THREE.CubicBezierCurve3(
+      new THREE.Vector3(0, spoutExitY, bendStartZ),
+      new THREE.Vector3(0, spoutExitY, bendStartZ + k),
+      new THREE.Vector3(0, bendEndY + k, spoutReachZ),
+      new THREE.Vector3(0, bendEndY, spoutReachZ)
     )
   );
   spoutPath.add(
     new THREE.LineCurve3(
-      new THREE.Vector3(0, 0.233, 0.199),
-      new THREE.Vector3(0, 0.226, 0.200)
+      new THREE.Vector3(0, bendEndY, spoutReachZ),
+      new THREE.Vector3(0, nozzleBottomY, spoutReachZ)
     )
   );
 
   const spoutMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(spoutPath, 32, spoutR, 18, false),
+    new THREE.TubeGeometry(spoutPath, 36, spoutR, 20, false),
     copperMat
   );
   spoutMesh.name = `${namePrefix}_spout`;
   faucet.add(spoutMesh);
 
-  // Subtle recessed aerator nozzle collar at exact spout height Y = 0.225 m, reach Z = 0.200 m
-  const aerator = new THREE.Mesh(
-    new THREE.CylinderGeometry(spoutR * 0.92, spoutR * 0.88, 0.004, 18),
-    copperAccentMat
+  // Crisp machined aerator housing seam ring ~1.4 cm above tip (visible in CAD doc_3)
+  const aeratorSeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(spoutR * 1.01, spoutR * 1.01, 0.0014, 20),
+    copperSeamMat
   );
-  aerator.name = `${namePrefix}_aerator`;
-  aerator.position.set(0, 0.225, 0.200);
-  faucet.add(aerator);
+  aeratorSeam.name = `${namePrefix}_aerator_seam`;
+  aeratorSeam.position.set(0, nozzleBottomY + 0.014, spoutReachZ);
+  faucet.add(aeratorSeam);
+
+  // Recessed aerator outlet insert flush inside spout tip at Y = 0.200 m, Z = 0.168 m
+  const aeratorInsert = new THREE.Mesh(
+    new THREE.CylinderGeometry(spoutR * 0.84, spoutR * 0.84, 0.002, 18),
+    copperSeamMat
+  );
+  aeratorInsert.name = `${namePrefix}_aerator`;
+  aeratorInsert.position.set(0, nozzleBottomY + 0.001, spoutReachZ);
+  faucet.add(aeratorInsert);
 
   return faucet;
 }
 
 /**
- * Maxaro Modulo Plato 160 cm Floating Double Vanity + Solid Surface Top + 2× Clasico Bowls + 2× Radius High Copper Faucets
+ * Maxaro Modulo Plato 160 cm Floating Double Vanity + Solid Surface Top + 2× Clasico Bowls
+ * + 2× Fortifura Calvi Slim 32 cm Copper Faucets (`SW970030`) + 2× Fortifura Calvi Always Open Drains (`SW799405`)
  *
- * Exact verified product composition (finalized Maxaro bathroom configuration):
+ * Exact verified product composition (finalized bathroom configuration):
  * - Cabinet (`BMK18-02563`): 2× `C17-0800` modules + 4× `FP50-0800` handleless oak fronts + 12 mm side panels
  *   - Overall size: 160.4 × 46.0 × 63.0 cm (Lichtbruin eiken), wall-hung at +13.8 cm above bathroom floor
  *   - All 4 drawers (`drawer_tl`, `drawer_bl`, `drawer_tr`, `drawer_br`) smoothly slide open 35.0 cm on hover
  *     and toggle-pin open on click, with matte metal interior boxes and open-rear U-shaped siphon cutouts on upper drawers.
  * - Countertop (`T16-1600-19500`): 160.4 × 46.0 × 1.2 cm matte white Solid Surface (Y = +76.8..+78.0 cm)
  * - 2× Maxaro Clasico round ceramic vessel bowls (`K120-0280MW`): Ø 35.5 × 12.0 cm (Y = +78.0..+90.0 cm)
- *   centered at X = ±40.0 cm, Z = +2.5 cm, each with Ø 6.3 cm brushed-copper click-clack drain (`99.000.604KP`).
- * - 2× Maxaro Radius High copper opbouw faucets (`55.003.591KP`): 32.5 cm tall (Y = +78.0..+110.5 cm),
- *   22.5 cm spout height, 20.0 cm extended spout length, mounted symmetrically at 10 o'clock / 2 o'clock (`Schuin`).
+ *   centered at X = ±40.0 cm, Z = +2.5 cm, each with Fortifura Calvi Always Open PVD brushed-copper drain
+ *   (`SW799405`, Ø 7.2 cm domed mushroom cap hovering ~1 cm above a Ø 6.25 cm collar).
+ * - 2× Fortifura Calvi Slim 32 cm PVD brushed-copper opbouw faucets (`SW970030`): 32.0 cm tall (Y = +78.0..+110.0 cm),
+ *   16.8 cm spout reach, tight 90° downward bend, mounted symmetrically at 10 o'clock / 2 o'clock (`Schuin`).
  *
- * Local coordinate system (160.4 × 46.0 × 96.7 cm, placed at elevationOffsetY = 0.138 m):
+ * Local coordinate system (160.4 × 46.0 × 96.2 cm, placed at elevationOffsetY = 0.138 m):
  * - X spans [-0.802, +0.802 m] (exact 160.4 cm)
- * - Y spans [0.000, +0.967 m] (0.000 = cabinet bottom -> 0.630 = cabinet top -> 0.642 = countertop -> 0.762 = bowl rim -> 0.967 = faucet top)
+ * - Y spans [0.000, +0.962 m] (0.000 = cabinet bottom -> 0.630 = cabinet top -> 0.642 = countertop -> 0.762 = bowl rim -> 0.962 = faucet top)
  * - Z spans [-0.230, +0.230 m] (back panel flush on tiled wall at -0.230 m, closed drawer fronts & top flush at +0.230 m)
  */
 export const maxaroModuloPlatoVanityPrefab: AssetPrefabDefinition = {
   prefabId: 'maxaro_modulo_plato_vanity_160',
-  defaultLabel: 'Maxaro Modulo Plato 160 cm Badkamermeubel (Lichtbruin Eiken · Clasico · Radius Koper)',
+  defaultLabel:
+    'Maxaro Modulo Plato 160 cm Badkamermeubel (Lichtbruin Eiken · Clasico · Fortifura Calvi Slim 32 cm Koper)',
   defaultDimensions: {
     width: cm(
       160.4,
@@ -570,9 +599,9 @@ export const maxaroModuloPlatoVanityPrefab: AssetPrefabDefinition = {
       'Maxaro Modulo Plato 160 cm onderkast & Solid Surface top diepte: 46.0 cm'
     ),
     height: cm(
-      96.7,
+      96.2,
       'calculated',
-      '63.0 cm kast + 1.2 cm Solid Surface top + 32.5 cm Radius High koperen kraan = 96.7 cm (gemonteerd op +13.8 cm -> +110.5 cm)'
+      '63.0 cm kast + 1.2 cm Solid Surface top + 32.0 cm Fortifura Calvi Slim koperen kraan (SW970030) = 96.2 cm (gemonteerd op +13.8 cm -> +110.0 cm)'
     ),
   },
   build3D: ({ width, depth, height, registerInteractiveDoor }) => {
@@ -1015,21 +1044,39 @@ export const maxaroModuloPlatoVanityPrefab: AssetPrefabDefinition = {
 
     // =========================================================================
     // 4. 2× MAXARO CLASICO ROUND VESSEL BOWLS (`K120-0280MW`, Ø 35.5 × 12.0 cm)
-    //    + 2× BRUSHED COPPER POP-UP DRAIN PLUGS (`99.000.604KP`, Ø 6.3 cm)
+    //    + 2× FORTIFURA CALVI ALWAYS OPEN COPPER DRAINS (`SW799405`, Ø 7.2 cm)
     // =========================================================================
     const bowlGeo = createClasicoVesselBowlGeo();
-    const drainWellGeo = new THREE.CylinderGeometry(0.033, 0.033, 0.0025, 28);
-    // Single-piece smoothly domed brushed-copper click-clack waste cap (exact Ø 6.3 cm)
+    const drainWellGeo = new THREE.CylinderGeometry(0.0315, 0.0315, 0.0025, 28);
+    // Lower brushed-copper seat collar (Ø 6.25 cm outer flange per SW799405 CAD)
+    const drainCollarPts: THREE.Vector2[] = [
+      new THREE.Vector2(0.0135, 0.000),
+      new THREE.Vector2(0.03125, 0.000),
+      new THREE.Vector2(0.03125, 0.0022),
+      new THREE.Vector2(0.0285, 0.0032),
+      new THREE.Vector2(0.0220, 0.0030),
+      new THREE.Vector2(0.0205, 0.0014),
+      new THREE.Vector2(0.0135, 0.0014),
+    ];
+    const drainCollarGeo = new THREE.LatheGeometry(drainCollarPts, 32);
+    drainCollarGeo.computeVertexNormals();
+
+    // Fortifura Calvi Always Open (`SW799405`): central riser stem + raised ~1 cm
+    // smoothly domed thin-edged brushed-copper mushroom cap (exact Ø 7.2 cm)
     const drainCapPts: THREE.Vector2[] = [
       new THREE.Vector2(0.0005, 0.000),
-      new THREE.Vector2(0.0295, 0.000),
-      new THREE.Vector2(0.0315, 0.0018),
-      new THREE.Vector2(0.0315, 0.0042),
-      new THREE.Vector2(0.0280, 0.0054),
-      new THREE.Vector2(0.0160, 0.0063),
-      new THREE.Vector2(0.0005, 0.0066),
+      new THREE.Vector2(0.0135, 0.000),
+      new THREE.Vector2(0.0135, 0.0085),
+      new THREE.Vector2(0.0210, 0.0096),
+      new THREE.Vector2(0.0345, 0.0102),
+      new THREE.Vector2(0.0360, 0.0112), // Exact Ø 7.2 cm outer mushroom lip
+      new THREE.Vector2(0.0355, 0.0124),
+      new THREE.Vector2(0.0290, 0.0144),
+      new THREE.Vector2(0.0185, 0.0160),
+      new THREE.Vector2(0.0085, 0.0169),
+      new THREE.Vector2(0.0005, 0.0172),
     ];
-    const drainPlugGeo = new THREE.LatheGeometry(drainCapPts, 32);
+    const drainPlugGeo = new THREE.LatheGeometry(drainCapPts, 36);
     drainPlugGeo.computeVertexNormals();
 
     for (const bx of bowlCentersX) {
@@ -1041,23 +1088,28 @@ export const maxaroModuloPlatoVanityPrefab: AssetPrefabDefinition = {
 
       const drainWell = new THREE.Mesh(drainWellGeo, drainRecessMat);
       drainWell.name = `vanity_drain_well_${tag}`;
-      drainWell.position.set(bx, topSurfaceY + 0.013, bowlCenterZ);
+      drainWell.position.set(bx, topSurfaceY + 0.0124, bowlCenterZ);
       group.add(drainWell);
 
+      const drainCollar = new THREE.Mesh(drainCollarGeo, copperAccentMat);
+      drainCollar.name = `vanity_calvi_drain_collar_${tag}`;
+      drainCollar.position.set(bx, topSurfaceY + 0.0125, bowlCenterZ);
+      group.add(drainCollar);
+
       const drainPlug = new THREE.Mesh(drainPlugGeo, copperMat);
-      drainPlug.name = `vanity_copper_drain_${tag}`;
-      drainPlug.position.set(bx, topSurfaceY + 0.014, bowlCenterZ);
+      drainPlug.name = `vanity_calvi_always_open_drain_${tag}`;
+      drainPlug.position.set(bx, topSurfaceY + 0.0138, bowlCenterZ);
       group.add(drainPlug);
     }
 
     // =========================================================================
-    // 5. 2× MAXARO RADIUS HIGH COPPER FAUCETS (`55.003.591KP`, 32.5 cm tall)
+    // 5. 2× FORTIFURA CALVI SLIM COPPER FAUCETS (`SW970030`, 32.0 cm tall)
     //    Symmetrical 10 o'clock (left) & 2 o'clock (right) "Schuin" layout
     // =========================================================================
     // Faucet mount centers at (±0.590 m, -0.115 m):
     // - 23.6 cm from bowl center (3.45 cm clean gap from Ø 35.5 cm bowl rim to Ø 4.8 cm faucet base)
-    // - 9.1 cm behind base collar to countertop rear edge (-0.230 m)
-    // - 20.0 cm extended spout reaches cleanly over the bowl center & copper drain plug!
+    // - 9.1 cm behind base escutcheon to countertop rear edge (-0.230 m)
+    // - 16.8 cm spout reach projects 10.15 cm cleanly inside the Ø 33.9 cm inner basin!
     const faucetOffsetX = 0.590;
     const faucetZ = -0.115;
 
@@ -1067,18 +1119,18 @@ export const maxaroModuloPlatoVanityPrefab: AssetPrefabDefinition = {
       const targetBowlX = side * 0.400;
       const yaw = Math.atan2(targetBowlX - fx, bowlCenterZ - faucetZ);
 
-      const faucet = buildRadiusHighCopperFaucetGroup(
+      const faucet = buildFortifuraCalviSlimFaucetGroup(
         copperMat,
         copperAccentMat,
         copperSeamMat,
-        `vanity_radius_faucet_${tag}`
+        `vanity_calvi_slim_faucet_${tag}`
       );
       faucet.position.set(fx, topSurfaceY, faucetZ);
       faucet.rotation.y = yaw;
       group.add(faucet);
     }
 
-    // Sanity check: top of faucet sits at topSurfaceY (0.642) + 0.325 = 0.967 m (matches `height`)
+    // Sanity check: top of faucet sits at topSurfaceY (0.642) + 0.320 = 0.962 m (matches `height`)
     void height;
     return group;
   },

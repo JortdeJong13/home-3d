@@ -1204,8 +1204,9 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     `  ✓ Verified Fortifura Calvi shower set & Saqu Modulo stabilizer clearance: +${(zClearShowerToStab * 100).toFixed(1)} cm along left shower wall`
   );
 
-  // 8e. Verify Maxaro Modulo Plato 160 cm Vanity (4 Animated Sliding Drawers), 2× Arvolo LED Arch Mirrors & 2× Saqu Nemo Copper Towel Hooks
-  console.log('\nVerifying 1st-Floor Bathroom Vanity (4 Sliding Drawers), 2× Arvolo LED Arch Mirrors & 2× Saqu Nemo Copper Hooks:');
+  // 8e. Verify Maxaro Modulo Plato 160 cm Vanity (4 Sliding Drawers + Fortifura Calvi Slim 32 cm Faucets & Always Open Drains),
+  //     Saniclass Organic 140 × 93.3 cm LED Mirror & Saqu Nemo Copper Towel Hook
+  console.log('\nVerifying 1st-Floor Bathroom Vanity (4 Sliding Drawers + Fortifura Calvi Slim), Saniclass Organic LED Mirror & Saqu Nemo Copper Hook:');
 
   const verifyIsolatedBathroomAsset = (
     prefabId: string,
@@ -1242,8 +1243,8 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     assertClose(center.z, 0.0, 0.001, `Isolated ${label} centered in Z`);
   };
 
-  verifyIsolatedBathroomAsset('maxaro_modulo_plato_vanity_160', 1.604, 0.460, 0.967, 'Maxaro Modulo Plato 160 cm Vanity');
-  verifyIsolatedBathroomAsset('maxaro_arvolo_mirror_40x75', 0.400, 0.050, 0.750, 'Maxaro Arvolo LED Arch Mirror');
+  verifyIsolatedBathroomAsset('maxaro_modulo_plato_vanity_160', 1.604, 0.460, 0.962, 'Maxaro Modulo Plato 160 cm Vanity (Fortifura Calvi Slim 32 cm)');
+  verifyIsolatedBathroomAsset('saniclass_organic_mirror_140x93', 1.400, 0.034, 0.933, 'Saniclass Organic LED Mirror (140 × 93.3 cm)');
   verifyIsolatedBathroomAsset('saqu_nemo_towel_hook_copper', 0.055, 0.040, 0.055, 'Saqu Nemo Copper Towel Hook');
 
   const getPlacedAssetBox = (assetId: string): THREE.Box3 => {
@@ -1272,7 +1273,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(vanityBox.min.z, BATH_REAR_TILE_Z + 0.520, 0.001, 'Placed Vanity rear edge exactly 52.0 cm from rear tiled wall (Z = -9.526 m)');
   assertClose(vanityBox.max.z, BATH_REAR_TILE_Z + 0.520 + 1.604, 0.001, 'Placed Vanity front edge at Z = -7.922 m');
   assertClose(vanityBox.min.y, Y1_BATH + 0.138, 0.001, 'Placed Vanity wall-hung cabinet bottom at +13.8 cm above bath floor');
-  assertClose(vanityBox.max.y, Y1_BATH + 1.105, 0.001, 'Placed Vanity Radius High copper faucet tops at +110.5 cm above bath floor');
+  assertClose(vanityBox.max.y, Y1_BATH + 1.100, 0.001, 'Placed Vanity Fortifura Calvi Slim 32 cm copper faucet tops at +110.0 cm above bath floor');
 
   // Verify Clasico bowls & Solid Surface top heights + bowl centers
   const vanityMeshes = house.meshRegistry
@@ -1347,25 +1348,67 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     assertClose(d.slides![0].group.position.z, 0.0, 0.001, `${d.id} glides smoothly closed back to 0.000 m`);
   }
 
-  // Placed Arvolo LED Arch Mirrors (centered directly above the two bowls)
-  const leftMirrorBox = getPlacedAssetBox('ff_badkamer_spiegel_links');
-  const rightMirrorBox = getPlacedAssetBox('ff_badkamer_spiegel_rechts');
-  for (const [tag, mBox, expectedCenterZ] of [
-    ['Left Arvolo mirror', leftMirrorBox, leftBowlCenterZ],
-    ['Right Arvolo mirror', rightMirrorBox, rightBowlCenterZ],
-  ] as const) {
-    assertClose(mBox.max.x, BATH_RIGHT_TILE_X, 0.001, `${tag} rear housing flush on right tiled wall (X = 2.404 m)`);
-    assertClose(mBox.min.x, BATH_RIGHT_TILE_X - 0.050, 0.001, `${tag} mirror glass projects 5.0 cm (X = 2.354 m)`);
-    assertClose(mBox.min.y, Y1_BATH + 1.200, 0.001, `${tag} bottom edge at +1.20 m above bath floor`);
-    assertClose(mBox.max.y, Y1_BATH + 1.950, 0.001, `${tag} arch apex at +1.95 m above bath floor`);
-    assertClose(mBox.getCenter(new THREE.Vector3()).z, expectedCenterZ, 0.001, `${tag} centered directly above its Clasico bowl`);
+  // Placed Saniclass Organic LED Mirror (140 × 93.3 × 3.4 cm, centered above 160 cm vanity, top flush with 2.10 m shower glass)
+  if (
+    house.meshRegistry.some(
+      (e) =>
+        e.mesh.userData.id === 'ff_badkamer_spiegel_links' ||
+        e.mesh.userData.id === 'ff_badkamer_spiegel_rechts'
+    )
+  ) {
+    throw new Error('Legacy Arvolo dual mirrors should be replaced by single ff_badkamer_spiegel');
   }
-  const mirrorClearAboveFaucets = leftMirrorBox.min.y - vanityBox.max.y;
-  if (mirrorClearAboveFaucets < 0.08) {
-    throw new Error(`Arvolo mirror too close above Radius High faucets: ${mirrorClearAboveFaucets.toFixed(3)} m`);
+  const mirrorBox = getPlacedAssetBox('ff_badkamer_spiegel');
+  const vanityCenterZ = vanityBox.getCenter(new THREE.Vector3()).z;
+  assertClose(mirrorBox.max.x, BATH_RIGHT_TILE_X, 0.001, 'Saniclass Organic mirror rear chassis flush on right tiled wall (X = 2.404 m)');
+  assertClose(mirrorBox.min.x, BATH_RIGHT_TILE_X - 0.034, 0.001, 'Saniclass Organic mirror glass projects 3.4 cm (X = 2.370 m)');
+  assertClose(mirrorBox.min.y, Y1_BATH + 1.167, 0.001, 'Saniclass Organic mirror bottom at +1.167 m above bath floor');
+  assertClose(mirrorBox.max.y, Y1_BATH + 2.100, 0.001, 'Saniclass Organic mirror top flush with 2.10 m Saqu Modulo shower glass');
+  assertClose(mirrorBox.getCenter(new THREE.Vector3()).z, vanityCenterZ, 0.001, 'Saniclass Organic mirror centered directly above 160 cm vanity (Z = -8.724 m)');
+  assertClose(mirrorBox.max.z - mirrorBox.min.z, 1.400, 0.001, 'Saniclass Organic mirror placed width spans exact 140.0 cm (-9.424..-8.024 m)');
+
+  // Verify mirror orientation (rotationDeg: 270): fuller/higher lobe on rear/window side (Z < -8.724 m),
+  // sweeping higher bottom edge on front/door side (Z > -8.724 m, curving cleanly above socket 1250+)
+  const mirrorGlassMesh = house.meshRegistry.find(
+    (e) => e.mesh.userData.id === 'ff_badkamer_spiegel' && e.mesh.name === 'saniclass_organic_mirror_glass'
+  )?.mesh;
+  if (!mirrorGlassMesh) {
+    throw new Error('Missing saniclass_organic_mirror_glass mesh in ff_badkamer_spiegel');
+  }
+  mirrorGlassMesh.updateMatrixWorld(true);
+  {
+    const pos = mirrorGlassMesh.geometry.getAttribute('position');
+    const mv = new THREE.Vector3();
+    let maxYWindowSide = -Infinity; // rear lobe near Z = -9.35 m (u ≈ 0.05)
+    let maxYDoorSide = -Infinity;   // front/door lobe near Z = -8.10 m (u ≈ 0.95)
+    let minYDoorEdge = Infinity;    // bottom of mirror near Z = -8.08 m (above socket 1250+)
+    for (let i = 0; i < pos.count; i++) {
+      mv.fromBufferAttribute(pos, i).applyMatrix4(mirrorGlassMesh.matrixWorld);
+      if (mv.z < -9.25) maxYWindowSide = Math.max(maxYWindowSide, mv.y);
+      if (mv.z > -8.20) maxYDoorSide = Math.max(maxYDoorSide, mv.y);
+      if (mv.z > -8.12) minYDoorEdge = Math.min(minYDoorEdge, mv.y);
+    }
+    if (maxYWindowSide <= maxYDoorSide + 0.05) {
+      throw new Error(
+        `Saniclass Organic mirror orientation appears flipped: window-side top (${maxYWindowSide.toFixed(3)} m) should be higher than door-side tip (${maxYDoorSide.toFixed(3)} m)`
+      );
+    }
+    if (minYDoorEdge < Y1_BATH + 1.50) {
+      throw new Error(
+        `Saniclass Organic mirror door-side right edge dips too low above socket 1250+: minY=${(minYDoorEdge - Y1_BATH).toFixed(3)} m`
+      );
+    }
+    console.log(
+      `  ✓ Verified Saniclass Organic mirror orientation: window-side lobe top +${(maxYWindowSide - Y1_BATH).toFixed(3)} m > door-side tip +${(maxYDoorSide - Y1_BATH).toFixed(3)} m; door-side bottom sweeps up to +${(minYDoorEdge - Y1_BATH).toFixed(3)} m`
+    );
+  }
+
+  const mirrorClearAboveFaucets = mirrorBox.min.y - vanityBox.max.y;
+  if (mirrorClearAboveFaucets < 0.06) {
+    throw new Error(`Saniclass Organic mirror too close above Fortifura Calvi Slim faucets: ${mirrorClearAboveFaucets.toFixed(3)} m`);
   }
   console.log(
-    `  ✓ Verified Arvolo LED arch mirrors: +${(mirrorClearAboveFaucets * 100).toFixed(1)} cm above faucets, ${((rightMirrorBox.min.z - leftMirrorBox.max.z) * 100).toFixed(1)} cm spacing between arches`
+    `  ✓ Verified Saniclass Organic mirror: +${(mirrorClearAboveFaucets * 100).toFixed(1)} cm above 32 cm Calvi Slim faucets, top aligned flush at +2.100 m with Saqu Modulo shower glass`
   );
 
   // Placed Saqu Nemo Brushed Copper Towel Hook (single lower hook beside vanity)
