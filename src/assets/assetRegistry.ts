@@ -587,7 +587,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 270,
     provenance: 'user_supplied',
     source:
-      'Swiss Sense Nachtkast LIVSON No. 6 (53×42×44.5 cm, Rivale Shell & Natural Oak) met achterkant tegen voorzijde hoofdbord (X=5.46 m), 7 cm naast matras (52 cm vrij van kastwand)',
+      'Swiss Sense Nachtkast LIVSON No. 6 (53×42×44.5 cm, Rivale Shell & Natural Oak) met achterkant tegen voorzijde hoofdbord (X=5.46 m), 7 cm naast matras (47 cm vrij van kastwand)',
   },
   {
     id: 'ff_slaapkamer_draaifauteuil_lea',
@@ -834,14 +834,14 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
     id: 'ff_wcd_slaapkamer2_achter_rechts_b33',
     prefabId: 'wall_outlet_double',
-    label: 'Dubbele WCD Slaapkamer 2 Achter-Rechts (Optie B33 · 57 cm uit kastwand · 30 cm+)',
+    label: 'Dubbele WCD Slaapkamer 2 Achter-Rechts (Optie B33 · 52 cm uit kastwand · 30 cm+)',
     floor: 'first',
     positionXZ: [5.564, -3.32],
     elevationOffsetY: 0.2235,
     rotationDeg: 270,
     partOfFloor: true,
     provenance: 'verified_drawing',
-    source: 'Opdrachtbevestiging & Tekening 55.2 Optie B33: dubbele inbouw WCD op woningscheidende wand achter achterste nachtkast (57 cm uit kastwand, 300 mm+)',
+    source: 'Opdrachtbevestiging & Tekening 55.2 Optie B33: dubbele inbouw WCD op woningscheidende wand achter achterste nachtkast (52 cm uit kastwand, 300 mm+)',
   },
   {
     id: 'ff_wcd_overloop_combo',
@@ -1175,7 +1175,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: 'wall_switch_double',
     label: 'Serieschakelaar Slaapkamer 2 (Optie B33 · n/m · rechts van deur · 105 cm+)',
     floor: 'first',
-    positionXZ: [4.17, -3.8825],
+    positionXZ: [4.17, -3.8325],
     elevationOffsetY: 1.009,
     rotationDeg: 0,
     partOfFloor: true,

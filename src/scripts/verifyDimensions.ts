@@ -133,8 +133,9 @@ assertClose(
   '1st Floor Middle Width Chain (360 cm Overloop + 7 cm wall + 150 cm Kast == 517 cm)'
 );
 
-// 1st Floor exact interior depth chain:
-// Slaapkamer (3.44 m) + 0.12 m stair wall + Overloop (2.27 m) + 0.07 m wall + Badkamer/Kantoor (3.76 m) = 9.660 m!
+// 1st Floor exact interior depth chains (left via 12 cm stair wall & right via 7 cm Inloopkast wall):
+// Left : Slaapkamer (3.44 m) + 0.12 m stair wall + Overloop (2.27 m) + 0.07 m wall + Badkamer (3.76 m) = 9.660 m!
+// Right: Slaapkamer (3.44 m) + 0.07 m kast wall + Inloopkast (2.32 m) + 0.07 m wall + Kantoor (3.76 m) = 9.660 m!
 assertClose(
   HOUSE_DIMENSIONS.bedroom2FrontDepth.metres +
     HOUSE_DIMENSIONS.stairFrontWallThickness.metres +
@@ -143,7 +144,17 @@ assertClose(
     HOUSE_DIMENSIONS.bathroomDepth.metres,
   HOUSE_DIMENSIONS.upperFloorInteriorLength.metres,
   0.001,
-  '1st Floor Exact Depth Chain (344 + 12 + 227 + 7 + 376 == 966 cm)'
+  '1st Floor Exact Depth Chain Left (344 + 12 + 227 + 7 + 376 == 966 cm)'
+);
+assertClose(
+  HOUSE_DIMENSIONS.bedroom2FrontDepth.metres +
+    HOUSE_DIMENSIONS.interiorWallThickness.metres +
+    HOUSE_DIMENSIONS.walkInClosetDepth.metres +
+    HOUSE_DIMENSIONS.interiorWallThickness.metres +
+    HOUSE_DIMENSIONS.bedroom1RearDepth.metres,
+  HOUSE_DIMENSIONS.upperFloorInteriorLength.metres,
+  0.001,
+  '1st Floor Exact Depth Chain Right (344 + 7 + 232 + 7 + 376 == 966 cm)'
 );
 
 // 2nd Floor (Zolder) exact interior depth chain with 12.5 cm walls:
@@ -897,7 +908,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(isoCenter.x, 0.0, 0.005, 'Isolated Livson No. 6 centered in X');
   assertClose(isoCenter.z, 0.0, 0.005, 'Isolated Livson No. 6 centered in Z');
 
-  // Verify placed world bounds inside 1st floor Slaapkamer 2 (X: 0.40..5.57 m, Z: -3.89..-0.40 m, Y: +2.85 m)
+  // Verify placed world bounds inside 1st floor Slaapkamer 2 (X: 0.40..5.57 m, Z: -3.84..-0.40 m, Y: +2.85 m)
   const placedBedMeshes = house.meshRegistry
     .filter((e) => e.mesh.userData.id === 'ff_slaapkamer_bed_livson_no6')
     .map((e) => e.mesh);
@@ -916,7 +927,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   if (worldBedBox.max.x > 5.570 || worldBedBox.min.x < 0.40) {
     throw new Error(`Placed Livson No. 6 clips X bedroom walls: [${worldBedBox.min.x.toFixed(3)}, ${worldBedBox.max.x.toFixed(3)}]`);
   }
-  if (worldBedBox.min.z < -3.89 || worldBedBox.max.z > -0.40) {
+  if (worldBedBox.min.z < -3.84 || worldBedBox.max.z > -0.40) {
     throw new Error(`Placed Livson No. 6 clips Z bedroom walls: [${worldBedBox.min.z.toFixed(3)}, ${worldBedBox.max.z.toFixed(3)}]`);
   }
   console.log(
@@ -962,7 +973,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     if (wb.min.x < 4.93 + 0.10) {
       throw new Error(`${nsId} encroaches on French balcony zone (minX=${wb.min.x.toFixed(3)} m)`);
     }
-    if (wb.min.z < -3.89 || wb.max.z > -0.40) {
+    if (wb.min.z < -3.84 || wb.max.z > -0.40) {
       throw new Error(`${nsId} clips bedroom Z walls: [${wb.min.z.toFixed(3)}, ${wb.max.z.toFixed(3)}]`);
     }
     // Must stay clear of the 160 cm mattress/box zone (Z: -2.77..-1.17 m) while resting against the headboard
@@ -1561,15 +1572,28 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(balBox.max.z, -3.960, 0.001, 'Front-right wall post sits flush against 12 cm stair wall (Z = -3.960 m)');
   assertClose(balBox.min.z, -5.220, 0.001, 'Exit newel posts align flush with 1st-floor stairwell rear edge (Z = -5.220 m)');
 
-  // Verify bedroom 2 door casing clears right balustrade outer face (X = 3.005 m) & Inloopkast wall (X = 4.000 m)
+  // Verify 12 cm stair wall & 7 cm Inloopkast wall align flush on Slaapkamer 2 side (Z = -3.840 m),
+  // with the 5 cm thickness step on the Overloop/Inloopkast side (-3.960 m vs -3.910 m), and clean T-junctions.
   const ffStairWall = walls.find((w) => w.id === 'ff_int_bedroom2_overloop');
-  const bed2Door = ffStairWall?.openings?.find((o) => o.id === 'ff_door_bedroom2');
-  if (!ffStairWall || !bed2Door) {
-    throw new Error('Missing ff_door_bedroom2 on ff_int_bedroom2_overloop');
+  const ffKastFrontWall = walls.find((w) => w.id === 'ff_int_kast_front');
+  const ffOverloopKastWall = walls.find((w) => w.id === 'ff_int_overloop_kast');
+  const bed2Door = ffKastFrontWall?.openings?.find((o) => o.id === 'ff_door_bedroom2');
+  if (!ffStairWall || !ffKastFrontWall || !ffOverloopKastWall || !bed2Door) {
+    throw new Error('Missing ff_int_bedroom2_overloop, ff_int_kast_front, ff_int_overloop_kast, or ff_door_bedroom2');
   }
+  assertClose(ffStairWall.start[1] + ffStairWall.thickness / 2, -3.840, 0.0005, '12 cm stair wall Slaapkamer 2 face at Z = -3.840 m');
+  assertClose(ffKastFrontWall.start[1] + ffKastFrontWall.thickness / 2, -3.840, 0.0005, '7 cm Inloopkast wall Slaapkamer 2 face flush at Z = -3.840 m');
+  assertClose(ffStairWall.start[1] - ffStairWall.thickness / 2, -3.960, 0.0005, '12 cm stair wall stairwell face at Z = -3.960 m');
+  assertClose(ffKastFrontWall.start[1] - ffKastFrontWall.thickness / 2, -3.910, 0.0005, '7 cm Inloopkast wall rear face at Z = -3.910 m (2.32 m Kast depth)');
+  assertClose(ffStairWall.end[0], 3.005, 0.0005, '12 cm stair wall ends flush with right stairwell balustrade (X = 3.005 m)');
+  assertClose(ffKastFrontWall.start[0], 3.005, 0.0005, '7 cm Inloopkast wall starts flush at 12 cm stair wall end (X = 3.005 m)');
+  assertClose(ffOverloopKastWall.start[1], -3.910, 0.0005, 'Overloop/Kast wall meets 7 cm front wall cleanly at Z = -3.910 m (zero overlap)');
+  assertClose(ffOverloopKastWall.end[1], -6.230, 0.0005, 'Overloop/Kast wall meets rear room wall cleanly at Z = -6.230 m (zero overlap)');
+
+  // Verify bedroom 2 door casing clears right balustrade outer face (X = 3.005 m) & Inloopkast wall (X = 4.000 m)
   const bed2DoorW = OPENING_PREFABS[bed2Door.prefabId].width;
-  const bed2DoorLeftX = ffStairWall.start[0] + bed2Door.offsetAlongWall - bed2DoorW / 2;
-  const bed2DoorRightX = ffStairWall.start[0] + bed2Door.offsetAlongWall + bed2DoorW / 2;
+  const bed2DoorLeftX = ffKastFrontWall.start[0] + bed2Door.offsetAlongWall - bed2DoorW / 2;
+  const bed2DoorRightX = ffKastFrontWall.start[0] + bed2Door.offsetAlongWall + bed2DoorW / 2;
   if (bed2DoorLeftX < balBox.max.x + 0.004) {
     throw new Error(
       `Bedroom 2 door casing (leftX=${bed2DoorLeftX.toFixed(3)} m) collides with stairwell balustrade (maxX=${balBox.max.x.toFixed(3)} m)`
@@ -1580,6 +1604,12 @@ checkRightXSlant('sf_knieschot_rear_right_x');
       `Bedroom 2 door casing (rightX=${bed2DoorRightX.toFixed(3)} m) collides with Inloopkast wall (X=4.000 m)`
     );
   }
+  const bed2SwitchBox = new THREE.Box3();
+  for (const e of house.meshRegistry.filter((m) => m.mesh.userData.id === 'ff_sw_slaapkamer2_nm_b33')) {
+    e.mesh.updateMatrixWorld(true);
+    bed2SwitchBox.expandByObject(e.mesh);
+  }
+  assertClose(bed2SwitchBox.min.z, -3.840, 0.001, 'Slaapkamer 2 switch n/m back sits flush on flat -3.840 m bedroom wall');
 
   // Verify middle horizontal handrail clears underside of 1st->2nd floor staircase middle stringer (+3.863 m at leftPost)
   const balPos = balustradeEntry.mesh.geometry.getAttribute('position');

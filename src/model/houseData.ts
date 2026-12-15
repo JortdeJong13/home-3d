@@ -91,7 +91,7 @@ export const HOUSE_DIMENSIONS = {
   overloop1stDepth: m(2.27, 'verified_drawing', 'Verkooptekening VK-06 & User specification: 1st Floor Overloop & Kast depth is 227 cm (2.27 m)'),
   overloop1stWidth: m(3.60, 'verified_drawing', 'Verkooptekening VK-06 & User specification: 1st Floor Overloop width is 360 cm (3.60 m; 360 + 7 + 150 = 517 cm)'),
   walkInClosetWidth: m(1.50, 'verified_drawing', 'Verkooptekening VK-06 & HomeByMe 1st Floor Kast width (1.50 m)'),
-  walkInClosetDepth: m(2.27, 'verified_drawing', 'Matches Overloop depth 227 cm (2.27 m)'),
+  walkInClosetDepth: m(2.32, 'verified_drawing', 'Optietekening VK-24 & Tekening 55.2 (Optie B33): Inloopkast depth is 232 cm (227 cm + 5 cm wall thickness step; 344 + 7 + 232 + 7 + 376 = 966 cm)'),
   bathroomWidth: m(2.01, 'verified_drawing', 'Verkooptekening VK-06 & HomeByMe 1st Floor Badkamer width (2.01 m)'),
   bathroomDepth: m(3.76, 'verified_drawing', 'Verkooptekening VK-06 & HomeByMe 1st Floor Badkamer depth (3.76 m)'),
   bathroomShaftDepth: cm(91, 'user_supplied', 'HomeByMe 1st Floor Badkamer pipe chase / toilet back wall depth (0.91 m)'),
@@ -782,66 +782,70 @@ export function getHouseWalls(): WallSpec[] {
     },
 
     // 5. Interior Walls on 1st Floor (7 cm thick, except 12 cm stair-front wall):
-    // 5a. Exception: Wall behind the stairs (facing front bedroom Slaapkamer) = 12 cm thick!
+    // 5a. Exception: Load-bearing wall behind the stairs (facing front bedroom Slaapkamer) = 12 cm thick!
+    // Per Tekening 55.2 & Optietekening VK-24, the 12 cm stair wall ends flush with the stairwell right balustrade
+    // (X = 3.005 m, Z = -3.96..-3.84 m) so the balustrade muurstijl mounts solidly onto its rear face (-3.96 m).
     {
       id: 'ff_int_bedroom2_overloop',
-      label: 'Dragende Trapwand Slaapkamer / Overloop (3.60 m — 12 cm dik)',
+      label: 'Dragende Trapwand Slaapkamer / Trapgat (2.605 m — 12 cm dik)',
       floor: 'first',
       start: [0.40, -3.90],
-      end: [4.035, -3.90],
+      end: [3.005, -3.90],
       thickness: 0.12,
       baseY: Y1,
       height: H1,
       exteriorMaterial: 'interior_wall_plaster',
       interiorMaterial: 'interior_wall_plaster',
-      provenance: 'user_supplied',
-      source: 'User specification: Wall behind stairs facing front of house is 12 cm thick (matches wall below)',
+      provenance: 'verified_drawing',
+      source: 'Tekening 55.2, Optietekening VK-24 & User specification: 12 cm load-bearing stair wall (X = 0.40..3.005 m, Z = -3.96..-3.84 m)',
+    },
+    // 5b. Continuous 7 cm partition wall from balustrade right face (X = 3.005 m) across bedroom door & Inloopkast to party wall (X = 5.57 m).
+    // Aligned FLUSH with the 12 cm stair wall on the Slaapkamer 2 side (Z = -3.84 m) so Slaapkamer 2 is completely flat across all 5.17 m;
+    // the 5 cm thickness step (12 cm -> 7 cm) sits on the Overloop/Inloopkast side (Z = -3.91 m, giving 2.32 m depth per VK-24).
+    {
+      id: 'ff_int_kast_front',
+      label: 'Wand Slaapkamer / Overloop & Inloopkast (2.565 m — 7 cm dik)',
+      floor: 'first',
+      start: [3.005, -3.875],
+      end: [5.57, -3.875],
+      thickness: 0.07,
+      baseY: Y1,
+      height: H1,
+      exteriorMaterial: 'interior_wall_plaster',
+      interiorMaterial: 'interior_wall_plaster',
+      provenance: 'verified_drawing',
+      source: 'Tekening 55.2 & Optietekening VK-24 (Optie B33): 7 cm partition wall flush on Slaapkamer 2 side (Z = -3.84 m; Overloop/Kast side Z = -3.91 m -> 2.32 m depth)',
       openings: [
         {
           id: 'ff_door_bedroom2',
           prefabId: 'door_inner_standard_b77b',
           label: 'Deur Slaapkamer Voorzijde B77b (98 × 220 cm)',
-          offsetAlongWall: 3.10, // Center X = 3.50 m (frame X = 3.01..3.99 m), cleanly between stairwell balustrade (X = 3.005 m) & Kast wall (X = 4.00 m)
+          offsetAlongWall: 0.495, // Center X = 3.005 + 0.495 = 3.50 m (frame X = 3.01..3.99 m), cleanly between stairwell balustrade (X = 3.005 m) & Kast wall (X = 4.00 m)
           hingeSide: 'start', // 55.2: hinged on west/stair jamb, swinging inward (+z) into Slaapkamer 2
           swingSide: '+z',
         },
       ],
     },
-    // 5b. Wall between Front Slaapkamer and Kast (1.50 m inner width, 7 cm thick)
-    {
-      id: 'ff_int_kast_front',
-      label: 'Wand Slaapkamer / Kast (1.54 m — 7 cm dik)',
-      floor: 'first',
-      start: [4.035, -3.925],
-      end: [5.57, -3.925],
-      thickness: 0.07,
-      baseY: Y1,
-      height: H1,
-      exteriorMaterial: 'interior_wall_plaster',
-      interiorMaterial: 'interior_wall_plaster',
-      provenance: 'user_supplied',
-      source: 'User specification (7 cm inner wall) + VK-06 & HomeByMe (1.50 m Kast)',
-    },
-    // 5c. Wall between Overloop (360 cm) and Kast (150 cm), depth 227 cm = 7 cm thick!
+    // 5c. Wall between Overloop (360 cm) and Kast (150 cm), depth 232 cm (Z = -6.23..-3.91 m) = 7 cm thick!
     {
       id: 'ff_int_overloop_kast',
-      label: 'Tussenwand Overloop / Kast (2.27 m — 7 cm dik)',
+      label: 'Tussenwand Overloop / Kast (2.32 m — 7 cm dik)',
       floor: 'first',
-      start: [4.035, -3.90],
-      end: [4.035, -6.265],
+      start: [4.035, -3.91],
+      end: [4.035, -6.23],
       thickness: 0.07,
       baseY: Y1,
       height: H1,
       exteriorMaterial: 'interior_wall_plaster',
       interiorMaterial: 'interior_wall_plaster',
-      provenance: 'user_supplied',
-      source: 'User specification & VK-06: 360 cm (Overloop) + 7 cm (wall) + 150 cm (Kast) = 517 cm; depth 227 cm',
+      provenance: 'verified_drawing',
+      source: 'Tekening 55.2 & Optietekening VK-24: 360 cm (Overloop) + 7 cm (wall) + 150 cm (Kast) = 517 cm; depth 232 cm (Z = -6.23..-3.91 m)',
       openings: [
         {
           id: 'ff_door_kast',
           prefabId: 'door_inner_standard_b77b',
           label: 'Deur Inloopkast B77b (98 × 220 cm)',
-          offsetAlongWall: 1.18,
+          offsetAlongWall: 1.17, // Center Z = -3.91 - 1.17 = -5.08 m
           hingeSide: 'start', // 55.2: hinged on front/south jamb, swinging outward (-z) into Overloop
           swingSide: '-z',
         },
@@ -1544,29 +1548,29 @@ export function getRoomFloors(): RoomFloorSpec[] {
       id: 'room_ff_overloop',
       label: 'Overloop (1e Verdieping)',
       floor: 'first',
-      bounds: [0.40, -6.23, 4.00, -3.96],
+      bounds: [0.40, -6.23, 4.00, -3.91],
       elevationY: Y1,
       thickness: 0.25,
       topMaterial: 'floor_upper_oak',
       edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((3.60 * 2.27).toFixed(2)),
-      dimensionsLabel: '3.60 × 2.27 m',
+      areaSqm: Number((3.60 * 2.27 + 0.995 * 0.05).toFixed(2)),
+      dimensionsLabel: '3.60 × 2.27–2.32 m',
       provenance: 'verified_drawing',
-      source: 'Verkooptekening VK-06 & User specification (360 × 227 cm; Click PVC lichtbruin eiken 1220×180 mm)',
+      source: 'Verkooptekening VK-06 & Optietekening VK-24 (227 cm bij trap, 232 cm in gang naast trap; Click PVC lichtbruin eiken 1220×180 mm)',
     },
     {
       id: 'room_ff_kast',
       label: 'Inloopkast / Kast',
       floor: 'first',
-      bounds: [4.07, -6.23, 5.57, -3.96],
+      bounds: [4.07, -6.23, 5.57, -3.91],
       elevationY: Y1,
       thickness: 0.25,
       topMaterial: 'floor_upper_oak',
       edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((1.50 * 2.27).toFixed(2)),
-      dimensionsLabel: '1.50 × 2.27 m',
+      areaSqm: Number((1.50 * 2.32).toFixed(2)),
+      dimensionsLabel: '1.50 × 2.32 m',
       provenance: 'verified_drawing',
-      source: 'Verkooptekening VK-06 (150 × 227 cm; Click PVC lichtbruin eiken 1220×180 mm)',
+      source: 'Optietekening VK-24 & Tekening 55.2 (150 × 232 cm; Click PVC lichtbruin eiken 1220×180 mm)',
     },
     {
       id: 'room_ff_badkamer',

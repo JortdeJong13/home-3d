@@ -566,14 +566,14 @@ void main() {`
       label: 'Click PVC Dorpel Overloop naar Slaapkamer 2',
       floor: 'first',
       elevationY: Y1_THRESH,
-      bounds: [3.05, -3.96, 3.95, -3.84],
+      bounds: [3.01, -3.91, 3.99, -3.84],
     },
     {
       id: 'ff_threshold_kast',
       label: 'Click PVC Dorpel Overloop naar Inloopkast',
       floor: 'first',
       elevationY: Y1_THRESH,
-      bounds: [4.00, -5.53, 4.07, -4.63],
+      bounds: [4.00, -5.57, 4.07, -4.59],
     },
     {
       id: 'ff_threshold_kantoor',
@@ -2667,7 +2667,15 @@ function buildRoomSlab(
     shape.lineTo(maxX, -minZ);
     if (maxX > stairMaxX + 0.02) {
       shape.lineTo(maxX, -maxZ);
-      shape.lineTo(stairMaxX, -maxZ);
+      if (isFirstFloor && maxZ > -3.955) {
+        // Step back cleanly around the 12 cm dragende trapwand end (X = 3.005 m, Z = -3.96 m)
+        // where the right stairwell balustrade muurstijl meets the stair wall.
+        shape.lineTo(3.005, -maxZ);
+        shape.lineTo(3.005, 3.96);
+        shape.lineTo(stairMaxX, 3.96);
+      } else {
+        shape.lineTo(stairMaxX, -maxZ);
+      }
       shape.lineTo(stairMaxX, -exitMinZ);
       shape.lineTo(exitMinX, -exitMinZ);
       shape.lineTo(exitMinX, -stairMinZ);
@@ -3300,8 +3308,8 @@ function buildWallWithOpenings(
         source: prefab.source,
       };
 
-      const u0 = Math.max(0.04, resolved.offsetAlongWall - resolved.width / 2);
-      const u1 = Math.min(length - 0.04, resolved.offsetAlongWall + resolved.width / 2);
+      const u0 = Math.max(0.004, resolved.offsetAlongWall - resolved.width / 2);
+      const u1 = Math.min(length - 0.004, resolved.offsetAlongWall + resolved.width / 2);
       const holeBottomMin = extendsDownBesideSlab ? -0.02 : 0.004;
       const v0 = Math.max(holeBottomMin, resolved.sillHeight);
       const v1 = resolved.sillHeight + resolved.height;
