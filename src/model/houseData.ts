@@ -1,6 +1,6 @@
 import { m, cm, Dimension, ProvenanceType } from './units';
 import { MaterialId } from './materials';
-import { OpeningPrefabId } from '../geometry/componentCatalog';
+import { OpeningPrefabId, OpeningBrickTrimStyle } from '../geometry/componentCatalog';
 
 export type { ProvenanceType };
 
@@ -155,6 +155,8 @@ export interface WallOpeningPlacement {
   hingeSide?: 'start' | 'end';
   /** Which local normal side the door swings toward when opened (default: '+z', or '-z' for inward exterior doors) */
   swingSide?: '+z' | '-z';
+  /** Optional override for exterior brick trim (e.g. 'top_rollaag' on rear facade instead of full 4-sided surround) */
+  brickTrimOverride?: OpeningBrickTrimStyle;
 }
 
 export interface WallSpec {
@@ -754,12 +756,14 @@ export function getHouseWalls(): WallSpec[] {
           prefabId: 'window_french_balcony_1st',
           label: 'Frans Balkon Kantoor Achterzijde (140 × 230 cm)',
           offsetAlongWall: 2.05,
+          brickTrimOverride: 'top_rollaag',
         },
         {
           id: 'ff_win_rear_badkamer',
           prefabId: 'window_slim_1st',
           label: 'Badkamerraam Achtergevel (35 × 160 cm)',
           offsetAlongWall: 4.575, // X = 5.87 - 4.575 = 1.295 m (94 cm from Kantoor wall 2.41 m, 72 cm from outer left wall 0.40 m)
+          brickTrimOverride: 'top_rollaag',
         },
       ],
     },
@@ -1001,6 +1005,7 @@ export function getHouseWalls(): WallSpec[] {
           prefabId: 'window_gable_slot',
           label: 'Topgevelraam Achterzijde Zolder (35 × 145 cm)',
           offsetAlongWall: 2.885,
+          brickTrimOverride: 'top_rollaag',
         },
       ],
     },

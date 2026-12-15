@@ -1669,4 +1669,65 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   );
 }
 
+// 11. Verify Rear Facade Window Brick Trim (Top-Only Rollaag on Back, Full Surround Preserved on Front & Side)
+{
+  console.log('\nVerifying Rear Facade Window Brick Trim (Top-Only Rollaag vs Front/Side Full Surrounds):');
+  house.root.updateMatrixWorld(true);
+
+  const rearTopOnlyCases = [
+    {
+      id: 'ff_win_rear_kantoor',
+      expectedMinX: 3.12,
+      expectedMaxX: 4.52,
+      expectedMinY: 5.15,
+      expectedMaxY: 5.15 + 0.115 * 1.15,
+    },
+    {
+      id: 'ff_win_rear_badkamer',
+      expectedMinX: 1.12,
+      expectedMaxX: 1.47,
+      expectedMinY: 5.15,
+      expectedMaxY: 5.15 + 0.115 * 1.15,
+    },
+    {
+      id: 'sf_win_rear_slot',
+      expectedMinX: 2.81,
+      expectedMaxX: 3.16,
+      expectedMinY: 8.00,
+      expectedMaxY: 8.00 + 0.115 * 1.15,
+    },
+  ];
+
+  for (const c of rearTopOnlyCases) {
+    if (house.root.getObjectByName(`${c.id}_brick_surround`)) {
+      throw new Error(`Rear opening "${c.id}" should NOT have a 4-sided brick surround!`);
+    }
+    const rollaagEntry = house.meshRegistry.find((e) => e.mesh.userData.id === `${c.id}_top_rollaag`);
+    if (!rollaagEntry) {
+      throw new Error(`Missing top-only brick rollaag mesh "${c.id}_top_rollaag" in meshRegistry`);
+    }
+    if (rollaagEntry.materialId !== 'window_trim_terracotta') {
+      throw new Error(`Expected "${c.id}_top_rollaag" to use window_trim_terracotta, got ${rollaagEntry.materialId}`);
+    }
+    rollaagEntry.mesh.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(rollaagEntry.mesh);
+    assertClose(box.min.x, c.expectedMinX, 0.001, `${c.id} top rollaag left edge flush with opening`);
+    assertClose(box.max.x, c.expectedMaxX, 0.001, `${c.id} top rollaag right edge flush with opening`);
+    assertClose(box.min.y, c.expectedMinY, 0.001, `${c.id} top rollaag bottom sits flush on opening top (zero side/bottom surround)`);
+    assertClose(box.max.y, c.expectedMaxY, 0.001, `${c.id} top rollaag height matches 13.2 cm soldier course`);
+    assertClose(box.max.z, -10.458, 0.001, `${c.id} top rollaag back embedded 2 mm into rear exterior face`);
+    assertClose(box.min.z, -10.502, 0.001, `${c.id} top rollaag projects 4.2 cm proud on rear exterior face`);
+  }
+
+  for (const frontOrSideId of ['ff_win_front_french', 'ff_win_side_overloop', 'sf_win_front_slot']) {
+    if (!house.root.getObjectByName(`${frontOrSideId}_brick_surround`)) {
+      throw new Error(`Front/side sibling opening "${frontOrSideId}" must keep its full 4-sided brick surround!`);
+    }
+    if (house.meshRegistry.some((e) => e.mesh.userData.id === `${frontOrSideId}_top_rollaag`)) {
+      throw new Error(`Front/side sibling opening "${frontOrSideId}" should not have a separate top_rollaag mesh!`);
+    }
+  }
+  console.log('  ✓ Confirmed front/side sibling windows (ff_win_front_french, ff_win_side_overloop, sf_win_front_slot) keep full 4-sided brick surrounds');
+}
+
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');

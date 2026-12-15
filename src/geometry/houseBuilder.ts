@@ -26,6 +26,7 @@ import { getSolarCellTexture } from '../model/solarCellTexture';
 import { ProvenanceType } from '../model/units';
 import {
   OPENING_PREFABS,
+  OpeningBrickTrimStyle,
   ResolvedOpeningInstance,
   instantiateOpeningPrefab3D,
   instantiateWhiteDoubleTurnStaircase3D,
@@ -3297,6 +3298,8 @@ function buildWallWithOpenings(
   if (wall.openings && wall.openings.length > 0) {
     for (const placement of wall.openings) {
       const prefab = OPENING_PREFABS[placement.prefabId];
+      const brickTrim: OpeningBrickTrimStyle =
+        placement.brickTrimOverride ?? (prefab.hasTerracottaSurround ? 'surround' : 'none');
       const resolved: ResolvedOpeningInstance = {
         id: placement.id,
         prefabId: placement.prefabId,
@@ -3308,7 +3311,8 @@ function buildWallWithOpenings(
         frameMaterial: prefab.frameMaterial,
         panelMaterial: prefab.panelMaterial,
         hasArchTrim: prefab.hasArchTrim,
-        hasTerracottaSurround: prefab.hasTerracottaSurround,
+        hasTerracottaSurround: brickTrim === 'surround',
+        brickTrim,
         hingeSide: placement.hingeSide,
         swingSide: placement.swingSide,
         provenance: prefab.provenance,

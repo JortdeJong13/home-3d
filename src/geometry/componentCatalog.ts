@@ -35,6 +35,8 @@ export type OpeningPrefabId =
   | 'neighbour_window_rear_ground' // Neighbour bnr. 56 ground floor rear window (140x180 cm)
   | 'neighbour_french_balcony';  // Neighbour bnr. 56 1st floor French balcony (grey context)
 
+export type OpeningBrickTrimStyle = 'none' | 'surround' | 'top_rollaag';
+
 export interface OpeningPrefabSpec {
   prefabId: OpeningPrefabId;
   defaultLabel: string;
@@ -276,6 +278,7 @@ export interface ResolvedOpeningInstance {
   panelMaterial: MaterialId;
   hasArchTrim?: boolean;
   hasTerracottaSurround?: boolean;
+  brickTrim?: OpeningBrickTrimStyle;
   hingeSide?: 'start' | 'end';
   swingSide?: '+z' | '-z';
   provenance: ProvenanceType;
@@ -309,6 +312,8 @@ function buildTopBrickRollaag(
     openingHeight: number;
     wallThickness: number;
     reliefDepth?: number;
+    brickPitchTarget?: number;
+    materialId?: MaterialId;
     provenance: ProvenanceType;
     source: string;
     floor: FloorLayerId;
@@ -322,28 +327,39 @@ function buildTopBrickRollaag(
     openingHeight,
     wallThickness,
     reliefDepth = 0.044,
+    brickPitchTarget = 0.068,
+    materialId = 'window_trim_terracotta',
     provenance,
     source,
     floor,
   } = opts;
-  const exteriorFaceZ = wallThickness / 2 + reliefDepth / 2 - 0.002;
-  const numBricks = Math.max(4, Math.round(lintelWidth / 0.068));
+  const mortarDepth = reliefDepth * 0.62;
+  const brickRelief = reliefDepth - mortarDepth;
+  const baseZ = wallThickness / 2 - 0.002;
+  const mortarZ = baseZ + mortarDepth / 2;
+  const brickZ = baseZ + mortarDepth + brickRelief / 2;
+  const centerY = openingHeight / 2 + lintelHeight / 2;
+
+  const numBricks = Math.max(4, Math.round(lintelWidth / brickPitchTarget));
   const brickPitch = lintelWidth / numBricks;
   const brickGeos: THREE.BufferGeometry[] = [];
+
+  const mortarBack = new THREE.BoxGeometry(lintelWidth, lintelHeight, mortarDepth);
+  mortarBack.translate(0, centerY, mortarZ);
+  brickGeos.push(mortarBack);
+
   for (let b = 0; b < numBricks; b++) {
     const bx = -lintelWidth / 2 + (b + 0.5) * brickPitch;
-    const brick = new THREE.BoxGeometry(brickPitch - 0.008, lintelHeight, reliefDepth);
-    brick.translate(bx, openingHeight / 2 + lintelHeight / 2, exteriorFaceZ);
+    const brick = new THREE.BoxGeometry(brickPitch - 0.008, lintelHeight - 0.004, brickRelief);
+    brick.translate(bx, centerY, brickZ);
     brickGeos.push(brick);
   }
-  const mortarBack = new THREE.BoxGeometry(lintelWidth, lintelHeight - 0.01, reliefDepth * 0.55);
-  mortarBack.translate(0, openingHeight / 2 + lintelHeight / 2, exteriorFaceZ - reliefDepth * 0.22);
-  brickGeos.push(mortarBack);
 
   const mergedLintel = mergeGeometries(brickGeos, false);
   for (const g of brickGeos) g.dispose();
-  const lintelMesh = new THREE.Mesh(mergedLintel, getMat('window_trim_terracotta'));
-  registerMesh(lintelMesh, 'window_trim_terracotta', {
+  const lintelMesh = new THREE.Mesh(mergedLintel, getMat(materialId));
+  lintelMesh.name = id;
+  registerMesh(lintelMesh, materialId, {
     id,
     label,
     dimensionsLabel: `${lintelWidth.toFixed(2)} × ${lintelHeight.toFixed(2)} m`,
@@ -785,9 +801,13 @@ export function instantiateOpeningPrefab3D(
     }
   }
 
-  // 2. Decorative Red-Brown Brick Surround (ONLY on the exterior facade surface, z = +wallThickness / 2!)
-  // Top & bottom bands use vertical soldier bricks ("staande rollaag"); left & right jambs use horizontal brick courses.
-  if (op.hasTerracottaSurround) {
+  // 2. Decorative Red-Brown Brick Surround OR Top-Only Soldier Course ("rollaag")
+  //    (ONLY on the exterior facade surface, z = +wallThickness / 2!)
+  //    - 'surround' (front/side): vertical soldier bricks top & bottom, horizontal brick courses on jambs.
+  //    - 'top_rollaag' (rear facade per VK-06 achtergevel): vertical soldier bricks across top only, flush with opening width.
+  const brickTrim: OpeningBrickTrimStyle =
+    op.brickTrim ?? (op.hasTerracottaSurround ? 'surround' : 'none');
+  if (brickTrim === 'surround') {
     const bandWidth = 0.115; // 11.5 cm brick border width around window opening
     const reliefDepth = 0.044; // 4.4 cm relief matching front door brick arch
     const mortarDepth = reliefDepth * 0.62;
@@ -849,9 +869,28 @@ export function instantiateOpeningPrefab3D(
       ? 'neighbour_trim_grey'
       : 'window_trim_terracotta';
     const surroundMesh = new THREE.Mesh(mergedSurround, getMat(surroundMatId));
+    surroundMesh.name = `${op.id}_brick_surround`;
     surroundMesh.castShadow = true;
     surroundMesh.receiveShadow = true;
     group.add(surroundMesh);
+  } else if (brickTrim === 'top_rollaag') {
+    const topH = 0.115 * 1.15; // 13.2 cm soldier course matching VK-06 achtergevel & front/side lintels
+    const trimMatId: MaterialId = op.prefabId.startsWith('neighbour_')
+      ? 'neighbour_trim_grey'
+      : 'window_trim_terracotta';
+    buildTopBrickRollaag(group, getMat, registerMesh, {
+      id: `${op.id}_top_rollaag`,
+      label: `Gemetselde Rollaag boven ${op.label}`,
+      lintelWidth: op.width,
+      lintelHeight: topH,
+      openingHeight: op.height,
+      wallThickness,
+      brickPitchTarget: 0.058,
+      materialId: trimMatId,
+      provenance: 'verified_drawing',
+      source: 'Verkooptekening VK-06 achtergevel (gemetselde rollaag uitsluitend boven kozijn)',
+      floor,
+    });
   }
 
   // 3. Decorative Red-Brown Brick Portal & Arch around Front Entrance Door (ONLY on the exterior facade surface!)
