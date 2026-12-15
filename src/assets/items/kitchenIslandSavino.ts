@@ -999,7 +999,7 @@ export const kitchenIslandSavinoPrefab: AssetPrefabDefinition = {
     const dueH = 0.062;
     const dueT = 0.004;
     const dueY = topBottomY - 0.075; // 86.5 cm above floor, cleanly below 3 cm marble top
-    const dueZ = 0.0;                // Centered on flat cheek span (-0.40..+0.40 m)
+    const dueZ = -0.26;              // Dining-side half per Bovenaanzicht #14 (~26 cm from dining edge, cleanly inside -0.40 m flat cheek)
     const dueGroup = new THREE.Group();
     dueGroup.name = 'island_bachmann_due_socket';
     dueGroup.position.set(-halfW, dueY, dueZ);
