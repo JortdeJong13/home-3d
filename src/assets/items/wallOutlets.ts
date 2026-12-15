@@ -27,6 +27,7 @@ interface OutletPalette {
   earthClip: THREE.MeshStandardMaterial;
   ethernetAccent: THREE.MeshStandardMaterial;
   goldPin: THREE.MeshStandardMaterial;
+  indicatorGlow: THREE.MeshStandardMaterial;
 }
 
 let cachedPalette: OutletPalette | null = null;
@@ -73,6 +74,13 @@ function getOutletPalette(): OutletPalette {
       color: '#c8a55a', // Subtle RJ45 contact strip
       roughness: 0.50,
       metalness: 0.40,
+    }),
+    indicatorGlow: new THREE.MeshStandardMaterial({
+      color: '#e59a42', // Warm amber pilot indicator dot (controlelampje u)
+      emissive: '#d97a26',
+      emissiveIntensity: 0.45,
+      roughness: 0.45,
+      metalness: 0.0,
     }),
   };
   return cachedPalette;
@@ -374,6 +382,124 @@ export const wallOutletConduitBlankPrefab: AssetPrefabDefinition = {
     const cover = new THREE.Mesh(new THREE.BoxGeometry(0.051, 0.051, proud), pal.frame);
     cover.position.set(0, cy, faceZ + proud * 0.5);
     group.add(cover);
+
+    return group;
+  },
+};
+
+/**
+ * Helper for standalone light switch base housing (flush 1.5 cm or opbouw >= 2.5 cm),
+ * reserving 4 mm front allowance for the angled rocker paddle(s).
+ */
+function addSwitchHousing(
+  group: THREE.Group,
+  width: number,
+  depth: number,
+  height: number,
+  pal: OutletPalette
+): number {
+  const zBack = -depth / 2;
+  const rockerAllowance = 0.004;
+  if (depth >= 0.025) {
+    const faceT = 0.008;
+    const boxD = depth - faceT - rockerAllowance;
+    const box = new THREE.Mesh(
+      new THREE.BoxGeometry(width * 0.94, height * 0.94, boxD),
+      pal.backbox
+    );
+    box.position.set(0, height / 2, zBack + boxD / 2);
+    group.add(box);
+
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(width, height, faceT), pal.frame);
+    frame.position.set(0, height / 2, zBack + boxD + faceT / 2);
+    group.add(frame);
+    return zBack + boxD + faceT;
+  }
+
+  const frameT = Math.max(0.006, depth - rockerAllowance);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(width, height, frameT), pal.frame);
+  frame.position.set(0, height / 2, zBack + frameT / 2);
+  group.add(frame);
+  return zBack + frameT;
+}
+
+// =============================================================================
+// 6. SINGLE-ROCKER LIGHT SWITCH (1-polig / Wisselschakelaar · RAL 9010)
+// =============================================================================
+export const wallSwitchSinglePrefab: AssetPrefabDefinition = {
+  prefabId: 'wall_switch_single',
+  defaultLabel: 'Lichtschakelaar Enkel (1-polig / Wissel · RAL 9010)',
+  defaultDimensions: {
+    width: cm(8.2, 'verified_drawing', 'Standaard 1-voudig schakelaar afdekraam 8.2 cm (RAL 9010)'),
+    depth: cm(1.5, 'verified_drawing', 'Inbouw lichtschakelaar incl. wip 1.5 cm (Technische omschrijving §22.1)'),
+    height: cm(8.2, 'verified_drawing', 'Standaard 1-voudig schakelaar afdekraam 8.2 cm'),
+  },
+  build3D: ({ width, depth, height }) => {
+    const group = new THREE.Group();
+    const pal = getOutletPalette();
+    const faceZ = addSwitchHousing(group, width, depth, height, pal);
+    addRockerSwitch(group, height / 2, faceZ, depth / 2, pal);
+    return group;
+  },
+};
+
+// =============================================================================
+// 7. DUAL-ROCKER LIGHT SWITCH (Serieschakelaar · RAL 9010)
+// =============================================================================
+export const wallSwitchDoublePrefab: AssetPrefabDefinition = {
+  prefabId: 'wall_switch_double',
+  defaultLabel: 'Serieschakelaar Dubbele Wip (RAL 9010)',
+  defaultDimensions: {
+    width: cm(8.2, 'verified_drawing', 'Standaard 1-voudig serieschakelaar afdekraam 8.2 cm (RAL 9010)'),
+    depth: cm(1.5, 'verified_drawing', 'Inbouw serieschakelaar incl. dubbele wip 1.5 cm'),
+    height: cm(8.2, 'verified_drawing', 'Standaard 1-voudig serieschakelaar afdekraam 8.2 cm'),
+  },
+  build3D: ({ width, depth, height }) => {
+    const group = new THREE.Group();
+    const pal = getOutletPalette();
+    const faceZ = addSwitchHousing(group, width, depth, height, pal);
+    const proud = Math.max(0.002, depth / 2 - faceZ);
+    const cy = height / 2;
+
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.054, proud * 0.4), pal.seam);
+    bezel.position.set(0, cy, faceZ + proud * 0.2);
+    group.add(bezel);
+
+    // Two side-by-side slim matte rockers with a crisp 2 mm center reveal
+    const paddleT = proud * 0.72;
+    const paddleW = 0.024;
+    for (const sx of [-0.013, 0.013]) {
+      const paddle = new THREE.Mesh(new THREE.BoxGeometry(paddleW, 0.050, paddleT), pal.frame);
+      paddle.position.set(sx, cy, faceZ + proud - paddleT / 2 - 0.0004);
+      paddle.rotation.x = -0.05;
+      group.add(paddle);
+    }
+
+    return group;
+  },
+};
+
+// =============================================================================
+// 8. LIGHT SWITCH WITH PILOT INDICATOR (Controlelampje · Option B33 Inloopkast)
+// =============================================================================
+export const wallSwitchIndicatorPrefab: AssetPrefabDefinition = {
+  prefabId: 'wall_switch_indicator',
+  defaultLabel: 'Lichtschakelaar met Controlelampje (Optie B33 · RAL 9010)',
+  defaultDimensions: {
+    width: cm(8.2, 'verified_drawing', 'Standaard 1-voudig afdekraam 8.2 cm (RAL 9010)'),
+    depth: cm(1.5, 'verified_drawing', 'Inbouw schakelaar met controlelampje 1.5 cm (Optie B33)'),
+    height: cm(8.2, 'verified_drawing', 'Standaard 1-voudig afdekraam 8.2 cm'),
+  },
+  build3D: ({ width, depth, height }) => {
+    const group = new THREE.Group();
+    const pal = getOutletPalette();
+    const faceZ = addSwitchHousing(group, width, depth, height, pal);
+    addRockerSwitch(group, height / 2, faceZ, depth / 2, pal);
+
+    // Subtle warm amber indicator lens centered near top of rocker paddle
+    const lens = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.0035, 0.0012), pal.indicatorGlow);
+    lens.position.set(0, height / 2 + 0.015, depth / 2 - 0.001);
+    group.add(lens);
 
     return group;
   },
