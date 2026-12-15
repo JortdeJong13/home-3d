@@ -306,25 +306,26 @@ function buildApicalBudGeometry(
  */
 export const indoorPlantFicusPrefab: AssetPrefabDefinition = {
   prefabId: 'indoor_plant_ficus_elastica',
-  defaultLabel: 'Kamerplant Ficus Elastica in Keramische Pot (74 × 68 × 96 cm)',
+  defaultLabel: 'Kamerplant Ficus Elastica in Keramische Pot (104 × 95 × 134 cm)',
   defaultDimensions: {
-    width: cm(74, 'user_supplied', 'Lush indoor Ficus Elastica foliage spread (74 cm wide)'),
-    depth: cm(68, 'user_supplied', 'Lush indoor Ficus Elastica foliage depth (68 cm deep)'),
-    height: cm(96, 'user_supplied', 'Floor-standing potted Ficus Elastica height (34 cm ceramic pot + 62 cm canopy = 96 cm)'),
+    width: cm(103.6, 'user_supplied', 'Lush indoor Ficus Elastica foliage spread (74 cm × 1.40 = 103.6 cm wide)'),
+    depth: cm(95.2, 'user_supplied', 'Lush indoor Ficus Elastica foliage depth (68 cm × 1.40 = 95.2 cm deep)'),
+    height: cm(134.4, 'user_supplied', 'Floor-standing potted Ficus Elastica height (96 cm × 1.40 = 134.4 cm)'),
   },
 
   build3D: ({ width, depth, height }) => {
     const group = new THREE.Group();
+    const scaleFactor = height / 0.96;
 
     // =========================================================================
-    // 1. SCULPTURAL WARM-CREAM CERAMIC PLANTER POT (Ø 34 × H 34 cm, circular!)
+    // 1. SCULPTURAL WARM-CREAM CERAMIC PLANTER POT (circular!)
     //    Egg/tulip curved silhouette matching the user reference photo, with
     //    a crisp thick rounded rim and recessed shaded inner wall down to soil.
     // =========================================================================
-    const potH = height * (34 / 96); // 0.340 m at default 96 cm height
-    const potRMax = Math.min(width, depth) * 0.253; // ~0.172 m radius (34.4 cm diameter)
-    const rimInnerR = potRMax - 0.017; // 1.7 cm thick ceramic wall
-    const soilSurfaceY = potH - 0.046; // recessed 4.6 cm below pot rim
+    const potH = height * (34 / 96); // 0.476 m at default 134.4 cm height
+    const potRMax = Math.min(width, depth) * 0.253; // ~0.241 m radius (48.2 cm diameter)
+    const rimInnerR = potRMax - potRMax * (0.017 / 0.172); // proportional thick ceramic wall (~2.4 cm)
+    const soilSurfaceY = potH - potH * (0.046 / 0.34); // recessed cleanly below pot rim
 
     const potProfile: THREE.Vector2[] = [
       // Flat resting foot flush at Y = 0.000 m
@@ -345,8 +346,8 @@ export const indoorPlantFicusPrefab: AssetPrefabDefinition = {
       new THREE.Vector2(rimInnerR + 0.003, potH * 0.995),
       new THREE.Vector2(rimInnerR, potH * 0.976),
       // Recessed interior pot wall extending cleanly beneath soil surface
-      new THREE.Vector2(rimInnerR * 0.985, soilSurfaceY - 0.025),
-      new THREE.Vector2(0.0005, soilSurfaceY - 0.025),
+      new THREE.Vector2(rimInnerR * 0.985, soilSurfaceY - 0.025 * scaleFactor),
+      new THREE.Vector2(0.0005, soilSurfaceY - 0.025 * scaleFactor),
     ];
 
     const potRadialSegs = 48;
@@ -396,8 +397,8 @@ export const indoorPlantFicusPrefab: AssetPrefabDefinition = {
     // =========================================================================
     // 2. RECESSED ORGANIC POTTING SOIL MOUND
     // =========================================================================
-    const soilR = rimInnerR + 0.002;
-    const soilGeo = new THREE.CylinderGeometry(soilR, soilR * 0.96, 0.024, 32, 4);
+    const soilR = rimInnerR + 0.002 * scaleFactor;
+    const soilGeo = new THREE.CylinderGeometry(soilR, soilR * 0.96, 0.024 * scaleFactor, 32, 4);
     const sPos = soilGeo.getAttribute('position');
     const sCol = new Float32Array(sPos.count * 3);
     const soilDark = new THREE.Color('#30251d');
@@ -409,17 +410,17 @@ export const indoorPlantFicusPrefab: AssetPrefabDefinition = {
       const rNorm = Math.min(1, Math.hypot(x, z) / soilR);
       if (y > 0) {
         // Gentle mound toward the center stems + subtle organic clod undulation
-        const mound = (1 - rNorm * rNorm) * 0.015;
-        const wave = 0.0035 * Math.sin(x * 38 + z * 29) * Math.cos(z * 43 - x * 21);
+        const mound = (1 - rNorm * rNorm) * 0.015 * scaleFactor;
+        const wave = 0.0035 * scaleFactor * Math.sin((x / scaleFactor) * 38 + (z / scaleFactor) * 29) * Math.cos((z / scaleFactor) * 43 - (x / scaleFactor) * 21);
         sPos.setY(i, y + mound + wave);
       }
-      cTmp.copy(soilDark).lerp(soilWarm, (1 - rNorm) * 0.55 + 0.2 * (0.5 + 0.5 * Math.sin(x * 52 + z * 41)));
+      cTmp.copy(soilDark).lerp(soilWarm, (1 - rNorm) * 0.55 + 0.2 * (0.5 + 0.5 * Math.sin((x / scaleFactor) * 52 + (z / scaleFactor) * 41)));
       sCol[i * 3] = cTmp.r;
       sCol[i * 3 + 1] = cTmp.g;
       sCol[i * 3 + 2] = cTmp.b;
     }
     soilGeo.setAttribute('color', new THREE.BufferAttribute(sCol, 3));
-    soilGeo.translate(0, soilSurfaceY - 0.008, 0);
+    soilGeo.translate(0, soilSurfaceY - 0.008 * scaleFactor, 0);
     soilGeo.computeVertexNormals();
 
     const soilMat = new THREE.MeshStandardMaterial({
@@ -489,11 +490,12 @@ export const indoorPlantFicusPrefab: AssetPrefabDefinition = {
       leaves: StemLeafSpec[];
     }
 
+    const anchorY = soilSurfaceY - 0.025 * scaleFactor;
     const stems: StemSpec[] = [
       // STEM A: Tall Left-Rear Hero Crown (matches the tall left crown in the reference photo!)
       {
         points: [
-          [-0.032, soilSurfaceY - 0.025, -0.012],
+          [-0.032, anchorY, -0.012],
           [-0.068, soilSurfaceY + 0.145, -0.026],
           [-0.118, soilSurfaceY + 0.305, -0.032],
           [-0.146, soilSurfaceY + 0.445, -0.025],
@@ -524,7 +526,7 @@ export const indoorPlantFicusPrefab: AssetPrefabDefinition = {
       // STEM B: Lush Right-Front Hero Crown (matches the broad full right crown in the reference photo!)
       {
         points: [
-          [0.038, soilSurfaceY - 0.025, 0.018],
+          [0.038, anchorY, 0.018],
           [0.078, soilSurfaceY + 0.145, 0.038],
           [0.122, soilSurfaceY + 0.285, 0.056],
           [0.148, soilSurfaceY + 0.395, 0.064],
@@ -554,7 +556,7 @@ export const indoorPlantFicusPrefab: AssetPrefabDefinition = {
       // STEM C: Center-Rear Fill Crown (creates lush 3D volume from rear & oblique views)
       {
         points: [
-          [0.008, soilSurfaceY - 0.025, -0.042],
+          [0.008, anchorY, -0.042],
           [0.022, soilSurfaceY + 0.130, -0.080],
           [0.036, soilSurfaceY + 0.260, -0.112],
           [0.042, soilSurfaceY + 0.360, -0.126],
@@ -577,7 +579,7 @@ export const indoorPlantFicusPrefab: AssetPrefabDefinition = {
       // STEM D: Low Front-Left Collar Shoot (rises cleanly past ceramic rim, then drapes gracefully in front!)
       {
         points: [
-          [-0.034, soilSurfaceY - 0.025, 0.042],
+          [-0.034, anchorY, 0.042],
           [-0.056, soilSurfaceY + 0.105, 0.088],
           [-0.072, soilSurfaceY + 0.205, 0.124],
         ],
@@ -710,7 +712,6 @@ export const indoorPlantFicusPrefab: AssetPrefabDefinition = {
       .copy(mergedStems.boundingBox!)
       .union(mergedLeaves.boundingBox!);
 
-    const anchorY = soilSurfaceY - 0.025;
     const rawW = canopyBox.max.x - canopyBox.min.x;
     const rawD = canopyBox.max.z - canopyBox.min.z;
     const rawCanopyH = canopyBox.max.y - anchorY;
@@ -735,7 +736,11 @@ export const indoorPlantFicusPrefab: AssetPrefabDefinition = {
       for (let i = 0; i < pos.count; i++) {
         const y = pos.getY(i);
         // Keep stem roots anchored cleanly inside the soil center; blend XZ centering smoothly above soil
-        const rootBlend = smoothstep(soilSurfaceY - 0.02, soilSurfaceY + 0.08, y);
+        const rootBlend = smoothstep(
+          soilSurfaceY - 0.02 * scaleFactor,
+          soilSurfaceY + 0.08 * scaleFactor,
+          y
+        );
         const nx = pos.getX(i) * sx - scaledCenterX * rootBlend;
         const ny = anchorY + (y - anchorY) * sy;
         const nz = pos.getZ(i) * sz - scaledCenterZ * rootBlend;

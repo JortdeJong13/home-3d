@@ -626,13 +626,13 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
     id: 'sf_overloop_ficus_plant',
     prefabId: 'indoor_plant_ficus_elastica',
-    label: 'Kamerplant Ficus Elastica (Overloop Zolder · 74 × 68 × 96 cm)',
+    label: 'Kamerplant Ficus Elastica (Overloop Zolder · 104 × 95 × 134 cm)',
     floor: 'second',
-    positionXZ: [1.10, -5.78],
+    positionXZ: [1.27, -5.66],
     rotationDeg: 72,
     provenance: 'user_supplied',
     source:
-      'User reference photo: Ficus Elastica in matte cream curved ceramic pot (Ø 34 × 34 cm, total 74 × 68 × 96 cm) placed at the dead end of the attic hall facing the stairs & door',
+      'User reference photo (+40% scale): Ficus Elastica in matte cream curved ceramic pot (Ø 48 × 48 cm, total 103.6 × 95.2 × 134.4 cm) placed at the dead end of the attic hall facing the stairs & door',
   },
   {
     id: 'roof_solar_mounting_rack',

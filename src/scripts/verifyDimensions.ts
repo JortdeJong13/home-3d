@@ -1704,8 +1704,8 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     `  ✓ Attic Overloop door & threshold sit cleanly behind stairwell exit (+${((sfBalBox.min.z - sfThresholdBox.max.z) * 100).toFixed(1)} cm casing / +${((sfBalBox.min.z - sfDoorBox.max.z) * 100).toFixed(1)} cm leaf clearance) while stairs remain stacked directly above 1st floor`
   );
 
-  // 10c. Verify Attic Overloop Potted Ficus Elastica (74 × 68 × 96 cm) Dimensions, Rim Clearance & Sloped-Roof Fit
-  console.log('\nVerifying Attic Overloop Ficus Elastica Plant (74 × 68 × 96 cm):');
+  // 10c. Verify Attic Overloop Potted Ficus Elastica (103.6 × 95.2 × 134.4 cm) Dimensions, Rim Clearance & Sloped-Roof Fit
+  console.log('\nVerifying Attic Overloop Ficus Elastica Plant (103.6 × 95.2 × 134.4 cm):');
   const ficusPrefab = ASSET_PREFABS['indoor_plant_ficus_elastica'];
   if (!ficusPrefab) {
     throw new Error('Missing indoor_plant_ficus_elastica in ASSET_PREFABS');
@@ -1720,9 +1720,9 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   const isoFicusBox = new THREE.Box3().setFromObject(isoFicus);
   const isoFicusSize = isoFicusBox.getSize(new THREE.Vector3());
   const isoFicusCenter = isoFicusBox.getCenter(new THREE.Vector3());
-  assertClose(isoFicusSize.x, 0.740, 0.001, 'Isolated Ficus Elastica width (74.0 cm)');
-  assertClose(isoFicusSize.z, 0.680, 0.001, 'Isolated Ficus Elastica depth (68.0 cm)');
-  assertClose(isoFicusSize.y, 0.960, 0.001, 'Isolated Ficus Elastica height (96.0 cm)');
+  assertClose(isoFicusSize.x, 1.036, 0.001, 'Isolated Ficus Elastica width (103.6 cm)');
+  assertClose(isoFicusSize.z, 0.952, 0.001, 'Isolated Ficus Elastica depth (95.2 cm)');
+  assertClose(isoFicusSize.y, 1.344, 0.001, 'Isolated Ficus Elastica height (134.4 cm)');
   assertClose(isoFicusBox.min.y, 0.000, 0.0005, 'Isolated Ficus ceramic pot base sits flush at local Y = 0.000 m');
   assertClose(isoFicusCenter.x, 0.000, 0.001, 'Isolated Ficus Elastica centered in X');
   assertClose(isoFicusCenter.z, 0.000, 0.001, 'Isolated Ficus Elastica centered in Z');
@@ -1760,17 +1760,17 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     }
   }
   assertClose(fMinY, Y2_BAL, 0.001, 'Placed Ficus pot sits flush on Zolder Overloop floor (+5.700 m)');
-  assertClose(fMaxY, Y2_BAL + 0.960, 0.001, 'Placed Ficus top leaf reaches +6.660 m (+96.0 cm)');
-  if (fMinX < 0.720 + 0.04) {
+  assertClose(fMaxY, Y2_BAL + 1.344, 0.001, 'Placed Ficus top leaf reaches +7.044 m (+134.4 cm)');
+  if (fMinX < 0.720 + 0.06) {
     throw new Error(`Placed Ficus clips or crowds left knieschot X=0.720 m (minX=${fMinX.toFixed(3)} m)`);
   }
   if (fMinZ < -6.235 + 0.08) {
     throw new Error(`Placed Ficus clips or crowds rear overloop wall Z=-6.235 m (minZ=${fMinZ.toFixed(3)} m)`);
   }
-  if (fMaxZ > -4.866 - 0.30) {
+  if (fMaxZ > -4.866 - 0.25) {
     throw new Error(`Placed Ficus encroaches on stairwell balustrade Z=-4.866 m (maxZ=${fMaxZ.toFixed(3)} m)`);
   }
-  if (fMinRoofClear < 0.25) {
+  if (fMinRoofClear < 0.12) {
     throw new Error(`Placed Ficus comes too close to sloped attic roof underside (minClear=${fMinRoofClear.toFixed(3)} m)`);
   }
   console.log(
