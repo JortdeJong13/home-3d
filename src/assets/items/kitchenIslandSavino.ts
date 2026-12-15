@@ -990,6 +990,43 @@ export const kitchenIslandSavinoPrefab: AssetPrefabDefinition = {
     tipCap.position.set(0, archTopY - bendR - tipDropLen, reachZ);
     tapGroup.add(tipCap);
 
+    // =========================================================================
+    // 8. INTEGRATED ISLAND DOUBLE SOCKET — Bachmann DUE (RVS-look, 150 × 62 mm)
+    // Mounted flush on the cooktop-end cheek (X = -halfW, facing rear garden)
+    // per Superkeukens order pos. 2 (321503) & Leidingschema #14.
+    // =========================================================================
+    const dueW = 0.150;
+    const dueH = 0.062;
+    const dueT = 0.004;
+    const dueY = topBottomY - 0.075; // 86.5 cm above floor, cleanly below 3 cm marble top
+    const dueZ = 0.0;                // Centered on flat cheek span (-0.40..+0.40 m)
+    const dueGroup = new THREE.Group();
+    dueGroup.name = 'island_bachmann_due_socket';
+    dueGroup.position.set(-halfW, dueY, dueZ);
+
+    const duePlate = new THREE.Mesh(
+      new THREE.BoxGeometry(dueT, dueH, dueW),
+      stainlessTubMat
+    );
+    duePlate.position.set(-dueT / 2 + 0.001, 0, 0);
+    dueGroup.add(duePlate);
+
+    const dueWellGeo = new THREE.CylinderGeometry(0.020, 0.020, 0.0025, 18);
+    dueWellGeo.rotateZ(Math.PI / 2);
+    const duePinGeo = new THREE.CylinderGeometry(0.0026, 0.0026, 0.002, 10);
+    duePinGeo.rotateZ(Math.PI / 2);
+    for (const sz of [-0.036, 0.036]) {
+      const well = new THREE.Mesh(dueWellGeo, cooktopGrilleMat);
+      well.position.set(-dueT + 0.0012, 0, sz);
+      dueGroup.add(well);
+      for (const pz of [-0.0095, 0.0095]) {
+        const pin = new THREE.Mesh(duePinGeo, cooktopVentWellMat);
+        pin.position.set(-dueT + 0.0005, 0, sz + pz);
+        dueGroup.add(pin);
+      }
+    }
+    group.add(dueGroup);
+
     return group;
   },
 };
