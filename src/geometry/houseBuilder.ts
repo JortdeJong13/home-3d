@@ -303,7 +303,10 @@ export function buildHouseScene(): HouseSceneGroups {
             map: solarCellTexture,
           }
         : {}),
-      ...(id === 'roof_tile_ceramic'
+      ...(id === 'roof_tile_ceramic' ||
+      id === 'window_trim_terracotta' ||
+      id === 'exterior_arch_brick' ||
+      id === 'exterior_arch_brick_infill'
         ? {
             vertexColors: true,
           }

@@ -1728,6 +1728,50 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     }
   }
   console.log('  ✓ Confirmed front/side sibling windows (ff_win_front_french, ff_win_side_overloop, sf_win_front_slot) keep full 4-sided brick surrounds');
+
+  // Verify every owned Brons brick surround, rollaag, and front-door arch mesh uses vertexColors
+  // with genuine multi-tone brick variation and lighter beige mortar joints (never a uniform red block).
+  const brickAccentMatIds = new Set(['window_trim_terracotta', 'exterior_arch_brick', 'exterior_arch_brick_infill']);
+  let checkedAccentMeshes = 0;
+  house.root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const mat = mesh.material as THREE.MeshStandardMaterial;
+    if (!mat || !brickAccentMatIds.has(mat.name)) return;
+
+    if (!mat.vertexColors) {
+      throw new Error(`Material "${mat.name}" on mesh "${mesh.name || mesh.userData.id}" must have vertexColors: true`);
+    }
+    const colAttr = mesh.geometry.getAttribute('color');
+    if (!colAttr || colAttr.count === 0) {
+      throw new Error(`Accent brick mesh "${mesh.name || mesh.userData.id}" (${mat.name}) is missing vertex color attribute!`);
+    }
+    let minLum = Infinity;
+    let maxLum = -Infinity;
+    for (let i = 0; i < colAttr.count; i++) {
+      const r = colAttr.getX(i);
+      const g = colAttr.getY(i);
+      const b = colAttr.getZ(i);
+      if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) {
+        throw new Error(`NaN vertex color in "${mesh.name || mesh.userData.id}" at index ${i}`);
+      }
+      const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      minLum = Math.min(minLum, lum);
+      maxLum = Math.max(maxLum, lum);
+    }
+    if (maxLum - minLum < 0.18) {
+      throw new Error(
+        `Accent brick mesh "${mesh.name || mesh.userData.id}" has insufficient multi-tone/mortar variation (lum range ${(maxLum - minLum).toFixed(3)} < 0.18)`
+      );
+    }
+    checkedAccentMeshes++;
+  });
+  if (checkedAccentMeshes < 12) {
+    throw new Error(`Expected at least 12 accent brick meshes (surrounds + rollagen + arch), found ${checkedAccentMeshes}`);
+  }
+  console.log(
+    `  ✓ Verified ${checkedAccentMeshes} Brons brick surrounds, rollagen & front-door arch meshes have vertexColors with multi-tone kiln variation & beige mortar`
+  );
 }
 
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');

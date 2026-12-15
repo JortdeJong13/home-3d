@@ -1,6 +1,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MaterialId } from '../model/materials';
+import {
+  ACCENT_BRICK_MORTAR_HEX,
+  applyAccentBrickVertexColors,
+  hashAccentBrickSeed,
+  pickAccentBrickColor,
+} from '../model/accentBrickPalette';
 import { applyScaledLocalTileUVs } from '../model/floorTileTexture';
 import { applyScaledLocalUpperOakUVs } from '../model/upperFloorOakTexture';
 import { FloorLayerId, ProvenanceType } from '../model/houseData';
@@ -333,25 +339,38 @@ function buildTopBrickRollaag(
     source,
     floor,
   } = opts;
-  const mortarDepth = reliefDepth * 0.62;
-  const brickRelief = reliefDepth - mortarDepth;
+  const mortarRecess = 0.005; // Authentic 5 mm Dutch "iets verdiept" mortar recess so beige joints stay crisp at 45° isometric view
+  const mortarDepth = reliefDepth - mortarRecess;
   const baseZ = wallThickness / 2 - 0.002;
   const mortarZ = baseZ + mortarDepth / 2;
-  const brickZ = baseZ + mortarDepth + brickRelief / 2;
+  const brickZ = baseZ + reliefDepth / 2;
   const centerY = openingHeight / 2 + lintelHeight / 2;
+  const jointGap = 0.011; // 11 mm beige mortar joint matching main wall brick texture
 
   const numBricks = Math.max(4, Math.round(lintelWidth / brickPitchTarget));
-  const brickPitch = lintelWidth / numBricks;
+  const brickW = Math.max(0.024, (lintelWidth - (numBricks - 1) * jointGap) / numBricks);
   const brickGeos: THREE.BufferGeometry[] = [];
+  const mortarColor = new THREE.Color(ACCENT_BRICK_MORTAR_HEX);
+  const seed = hashAccentBrickSeed(id);
 
-  const mortarBack = new THREE.BoxGeometry(lintelWidth, lintelHeight, mortarDepth);
+  // Recessed warm beige mortar backing inset 2 mm inside outer brick faces (zero z-fighting, brick edges stay masonry)
+  const mortarBack = new THREE.BoxGeometry(
+    Math.max(0.02, lintelWidth - 0.004),
+    Math.max(0.02, lintelHeight - 0.004),
+    mortarDepth
+  );
   mortarBack.translate(0, centerY, mortarZ);
+  applyAccentBrickVertexColors(mortarBack, mortarColor, true);
   brickGeos.push(mortarBack);
 
+  let prevTier = -1;
   for (let b = 0; b < numBricks; b++) {
-    const bx = -lintelWidth / 2 + (b + 0.5) * brickPitch;
-    const brick = new THREE.BoxGeometry(brickPitch - 0.008, lintelHeight - 0.004, brickRelief);
+    const bx = -lintelWidth / 2 + brickW / 2 + b * (brickW + jointGap);
+    const { color, tier } = pickAccentBrickColor(seed, b, prevTier);
+    prevTier = tier;
+    const brick = new THREE.BoxGeometry(brickW, lintelHeight, reliefDepth);
     brick.translate(bx, centerY, brickZ);
+    applyAccentBrickVertexColors(brick, color, false);
     brickGeos.push(brick);
   }
 
@@ -810,11 +829,12 @@ export function instantiateOpeningPrefab3D(
   if (brickTrim === 'surround') {
     const bandWidth = 0.115; // 11.5 cm brick border width around window opening
     const reliefDepth = 0.044; // 4.4 cm relief matching front door brick arch
-    const mortarDepth = reliefDepth * 0.62;
-    const brickRelief = reliefDepth - mortarDepth;
+    const mortarRecess = 0.005; // 5 mm recessed Dutch "iets verdiept" beige mortar joints
+    const mortarDepth = reliefDepth - mortarRecess;
     const baseZ = wallThickness / 2 - 0.002;
     const mortarZ = baseZ + mortarDepth / 2;
-    const brickZ = baseZ + mortarDepth + brickRelief / 2;
+    const brickZ = baseZ + reliefDepth / 2;
+    const jointGap = 0.011; // 11 mm beige mortar joints for crisp legibility at both far and close zoom
 
     const topH = bandWidth * 1.15;
     const hasBottomBand =
@@ -824,42 +844,69 @@ export function instantiateOpeningPrefab3D(
     const bottomH = hasBottomBand ? bandWidth * 1.05 : 0;
     const fullW = op.width + bandWidth * 2;
 
+    const mortarColor = new THREE.Color(ACCENT_BRICK_MORTAR_HEX);
+    const openingSeed = hashAccentBrickSeed(op.id);
+
     const surroundGeos: THREE.BufferGeometry[] = [];
-    const addBox = (w: number, h: number, d: number, x: number, y: number, z: number) => {
+    const addColoredBox = (
+      w: number,
+      h: number,
+      d: number,
+      x: number,
+      y: number,
+      z: number,
+      color: THREE.Color,
+      isMortar: boolean
+    ) => {
       const g = new THREE.BoxGeometry(w, h, d);
       g.translate(x, y, z);
+      applyAccentBrickVertexColors(g, color, isMortar);
       surroundGeos.push(g);
     };
 
-    // Top horizontal lintel: mortar backing + vertical soldier bricks across full outer width
+    // Top horizontal lintel: recessed beige mortar backing + flush-ended vertical soldier bricks
     const topCenterY = op.height / 2 + topH / 2;
-    addBox(fullW, topH, mortarDepth, 0, topCenterY, mortarZ);
-    const numTopBricks = Math.max(6, Math.round(fullW / 0.058));
-    const topPitch = fullW / numTopBricks;
+    addColoredBox(fullW - 0.004, topH - 0.004, mortarDepth, 0, topCenterY, mortarZ, mortarColor, true);
+    const numTopBricks = Math.max(6, Math.round(fullW / 0.062));
+    const topBrickW = Math.max(0.024, (fullW - (numTopBricks - 1) * jointGap) / numTopBricks);
+    let prevTopTier = -1;
     for (let i = 0; i < numTopBricks; i++) {
-      const bx = -fullW / 2 + (i + 0.5) * topPitch;
-      addBox(topPitch - 0.008, topH - 0.004, brickRelief, bx, topCenterY, brickZ);
+      const bx = -fullW / 2 + topBrickW / 2 + i * (topBrickW + jointGap);
+      const { color, tier } = pickAccentBrickColor(openingSeed + 101, i, prevTopTier);
+      prevTopTier = tier;
+      addColoredBox(topBrickW, topH, reliefDepth, bx, topCenterY, brickZ, color, false);
     }
 
-    // Bottom horizontal sill: mortar backing + vertical soldier bricks across full outer width
+    // Bottom horizontal sill: recessed beige mortar backing + flush-ended vertical soldier bricks
     if (hasBottomBand) {
       const botCenterY = -op.height / 2 - bottomH / 2;
-      addBox(fullW, bottomH, mortarDepth, 0, botCenterY, mortarZ);
+      addColoredBox(fullW - 0.004, bottomH - 0.004, mortarDepth, 0, botCenterY, mortarZ, mortarColor, true);
+      let prevBotTier = -1;
       for (let i = 0; i < numTopBricks; i++) {
-        const bx = -fullW / 2 + (i + 0.5) * topPitch;
-        addBox(topPitch - 0.008, bottomH - 0.004, brickRelief, bx, botCenterY, brickZ);
+        const bx = -fullW / 2 + topBrickW / 2 + i * (topBrickW + jointGap);
+        const { color, tier } = pickAccentBrickColor(openingSeed + 211, i, prevBotTier);
+        prevBotTier = tier;
+        addColoredBox(topBrickW, bottomH, reliefDepth, bx, botCenterY, brickZ, color, false);
       }
     }
 
-    // Left & right vertical jambs: mortar backing + horizontal brick courses between top and bottom bands
-    const numSideRows = Math.max(4, Math.round(op.height / 0.058));
-    const rowPitch = op.height / numSideRows;
+    // Left & right vertical jambs: continuous recessed mortar + horizontal brick courses with clean bed joints at top & bottom
+    const jambBottomY = -op.height / 2 + (hasBottomBand ? jointGap : 0);
+    const jambTopY = op.height / 2 - jointGap;
+    const jambBrickSpan = Math.max(0.10, jambTopY - jambBottomY);
+    const numSideRows = Math.max(4, Math.round(jambBrickSpan / 0.068));
+    const sideBrickH = Math.max(0.028, (jambBrickSpan - (numSideRows - 1) * jointGap) / numSideRows);
     for (const side of [-1, 1]) {
       const sx = side * (op.width / 2 + bandWidth / 2);
-      addBox(bandWidth, op.height, mortarDepth, sx, 0, mortarZ);
+      const sideSeed = openingSeed + (side < 0 ? 307 : 409);
+      // Mortar spans full jamb height (including the horizontal bed joints meeting the top lintel & bottom sill)
+      addColoredBox(bandWidth - 0.004, op.height + 0.004, mortarDepth, sx, 0, mortarZ, mortarColor, true);
+      let prevSideTier = -1;
       for (let r = 0; r < numSideRows; r++) {
-        const ry = -op.height / 2 + (r + 0.5) * rowPitch;
-        addBox(bandWidth - 0.004, rowPitch - 0.008, brickRelief, sx, ry, brickZ);
+        const ry = jambBottomY + sideBrickH / 2 + r * (sideBrickH + jointGap);
+        const { color, tier } = pickAccentBrickColor(sideSeed, r, prevSideTier);
+        prevSideTier = tier;
+        addColoredBox(bandWidth, sideBrickH, reliefDepth, sx, ry, brickZ, color, false);
       }
     }
 
@@ -885,7 +932,7 @@ export function instantiateOpeningPrefab3D(
       lintelHeight: topH,
       openingHeight: op.height,
       wallThickness,
-      brickPitchTarget: 0.058,
+      brickPitchTarget: 0.060,
       materialId: trimMatId,
       provenance: 'verified_drawing',
       source: 'Verkooptekening VK-06 achtergevel (gemetselde rollaag uitsluitend boven kozijn)',

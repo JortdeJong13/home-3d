@@ -2,6 +2,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { AssetPrefabDefinition, AssetBuilderContext } from '../assetTypes';
 import { MaterialId } from '../../model/materials';
+import {
+  ACCENT_BRICK_MORTAR_HEX,
+  applyAccentBrickVertexColors,
+  hashAccentBrickSeed,
+  pickAccentBrickColor,
+} from '../../model/accentBrickPalette';
 import { m, cm } from '../../model/units';
 
 export interface BrickArchBuildResult {
@@ -39,41 +45,52 @@ export function buildDecorativeBrickArchMeshes(
   // Slightly deeper derivative of exterior_arch_brick for the recessed tympanum & right pier
   const archBrickMat = getMat('exterior_arch_brick');
   const infillMat = getMat('exterior_arch_brick_infill');
+  const mortarColor = new THREE.Color(ACCENT_BRICK_MORTAR_HEX);
+  const archSeed = hashAccentBrickSeed('front_entrance_portal_arch');
 
-  // 1. Continuous Outer U-Shaped Arch Border: Horizontal bricks on legs + radial voussoirs on arch
+  // 1. Continuous Outer U-Shaped Arch Border: Multi-tone Brons bricks + recessed warm beige mortar
+  const mortarInset = 0.002;
+  const rOuterMortar = rOuter - mortarInset;
+  const rInnerMortar = rInner + mortarInset;
   const borderShape = new THREE.Shape();
-  borderShape.moveTo(-rOuter, 0);
-  borderShape.lineTo(-rInner, 0);
-  borderShape.lineTo(-rInner, springY);
-  borderShape.absarc(0, springY, rInner, Math.PI, 0, true);
-  borderShape.lineTo(rInner, 0);
-  borderShape.lineTo(rOuter, 0);
-  borderShape.lineTo(rOuter, springY);
-  borderShape.absarc(0, springY, rOuter, 0, Math.PI, false);
+  borderShape.moveTo(-rOuterMortar, mortarInset);
+  borderShape.lineTo(-rInnerMortar, mortarInset);
+  borderShape.lineTo(-rInnerMortar, springY);
+  borderShape.absarc(0, springY, rInnerMortar, Math.PI, 0, true);
+  borderShape.lineTo(rInnerMortar, mortarInset);
+  borderShape.lineTo(rOuterMortar, mortarInset);
+  borderShape.lineTo(rOuterMortar, springY);
+  borderShape.absarc(0, springY, rOuterMortar, 0, Math.PI, false);
   borderShape.closePath();
 
   const borderGeos: THREE.BufferGeometry[] = [];
-  const mortarDepthOuter = outerReliefDepth * 0.62;
+  const mortarDepthOuter = outerReliefDepth - 0.005; // 5 mm Dutch "iets verdiept" beige mortar recess
   const borderBacking = new THREE.ExtrudeGeometry(borderShape, {
     depth: mortarDepthOuter,
     bevelEnabled: false,
     curveSegments: 36,
   });
+  applyAccentBrickVertexColors(borderBacking, mortarColor, true);
   borderGeos.push(borderBacking);
 
   const legWidth = rOuter - rInner; // 0.13 m
   const legCenterX = (rInner + rOuter) / 2;
-  const legRows = Math.round(springY / 0.058);
-  const legPitchY = springY / legRows;
-  const legBrickH = legPitchY - 0.009;
-  const brickReliefOuter = outerReliefDepth - mortarDepthOuter;
-  const brickZOuter = mortarDepthOuter + brickReliefOuter / 2;
+  const legJoint = 0.011; // 11 mm horizontal beige mortar joints
+  const legSpanY = springY - legJoint; // Leaves crisp 11 mm mortar bed joint beneath arch springline
+  const legRows = Math.round(legSpanY / 0.066);
+  const legBrickH = (legSpanY - (legRows - 1) * legJoint) / legRows;
+  const brickZOuter = outerReliefDepth / 2;
 
   for (const side of [-1, 1]) {
+    const legSeed = archSeed + (side < 0 ? 17 : 59);
+    let prevLegTier = -1;
     for (let r = 0; r < legRows; r++) {
-      const by = (r + 0.5) * legPitchY;
-      const bGeo = new THREE.BoxGeometry(legWidth - 0.004, legBrickH, brickReliefOuter).toNonIndexed();
+      const by = legBrickH / 2 + r * (legBrickH + legJoint);
+      const { color, tier } = pickAccentBrickColor(legSeed, r, prevLegTier);
+      prevLegTier = tier;
+      const bGeo = new THREE.BoxGeometry(legWidth, legBrickH, outerReliefDepth).toNonIndexed();
       bGeo.translate(side * legCenterX, by, brickZOuter);
+      applyAccentBrickVertexColors(bGeo, color, false);
       borderGeos.push(bGeo);
     }
   }
@@ -81,14 +98,19 @@ export function buildDecorativeBrickArchMeshes(
   // Radial arch voussoirs (0 -> PI)
   const rMid = (rInner + rOuter) / 2;
   const archArcLen = Math.PI * rMid;
-  const archBricks = Math.round(archArcLen / 0.058);
+  const archJoint = 0.011;
+  const archBricks = Math.round(archArcLen / 0.062);
   const dTheta = Math.PI / archBricks;
-  const archBrickThick = (archArcLen / archBricks) - 0.009;
+  const archBrickThick = (archArcLen / archBricks) - archJoint;
+  let prevArchTier = -1;
   for (let i = 0; i < archBricks; i++) {
     const theta = (i + 0.5) * dTheta;
-    const bGeo = new THREE.BoxGeometry(legWidth - 0.004, archBrickThick, brickReliefOuter).toNonIndexed();
+    const { color, tier } = pickAccentBrickColor(archSeed + 109, i, prevArchTier);
+    prevArchTier = tier;
+    const bGeo = new THREE.BoxGeometry(legWidth, archBrickThick, outerReliefDepth).toNonIndexed();
     bGeo.rotateZ(theta);
     bGeo.translate(Math.cos(theta) * rMid, springY + Math.sin(theta) * rMid, brickZOuter);
+    applyAccentBrickVertexColors(bGeo, color, false);
     borderGeos.push(bGeo);
   }
 
@@ -99,7 +121,7 @@ export function buildDecorativeBrickArchMeshes(
   outerBorderMesh.receiveShadow = true;
   group.add(outerBorderMesh);
 
-  // 2. Slightly Recessed Red-Brick Infill: Vertical soldier courses (staande rollagen)
+  // 2. Slightly Recessed Red-Bronze Brick Infill: Vertical soldier courses (staand tegelverband) + beige mortar
   const infillShape = new THREE.Shape();
   infillShape.moveTo(doorRightLocalX, 0);
   infillShape.lineTo(rInner, 0);
@@ -109,21 +131,21 @@ export function buildDecorativeBrickArchMeshes(
   infillShape.closePath();
 
   const infillGeos: THREE.BufferGeometry[] = [];
-  const mortarDepthInfill = infillReliefDepth * 0.62;
+  const mortarDepthInfill = infillReliefDepth - 0.0045;
   const infillBacking = new THREE.ExtrudeGeometry(infillShape, {
     depth: mortarDepthInfill,
     bevelEnabled: false,
     curveSegments: 36,
   });
+  applyAccentBrickVertexColors(infillBacking, mortarColor, true);
   infillGeos.push(infillBacking);
 
   const colSpan = rInner * 2;
-  const numCols = Math.round(colSpan / 0.058);
+  const numCols = Math.round(colSpan / 0.062);
   const colPitch = colSpan / numCols;
-  const colBrickW = colPitch - 0.008;
+  const colBrickW = colPitch - 0.010;
   const rowPitchV = 0.21;
-  const brickReliefInfill = infillReliefDepth - mortarDepthInfill;
-  const brickZInfill = mortarDepthInfill + brickReliefInfill / 2;
+  const brickZInfill = infillReliefDepth / 2;
 
   for (let c = 0; c < numCols; c++) {
     const cx = -rInner + (c + 0.5) * colPitch;
@@ -134,13 +156,18 @@ export function buildDecorativeBrickArchMeshes(
     const yBottom = isRightPier ? 0 : springY;
     const stagger = (c % 2) * (rowPitchV * 0.5);
 
+    let rowIdx = 0;
+    let prevRowTier = -1;
     for (let y0 = yBottom - stagger; y0 < archTopY; y0 += rowPitchV) {
-      const clamped0 = Math.max(yBottom, y0 + 0.004);
-      const clamped1 = Math.min(archTopY - 0.004, y0 + rowPitchV - 0.004);
+      const clamped0 = Math.max(yBottom, y0 + 0.005);
+      const clamped1 = Math.min(archTopY - 0.005, y0 + rowPitchV - 0.005);
       const bh = clamped1 - clamped0;
       if (bh < 0.035) continue;
-      const bGeo = new THREE.BoxGeometry(colBrickW, bh, brickReliefInfill).toNonIndexed();
+      const { color, tier } = pickAccentBrickColor(archSeed + 313 + c * 37, rowIdx++, prevRowTier);
+      prevRowTier = tier;
+      const bGeo = new THREE.BoxGeometry(colBrickW, bh, infillReliefDepth).toNonIndexed();
       bGeo.translate(cx, (clamped0 + clamped1) / 2, brickZInfill);
+      applyAccentBrickVertexColors(bGeo, color, false);
       infillGeos.push(bGeo);
     }
   }

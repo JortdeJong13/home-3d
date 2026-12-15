@@ -90,12 +90,14 @@ export interface MaterialStyleDef {
 /**
  * Shared architectural accent definitions so updating a single color updates
  * every matching element across the house and isolated 3D assets:
- * - SHARED_TERRACOTTA_BRICK: Front entrance arch + all exterior window/door brick surrounds
+ * - SHARED_TERRACOTTA_BRICK: Front entrance arch + all exterior window/door brick surrounds & rollagen.
+ *   Uses per-brick multi-tone Dutch "Brons" & warm beige mortar vertex colors (`accentBrickPalette.ts`),
+ *   so colorDay is neutral white (#ffffff) and colorNight dims the masonry harmoniously.
  * - door_exterior_sage: Front door + Berging garage/rear doors + 1st-floor French balcony railings
  */
 const SHARED_TERRACOTTA_BRICK = {
-  colorDay: '#b5654d',
-  colorNight: '#64372b',
+  colorDay: '#ffffff',
+  colorNight: '#786e67',
   roughness: 0.91,
   metalness: 0.0,
 };
@@ -125,8 +127,8 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     ...SHARED_TERRACOTTA_BRICK,
   },
   exterior_arch_brick_infill: {
-    colorDay: '#9f5944',
-    colorNight: '#583026',
+    colorDay: '#ebe4de',
+    colorNight: '#6b625b',
     roughness: SHARED_TERRACOTTA_BRICK.roughness,
     metalness: SHARED_TERRACOTTA_BRICK.metalness,
   },

@@ -47,6 +47,11 @@ const getMat = (id: MaterialId) => {
       color: def.colorDay, roughness: def.roughness, metalness: def.metalness,
       transparent: def.transparent ?? false, opacity: def.opacity ?? 1,
       depthWrite: def.depthWrite ?? !(def.transparent ?? false),
+      vertexColors:
+        id === 'roof_tile_ceramic' ||
+        id === 'window_trim_terracotta' ||
+        id === 'exterior_arch_brick' ||
+        id === 'exterior_arch_brick_infill',
     });
     mat.name = id;
     matCache.set(id, mat);
