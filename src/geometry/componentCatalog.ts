@@ -339,13 +339,13 @@ function buildTopBrickRollaag(
     source,
     floor,
   } = opts;
-  const mortarRecess = 0.007; // Subtle 7 mm Dutch "iets verdiept" mortar recess
+  const mortarRecess = 0.005; // Gentle 5 mm mortar recess
   const mortarDepth = reliefDepth - mortarRecess;
   const baseZ = wallThickness / 2 - 0.002;
   const mortarZ = baseZ + mortarDepth / 2;
   const brickZ = baseZ + reliefDepth / 2;
   const centerY = openingHeight / 2 + lintelHeight / 2;
-  const jointGap = 0.007; // Refined 7 mm soft mortar joint
+  const jointGap = 0.006; // Slim 6 mm low-contrast mortar joint
 
   const numBricks = Math.max(4, Math.round(lintelWidth / brickPitchTarget));
   const brickW = Math.max(0.024, (lintelWidth - (numBricks - 1) * jointGap) / numBricks);
@@ -829,12 +829,12 @@ export function instantiateOpeningPrefab3D(
   if (brickTrim === 'surround') {
     const bandWidth = 0.115; // 11.5 cm brick border width around window opening
     const reliefDepth = 0.044; // 4.4 cm relief matching front door brick arch
-    const mortarRecess = 0.007; // Subtle 7 mm recessed Dutch "iets verdiept" mortar joints
+    const mortarRecess = 0.005; // Gentle 5 mm mortar recess
     const mortarDepth = reliefDepth - mortarRecess;
     const baseZ = wallThickness / 2 - 0.002;
     const mortarZ = baseZ + mortarDepth / 2;
     const brickZ = baseZ + reliefDepth / 2;
-    const jointGap = 0.007; // Refined 7 mm soft mortar joints (clean masonry without harsh stripes)
+    const jointGap = 0.006; // Slim 6 mm low-contrast mortar joints
 
     const topH = bandWidth * 1.15;
     const hasBottomBand =

@@ -1,46 +1,35 @@
 import * as THREE from 'three';
 
 /**
- * Soft Multi-Tone Dutch "Brons" Accent Brick Palette & Muted Warm Mortar
+ * Subtle Terracotta-Red Accent Brick Palette & Low-Contrast Mortar
  *
- * Calibrated to both `Woning.jpg` and the soft powdery matte diorama aesthetic
- * of `src/model/brickTexture.ts`:
- * - Gentle, natural terracotta-bronze brick variation centered around `#b26b52`
- *   (no harsh dark speckles or forced light/dark checkerboard stripes)
- * - Soft muted beige-taupe mortar (`#ac907c`) close in value to the bricks so
- *   joints read cleanly as masonry without high-contrast lines from afar.
+ * Keeps the window surrounds, top rollagen, and front entrance arch predominantly
+ * warm terracotta red (`#b5654d`), with only the occasional slightly darker red-brown
+ * brick (~18%) and a soft, close-value warm mortar (`#b4725e` shaded to `#ad6e5a`,
+ * ~1.06× core brick luminance — matching `brickTexture.ts`'s gentle 1.07× mortar ratio).
  */
 
-export const ACCENT_BRICK_MORTAR_HEX = '#ac907c';
+export const ACCENT_BRICK_MORTAR_HEX = '#b4725e';
 
 interface AccentBrickTone {
   hex: string;
   weight: number;
+  isDarkAccent?: boolean;
 }
 
 /**
- * Weighted Dutch "Brons" brick tones mirroring `brickTexture.ts`'s gentle distribution:
- * - ~18% softly lighter warm dusty terracotta
- * - ~54% core warm terracotta-bronze
- * - ~20% gently deeper muted russet
- * -  ~8% subtle kiln-fired bronze accent
+ * Predominantly warm terracotta red (~82%), with occasional subtly darker red bricks (~18%):
+ * - ~82% core terracotta red clustered tightly around `#b5654d` (`#b1624a`..`#b76850`)
+ * - ~12% gently darker red-brown (`#a55741`)
+ * -  ~6% occasional deeper red-brown accent (`#9d513c`)
  */
 const ACCENT_BRICK_TONES: readonly AccentBrickTone[] = [
-  // Gently lighter warm dusty terracotta (~18%)
-  { hex: '#c38067', weight: 8 },
-  { hex: '#bd7960', weight: 10 },
-  // Core warm terracotta-bronze (~54%)
-  { hex: '#b77158', weight: 18 },
-  { hex: '#b26b52', weight: 18 },
-  { hex: '#ac654d', weight: 18 },
-  // Gently deeper muted russet (~20%)
-  { hex: '#a45e47', weight: 12 },
-  { hex: '#9f5943', weight: 8 },
-  // Subtle kiln-fired bronze accent (~8%)
-  { hex: '#99543f', weight: 8 },
+  { hex: '#b76850', weight: 26 },
+  { hex: '#b5654d', weight: 32 },
+  { hex: '#b1624a', weight: 24 },
+  { hex: '#a55741', weight: 12, isDarkAccent: true },
+  { hex: '#9d513c', weight: 6, isDarkAccent: true },
 ];
-
-const TOTAL_TONE_WEIGHT = ACCENT_BRICK_TONES.reduce((sum, t) => sum + t.weight, 0);
 
 /** Deterministic FNV-1a string hash for stable per-opening brick seeds. */
 export function hashAccentBrickSeed(id: string): number {
@@ -61,24 +50,28 @@ function hashInt(a: number, b: number, salt: number): number {
 }
 
 /**
- * Pick a soft, deterministic Dutch "Brons" brick color with gentle organic variation.
- * Avoids repeating the exact same palette slot back-to-back without forcing harsh jumps.
+ * Pick a deterministic terracotta-red brick color: mostly warm red, with occasional
+ * single darker red-brown bricks (never two dark accent bricks side-by-side).
  */
 export function pickAccentBrickColor(
   seed: number,
   brickIndex: number,
   prevSlot = -1
 ): { color: THREE.Color; tier: number } {
-  let totalWeight = TOTAL_TONE_WEIGHT;
-  if (prevSlot >= 0 && prevSlot < ACCENT_BRICK_TONES.length) {
-    totalWeight -= ACCENT_BRICK_TONES[prevSlot].weight;
+  const prevWasDark =
+    prevSlot >= 0 && prevSlot < ACCENT_BRICK_TONES.length && Boolean(ACCENT_BRICK_TONES[prevSlot].isDarkAccent);
+
+  let totalWeight = 0;
+  for (let i = 0; i < ACCENT_BRICK_TONES.length; i++) {
+    if (prevWasDark && ACCENT_BRICK_TONES[i].isDarkAccent) continue;
+    totalWeight += ACCENT_BRICK_TONES[i].weight;
   }
 
   const rTone = hashInt(seed, brickIndex, 17) * totalWeight;
   let acc = 0;
-  let chosenSlot = 0;
+  let chosenSlot = 1; // default to core #b5654d
   for (let i = 0; i < ACCENT_BRICK_TONES.length; i++) {
-    if (i === prevSlot) continue;
+    if (prevWasDark && ACCENT_BRICK_TONES[i].isDarkAccent) continue;
     acc += ACCENT_BRICK_TONES[i].weight;
     if (rTone <= acc) {
       chosenSlot = i;
@@ -88,19 +81,18 @@ export function pickAccentBrickColor(
 
   const color = new THREE.Color(ACCENT_BRICK_TONES[chosenSlot].hex);
 
-  // Subtle organic per-brick tint (matching brickTexture.ts's 0.98..1.02 softness)
-  const lumJitter = 0.97 + hashInt(seed, brickIndex, 97) * 0.06;
-  const warmth = 0.99 + hashInt(seed, brickIndex, 131) * 0.02;
-  color.r = Math.min(1, color.r * lumJitter * warmth);
+  // Barely-there organic variation (±1.5%) so adjacent core red bricks stay calm and cohesive
+  const lumJitter = 0.985 + hashInt(seed, brickIndex, 97) * 0.03;
+  color.r = Math.min(1, color.r * lumJitter);
   color.g = Math.min(1, color.g * lumJitter);
-  color.b = Math.min(1, color.b * lumJitter * (2.0 - warmth));
+  color.b = Math.min(1, color.b * lumJitter);
 
   return { color, tier: chosenSlot };
 }
 
 /**
- * Bake linear-space vertex colors onto a brick or mortar BufferGeometry with very gentle
- * directional face shading so bricks keep the soft powdery matte diorama aesthetic.
+ * Bake linear-space vertex colors onto a brick or mortar BufferGeometry with minimal,
+ * soft powdery shading matching the diorama matte aesthetic.
  */
 export function applyAccentBrickVertexColors(
   geo: THREE.BufferGeometry,
@@ -113,20 +105,20 @@ export function applyAccentBrickVertexColors(
   const colors = new Float32Array(count * 3);
 
   for (let i = 0; i < count; i++) {
-    let shade = isMortar ? 0.90 : 1.0;
+    let shade = isMortar ? 0.92 : 1.0;
     if (normAttr) {
       const nx = normAttr.getX(i);
       const ny = normAttr.getY(i);
       const nz = normAttr.getZ(i);
       if (isMortar) {
-        if (nz > 0.5) shade = 0.90;
-        else if (ny > 0.5) shade = 0.92;
-        else shade = 0.85;
+        if (nz > 0.5) shade = 0.92;
+        else if (ny > 0.5) shade = 0.94;
+        else shade = 0.89;
       } else {
-        if (ny > 0.5) shade = 1.02;
-        else if (ny < -0.5) shade = 0.94;
-        else if (Math.abs(nx) > 0.5) shade = 0.96;
-        else if (nz < -0.5) shade = 0.94;
+        if (ny > 0.5) shade = 1.01;
+        else if (ny < -0.5) shade = 0.97;
+        else if (Math.abs(nx) > 0.5) shade = 0.98;
+        else if (nz < -0.5) shade = 0.97;
         else shade = 1.0;
       }
     }

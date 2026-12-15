@@ -1760,9 +1760,9 @@ checkRightXSlant('sf_knieschot_rear_right_x');
       maxLum = Math.max(maxLum, lum);
     }
     const lumSpan = maxLum - minLum;
-    if (lumSpan < 0.06 || lumSpan > 0.22) {
+    if (lumSpan < 0.015 || lumSpan > 0.11) {
       throw new Error(
-        `Accent brick mesh "${mesh.name || mesh.userData.id}" has out-of-range contrast (linear lum range ${lumSpan.toFixed(3)}, expected soft 0.06..0.22)`
+        `Accent brick mesh "${mesh.name || mesh.userData.id}" has out-of-range contrast (linear lum range ${lumSpan.toFixed(3)}, expected subtle 0.015..0.11)`
       );
     }
     checkedAccentMeshes++;
