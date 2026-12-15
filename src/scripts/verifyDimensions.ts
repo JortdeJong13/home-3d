@@ -1387,4 +1387,108 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   );
 }
 
+// 9. Verify Unified Seamless Attic (Zolder) Floor & Structural Slab (Zero Internal Seams / Night Light Leaks)
+{
+  console.log('\nVerifying Unified Seamless Attic (Zolder) Floor & Structural Slab:');
+
+  const legacySplitIds = [
+    'room_sf_zolder_front_narrow',
+    'room_sf_zolder_front_wide',
+    'room_sf_zolder_right',
+    'room_sf_zolder_rear_wide',
+    'room_sf_zolder_rear_narrow',
+    'slab_sf_part_0',
+    'slab_sf_part_1',
+    'slab_sf_part_2',
+    'slab_sf_part_3',
+  ];
+  for (const oldId of legacySplitIds) {
+    if (house.meshRegistry.some((e) => e.mesh.userData.id === oldId)) {
+      throw new Error(`Legacy split attic floor mesh "${oldId}" should be replaced by unified single-part geometry`);
+    }
+  }
+
+  const zolderFloorEntry = house.meshRegistry.find((e) => e.mesh.userData.id === 'room_sf_zolder');
+  const zolderSlabEntry = house.meshRegistry.find((e) => e.mesh.userData.id === 'slab_sf_main');
+  if (!zolderFloorEntry || !zolderSlabEntry) {
+    throw new Error('Missing unified room_sf_zolder or slab_sf_main in meshRegistry');
+  }
+
+  zolderFloorEntry.mesh.updateMatrixWorld(true);
+  zolderSlabEntry.mesh.updateMatrixWorld(true);
+  const zolderFloorBox = new THREE.Box3().setFromObject(zolderFloorEntry.mesh);
+  const zolderSlabBox = new THREE.Box3().setFromObject(zolderSlabEntry.mesh);
+
+  assertClose(zolderFloorBox.min.x, 0.685, 0.0005, 'Unified Zolder oak floor minX tucked to left knieschot centerline (0.685 m)');
+  assertClose(zolderFloorBox.max.x, 5.570, 0.0005, 'Unified Zolder oak floor maxX flush at party wall (5.570 m)');
+  assertClose(zolderFloorBox.min.z, -10.060, 0.0005, 'Unified Zolder oak floor minZ flush at rear gable (-10.060 m)');
+  assertClose(zolderFloorBox.max.z, -0.400, 0.0005, 'Unified Zolder oak floor maxZ flush at front gable (-0.400 m)');
+  assertClose(zolderFloorBox.max.y, Y2 + 0.005, 0.0005, 'Unified Zolder oak floor top elevation (+5.705 m)');
+
+  assertClose(zolderSlabBox.min.x, 0.400, 0.0005, 'Unified Zolder structural slab minX (0.400 m)');
+  assertClose(zolderSlabBox.max.x, 5.570, 0.0005, 'Unified Zolder structural slab maxX (5.570 m)');
+  assertClose(zolderSlabBox.min.z, -10.060, 0.0005, 'Unified Zolder structural slab minZ (-10.060 m)');
+  assertClose(zolderSlabBox.max.z, -0.400, 0.0005, 'Unified Zolder structural slab maxZ (-0.400 m)');
+  assertClose(zolderSlabBox.min.y, Y2 - 0.240, 0.0005, 'Unified Zolder structural slab bottom (+5.460 m)');
+  assertClose(zolderSlabBox.max.y, Y2 - 0.020, 0.0005, 'Unified Zolder structural slab top (+5.680 m)');
+
+  // Ensure zero triangles of room_sf_zolder intrude into Overloop or corner knieschotten,
+  // and zero internal vertical faces exist along the former open-floor seams (Z = -1.934, -3.86, -6.36, -8.526).
+  {
+    const pos = zolderFloorEntry.mesh.geometry.getAttribute('position');
+    const norm = zolderFloorEntry.mesh.geometry.getAttribute('normal');
+    const a = new THREE.Vector3();
+    const b = new THREE.Vector3();
+    const c = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i += 3) {
+      a.fromBufferAttribute(pos, i).applyMatrix4(zolderFloorEntry.mesh.matrixWorld);
+      b.fromBufferAttribute(pos, i + 1).applyMatrix4(zolderFloorEntry.mesh.matrixWorld);
+      c.fromBufferAttribute(pos, i + 2).applyMatrix4(zolderFloorEntry.mesh.matrixWorld);
+      const cx = (a.x + b.x + c.x) / 3;
+      const cz = (a.z + b.z + c.z) / 3;
+      const ny = norm ? norm.getY(i) : 0;
+
+      if (ny > 0.5) {
+        if (cx < 3.063 && cz > -6.358 && cz < -3.862) {
+          throw new Error(`Unified Zolder floor intrudes into Overloop at (${cx.toFixed(3)}, ${cz.toFixed(3)})`);
+        }
+        if (cx > 4.900 && (cz > -1.932 || cz < -8.528)) {
+          throw new Error(`Unified Zolder floor intrudes into right corner knieschot at (${cx.toFixed(3)}, ${cz.toFixed(3)})`);
+        }
+      } else if (Math.abs(ny) < 0.2) {
+        // Side wall face: must never appear inside the open room along the former seam lines!
+        if ((Math.abs(cz - -1.934) < 0.005 || Math.abs(cz - -8.526) < 0.005) && cx < 4.890) {
+          throw new Error(`Internal vertical seam face found in open Zolder floor at (${cx.toFixed(3)}, ${cz.toFixed(3)})`);
+        }
+        if ((Math.abs(cz - -3.86) < 0.005 || Math.abs(cz - -6.36) < 0.005) && cx > 3.070) {
+          throw new Error(`Internal vertical seam face found in open Zolder corridor at (${cx.toFixed(3)}, ${cz.toFixed(3)})`);
+        }
+      }
+    }
+  }
+
+  // Ensure zero triangles of slab_sf_main intrude into the stairwell cutout
+  {
+    const pos = zolderSlabEntry.mesh.geometry.getAttribute('position');
+    const norm = zolderSlabEntry.mesh.geometry.getAttribute('normal');
+    const a = new THREE.Vector3();
+    const b = new THREE.Vector3();
+    const c = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i += 3) {
+      if (norm && norm.getY(i) < 0.5) continue;
+      a.fromBufferAttribute(pos, i).applyMatrix4(zolderSlabEntry.mesh.matrixWorld);
+      b.fromBufferAttribute(pos, i + 1).applyMatrix4(zolderSlabEntry.mesh.matrixWorld);
+      c.fromBufferAttribute(pos, i + 2).applyMatrix4(zolderSlabEntry.mesh.matrixWorld);
+      const cx = (a.x + b.x + c.x) / 3;
+      const cz = (a.z + b.z + c.z) / 3;
+      const inMainStairwell = cx > 0.402 && cx < 2.938 && cz > -4.808 && cz < -3.962;
+      const inExitPocket = cx > 2.092 && cx < 2.938 && cz > -5.158 && cz < -4.808;
+      if (inMainStairwell || inExitPocket) {
+        throw new Error(`Unified slab_sf_main intrudes into stairwell cutout at (${cx.toFixed(3)}, ${cz.toFixed(3)})`);
+      }
+    }
+  }
+  console.log('  ✓ Verified unified Zolder oak floor & structural slab have zero internal seams and clean cutouts');
+}
+
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');

@@ -2779,6 +2779,48 @@ function buildRoomSlab(
     return;
   }
 
+  if (room.polygon && room.polygon.length >= 3) {
+    const shape = new THREE.Shape();
+    for (let i = 0; i < room.polygon.length; i++) {
+      const [px, pz] = room.polygon[i];
+      if (i === 0) shape.moveTo(px, -pz);
+      else shape.lineTo(px, -pz);
+    }
+    shape.closePath();
+
+    const finishGeo = new THREE.ExtrudeGeometry(shape, {
+      depth: finishThickness,
+      bevelEnabled: false,
+    });
+    finishGeo.rotateX(-Math.PI / 2);
+    const finishPosY = room.elevationY - finishThickness + 0.005;
+    if (room.topMaterial === 'floor_ground_tile') {
+      applyWorldFloorTileUVs(finishGeo, 0, finishPosY, 0);
+    } else if (room.topMaterial === 'floor_bathroom_tile') {
+      applyWorldBathroomFloorTileUVs(finishGeo, 0, 0);
+    } else if (room.topMaterial === 'floor_upper_oak') {
+      applyWorldUpperOakUVs(finishGeo, 0, finishPosY, 0);
+    }
+    const finishMesh = new THREE.Mesh(finishGeo, getMat(room.topMaterial));
+    finishMesh.position.y = finishPosY;
+    registerMesh(
+      finishMesh,
+      room.topMaterial,
+      {
+        id: room.id,
+        label: `${room.label} (${room.areaSqm} m²)`,
+        dimensionsLabel: room.dimensionsLabel,
+        provenance: room.provenance,
+        source: room.source,
+        floor: room.floor,
+      },
+      false,
+      true
+    );
+    targetGroup.add(finishMesh);
+    return;
+  }
+
   const width = maxX - minX;
   const depth = maxZ - minZ;
   const centerX = (minX + maxX) / 2;
@@ -2841,53 +2883,68 @@ function buildStructuralSlabCollars(
   });
   groundGroup.add(gfSlab);
 
-  // First floor structural slab at Y1 = +2.85 m (strictly inside outer walls X: 0.40..5.57, Z: -10.06..-0.40,
-  // with stairwell opening at X: 0.40..2.94, Z: -4.81..-3.96 and exit pocket X: 2.09..2.94, Z: -5.22..-4.81)
-  const ffParts: Array<[number, number, number, number]> = [
-    [0.40, -3.96, 5.57, -0.40],
-    [0.40, -10.06, 5.57, -5.22],
-    [0.40, -5.22, 2.09, -4.81],
-    [2.94, -5.22, 5.57, -3.96],
-  ];
-  for (let i = 0; i < ffParts.length; i++) {
-    const [x0, z0, x1, z1] = ffParts[i];
-    const geo = new THREE.BoxGeometry(x1 - x0, 0.22, z1 - z0);
-    const mesh = new THREE.Mesh(geo, getMat('slab_structural_edge'));
-    mesh.position.set((x0 + x1) / 2, Y1 - 0.13, (z0 + z1) / 2);
-    registerMesh(mesh, 'slab_structural_edge', {
-      id: `slab_ff_part_${i}`,
-      label: 'Breedplaatvloer 1e Verdieping (+2.85 m)',
-      dimensionsLabel: '5.17 × 9.66 × 0.25 m',
-      provenance: 'verified_drawing',
-      source: 'Verkooptekening VK-06 Doorsnede AA',
-      floor: 'first',
-    });
-    firstGroup.add(mesh);
-  }
+  // Helper to extrude a single seamless upper-floor structural slab (X: 0.40..5.57, Z: -10.06..-0.40)
+  // around the exact stairwell opening (X: 0.40..2.94, Z: -4.81..-3.96) + exit pocket (X: 2.09..2.94, Z: exitMinZ..-4.81)
+  const buildUpperStructuralSlab = (
+    targetGroup: THREE.Group,
+    id: string,
+    label: string,
+    floor: 'first' | 'second',
+    elevationY: number,
+    exitMinZ: number
+  ) => {
+    const slabThickness = 0.22;
+    const shape = new THREE.Shape();
+    // CCW in (x, -z): zero internal seams or vertical box faces under the finish floor
+    shape.moveTo(0.40, 0.40);
+    shape.lineTo(5.57, 0.40);
+    shape.lineTo(5.57, 10.06);
+    shape.lineTo(0.40, 10.06);
+    shape.lineTo(0.40, 4.81);
+    shape.lineTo(2.09, 4.81);
+    shape.lineTo(2.09, -exitMinZ);
+    shape.lineTo(2.94, -exitMinZ);
+    shape.lineTo(2.94, 3.96);
+    shape.lineTo(0.40, 3.96);
+    shape.closePath();
 
-  // Second floor structural slab at Y2 = +5.70 m (strictly inside outer walls X: 0.40..5.57, Z: -10.06..-0.40,
-  // matching the 1st-floor stairwell opening at X: 0.40..2.94, Z: -4.81..-3.96 and exit pocket X: 2.09..2.94, Z: -5.16..-4.81)
-  const sfParts: Array<[number, number, number, number]> = [
-    [0.40, -3.96, 5.57, -0.40],
-    [0.40, -10.06, 5.57, -5.16],
-    [0.40, -5.16, 2.09, -4.81],
-    [2.94, -5.16, 5.57, -3.96],
-  ];
-  for (let i = 0; i < sfParts.length; i++) {
-    const [x0, z0, x1, z1] = sfParts[i];
-    const geo = new THREE.BoxGeometry(x1 - x0, 0.22, z1 - z0);
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: slabThickness,
+      bevelEnabled: false,
+    });
+    geo.rotateX(-Math.PI / 2);
     const mesh = new THREE.Mesh(geo, getMat('slab_structural_edge'));
-    mesh.position.set((x0 + x1) / 2, Y2 - 0.13, (z0 + z1) / 2);
+    mesh.position.y = elevationY - 0.24; // spans elevationY - 0.24 .. elevationY - 0.02
     registerMesh(mesh, 'slab_structural_edge', {
-      id: `slab_sf_part_${i}`,
-      label: 'Breedplaatvloer 2e Verdieping / Zolder (+5.70 m)',
+      id,
+      label,
       dimensionsLabel: '5.17 × 9.66 × 0.25 m',
       provenance: 'verified_drawing',
       source: 'Verkooptekening VK-06 Doorsnede AA',
-      floor: 'second',
+      floor,
     });
-    secondGroup.add(mesh);
-  }
+    targetGroup.add(mesh);
+  };
+
+  // First floor structural slab at Y1 = +2.85 m (single seamless slab with stairwell cutout)
+  buildUpperStructuralSlab(
+    firstGroup,
+    'slab_ff_main',
+    'Breedplaatvloer 1e Verdieping (+2.85 m)',
+    'first',
+    Y1,
+    -5.22
+  );
+
+  // Second floor structural slab at Y2 = +5.70 m (single seamless slab with stairwell cutout)
+  buildUpperStructuralSlab(
+    secondGroup,
+    'slab_sf_main',
+    'Breedplaatvloer 2e Verdieping / Zolder (+5.70 m)',
+    'second',
+    Y2,
+    -5.16
+  );
 }
 
 /**
