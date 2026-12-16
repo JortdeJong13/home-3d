@@ -607,13 +607,13 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
     id: 'ff_slaapkamer_kledingkast_pax_hasvik',
     prefabId: 'wardrobe_pax_hasvik_200',
-    label: 'IKEA PAX / HASVIK Kledingkast Schuifdeuren (200 × 66 × 201 cm · Grijsbeige)',
+    label: 'IKEA PAX / HASVIK Ondiepe Kledingkast Schuifdeuren (200 × 44 × 201 cm · Grijsbeige)',
     floor: 'first',
-    positionXZ: [1.65, -3.506],
+    positionXZ: [1.412, -3.616],
     rotationDeg: 0,
     provenance: 'user_supplied',
     source:
-      'IKEA PAX / HASVIK kledingkast met schuifdeuren grijsbeige/grijsbeige (200 × 66 × 201 cm, 200 cm brede uitvoering van s19562236) tegen trapwand Slaapkamer 2 (Z = -3.84 m, 24 cm uit linkerzijgevel voor gordijnen en 36 cm vrij van slaapkamerdeur)',
+      'IKEA PAX / HASVIK ondiepe kledingkast met schuifdeuren grijsbeige/grijsbeige (200 × 44 × 201 cm, 35 cm basiselement + schuifdeuren) strak in de linksachterhoek van Slaapkamer 2 (X = 0.412..2.412 m, Z = -3.836..-3.396 m; 4 mm schaduwvoeg uit linkerzijgevel & trapwand, 60 cm vrij van slaapkamerdeur en 74 cm vrij voor zijraam)',
   },
   {
     id: 'gf_hal_meterkast',

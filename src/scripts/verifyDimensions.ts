@@ -1998,9 +1998,9 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   );
 }
 
-// 14. Verify IKEA PAX / HASVIK Sliding-Door Wardrobe (200 × 66 × 201 cm) in Slaapkamer 2
+// 14. Verify IKEA PAX / HASVIK Shallow Sliding-Door Wardrobe (200 × 44 × 201 cm) in Slaapkamer 2 Corner
 {
-  console.log('\nVerifying IKEA PAX / HASVIK Wardrobe (200 × 66 × 201 cm) in Slaapkamer 2:');
+  console.log('\nVerifying IKEA PAX / HASVIK Shallow Wardrobe (200 × 44 × 201 cm) in Slaapkamer 2:');
   const paxPrefab = ASSET_PREFABS['wardrobe_pax_hasvik_200'];
   if (!paxPrefab) {
     throw new Error('Missing wardrobe_pax_hasvik_200 in ASSET_PREFABS');
@@ -2016,7 +2016,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   const isoPaxSize = isoPaxBox.getSize(new THREE.Vector3());
   const isoPaxCenter = isoPaxBox.getCenter(new THREE.Vector3());
   assertClose(isoPaxSize.x, 2.000, 0.001, 'Isolated PAX / HASVIK width (200.0 cm)');
-  assertClose(isoPaxSize.z, 0.660, 0.001, 'Isolated PAX / HASVIK depth (66.0 cm)');
+  assertClose(isoPaxSize.z, 0.440, 0.001, 'Isolated PAX / HASVIK shallow depth (44.0 cm)');
   assertClose(isoPaxSize.y, 2.010, 0.001, 'Isolated PAX / HASVIK height (201.0 cm)');
   assertClose(isoPaxBox.min.y, 0.000, 0.0005, 'Isolated PAX / HASVIK sits flush at local Y = 0.000 m');
   assertClose(isoPaxCenter.x, 0.000, 0.001, 'Isolated PAX / HASVIK centered in X');
@@ -2041,9 +2041,9 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(placedPaxBox.min.y, Y1_FLOOR, 0.001, 'Placed PAX / HASVIK sits flush on 1st floor (+2.850 m)');
   assertClose(placedPaxBox.max.y, Y1_FLOOR + 2.010, 0.001, 'Placed PAX / HASVIK top rail at +4.860 m (59 cm under ceiling)');
   assertClose(placedPaxBox.min.z, -3.836, 0.001, 'Placed PAX / HASVIK back 4 mm clear of stair wall Z = -3.840 m');
-  assertClose(placedPaxBox.max.z, -3.176, 0.001, 'Placed PAX / HASVIK front face at Z = -3.176 m');
-  assertClose(placedPaxBox.min.x, 0.650, 0.001, 'Placed PAX / HASVIK left edge at X = 0.650 m (+24.2 cm from left wall)');
-  assertClose(placedPaxBox.max.x, 2.650, 0.001, 'Placed PAX / HASVIK right edge at X = 2.650 m (+36.0 cm from door frame)');
+  assertClose(placedPaxBox.max.z, -3.396, 0.001, 'Placed PAX / HASVIK front face at Z = -3.396 m (73.6 cm before side window)');
+  assertClose(placedPaxBox.min.x, 0.412, 0.001, 'Placed PAX / HASVIK left edge 4 mm clear of left wall plaster X = 0.408 m');
+  assertClose(placedPaxBox.max.x, 2.412, 0.001, 'Placed PAX / HASVIK right edge at X = 2.412 m (+59.8 cm from door frame)');
 
   const paxSlides = house.doorManager.getDoors().filter((d) =>
     d.id.startsWith('ff_slaapkamer_kledingkast_pax_hasvik_')
@@ -2066,7 +2066,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     assertClose(s.group.position.x, s.closedPos, 0.002, `${slideDoor.id} returns smoothly to closed position`);
   }
   console.log(
-    `  ✓ Confirmed PAX / HASVIK (200 × 66 × 201 cm) in Slaapkamer 2 with 2 interactive sliding doors (+24.2 cm from left wall, +36.0 cm from door frame, +51.6 cm before side window)`
+    `  ✓ Confirmed shallow PAX / HASVIK (200 × 44 × 201 cm) flush in Slaapkamer 2 rear-left corner with 2 interactive sliding doors (+59.8 cm from door frame, +73.6 cm before side window)`
   );
 }
 

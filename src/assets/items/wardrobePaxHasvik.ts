@@ -167,25 +167,25 @@ function createFoldedGarmentMesh(
 }
 
 /**
- * IKEA PAX / HASVIK Sliding-Door Wardrobe (`200 × 66 × 201 cm`, Grijsbeige / Grijsbeige)
+ * IKEA PAX / HASVIK Shallow Sliding-Door Wardrobe (`200 × 44 × 201 cm`, Grijsbeige / Grijsbeige)
  *
  * Canonical local space:
- * - X: [-width/2, +width/2]  (-1.00 .. +1.00 m) — two 100 cm PAX frames side-by-side
+ * - X: [-width/2, +width/2]  (-1.00 .. +1.00 m) — two 100 cm shallow PAX frames side-by-side
  * - Y: [0, height]           ( 0.00 .. +2.01 m) — flush on floor slab
- * - Z: [-depth/2, +depth/2]  (-0.33 .. +0.33 m) — 58 cm PAX carcass + 8 cm HASVIK sliding rail & doors (+Z = front)
+ * - Z: [-depth/2, +depth/2]  (-0.22 .. +0.22 m) — ~35.6 cm shallow PAX carcass + ~8.4 cm HASVIK sliding rail & doors (+Z = front)
  *
  * Interactive sliding doors:
  * - Hovering either HASVIK sliding door smoothly glides it open along X to reveal the
- *   KOMPLEMENT interior (clothes rail with hung garments, shelves with folded stacks & boxes,
- *   and grijsbeige KOMPLEMENT drawers). Clicking pins a door open for inspection.
+ *   shallow KOMPLEMENT interior (pull-out front-to-back clothes rails with forward-facing garments,
+ *   shelves with folded stacks & boxes, and grijsbeige KOMPLEMENT drawers). Clicking pins a door open.
  */
 export const wardrobePaxHasvikPrefab: AssetPrefabDefinition = {
   prefabId: 'wardrobe_pax_hasvik_200',
-  defaultLabel: 'IKEA PAX / HASVIK Kledingkast Schuifdeuren (200 × 66 × 201 cm · Grijsbeige)',
+  defaultLabel: 'IKEA PAX / HASVIK Ondiepe Kledingkast Schuifdeuren (200 × 44 × 201 cm · Grijsbeige)',
   defaultDimensions: {
-    width: cm(200, 'user_supplied', 'IKEA PAX / HASVIK 200 cm breed (2 × 100 cm PAX basiselementen)'),
-    depth: cm(66, 'user_supplied', 'IKEA PAX / HASVIK 66 cm diep (58 cm kast + 8 cm schuifdeuren & rails)'),
-    height: cm(201, 'user_supplied', 'IKEA PAX / HASVIK 201 cm hoog (ref. s19562236 / 200×66×201 cm)'),
+    width: cm(200, 'user_supplied', 'IKEA PAX / HASVIK 200 cm breed (2 × 100 cm ondiepe PAX basiselementen)'),
+    depth: cm(44, 'user_supplied', 'IKEA PAX / HASVIK ondiep 44 cm diep (35 cm kast + ~8–9 cm schuifdeuren & rails)'),
+    height: cm(201, 'user_supplied', 'IKEA PAX / HASVIK 201 cm hoog (ondiepe 200×44×201 cm uitvoering)'),
   },
   build3D: ({ width, depth, height, registerInteractiveDoor }) => {
     const group = new THREE.Group();
@@ -286,11 +286,11 @@ export const wardrobePaxHasvikPrefab: AssetPrefabDefinition = {
     const halfW = width / 2;
     const halfD = depth / 2;
 
-    // 58 cm PAX carcass behind 8 cm sliding door zone (scales cleanly if depth overridden)
-    const doorZoneDepth = Math.min(0.080, depth * 0.14);
-    const carcassDepth = depth - doorZoneDepth; // 0.580 m at 66 cm depth
-    const carcassBackZ = -halfD;                // -0.330 m
-    const carcassFrontZ = carcassBackZ + carcassDepth; // +0.250 m
+    // Shallow PAX (35.6 cm carcass + 8.4 cm HASVIK rail & doors = 44 cm) or deep PAX (57.6 + 8.4 = 66 cm)
+    const doorZoneDepth = Math.min(0.084, depth * 0.24);
+    const carcassDepth = depth - doorZoneDepth; // 0.356 m at 44 cm depth
+    const carcassBackZ = -halfD;                // -0.220 m
+    const carcassFrontZ = carcassBackZ + carcassDepth; // +0.136 m
     const carcassCenterZ = (carcassBackZ + carcassFrontZ) / 2;
 
     const panelT = 0.018;       // 18 mm IKEA PAX side/top/bottom panels
@@ -559,68 +559,144 @@ export const wardrobePaxHasvikPrefab: AssetPrefabDefinition = {
         );
       }
 
-      // KOMPLEMENT oval clothes hanging rail + end brackets
-      const railY = topShelfY - 0.075;
-      const railZ = shelfCenterZ + 0.015;
-      const railGeo = new THREE.CylinderGeometry(0.011, 0.011, leftInnerW - 0.012, 16);
-      railGeo.rotateZ(Math.PI / 2);
-      railGeo.scale(1, 1.35, 0.85); // oval KOMPLEMENT profile
-      const railMesh = new THREE.Mesh(railGeo, railBarMat);
-      railMesh.name = 'komplement_clothes_rail_left';
-      railMesh.position.set(leftCX, railY, railZ);
-      group.add(railMesh);
-
-      // End brackets
-      for (const side of [-1, 1] as const) {
-        addBox(
-          group,
-          `komplement_rail_bracket_${side < 0 ? 'l' : 'r'}`,
-          0.012,
-          0.044,
-          0.032,
-          side < 0 ? leftInnerMinX + 0.006 : leftInnerMaxX - 0.006,
-          railY + 0.006,
-          railZ,
-          railBarMat
-        );
-      }
-
-      // 8 softly styled hanging garments on slim wooden hangers
-      const garmentSpecs = [
-        { frac: 0.12, h: 0.86, thick: 0.042, depth: 0.41, matIdx: 4 },
-        { frac: 0.23, h: 0.78, thick: 0.036, depth: 0.39, matIdx: 0 },
-        { frac: 0.34, h: 0.82, thick: 0.038, depth: 0.40, matIdx: 1 },
-        { frac: 0.46, h: 0.74, thick: 0.035, depth: 0.38, matIdx: 3 },
-        { frac: 0.58, h: 0.88, thick: 0.044, depth: 0.41, matIdx: 2 },
-        { frac: 0.70, h: 0.76, thick: 0.036, depth: 0.39, matIdx: 0 },
-        { frac: 0.82, h: 0.84, thick: 0.040, depth: 0.40, matIdx: 6 },
-        { frac: 0.91, h: 0.72, thick: 0.034, depth: 0.38, matIdx: 5 },
-      ];
+      // Hanging rail layout adapts automatically to shallow (35 cm -> twin front-to-back pull-out rails)
+      // vs deep (58 cm -> full-width side-to-side oval rail) PAX carcasses
+      const railY = topShelfY - 0.068;
+      const railZ = shelfCenterZ + 0.008;
       const maxHangH = Math.max(0.35, railY - lowerShelfY - 0.14);
 
-      garmentSpecs.forEach((g, idx) => {
-        const gx = leftInnerMinX + leftInnerW * g.frac;
-        const gh = Math.min(g.h, maxHangH);
-        const gd = Math.min(g.depth, shelfDepth - 0.09);
+      if (carcassDepth < 0.45) {
+        // Shallow 35 cm PAX: 2 parallel KOMPLEMENT uittrekbare kledingroedes (front-to-back)
+        // with garments hanging forward-facing inside the shallow 35 cm depth
+        const pullRailLen = shelfDepth - 0.045;
+        const railColXs = [leftCX - leftInnerW * 0.24, leftCX + leftInnerW * 0.24];
+        const garmentW = leftInnerW * 0.40; // ~38.5 cm compact shoulders parallel to X
 
-        // Hanger bar
-        addBox(
-          group,
-          `pax_hanger_${idx}`,
-          0.010,
-          0.012,
-          gd * 0.92,
-          gx,
-          railY - 0.055,
-          railZ,
-          hangerWoodMat
-        );
-        // Draped garment torso
-        const cloth = createFoldedGarmentMesh(g.thick, gh, gd, garmentMats[g.matIdx]);
-        cloth.name = `pax_garment_hang_${idx}`;
-        cloth.position.set(gx, railY - 0.065 - gh / 2, railZ);
-        group.add(cloth);
-      });
+        railColXs.forEach((rx, colIdx) => {
+          // Pull-out rail bar along Z
+          const pullRailGeo = new THREE.CylinderGeometry(0.009, 0.009, pullRailLen, 14);
+          pullRailGeo.rotateX(Math.PI / 2);
+          const pullRail = new THREE.Mesh(pullRailGeo, railBarMat);
+          pullRail.name = `komplement_pullout_rail_${colIdx}`;
+          pullRail.position.set(rx, railY, shelfCenterZ);
+          group.add(pullRail);
+
+          // Top mounting bracket anchored under the top shelf
+          addBox(
+            group,
+            `komplement_pullout_mount_${colIdx}`,
+            0.030,
+            0.045,
+            pullRailLen * 0.85,
+            rx,
+            topShelfY - panelT / 2 - 0.0225,
+            shelfCenterZ,
+            railBarMat
+          );
+
+          // 4 neatly spaced forward-facing garments per pull-out rail
+          const stackSpecs =
+            colIdx === 0
+              ? [
+                  { zFrac: 0.18, h: 0.84, matIdx: 4 },
+                  { zFrac: 0.40, h: 0.78, matIdx: 0 },
+                  { zFrac: 0.62, h: 0.82, matIdx: 1 },
+                  { zFrac: 0.82, h: 0.76, matIdx: 3 },
+                ]
+              : [
+                  { zFrac: 0.18, h: 0.86, matIdx: 2 },
+                  { zFrac: 0.40, h: 0.75, matIdx: 0 },
+                  { zFrac: 0.62, h: 0.80, matIdx: 6 },
+                  { zFrac: 0.82, h: 0.72, matIdx: 5 },
+                ];
+
+          const zSpanStart = intBackZ + 0.032;
+          const zSpanLen = shelfDepth - 0.068;
+
+          stackSpecs.forEach((g, gIdx) => {
+            const gz = zSpanStart + zSpanLen * g.zFrac;
+            const gh = Math.min(g.h, maxHangH);
+            // Slim wooden hanger bar parallel to X
+            addBox(
+              group,
+              `pax_hanger_${colIdx}_${gIdx}`,
+              garmentW * 0.90,
+              0.011,
+              0.010,
+              rx,
+              railY - 0.048,
+              gz,
+              hangerWoodMat
+            );
+            // Forward-facing hung garment slab
+            const cloth = createFoldedGarmentMesh(
+              garmentW,
+              gh,
+              0.036,
+              garmentMats[g.matIdx]
+            );
+            cloth.name = `pax_garment_hang_${colIdx}_${gIdx}`;
+            cloth.position.set(rx, railY - 0.056 - gh / 2, gz);
+            group.add(cloth);
+          });
+        });
+      } else {
+        // Deep 58 cm PAX: full-width oval KOMPLEMENT clothes rail + side-to-side garments
+        const railGeo = new THREE.CylinderGeometry(0.011, 0.011, leftInnerW - 0.012, 16);
+        railGeo.rotateZ(Math.PI / 2);
+        railGeo.scale(1, 1.35, 0.85);
+        const railMesh = new THREE.Mesh(railGeo, railBarMat);
+        railMesh.name = 'komplement_clothes_rail_left';
+        railMesh.position.set(leftCX, railY, railZ);
+        group.add(railMesh);
+
+        for (const side of [-1, 1] as const) {
+          addBox(
+            group,
+            `komplement_rail_bracket_${side < 0 ? 'l' : 'r'}`,
+            0.012,
+            0.044,
+            0.032,
+            side < 0 ? leftInnerMinX + 0.006 : leftInnerMaxX - 0.006,
+            railY + 0.006,
+            railZ,
+            railBarMat
+          );
+        }
+
+        const garmentSpecs = [
+          { frac: 0.12, h: 0.86, thick: 0.042, depth: 0.41, matIdx: 4 },
+          { frac: 0.23, h: 0.78, thick: 0.036, depth: 0.39, matIdx: 0 },
+          { frac: 0.34, h: 0.82, thick: 0.038, depth: 0.40, matIdx: 1 },
+          { frac: 0.46, h: 0.74, thick: 0.035, depth: 0.38, matIdx: 3 },
+          { frac: 0.58, h: 0.88, thick: 0.044, depth: 0.41, matIdx: 2 },
+          { frac: 0.70, h: 0.76, thick: 0.036, depth: 0.39, matIdx: 0 },
+          { frac: 0.82, h: 0.84, thick: 0.040, depth: 0.40, matIdx: 6 },
+          { frac: 0.91, h: 0.72, thick: 0.034, depth: 0.38, matIdx: 5 },
+        ];
+
+        garmentSpecs.forEach((g, idx) => {
+          const gx = leftInnerMinX + leftInnerW * g.frac;
+          const gh = Math.min(g.h, maxHangH);
+          const gd = Math.min(g.depth, shelfDepth - 0.09);
+
+          addBox(
+            group,
+            `pax_hanger_${idx}`,
+            0.010,
+            0.012,
+            gd * 0.92,
+            gx,
+            railY - 0.055,
+            railZ,
+            hangerWoodMat
+          );
+          const cloth = createFoldedGarmentMesh(g.thick, gh, gd, garmentMats[g.matIdx]);
+          cloth.name = `pax_garment_hang_${idx}`;
+          cloth.position.set(gx, railY - 0.065 - gh / 2, railZ);
+          group.add(cloth);
+        });
+      }
     }
 
     // --- 4b. RIGHT BAY: 4 KOMPLEMENT Shelves with Folded Clothes + 3 Bottom Drawers ---
@@ -670,7 +746,7 @@ export const wardrobePaxHasvikPrefab: AssetPrefabDefinition = {
       // Folded sweater/knitwear stacks on the shelves
       const stackColOffsets = [-rightInnerW * 0.25, rightInnerW * 0.25];
       const stackW = rightInnerW * 0.34;
-      const stackD = shelfDepth * 0.62;
+      const stackD = Math.min(0.28, shelfDepth * 0.72);
 
       const shelfStacks: Array<{ shelfIdx: number; colIdx: number; colors: number[] }> = [
         { shelfIdx: 0, colIdx: 0, colors: [5, 5, 4] },
