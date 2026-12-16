@@ -622,11 +622,11 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: 'dresser_malaga_oak',
     label: 'Dressoir Calicosy MALAGA Licht Hout (120 × 40 × 72 cm)',
     floor: 'first',
-    positionXZ: [2.85, -0.625],
+    positionXZ: [2.35, -0.625],
     rotationDeg: 180,
     provenance: 'user_supplied',
     source:
-      'Calicosy MALAGA dressoir licht hout (Leen Bakker, EAN 3456850148831, 120 × 40 × 72 cm: 58 cm kast + 14 cm zwarte metalen poten, afgeronde lamellen-zijkanten, zwart dubbel blad, 2 push-to-open deuren), geplaatst tegen de voorgevel (X = 2.25..3.45 m, Z = -0.425 m) tussen Draaifauteuil Léa (+57.6 cm) en het Frans balkon (+8.0 cm)',
+      'Calicosy MALAGA dressoir licht hout (Leen Bakker, EAN 3456850148831, 120 × 40 × 72 cm: 58 cm kast + 14 cm zwarte metalen poten, afgeronde lamellen-zijkanten, zwart dubbel blad, 2 push-to-open deuren), geplaatst tegen de voorgevel (X = 1.75..2.95 m, Z = -0.425 m) tussen Draaifauteuil Léa (+7.6 cm) en het Frans balkon (+58.0 cm)',
   },
   {
     id: 'gf_hal_meterkast',

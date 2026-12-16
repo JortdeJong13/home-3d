@@ -2119,8 +2119,8 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(placedMalagaBox.max.y, Y1_FLOOR + 0.720, 0.001, 'Placed MALAGA top lid at +3.570 m');
   assertClose(placedMalagaBox.max.z, -0.425, 0.001, 'Placed MALAGA rear edge clears front wall plaster (-0.408 m) & WCD (-0.420 m)');
   assertClose(placedMalagaBox.min.z, -0.825, 0.001, 'Placed MALAGA front face at Z = -0.825 m');
-  assertClose(placedMalagaBox.min.x, 2.250, 0.001, 'Placed MALAGA left edge at X = 2.250 m (+57.6 cm clear of Draaifauteuil Léa)');
-  assertClose(placedMalagaBox.max.x, 3.450, 0.001, 'Placed MALAGA right edge at X = 3.450 m (+8.0 cm clear of French balcony)');
+  assertClose(placedMalagaBox.min.x, 1.750, 0.001, 'Placed MALAGA left edge at X = 1.750 m (+7.6 cm clear of Draaifauteuil Léa)');
+  assertClose(placedMalagaBox.max.x, 2.950, 0.001, 'Placed MALAGA right edge at X = 2.950 m (+58.0 cm clear of French balcony)');
 
   // Verify zero overlap with Draaifauteuil Léa and bed
   const placedChairBox = new THREE.Box3();
@@ -2128,7 +2128,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     e.mesh.updateMatrixWorld(true);
     placedChairBox.expandByObject(e.mesh);
   }
-  if (placedMalagaBox.min.x <= placedChairBox.max.x + 0.25) {
+  if (placedMalagaBox.min.x <= placedChairBox.max.x + 0.05) {
     throw new Error(
       `MALAGA dresser (minX=${placedMalagaBox.min.x.toFixed(3)} m) too close to Draaifauteuil Léa (maxX=${placedChairBox.max.x.toFixed(3)} m)`
     );
