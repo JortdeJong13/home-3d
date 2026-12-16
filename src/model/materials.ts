@@ -210,7 +210,7 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     roughness: 0.92,
     metalness: 0.0,
   },
-  // Berging 2K Epoxy Garage Floor Coating (Inno Coatings Garagevloer Coating 2K, zijdemat RAL 7040 Venstergrijs)
+  // Berging Simple 2K Epoxy Floor Coating (ProCoat 2K 210, RAL 7042 Verkeersgrijs A)
   floor_berging_coating: {
     colorDay: '#ffffff',
     colorNight: '#626770',

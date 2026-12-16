@@ -1,15 +1,14 @@
 import * as THREE from 'three';
 
 /**
- * Procedural 2K Epoxy Garage Floor Coating Texture (Inno Coatings Garagevloer Coating 2K,
- * zijdemat RAL 7040 Venstergrijs / middengrijs with subtle fine polypropylene antislip grain).
+ * Procedural Simple 2K Epoxy Floor Coating Texture (ProCoat 2K 210, RAL 7042 Verkeersgrijs A).
  *
  * Designed for the attached Berging (~18.4 m²) in Bouwnummer 55:
  * - Seamless periodic 2.00 × 2.00 m world-space tile (zero repeat seams, no grout lines)
- * - Clean neutral-cool mid-grey RAL 7040 albedo (~#9fa5aa) calibrated for shaded interior lighting
- * - Very subtle hand-rolled coating tonal veil + restrained micro-antislip speckling
- * - Tactile satin-matte micro-relief (`normalMap` + `roughnessMap`) so grazing sunlight reads
- *   as a rolled zijdemat 2K epoxy finish rather than flat plastic or raw concrete.
+ * - Clean neutral mid-grey RAL 7042 albedo (~#989c9f) calibrated for shaded interior lighting
+ * - Subtle smooth hand-rolled 2-coat epoxy sheen without decorative flakes
+ * - Gentle tactile micro-relief (`normalMap` + `roughnessMap`) reflecting the lightly rolled
+ *   2K epoxy coating over a zandcement screed.
  *
  * Uses THREE.DataTexture so it runs identically in both the browser and Node.js.
  */
@@ -118,10 +117,10 @@ export function getBergingCoatingTextures(): BergingCoatingTextureSet {
   const roughnessData = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
   const heightField = new Float32Array(TEX_SIZE * TEX_SIZE);
 
-  // Base RAL 7040 Venstergrijs lifted slightly for clean legibility inside shaded berging
-  const BASE_R = 159;
-  const BASE_G = 165;
-  const BASE_B = 170;
+  // Base RAL 7042 Verkeersgrijs A lifted slightly for clean legibility inside shaded berging
+  const BASE_R = 152;
+  const BASE_G = 156;
+  const BASE_B = 159;
 
   for (let py = 0; py < TEX_SIZE; py++) {
     const vNorm = (py + 0.5) / TEX_SIZE;
@@ -133,30 +132,17 @@ export function getBergingCoatingTextures(): BergingCoatingTextureSet {
       const rollerBroad = periodicFbm2D(uNorm, vNorm, 3, 3, 17);
       const rollerPass = periodicValueNoise2D(uNorm, vNorm, 8, 53);
       const subtleScuff = periodicFbm2D(uNorm, vNorm, 12, 2, 97);
-
-      // 2. Fine antislip / underlying screed micro-texture (very low-contrast in albedo)
       const fineGrain = hash2D(px, py, 131);
-      const microFleckRoll = hash2D(px, py, 193);
 
-      let tonalShift =
-        (rollerBroad - 0.5) * 6.5 +
-        (rollerPass - 0.5) * 3.0 +
-        (subtleScuff - 0.5) * 2.5 +
-        (fineGrain - 0.5) * 3.2;
-
-      // Whisper-subtle antislip mineral/flake micro-specks (~2.5% coverage)
-      let fleckBump = 0;
-      if (microFleckRoll > 0.986) {
-        tonalShift += 12.0; // Tiny pale-grey mineral speck
-        fleckBump = 0.22;
-      } else if (microFleckRoll < 0.012) {
-        tonalShift -= 11.0; // Tiny deeper slate speck
-        fleckBump = 0.16;
-      }
+      const tonalShift =
+        (rollerBroad - 0.5) * 5.5 +
+        (rollerPass - 0.5) * 2.5 +
+        (subtleScuff - 0.5) * 2.0 +
+        (fineGrain - 0.5) * 2.4;
 
       const r = Math.round(clamp(BASE_R + tonalShift, 0, 255));
       const g = Math.round(clamp(BASE_G + tonalShift * 0.99, 0, 255));
-      const b = Math.round(clamp(BASE_B + tonalShift * 0.97, 0, 255));
+      const b = Math.round(clamp(BASE_B + tonalShift * 0.98, 0, 255));
 
       const pIdx = py * TEX_SIZE + px;
       const idx = pIdx * 4;
@@ -165,16 +151,15 @@ export function getBergingCoatingTextures(): BergingCoatingTextureSet {
       albedoData[idx + 2] = b;
       albedoData[idx + 3] = 255;
 
-      // 3. Tactile rolled 2K epoxy orange-peel + fine antislip heightfield
+      // 2. Smooth rolled 2K epoxy orange-peel over zandcement heightfield
       const orangePeel = periodicFbm2D(uNorm, vNorm, 24, 3, 223);
-      const antislipStipple = periodicValueNoise2D(uNorm, vNorm, 96, 271);
+      const screedMicro = periodicValueNoise2D(uNorm, vNorm, 96, 271);
       const h = clamp(
         0.5 +
-          (rollerBroad - 0.5) * 0.16 +
-          (orangePeel - 0.5) * 0.34 +
-          (antislipStipple - 0.5) * 0.28 +
-          (fineGrain - 0.5) * 0.14 +
-          fleckBump,
+          (rollerBroad - 0.5) * 0.14 +
+          (orangePeel - 0.5) * 0.30 +
+          (screedMicro - 0.5) * 0.22 +
+          (fineGrain - 0.5) * 0.10,
         0,
         1
       );

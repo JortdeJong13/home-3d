@@ -1512,7 +1512,40 @@ export function instantiateOpeningPrefab3D(
     }
 
     case 'door_berging_garage_double': {
-      addExteriorDoorThreshold('floor_berging_coating');
+      // Garage threshold across the 20 cm front wall:
+      // - Inside up to the closed kanteldeur bottom seal (z = -0.100 .. -0.010 m): coated berging floor
+      // - Outer reveal under/in front of the steel door (z = -0.010 .. +0.102 m): dark anthracite concrete/stone sill
+      //   (matching Technische omschrijving §25 anthracite onderdorpels & rear berging door sill — never white!)
+      {
+        const floorHeight = 0.03;
+        const centerY = -op.height / 2 - 0.01; // Top surface at Y = +0.005 m, flush with berging floor
+        const zInnerStart = -wallThickness / 2;
+        const zSplit = frameCenterZ;
+        const zOuterEnd = wallThickness / 2 + 0.002;
+
+        const interiorDepth = zSplit - zInnerStart;
+        if (interiorDepth > 0.005) {
+          const interiorStripGeo = new THREE.BoxGeometry(op.width, floorHeight, interiorDepth);
+          applyScaledLocalBergingCoatingUVs(interiorStripGeo, op.width, floorHeight, interiorDepth);
+          const interiorStrip = new THREE.Mesh(interiorStripGeo, getMat('floor_berging_coating'));
+          interiorStrip.name = `${op.id}_interior_threshold`;
+          interiorStrip.position.set(0, centerY, (zInnerStart + zSplit) / 2);
+          interiorStrip.receiveShadow = true;
+          group.add(interiorStrip);
+        }
+
+        const sillDepth = zOuterEnd - zSplit;
+        if (sillDepth > 0.005) {
+          const outerSill = new THREE.Mesh(
+            new THREE.BoxGeometry(op.width, floorHeight, sillDepth),
+            getMat('roof_tile_anthracite')
+          );
+          outerSill.name = `${op.id}_anthracite_sill`;
+          outerSill.position.set(0, centerY, (zSplit + zOuterEnd) / 2);
+          outerSill.receiveShadow = true;
+          group.add(outerSill);
+        }
+      }
       // 1. Red-brown facade brick soldier course (rollaag) ONLY across the top, matching front door arch relief (0.044 m)
       buildTopBrickRollaag(group, getMat, registerMesh, {
         id: `${op.id}_top_rollaag`,

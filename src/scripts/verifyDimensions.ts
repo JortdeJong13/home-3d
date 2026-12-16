@@ -1884,29 +1884,47 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   );
 }
 
-// Verify Berging 2K Epoxy Floor Coating (RAL 7040 Venstergrijs zijdemat)
+// Verify Unified Berging 2K Epoxy Floor Coating (RAL 7042) & Anthracite Garage Threshold
 {
-  console.log('\nVerifying Berging 2K Epoxy Garage Floor Coating (RAL 7040):');
-  for (const roomId of ['room_gf_berging', 'room_gf_berging_rear_widening']) {
-    const entry = house.meshRegistry.find((e) => e.mesh.userData.id === roomId);
-    if (!entry) {
-      throw new Error(`Missing berging floor mesh "${roomId}" in meshRegistry`);
-    }
-    if (entry.materialId !== 'floor_berging_coating') {
-      throw new Error(`Expected "${roomId}" to use materialId "floor_berging_coating", got "${entry.materialId}"`);
-    }
-    const mat = entry.mesh.material as THREE.MeshStandardMaterial;
-    if (!mat.map || !mat.normalMap || !mat.roughnessMap) {
-      throw new Error(`"${roomId}" material floor_berging_coating must have map, normalMap, and roughnessMap`);
-    }
+  console.log('\nVerifying Unified Berging 2K Epoxy Floor Coating (RAL 7042) & Garage Threshold:');
+  const bergingEntry = house.meshRegistry.find((e) => e.mesh.userData.id === 'room_gf_berging');
+  if (!bergingEntry) {
+    throw new Error('Missing unified berging floor mesh "room_gf_berging" in meshRegistry');
   }
+  if (house.meshRegistry.some((e) => e.mesh.userData.id === 'room_gf_berging_rear_widening')) {
+    throw new Error('Legacy split mesh "room_gf_berging_rear_widening" should be merged into room_gf_berging');
+  }
+  if (bergingEntry.materialId !== 'floor_berging_coating') {
+    throw new Error(`Expected "room_gf_berging" to use materialId "floor_berging_coating", got "${bergingEntry.materialId}"`);
+  }
+  const mat = bergingEntry.mesh.material as THREE.MeshStandardMaterial;
+  if (!mat.map || !mat.normalMap || !mat.roughnessMap) {
+    throw new Error('"room_gf_berging" material floor_berging_coating must have map, normalMap, and roughnessMap');
+  }
+  bergingEntry.mesh.updateMatrixWorld(true);
+  const bBox = new THREE.Box3().setFromObject(bergingEntry.mesh);
+  assertClose(bBox.min.x, -3.190, 0.001, 'Unified berging floor left edge X = -3.190 m');
+  assertClose(bBox.max.x, 0.250, 0.001, 'Unified berging floor rear-widening right edge X = +0.250 m');
+  assertClose(bBox.min.z, -13.640, 0.001, 'Unified berging floor rear edge Z = -13.640 m');
+  assertClose(bBox.max.z, -7.930, 0.001, 'Unified berging floor front edge Z = -7.930 m');
+  assertClose(bBox.max.y, 0.005, 0.0005, 'Unified berging floor top surface Y = +0.005 m');
+
+  const garageInnerThresh = house.root.getObjectByName('gf_door_berging_front_interior_threshold') as THREE.Mesh | undefined;
+  const garageOuterSill = house.root.getObjectByName('gf_door_berging_front_anthracite_sill') as THREE.Mesh | undefined;
+  if (!garageInnerThresh || !garageOuterSill) {
+    throw new Error('Missing garage door threshold meshes (interior_threshold / anthracite_sill)');
+  }
+  if ((garageOuterSill.material as THREE.MeshStandardMaterial).name !== 'roof_tile_anthracite') {
+    throw new Error('Garage door outer sill must use dark anthracite material (roof_tile_anthracite), not white');
+  }
+
   const bergingWallInner = house.meshRegistry.find((e) => e.mesh.userData.id === 'gf_berging_left_inner');
   if (bergingWallInner && bergingWallInner.materialId !== 'floor_berging_concrete') {
     throw new Error(
       `Expected berging interior walls to remain floor_berging_concrete, got ${bergingWallInner.materialId}`
     );
   }
-  console.log('  ✓ Confirmed both berging floor slabs use textured floor_berging_coating while interior walls stay unpainted concrete');
+  console.log('  ✓ Confirmed single seamless L-shaped berging floor (18.41 m²) + coated inner threshold & anthracite garage sill');
 }
 
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');
