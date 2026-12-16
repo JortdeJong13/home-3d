@@ -548,7 +548,7 @@ export const dresserMalagaOakPrefab: AssetPrefabDefinition = {
     const slatCount = 20;
     const slatGrooveDepth = 0.0055; // 5.5 mm crisp vertical groove depth
     const coreOuterR = endRadius - slatGrooveDepth; // 0.1945 m
-    const coreInnerR = endRadius - 0.015; // 0.185 m
+    const coreInnerR = endRadius - 0.022; // 0.178 m — seamlessly meets interior side walls & rear panel
     const slatBackR = coreOuterR - 0.0012; // overlaps core by 1.2 mm -> zero gaps
 
     for (const side of [-1, 1] as const) {

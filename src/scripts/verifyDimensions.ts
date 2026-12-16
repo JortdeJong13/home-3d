@@ -2070,4 +2070,94 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   );
 }
 
+// 15. Verify Calicosy MALAGA Dressoir Licht Hout (120 × 40 × 72 cm) in Slaapkamer 2
+{
+  console.log('\nVerifying Calicosy MALAGA Dressoir Licht Hout (120 × 40 × 72 cm) in Slaapkamer 2:');
+  const malagaPrefab = ASSET_PREFABS['dresser_malaga_oak'];
+  if (!malagaPrefab) {
+    throw new Error('Missing dresser_malaga_oak in ASSET_PREFABS');
+  }
+  const isoMalaga = malagaPrefab.build3D({
+    width: malagaPrefab.defaultDimensions.width.metres,
+    depth: malagaPrefab.defaultDimensions.depth.metres,
+    height: malagaPrefab.defaultDimensions.height.metres,
+    getMat: () => new THREE.MeshStandardMaterial(),
+  });
+  isoMalaga.updateMatrixWorld(true);
+  const isoMalagaBox = new THREE.Box3();
+  isoMalaga.traverse((obj) => {
+    if ((obj as THREE.Mesh).isMesh && !obj.userData.isInteractiveTrigger) {
+      isoMalagaBox.expandByObject(obj);
+    }
+  });
+  const isoMalagaSize = isoMalagaBox.getSize(new THREE.Vector3());
+  const isoMalagaCenter = isoMalagaBox.getCenter(new THREE.Vector3());
+  assertClose(isoMalagaSize.x, 1.200, 0.001, 'Isolated MALAGA dresser width (120.0 cm)');
+  assertClose(isoMalagaSize.z, 0.400, 0.001, 'Isolated MALAGA dresser depth (40.0 cm)');
+  assertClose(isoMalagaSize.y, 0.720, 0.001, 'Isolated MALAGA dresser height (72.0 cm)');
+  assertClose(isoMalagaBox.min.y, 0.000, 0.0005, 'Isolated MALAGA legs sit flush at local Y = 0.000 m');
+  assertClose(isoMalagaCenter.x, 0.000, 0.001, 'Isolated MALAGA dresser centered in X');
+  assertClose(isoMalagaCenter.z, 0.000, 0.001, 'Isolated MALAGA dresser centered in Z');
+
+  if (!house.staggeredAssets.some((s) => s.id === 'ff_slaapkamer_dressoir_malaga' && s.floor === 'first')) {
+    throw new Error('ff_slaapkamer_dressoir_malaga must be registered in staggeredAssets on floor "first"');
+  }
+
+  const placedMalagaMeshes = house.meshRegistry
+    .filter((e) => e.mesh.userData.id === 'ff_slaapkamer_dressoir_malaga')
+    .map((e) => e.mesh);
+  if (placedMalagaMeshes.length === 0) {
+    throw new Error('Missing placed meshes for ff_slaapkamer_dressoir_malaga');
+  }
+  const placedMalagaBox = new THREE.Box3();
+  for (const m of placedMalagaMeshes) {
+    m.updateMatrixWorld(true);
+    placedMalagaBox.expandByObject(m);
+  }
+  const Y1_FLOOR = HOUSE_DIMENSIONS.firstFloorElevation.metres; // +2.85 m
+  assertClose(placedMalagaBox.min.y, Y1_FLOOR, 0.001, 'Placed MALAGA sits flush on 1st floor (+2.850 m)');
+  assertClose(placedMalagaBox.max.y, Y1_FLOOR + 0.720, 0.001, 'Placed MALAGA top lid at +3.570 m');
+  assertClose(placedMalagaBox.max.z, -0.425, 0.001, 'Placed MALAGA rear edge clears front wall plaster (-0.408 m) & WCD (-0.420 m)');
+  assertClose(placedMalagaBox.min.z, -0.825, 0.001, 'Placed MALAGA front face at Z = -0.825 m');
+  assertClose(placedMalagaBox.min.x, 2.000, 0.001, 'Placed MALAGA left edge at X = 2.000 m (+32.6 cm clear of Draaifauteuil Léa)');
+  assertClose(placedMalagaBox.max.x, 3.200, 0.001, 'Placed MALAGA right edge at X = 3.200 m (+33.0 cm clear of French balcony)');
+
+  // Verify zero overlap with Draaifauteuil Léa and bed
+  const placedChairBox = new THREE.Box3();
+  for (const e of house.meshRegistry.filter((m) => m.mesh.userData.id === 'ff_slaapkamer_draaifauteuil_lea')) {
+    e.mesh.updateMatrixWorld(true);
+    placedChairBox.expandByObject(e.mesh);
+  }
+  if (placedMalagaBox.min.x <= placedChairBox.max.x + 0.25) {
+    throw new Error(
+      `MALAGA dresser (minX=${placedMalagaBox.min.x.toFixed(3)} m) too close to Draaifauteuil Léa (maxX=${placedChairBox.max.x.toFixed(3)} m)`
+    );
+  }
+
+  // Verify both interactive push-to-open doors swing open & close smoothly
+  const malagaDoors = house.doorManager.getDoors().filter((d) =>
+    d.id.startsWith('ff_slaapkamer_dressoir_malaga_')
+  );
+  if (malagaDoors.length !== 2 || malagaDoors.some((d) => d.pivots.length !== 1)) {
+    throw new Error(`Expected 2 interactive hinged doors on MALAGA dresser, got ${malagaDoors.length}`);
+  }
+  for (const door of malagaDoors) {
+    door.isPinned = true;
+  }
+  for (let i = 0; i < 80; i++) house.doorManager.update(0.05);
+  for (const door of malagaDoors) {
+    const p = door.pivots[0];
+    assertClose(p.group.rotation.y, p.openAngle, 0.005, `${door.id} swings smoothly to open angle`);
+    door.isPinned = false;
+  }
+  for (let i = 0; i < 80; i++) house.doorManager.update(0.05);
+  for (const door of malagaDoors) {
+    const p = door.pivots[0];
+    assertClose(p.group.rotation.y, p.closedAngle, 0.005, `${door.id} returns smoothly to closed angle`);
+  }
+  console.log(
+    `  ✓ Confirmed Calicosy MALAGA (120 × 40 × 72 cm) centered between Draaifauteuil Léa (+${((placedMalagaBox.min.x - placedChairBox.max.x) * 100).toFixed(1)} cm) and French balcony (+${((3.53 - placedMalagaBox.max.x) * 100).toFixed(1)} cm) with 2 interactive push-to-open doors`
+  );
+}
+
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');

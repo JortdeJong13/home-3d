@@ -29,6 +29,7 @@ import { bedLivsonNo6Prefab } from './items/bedLivsonNo6';
 import { nightstandLivsonNo6Prefab } from './items/nightstandLivsonNo6';
 import { swivelChairLeaBronzePrefab } from './items/swivelChairLeaBronze';
 import { wardrobePaxHasvikPrefab } from './items/wardrobePaxHasvik';
+import { dresserMalagaOakPrefab } from './items/dresserMalagaOak';
 import { indoorPlantFicusPrefab } from './items/indoorPlantFicus';
 import {
   solarPanelAikoPrefab,
@@ -86,6 +87,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   nightstand_livson_no6: nightstandLivsonNo6Prefab,
   swivel_chair_lea_bronze: swivelChairLeaBronzePrefab,
   wardrobe_pax_hasvik_200: wardrobePaxHasvikPrefab,
+  dresser_malaga_oak: dresserMalagaOakPrefab,
   indoor_plant_ficus_elastica: indoorPlantFicusPrefab,
   solar_panel_aiko_475: solarPanelAikoPrefab,
   solar_mounting_rack_5x2: solarMountingRackPrefab,
@@ -614,6 +616,17 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     provenance: 'user_supplied',
     source:
       'IKEA PAX / HASVIK ondiepe kledingkast met schuifdeuren grijsbeige/grijsbeige (200 × 44 × 201 cm, 35 cm basiselement + schuifdeuren) strak in de linksachterhoek van Slaapkamer 2 (X = 0.412..2.412 m, Z = -3.836..-3.396 m; 4 mm schaduwvoeg uit linkerzijgevel & trapwand, 60 cm vrij van slaapkamerdeur en 74 cm vrij voor zijraam)',
+  },
+  {
+    id: 'ff_slaapkamer_dressoir_malaga',
+    prefabId: 'dresser_malaga_oak',
+    label: 'Dressoir Calicosy MALAGA Licht Hout (120 × 40 × 72 cm)',
+    floor: 'first',
+    positionXZ: [2.60, -0.625],
+    rotationDeg: 180,
+    provenance: 'user_supplied',
+    source:
+      'Calicosy MALAGA dressoir licht hout (Leen Bakker, EAN 3456850148831, 120 × 40 × 72 cm: 58 cm kast + 14 cm zwarte metalen poten, afgeronde lamellen-zijkanten, zwart dubbel blad, 2 push-to-open deuren), exact gecentreerd tegen de voorgevel (Z = -0.425 m, recht voor de WCD op X = 2.59 m) tussen Draaifauteuil Léa (+32.6 cm) en het Frans balkon (+33.0 cm)',
   },
   {
     id: 'gf_hal_meterkast',
