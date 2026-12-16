@@ -2119,8 +2119,8 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(placedMalagaBox.max.y, Y1_FLOOR + 0.720, 0.001, 'Placed MALAGA top lid at +3.570 m');
   assertClose(placedMalagaBox.max.z, -0.425, 0.001, 'Placed MALAGA rear edge clears front wall plaster (-0.408 m) & WCD (-0.420 m)');
   assertClose(placedMalagaBox.min.z, -0.825, 0.001, 'Placed MALAGA front face at Z = -0.825 m');
-  assertClose(placedMalagaBox.min.x, 2.000, 0.001, 'Placed MALAGA left edge at X = 2.000 m (+32.6 cm clear of Draaifauteuil Léa)');
-  assertClose(placedMalagaBox.max.x, 3.200, 0.001, 'Placed MALAGA right edge at X = 3.200 m (+33.0 cm clear of French balcony)');
+  assertClose(placedMalagaBox.min.x, 2.250, 0.001, 'Placed MALAGA left edge at X = 2.250 m (+57.6 cm clear of Draaifauteuil Léa)');
+  assertClose(placedMalagaBox.max.x, 3.450, 0.001, 'Placed MALAGA right edge at X = 3.450 m (+8.0 cm clear of French balcony)');
 
   // Verify zero overlap with Draaifauteuil Léa and bed
   const placedChairBox = new THREE.Box3();
