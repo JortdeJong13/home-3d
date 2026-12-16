@@ -28,6 +28,7 @@ import { saquNemoTowelHookPrefab } from './items/saquNemoTowelHook';
 import { bedLivsonNo6Prefab } from './items/bedLivsonNo6';
 import { nightstandLivsonNo6Prefab } from './items/nightstandLivsonNo6';
 import { swivelChairLeaBronzePrefab } from './items/swivelChairLeaBronze';
+import { wardrobePaxHasvikPrefab } from './items/wardrobePaxHasvik';
 import { indoorPlantFicusPrefab } from './items/indoorPlantFicus';
 import {
   solarPanelAikoPrefab,
@@ -84,6 +85,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   bed_livson_no6_160x220: bedLivsonNo6Prefab,
   nightstand_livson_no6: nightstandLivsonNo6Prefab,
   swivel_chair_lea_bronze: swivelChairLeaBronzePrefab,
+  wardrobe_pax_hasvik_200: wardrobePaxHasvikPrefab,
   indoor_plant_ficus_elastica: indoorPlantFicusPrefab,
   solar_panel_aiko_475: solarPanelAikoPrefab,
   solar_mounting_rack_5x2: solarMountingRackPrefab,
@@ -601,6 +603,17 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     provenance: 'user_supplied',
     source:
       'DÉJA Living Draaifauteuil Léa (Leen Bakker art. 1000218873, 85 × 95 × 71 cm, zithoogte 41 cm, zitdiepte 58 cm) uitgevoerd in warm brons bouclé, diagonaal in de linkervoorhoek van Slaapkamer 2 (64 cm uit linker- en voorgevel voor ~11 cm vrije draairuimte)',
+  },
+  {
+    id: 'ff_slaapkamer_kledingkast_pax_hasvik',
+    prefabId: 'wardrobe_pax_hasvik_200',
+    label: 'IKEA PAX / HASVIK Kledingkast Schuifdeuren (200 × 66 × 201 cm · Grijsbeige)',
+    floor: 'first',
+    positionXZ: [1.65, -3.506],
+    rotationDeg: 0,
+    provenance: 'user_supplied',
+    source:
+      'IKEA PAX / HASVIK kledingkast met schuifdeuren grijsbeige/grijsbeige (200 × 66 × 201 cm, 200 cm brede uitvoering van s19562236) tegen trapwand Slaapkamer 2 (Z = -3.84 m, 24 cm uit linkerzijgevel voor gordijnen en 36 cm vrij van slaapkamerdeur)',
   },
   {
     id: 'gf_hal_meterkast',

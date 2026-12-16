@@ -1998,4 +1998,76 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   );
 }
 
+// 14. Verify IKEA PAX / HASVIK Sliding-Door Wardrobe (200 × 66 × 201 cm) in Slaapkamer 2
+{
+  console.log('\nVerifying IKEA PAX / HASVIK Wardrobe (200 × 66 × 201 cm) in Slaapkamer 2:');
+  const paxPrefab = ASSET_PREFABS['wardrobe_pax_hasvik_200'];
+  if (!paxPrefab) {
+    throw new Error('Missing wardrobe_pax_hasvik_200 in ASSET_PREFABS');
+  }
+  const isoPax = paxPrefab.build3D({
+    width: paxPrefab.defaultDimensions.width.metres,
+    depth: paxPrefab.defaultDimensions.depth.metres,
+    height: paxPrefab.defaultDimensions.height.metres,
+    getMat: () => new THREE.MeshStandardMaterial(),
+  });
+  isoPax.updateMatrixWorld(true);
+  const isoPaxBox = new THREE.Box3().setFromObject(isoPax);
+  const isoPaxSize = isoPaxBox.getSize(new THREE.Vector3());
+  const isoPaxCenter = isoPaxBox.getCenter(new THREE.Vector3());
+  assertClose(isoPaxSize.x, 2.000, 0.001, 'Isolated PAX / HASVIK width (200.0 cm)');
+  assertClose(isoPaxSize.z, 0.660, 0.001, 'Isolated PAX / HASVIK depth (66.0 cm)');
+  assertClose(isoPaxSize.y, 2.010, 0.001, 'Isolated PAX / HASVIK height (201.0 cm)');
+  assertClose(isoPaxBox.min.y, 0.000, 0.0005, 'Isolated PAX / HASVIK sits flush at local Y = 0.000 m');
+  assertClose(isoPaxCenter.x, 0.000, 0.001, 'Isolated PAX / HASVIK centered in X');
+  assertClose(isoPaxCenter.z, 0.000, 0.001, 'Isolated PAX / HASVIK centered in Z');
+
+  if (!house.staggeredAssets.some((s) => s.id === 'ff_slaapkamer_kledingkast_pax_hasvik' && s.floor === 'first')) {
+    throw new Error('ff_slaapkamer_kledingkast_pax_hasvik must be registered in staggeredAssets on floor "first"');
+  }
+
+  const placedPaxMeshes = house.meshRegistry
+    .filter((e) => e.mesh.userData.id === 'ff_slaapkamer_kledingkast_pax_hasvik')
+    .map((e) => e.mesh);
+  if (placedPaxMeshes.length === 0) {
+    throw new Error('Missing placed meshes for ff_slaapkamer_kledingkast_pax_hasvik');
+  }
+  const placedPaxBox = new THREE.Box3();
+  for (const m of placedPaxMeshes) {
+    m.updateMatrixWorld(true);
+    placedPaxBox.expandByObject(m);
+  }
+  const Y1_FLOOR = HOUSE_DIMENSIONS.firstFloorElevation.metres; // +2.85 m
+  assertClose(placedPaxBox.min.y, Y1_FLOOR, 0.001, 'Placed PAX / HASVIK sits flush on 1st floor (+2.850 m)');
+  assertClose(placedPaxBox.max.y, Y1_FLOOR + 2.010, 0.001, 'Placed PAX / HASVIK top rail at +4.860 m (59 cm under ceiling)');
+  assertClose(placedPaxBox.min.z, -3.836, 0.001, 'Placed PAX / HASVIK back 4 mm clear of stair wall Z = -3.840 m');
+  assertClose(placedPaxBox.max.z, -3.176, 0.001, 'Placed PAX / HASVIK front face at Z = -3.176 m');
+  assertClose(placedPaxBox.min.x, 0.650, 0.001, 'Placed PAX / HASVIK left edge at X = 0.650 m (+24.2 cm from left wall)');
+  assertClose(placedPaxBox.max.x, 2.650, 0.001, 'Placed PAX / HASVIK right edge at X = 2.650 m (+36.0 cm from door frame)');
+
+  const paxSlides = house.doorManager.getDoors().filter((d) =>
+    d.id.startsWith('ff_slaapkamer_kledingkast_pax_hasvik_')
+  );
+  if (paxSlides.length !== 2 || paxSlides.some((d) => !d.slides || d.slides.length !== 1)) {
+    throw new Error(`Expected 2 interactive sliding doors on PAX / HASVIK, got ${paxSlides.length}`);
+  }
+  for (const slideDoor of paxSlides) {
+    slideDoor.isPinned = true;
+  }
+  for (let i = 0; i < 80; i++) house.doorManager.update(0.05);
+  for (const slideDoor of paxSlides) {
+    const s = slideDoor.slides![0];
+    assertClose(s.group.position.x, s.openPos, 0.002, `${slideDoor.id} slides smoothly to open position`);
+    slideDoor.isPinned = false;
+  }
+  for (let i = 0; i < 80; i++) house.doorManager.update(0.05);
+  for (const slideDoor of paxSlides) {
+    const s = slideDoor.slides![0];
+    assertClose(s.group.position.x, s.closedPos, 0.002, `${slideDoor.id} returns smoothly to closed position`);
+  }
+  console.log(
+    `  ✓ Confirmed PAX / HASVIK (200 × 66 × 201 cm) in Slaapkamer 2 with 2 interactive sliding doors (+24.2 cm from left wall, +36.0 cm from door frame, +51.6 cm before side window)`
+  );
+}
+
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');
