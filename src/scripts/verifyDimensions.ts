@@ -6,7 +6,12 @@ import { OPENING_PREFABS } from '../geometry/componentCatalog';
 import { ASSET_PREFABS, PLACED_ASSETS } from '../assets/assetRegistry';
 import { SOLAR_ARRAY_SPEC } from '../assets/items/solarPanelsArray';
 import { buildHouseScene, getZolderRoofTopY, getZolderRoofUndersideY, ROOF_SPEC } from '../geometry/houseBuilder';
-import { applyScrollProgressToScene } from '../viewer/scrollTimeline';
+import {
+  FLOOR_STOPS,
+  MAGNETIC_SNAP_RADIUS,
+  applyScrollProgressToScene,
+  findMagneticSnapStop,
+} from '../viewer/scrollTimeline';
 import { createLightingRig, applyDayNightState } from '../viewer/dayNightController';
 
 function assertClose(actual: number, expected: number, tolerance: number, message: string) {
@@ -1946,6 +1951,51 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     );
   }
   console.log('  ✓ Confirmed single seamless L-shaped berging floor (18.41 m²), anthracite garage sill & clip-free rear door threshold');
+}
+
+// Verify Gentle Non-Oscillating Magnetic Floor Snap Helper
+{
+  console.log('\nVerifying Magnetic Floor Snap Behaviour:');
+  for (const stop of FLOOR_STOPS) {
+    if (findMagneticSnapStop(stop.progress) !== null) {
+      throw new Error(`Expected exact stop ${stop.id} (${stop.progress}) to be settled (null snap target)`);
+    }
+  }
+  const slightOvershoot = findMagneticSnapStop(0.255); // floor 1.02
+  if (slightOvershoot?.id !== 'ground') {
+    throw new Error(`Expected progress 0.255 (floor 1.02) to snap to "ground", got "${slightOvershoot?.id ?? 'null'}"`);
+  }
+  const slightUndershoot = findMagneticSnapStop(0.21); // floor 0.84
+  if (slightUndershoot?.id !== 'ground') {
+    throw new Error(`Expected progress 0.21 to snap to "ground", got "${slightUndershoot?.id ?? 'null'}"`);
+  }
+  const midTransition = findMagneticSnapStop(0.375); // halfway between ground and first
+  if (midTransition !== null) {
+    throw new Error(`Expected mid-transition progress 0.375 not to snap, got "${midTransition.id}"`);
+  }
+  const nearPlot = findMagneticSnapStop(0.03);
+  if (nearPlot?.id !== 'plot') {
+    throw new Error(`Expected progress 0.03 to snap to "plot", got "${nearPlot?.id ?? 'null'}"`);
+  }
+  const nearRoof = findMagneticSnapStop(0.97);
+  if (nearRoof?.id !== 'roof') {
+    throw new Error(`Expected progress 0.97 to snap to "roof", got "${nearRoof?.id ?? 'null'}"`);
+  }
+  // Verify pixel-rounded landing at ground stop hides first floor completely across viewport sizes
+  for (const maxScroll of [2760, 4141, 5520]) {
+    const snappedProgress = Math.round(0.25 * maxScroll) / maxScroll;
+    applyScrollProgressToScene(house, snappedProgress);
+    if (!house.groundGroup.visible || Math.abs(house.groundGroup.position.y) > 1e-6) {
+      throw new Error(`Ground floor not cleanly landed at maxScroll=${maxScroll} (progress=${snappedProgress})`);
+    }
+    if (house.firstGroup.visible) {
+      throw new Error(`First floor still visible at snapped ground stop (maxScroll=${maxScroll}, progress=${snappedProgress})`);
+    }
+  }
+  applyScrollProgressToScene(house, 1.0);
+  console.log(
+    `  ✓ Verified magnetic snap radius (±${(MAGNETIC_SNAP_RADIUS * 100).toFixed(1)}% scroll / ±${(MAGNETIC_SNAP_RADIUS * 400).toFixed(0)}% of a floor), settled dead-band & clean pixel-rounded landings`
+  );
 }
 
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');

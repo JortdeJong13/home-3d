@@ -189,3 +189,38 @@ export function applyScrollProgressToScene(groups: HouseSceneGroups, progress: n
   }
   return closestStop;
 }
+
+/**
+ * Maximum scroll-progress distance from a floor stop (0.00, 0.25, 0.50, 0.75, 1.00)
+ * within which a resting scroll position gently snaps onto that stop.
+ * 0.065 ≈ 26% of one floor interval (e.g. 0.74..1.26 around floor 1).
+ */
+export const MAGNETIC_SNAP_RADIUS = 0.065;
+
+/**
+ * Returns the nearest FloorStop if `progress` is within `radius` of it and not already
+ * settled on it (within `settledEpsilon`), otherwise `null`.
+ */
+export function findMagneticSnapStop(
+  progress: number,
+  radius = MAGNETIC_SNAP_RADIUS,
+  settledEpsilon = 0.0004
+): FloorStop | null {
+  const p = Math.max(0, Math.min(1, progress));
+  let closestStop: FloorStop | null = null;
+  let minDiff = Infinity;
+
+  for (const stop of FLOOR_STOPS) {
+    const diff = Math.abs(p - stop.progress);
+    if (diff < minDiff) {
+      minDiff = diff;
+      closestStop = stop;
+    }
+  }
+
+  if (!closestStop || minDiff <= settledEpsilon || minDiff > radius) {
+    return null;
+  }
+
+  return closestStop;
+}

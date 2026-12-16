@@ -4,7 +4,12 @@ import { IsometricCameraController, CameraPreset } from './viewer/cameraControll
 import { EdgeBlurPass } from './viewer/edgeBlur';
 import { SkyRenderer } from './viewer/skyRenderer';
 import { createLightingRig, applyDayNightState } from './viewer/dayNightController';
-import { FLOOR_STOPS, applyScrollProgressToScene } from './viewer/scrollTimeline';
+import {
+  FLOOR_STOPS,
+  MAGNETIC_SNAP_RADIUS,
+  applyScrollProgressToScene,
+  findMagneticSnapStop,
+} from './viewer/scrollTimeline';
 import { WeatherSystem } from './viewer/weatherSystem';
 import { SEASON_ORDER, SeasonId, SeasonWeights, createSeasonWeights } from './model/seasons';
 
@@ -76,7 +81,140 @@ function syncScrollFromWindow() {
   rawScrollProgress = THREE.MathUtils.clamp(window.scrollY / maxScroll, 0, 1);
 }
 
-window.addEventListener('scroll', syncScrollFromWindow, { passive: true });
+// Programmatic scroll & gentle, strictly monotonic (non-oscillating) magnetic floor snapping
+const MAGNETIC_SNAP_IDLE_MS = 220;
+const MAGNETIC_SNAP_SCROLLEND_DELAY_MS = 40;
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
+
+let scrollAnimId = 0;
+let activeScrollAnimKind: 'none' | 'click' | 'snap' = 'none';
+let programmaticTargetIndex: number | null = null;
+let activeLabelTimeout: ReturnType<typeof setTimeout> | null = null;
+let suppressSnapUntilMs = 0;
+let hasPendingUserScroll = false;
+let isTouchOnPage = false;
+let snapIdleTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearSnapIdleTimer() {
+  if (snapIdleTimer !== null) {
+    clearTimeout(snapIdleTimer);
+    snapIdleTimer = null;
+  }
+}
+
+function cancelProgrammaticScroll(clearSuppression = true) {
+  scrollAnimId++;
+  activeScrollAnimKind = 'none';
+  programmaticTargetIndex = null;
+  clearSnapIdleTimer();
+  if (clearSuppression) {
+    suppressSnapUntilMs = 0;
+  }
+}
+
+function scheduleMagneticSnap(delayMs = MAGNETIC_SNAP_IDLE_MS) {
+  clearSnapIdleTimer();
+  if (!hasPendingUserScroll || isTouchOnPage || activeScrollAnimKind !== 'none') return;
+  snapIdleTimer = setTimeout(() => {
+    snapIdleTimer = null;
+    tryMagneticSnap();
+  }, delayMs);
+}
+
+function animateMagneticSnapTo(targetY: number, distProgress: number) {
+  const startY = window.scrollY;
+  const distance = targetY - startY;
+  if (Math.abs(distance) < 1.5) return;
+
+  clearSnapIdleTimer();
+  hasPendingUserScroll = false;
+  programmaticTargetIndex = null;
+  activeScrollAnimKind = 'snap';
+
+  const normDist = Math.min(1, distProgress / MAGNETIC_SNAP_RADIUS);
+  const durationMs = Math.round(280 + normDist * 380);
+  const startTime = performance.now();
+  const id = ++scrollAnimId;
+  let prevWrittenY = startY;
+  let lastWrittenY = startY;
+
+  const step = (nowMs: number) => {
+    if (id !== scrollAnimId) return;
+
+    // Yield immediately if an external scroll (e.g. scrollbar thumb drag) moved the page
+    const currentY = window.scrollY;
+    const minExpected = Math.min(prevWrittenY, lastWrittenY) - 8;
+    const maxExpected = Math.max(prevWrittenY, lastWrittenY) + 8;
+    if (currentY < minExpected || currentY > maxExpected) {
+      activeScrollAnimKind = 'none';
+      suppressSnapUntilMs = 0;
+      return;
+    }
+
+    const p = Math.min(1, (nowMs - startTime) / durationMs);
+    // Smoothstep (3p^2 - 2p^3): zero velocity at start & end, strictly monotonic, zero overshoot
+    const e = p * p * (3 - 2 * p);
+    const nextY = p >= 1 ? targetY : startY + distance * e;
+
+    prevWrittenY = lastWrittenY;
+    window.scrollTo(0, nextY);
+    lastWrittenY = window.scrollY;
+    syncScrollFromWindow();
+
+    if (p < 1) {
+      requestAnimationFrame(step);
+    } else {
+      activeScrollAnimKind = 'none';
+      hasPendingUserScroll = false;
+      suppressSnapUntilMs = performance.now() + 260;
+    }
+  };
+  requestAnimationFrame(step);
+}
+
+function tryMagneticSnap() {
+  if (!hasPendingUserScroll || isTouchOnPage || activeScrollAnimKind !== 'none') return;
+  if (performance.now() < suppressSnapUntilMs) return;
+
+  // One-shot per user scroll gesture: cannot re-trigger or oscillate
+  hasPendingUserScroll = false;
+  syncScrollFromWindow();
+
+  const stop = findMagneticSnapStop(rawScrollProgress);
+  if (!stop) return;
+
+  const targetY = Math.round(stop.progress * getMaxScrollPx());
+  if (Math.abs(targetY - window.scrollY) < 1.5) return;
+
+  animateMagneticSnapTo(targetY, Math.abs(rawScrollProgress - stop.progress));
+}
+
+function onWindowScroll() {
+  syncScrollFromWindow();
+  if (activeScrollAnimKind !== 'none' || performance.now() < suppressSnapUntilMs) return;
+
+  hasPendingUserScroll = true;
+  if (!isTouchOnPage) {
+    scheduleMagneticSnap(MAGNETIC_SNAP_IDLE_MS);
+  }
+}
+
+window.addEventListener('scroll', onWindowScroll, { passive: true });
+window.addEventListener(
+  'scrollend',
+  () => {
+    if (
+      activeScrollAnimKind !== 'none' ||
+      performance.now() < suppressSnapUntilMs ||
+      isTouchOnPage ||
+      !hasPendingUserScroll
+    ) {
+      return;
+    }
+    scheduleMagneticSnap(MAGNETIC_SNAP_SCROLLEND_DELAY_MS);
+  },
+  { passive: true }
+);
 syncScrollFromWindow();
 
 // Support trackpad pinch-to-zoom (ctrlKey + wheel) on canvas while letting regular wheel scroll the page
@@ -91,11 +229,6 @@ canvas.addEventListener(
   },
   { passive: false }
 );
-
-// Slow, eased programmatic scroll for floor-selector clicks (native smooth scroll is too fast).
-let scrollAnimId = 0;
-let programmaticTargetIndex: number | null = null;
-let activeLabelTimeout: ReturnType<typeof setTimeout> | null = null;
 
 function showFloorLabel(index: number, durationMs = 1800) {
   for (const btn of floorDotBtns) {
@@ -113,20 +246,29 @@ function showFloorLabel(index: number, durationMs = 1800) {
   }, durationMs);
 }
 
+// Slow, eased programmatic scroll for floor-selector clicks (native smooth scroll is too fast).
 function animateScrollTo(targetY: number, targetIdx?: number) {
+  const roundedTargetY = Math.round(targetY);
   const startY = window.scrollY;
-  const distance = targetY - startY;
+  const distance = roundedTargetY - startY;
+  clearSnapIdleTimer();
+  hasPendingUserScroll = false;
+
   if (targetIdx !== undefined) {
     programmaticTargetIndex = targetIdx;
     showFloorLabel(targetIdx, 10000);
   }
   if (Math.abs(distance) < 1) {
+    activeScrollAnimKind = 'none';
+    suppressSnapUntilMs = performance.now() + 260;
     if (targetIdx !== undefined) {
       programmaticTargetIndex = null;
       showFloorLabel(targetIdx, 1800);
     }
     return;
   }
+
+  activeScrollAnimKind = 'click';
   const levels = Math.abs(distance) / (getMaxScrollPx() * 0.25);
   const durationMs = Math.min(5200, 1700 + levels * 1100);
   const startTime = performance.now();
@@ -135,10 +277,14 @@ function animateScrollTo(targetY: number, targetIdx?: number) {
     if (id !== scrollAnimId) return;
     const p = Math.min(1, (nowMs - startTime) / durationMs);
     const e = 1 - (1 - p) * (1 - p); // ease-out: starts moving immediately, settles gently
-    window.scrollTo(0, startY + distance * e);
+    window.scrollTo(0, p >= 1 ? roundedTargetY : startY + distance * e);
+    syncScrollFromWindow();
     if (p < 1) {
       requestAnimationFrame(step);
     } else {
+      activeScrollAnimKind = 'none';
+      hasPendingUserScroll = false;
+      suppressSnapUntilMs = performance.now() + 260;
       if (programmaticTargetIndex !== null) {
         const finalIdx = programmaticTargetIndex;
         programmaticTargetIndex = null;
@@ -148,19 +294,35 @@ function animateScrollTo(targetY: number, targetIdx?: number) {
   };
   requestAnimationFrame(step);
 }
-// Manual wheel / page-scroll touch input cancels a running click-scroll
+// Manual wheel / page-scroll touch input cancels a running click-scroll or magnetic snap
 // (ignore pinch-zoom and touches on the 3D canvas or UI controls so orbiting/panning/toggling keeps the floor animation running)
-window.addEventListener('wheel', (e) => {
-  if (e.ctrlKey || e.metaKey) return;
-  scrollAnimId++;
-  programmaticTargetIndex = null;
-}, { passive: true });
-window.addEventListener('touchstart', (e) => {
-  const target = e.target as Element | null;
-  if (target?.closest?.('#webgl-canvas, #floor-selector, #bottom-bar')) return;
-  scrollAnimId++;
-  programmaticTargetIndex = null;
-}, { passive: true });
+window.addEventListener(
+  'wheel',
+  (e) => {
+    if (e.ctrlKey || e.metaKey) return;
+    cancelProgrammaticScroll(true);
+  },
+  { passive: true }
+);
+window.addEventListener(
+  'touchstart',
+  (e) => {
+    const target = e.target as Element | null;
+    if (target?.closest?.('#webgl-canvas, #floor-selector, #bottom-bar')) return;
+    isTouchOnPage = true;
+    cancelProgrammaticScroll(true);
+  },
+  { passive: true }
+);
+const handlePageTouchEnd = () => {
+  if (!isTouchOnPage) return;
+  isTouchOnPage = false;
+  if (hasPendingUserScroll) {
+    scheduleMagneticSnap(MAGNETIC_SNAP_IDLE_MS);
+  }
+};
+window.addEventListener('touchend', handlePageTouchEnd, { passive: true });
+window.addEventListener('touchcancel', handlePageTouchEnd, { passive: true });
 
 // Manual Floor Selector Dots (Section 5.4) + Touch/Pointer Swipe-to-Step
 const floorSelectorEl = document.getElementById('floor-selector');
@@ -259,6 +421,10 @@ btnDayNight?.addEventListener('click', () => {
 });
 
 window.addEventListener('keydown', (e) => {
+  if (SCROLL_KEYS.has(e.key)) {
+    cancelProgrammaticScroll(true);
+    return;
+  }
   if (e.key === 'b' || e.key === 'B') {
     edgeBlur.enabled = !edgeBlur.enabled; // compare with / without edge diffusion
   } else if (e.key === 'n' || e.key === 'N') {
@@ -331,6 +497,9 @@ canvas.addEventListener('click', (e) => {
 });
 
 window.addEventListener('resize', () => {
+  suppressSnapUntilMs = Math.max(suppressSnapUntilMs, performance.now() + 180);
+  clearSnapIdleTimer();
+  syncScrollFromWindow();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, isTouchDevice ? 1.25 : 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
   cameraController.handleResize(window.innerWidth, window.innerHeight);
