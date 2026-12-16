@@ -782,33 +782,55 @@ export function instantiateOpeningPrefab3D(
   const isInteriorDoor =
     op.prefabId === 'door_inner_standard_b77b' || op.prefabId === 'door_inner_living_glass_b72';
 
-  // Exterior windows/doors have an 11 cm realistic frame recessed ~7 cm from the outer brick face;
-  // interior doors wrap the thin interior wall.
-  const frameDepth = isInteriorDoor ? wallThickness + 0.025 : Math.min(wallThickness, 0.11);
-  const frameCenterZ = isInteriorDoor ? 0.0 : wallThickness / 2 - 0.11;
+  // Exterior windows/doors have an 11 cm realistic frame recessed ~5.5 cm from the outer brick face;
+  // thin exterior walls (e.g. 8 cm halfsteens Berging rear wall) center their frame cleanly inside the wall
+  // so the frame and threshold never protrude into the interior floor!
+  const isThinExteriorWall = !isInteriorDoor && wallThickness <= 0.11;
+  const frameDepth = isInteriorDoor
+    ? wallThickness + 0.025
+    : isThinExteriorWall
+      ? Math.max(0.04, wallThickness - 0.002)
+      : 0.11;
+  const frameCenterZ = isInteriorDoor
+    ? 0.0
+    : isThinExteriorWall
+      ? 0.0
+      : Math.max(-wallThickness / 2 + frameDepth / 2, wallThickness / 2 - 0.11);
   const frameThick = 0.065;
+  const rearDoorSillTopY = op.prefabId === 'door_berging_garden_rear' ? 0.035 : 0.0;
 
   // 1. Standard Window / Door Casing Frame (omitted for the frameless kanteldeur garage door)
   if (op.prefabId !== 'door_berging_garage_double') {
+    const casingW = isThinExteriorWall ? op.width - 0.002 : op.width;
     const topBar = new THREE.Mesh(
-      new THREE.BoxGeometry(op.width, frameThick, frameDepth),
+      new THREE.BoxGeometry(casingW, frameThick, frameDepth),
       getMat(op.frameMaterial)
     );
     topBar.position.set(0, op.height / 2 - frameThick / 2, frameCenterZ);
     group.add(topBar);
 
+    const jambH =
+      rearDoorSillTopY > 0
+        ? op.height - frameThick - rearDoorSillTopY
+        : op.height;
+    const jambCenterY =
+      rearDoorSillTopY > 0
+        ? (rearDoorSillTopY - frameThick) / 2
+        : 0;
+    const jambX = casingW / 2 - frameThick / 2;
+
     const leftBar = new THREE.Mesh(
-      new THREE.BoxGeometry(frameThick, op.height, frameDepth),
+      new THREE.BoxGeometry(frameThick, jambH, frameDepth),
       getMat(op.frameMaterial)
     );
-    leftBar.position.set(-op.width / 2 + frameThick / 2, 0, frameCenterZ);
+    leftBar.position.set(-jambX, jambCenterY, frameCenterZ);
     group.add(leftBar);
 
     const rightBar = new THREE.Mesh(
-      new THREE.BoxGeometry(frameThick, op.height, frameDepth),
+      new THREE.BoxGeometry(frameThick, jambH, frameDepth),
       getMat(op.frameMaterial)
     );
-    rightBar.position.set(op.width / 2 - frameThick / 2, 0, frameCenterZ);
+    rightBar.position.set(jambX, jambCenterY, frameCenterZ);
     group.add(rightBar);
 
     if (op.sillHeight > 0.05) {
@@ -1684,31 +1706,42 @@ export function instantiateOpeningPrefab3D(
         floor,
       });
 
-      // Dark bottom threshold (onderdorpel)
+      // Dark anthracite bottom threshold (onderdorpel):
+      // Strictly flush inside the 8 cm brick opening (z = -0.040 .. +0.040 m) and spanning Y = +0.001 .. +0.035 m
+      // so it never protrudes into the Berging floor, never clips the brick sill at Y = 0, never Z-fights the
+      // white casing jambs (which start at Y = +0.035 m), and clears the rear garden gravel cleanly.
+      const sillBottomY = 0.001;
+      const sillTopY = rearDoorSillTopY; // 0.035 m
+      const sillH = sillTopY - sillBottomY;
       const sill = new THREE.Mesh(
-        new THREE.BoxGeometry(op.width, 0.035, frameDepth + 0.02),
+        new THREE.BoxGeometry(op.width - 0.002, sillH, wallThickness),
         getMat('roof_tile_anthracite')
       );
-      sill.position.set(0, -op.height / 2 + 0.0175, frameCenterZ + 0.006);
+      sill.name = `${op.id}_anthracite_sill`;
+      sill.position.set(0, -op.height / 2 + sillBottomY + sillH / 2, 0);
+      sill.receiveShadow = true;
       group.add(sill);
 
       // 2. Sage-green rear berging door leaf: upper glass (~60%), lower horizontal-grooved panel (~40%)
-      // Hinged on the right (+X) in exterior view, swinging outward (+Z) into the garden
+      // Hinged on the right (+X) in exterior view, swinging outward (+Z) into the garden.
+      // Lifted 2 mm above the anthracite sill (Y = +0.037 .. +2.235 m) so the door bottom never clips the threshold.
+      const sillGap = 0.002;
+      const leafH = Math.max(0.4, innerH - sillTopY - sillGap);
       const doorPivot = new THREE.Group();
-      doorPivot.position.set(innerW / 2, -frameThick / 2, frameCenterZ);
+      doorPivot.position.set(innerW / 2, (-frameThick + sillTopY + sillGap) / 2, frameCenterZ);
 
       const leafThick = 0.054;
       const stileW = 0.115;
       const topRailH = 0.115;
       const bottomRailH = 0.11;
       const midRailH = 0.075;
-      const lowerZoneH = innerH * 0.38; // lower horizontal-slat panel + bottom rail
+      const lowerZoneH = leafH * 0.38; // lower horizontal-slat panel + bottom rail
       const glassW = Math.max(0.10, innerW - stileW * 2);
-      const glassH = Math.max(0.20, innerH - topRailH - lowerZoneH - midRailH);
-      const glassCenterY = innerH / 2 - topRailH - glassH / 2;
+      const glassH = Math.max(0.20, leafH - topRailH - lowerZoneH - midRailH);
+      const glassCenterY = leafH / 2 - topRailH - glassH / 2;
       const midRailCenterY = glassCenterY - glassH / 2 - midRailH / 2;
       const slatAreaH = Math.max(0.10, lowerZoneH - bottomRailH);
-      const slatAreaBottomY = -innerH / 2 + bottomRailH;
+      const slatAreaBottomY = -leafH / 2 + bottomRailH;
 
       const leafGeos: THREE.BufferGeometry[] = [];
       const addPart = (w: number, h: number, d: number, x: number, y: number, z = 0) => {
@@ -1718,11 +1751,11 @@ export function instantiateOpeningPrefab3D(
       };
 
       // Left & right stiles, top, middle, and bottom rails (centered at x = -innerW / 2)
-      addPart(stileW, innerH, leafThick, -innerW + stileW / 2, 0);
-      addPart(stileW, innerH, leafThick, -stileW / 2, 0);
-      addPart(glassW, topRailH, leafThick, -innerW / 2, innerH / 2 - topRailH / 2);
+      addPart(stileW, leafH, leafThick, -innerW + stileW / 2, 0);
+      addPart(stileW, leafH, leafThick, -stileW / 2, 0);
+      addPart(glassW, topRailH, leafThick, -innerW / 2, leafH / 2 - topRailH / 2);
       addPart(glassW, midRailH, leafThick, -innerW / 2, midRailCenterY);
-      addPart(glassW, bottomRailH, leafThick, -innerW / 2, -innerH / 2 + bottomRailH / 2);
+      addPart(glassW, bottomRailH, leafThick, -innerW / 2, -leafH / 2 + bottomRailH / 2);
 
       // Recessed backing behind the lower horizontal slats
       const backingD = 0.028;

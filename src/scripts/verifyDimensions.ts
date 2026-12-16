@@ -1918,13 +1918,34 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     throw new Error('Garage door outer sill must use dark anthracite material (roof_tile_anthracite), not white');
   }
 
+  // Verify Berging rear door anthracite sill sits strictly inside the 8 cm rear wall (Z: -13.720 .. -13.640 m)
+  // without protruding into room_gf_berging and with positive clearance below the rear door leaf.
+  const rearDoorSill = house.root.getObjectByName('gf_door_berging_rear_anthracite_sill') as THREE.Mesh | undefined;
+  const rearDoorLeaf = house.meshRegistry.find((e) => e.mesh.userData.id === 'gf_door_berging_rear');
+  if (!rearDoorSill || !rearDoorLeaf) {
+    throw new Error('Missing berging rear door sill or leaf mesh');
+  }
+  rearDoorSill.updateMatrixWorld(true);
+  rearDoorLeaf.mesh.updateMatrixWorld(true);
+  const rearSillBox = new THREE.Box3().setFromObject(rearDoorSill);
+  const rearLeafBox = new THREE.Box3().setFromObject(rearDoorLeaf.mesh);
+  assertClose(rearSillBox.min.z, -13.720, 0.001, 'Berging rear door sill flush with outer rear wall Z = -13.720 m');
+  assertClose(rearSillBox.max.z, -13.640, 0.001, 'Berging rear door sill flush with inner rear wall Z = -13.640 m (no floor overlap)');
+  assertClose(rearSillBox.min.y, 0.001, 0.0005, 'Berging rear door sill clears brick wall ledge Y = 0.000 m');
+  assertClose(rearSillBox.max.y, 0.035, 0.0005, 'Berging rear door sill top at Y = +0.035 m');
+  if (rearLeafBox.min.y < rearSillBox.max.y + 0.0015) {
+    throw new Error(
+      `Berging rear door leaf bottom (Y=${rearLeafBox.min.y.toFixed(4)}) clips or touches sill top (Y=${rearSillBox.max.y.toFixed(4)})`
+    );
+  }
+
   const bergingWallInner = house.meshRegistry.find((e) => e.mesh.userData.id === 'gf_berging_left_inner');
   if (bergingWallInner && bergingWallInner.materialId !== 'floor_berging_concrete') {
     throw new Error(
       `Expected berging interior walls to remain floor_berging_concrete, got ${bergingWallInner.materialId}`
     );
   }
-  console.log('  ✓ Confirmed single seamless L-shaped berging floor (18.41 m²) + coated inner threshold & anthracite garage sill');
+  console.log('  ✓ Confirmed single seamless L-shaped berging floor (18.41 m²), anthracite garage sill & clip-free rear door threshold');
 }
 
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');
