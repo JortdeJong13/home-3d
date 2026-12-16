@@ -1884,4 +1884,29 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   );
 }
 
+// Verify Berging 2K Epoxy Floor Coating (RAL 7040 Venstergrijs zijdemat)
+{
+  console.log('\nVerifying Berging 2K Epoxy Garage Floor Coating (RAL 7040):');
+  for (const roomId of ['room_gf_berging', 'room_gf_berging_rear_widening']) {
+    const entry = house.meshRegistry.find((e) => e.mesh.userData.id === roomId);
+    if (!entry) {
+      throw new Error(`Missing berging floor mesh "${roomId}" in meshRegistry`);
+    }
+    if (entry.materialId !== 'floor_berging_coating') {
+      throw new Error(`Expected "${roomId}" to use materialId "floor_berging_coating", got "${entry.materialId}"`);
+    }
+    const mat = entry.mesh.material as THREE.MeshStandardMaterial;
+    if (!mat.map || !mat.normalMap || !mat.roughnessMap) {
+      throw new Error(`"${roomId}" material floor_berging_coating must have map, normalMap, and roughnessMap`);
+    }
+  }
+  const bergingWallInner = house.meshRegistry.find((e) => e.mesh.userData.id === 'gf_berging_left_inner');
+  if (bergingWallInner && bergingWallInner.materialId !== 'floor_berging_concrete') {
+    throw new Error(
+      `Expected berging interior walls to remain floor_berging_concrete, got ${bergingWallInner.materialId}`
+    );
+  }
+  console.log('  ✓ Confirmed both berging floor slabs use textured floor_berging_coating while interior walls stay unpainted concrete');
+}
+
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');

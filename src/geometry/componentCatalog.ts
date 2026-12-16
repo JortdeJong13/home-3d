@@ -9,6 +9,7 @@ import {
 } from '../model/accentBrickPalette';
 import { applyScaledLocalTileUVs } from '../model/floorTileTexture';
 import { applyScaledLocalUpperOakUVs } from '../model/upperFloorOakTexture';
+import { applyScaledLocalBergingCoatingUVs } from '../model/bergingCoatingTexture';
 import { FloorLayerId, ProvenanceType } from '../model/houseData';
 import { InspectableMetadata, ElementCategory, RegisterMeshFn } from './houseBuilder';
 import { InteractiveDoor } from '../viewer/interactiveDoors';
@@ -1000,6 +1001,8 @@ export function instantiateOpeningPrefab3D(
         applyScaledLocalTileUVs(interiorStripGeo, op.width, floorHeight, interiorDepth);
       } else if (interiorFloorMat === 'floor_upper_oak') {
         applyScaledLocalUpperOakUVs(interiorStripGeo, op.width, floorHeight, interiorDepth);
+      } else if (interiorFloorMat === 'floor_berging_coating') {
+        applyScaledLocalBergingCoatingUVs(interiorStripGeo, op.width, floorHeight, interiorDepth);
       }
       const interiorStrip = new THREE.Mesh(
         interiorStripGeo,
@@ -1509,7 +1512,7 @@ export function instantiateOpeningPrefab3D(
     }
 
     case 'door_berging_garage_double': {
-      addExteriorDoorThreshold('floor_berging_concrete');
+      addExteriorDoorThreshold('floor_berging_coating');
       // 1. Red-brown facade brick soldier course (rollaag) ONLY across the top, matching front door arch relief (0.044 m)
       buildTopBrickRollaag(group, getMat, registerMesh, {
         id: `${op.id}_top_rollaag`,

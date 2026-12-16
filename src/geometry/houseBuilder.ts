@@ -22,6 +22,10 @@ import {
   getUpperFloorOakTextures,
   applyWorldUpperOakUVs,
 } from '../model/upperFloorOakTexture';
+import {
+  getBergingCoatingTextures,
+  applyWorldBergingCoatingUVs,
+} from '../model/bergingCoatingTexture';
 import { getSolarCellTexture } from '../model/solarCellTexture';
 import { ProvenanceType } from '../model/units';
 import {
@@ -235,6 +239,7 @@ export function buildHouseScene(): HouseSceneGroups {
   const bathroomFloorTileTextures = getBathroomFloorTileTextures();
   const showerFloorTileTextures = getShowerFloorTileTextures();
   const upperFloorOakTextures = getUpperFloorOakTextures();
+  const bergingCoatingTextures = getBergingCoatingTextures();
   const solarCellTexture = getSolarCellTexture();
   const seasonUniforms: SeasonSurfaceUniforms = {
     uSeasonSnow: { value: 0 },
@@ -296,6 +301,14 @@ export function buildHouseScene(): HouseSceneGroups {
             normalMap: upperFloorOakTextures.normalMap,
             normalScale: new THREE.Vector2(0.18, 0.18),
             roughnessMap: upperFloorOakTextures.roughnessMap,
+          }
+        : {}),
+      ...(id === 'floor_berging_coating'
+        ? {
+            map: bergingCoatingTextures.map,
+            normalMap: bergingCoatingTextures.normalMap,
+            normalScale: new THREE.Vector2(0.16, 0.16),
+            roughnessMap: bergingCoatingTextures.roughnessMap,
           }
         : {}),
       ...(id === 'roof_solar_panel'
@@ -2838,6 +2851,8 @@ function buildRoomSlab(
       applyWorldBathroomFloorTileUVs(finishGeo, 0, 0);
     } else if (room.topMaterial === 'floor_upper_oak') {
       applyWorldUpperOakUVs(finishGeo, 0, finishPosY, 0);
+    } else if (room.topMaterial === 'floor_berging_coating') {
+      applyWorldBergingCoatingUVs(finishGeo, 0, finishPosY, 0);
     }
     const finishMesh = new THREE.Mesh(finishGeo, getMat(room.topMaterial));
     finishMesh.position.y = finishPosY;
@@ -2872,6 +2887,8 @@ function buildRoomSlab(
     applyWorldBathroomFloorTileUVs(finishGeo, centerX, centerZ);
   } else if (room.topMaterial === 'floor_upper_oak') {
     applyWorldUpperOakUVs(finishGeo, centerX, centerY, centerZ);
+  } else if (room.topMaterial === 'floor_berging_coating') {
+    applyWorldBergingCoatingUVs(finishGeo, centerX, centerY, centerZ);
   }
   const finishMesh = new THREE.Mesh(finishGeo, getMat(room.topMaterial));
   finishMesh.position.set(centerX, centerY, centerZ);

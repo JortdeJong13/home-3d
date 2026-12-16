@@ -21,6 +21,7 @@ export type MaterialId =
   | 'floor_bathroom_shower_tile'
   | 'floor_tile_beige'
   | 'floor_berging_concrete'
+  | 'floor_berging_coating'
   | 'floor_bedroom_soft'
   | 'floor_zolder_wood'
   | 'floor_upper_oak'
@@ -208,6 +209,13 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     colorNight: '#585b63',
     roughness: 0.92,
     metalness: 0.0,
+  },
+  // Berging 2K Epoxy Garage Floor Coating (Inno Coatings Garagevloer Coating 2K, zijdemat RAL 7040 Venstergrijs)
+  floor_berging_coating: {
+    colorDay: '#ffffff',
+    colorNight: '#626770',
+    roughness: 0.76,
+    metalness: 0.03,
   },
   floor_bedroom_soft: {
     colorDay: '#ead7cf',
