@@ -89,10 +89,10 @@ function createBrushedBronzeStudioEnvMap(): THREE.DataTexture {
 
       const lum = Math.min(1.0, Math.max(0.11, baseVertical + azimDelta * horizonEnv));
 
-      // Subtle warm-neutral studio tint so reflections keep bronze hue clean (never red or cold blue)
+      // Clean neutral studio light so reflections preserve true warm bronze without adding a gold/yellow cast
       const r = Math.min(255, Math.max(0, Math.round(lum * 255)));
-      const g = Math.min(255, Math.max(0, Math.round(lum * 250)));
-      const b = Math.min(255, Math.max(0, Math.round(lum * 243)));
+      const g = Math.min(255, Math.max(0, Math.round(lum * 253)));
+      const b = Math.min(255, Math.max(0, Math.round(lum * 251)));
 
       const idx = (py * ENV_WIDTH + px) * 4;
       data[idx] = r;
@@ -195,7 +195,7 @@ export function createBrushedCopperMaterials(): BrushedCopperMaterialSet {
   const textures = getBrushedCopperTextures();
 
   const primary = new THREE.MeshStandardMaterial({
-    color: '#c89b79',
+    color: '#c99274',
     map: textures.map,
     roughnessMap: textures.roughnessMap,
     bumpMap: textures.bumpMap,
@@ -207,7 +207,7 @@ export function createBrushedCopperMaterials(): BrushedCopperMaterialSet {
   });
 
   const accent = new THREE.MeshStandardMaterial({
-    color: '#b68b69',
+    color: '#b88366',
     map: textures.map,
     roughnessMap: textures.roughnessMap,
     bumpMap: textures.bumpMap,
@@ -219,7 +219,7 @@ export function createBrushedCopperMaterials(): BrushedCopperMaterialSet {
   });
 
   const seam = new THREE.MeshStandardMaterial({
-    color: '#6b4f39',
+    color: '#6d4a37',
     envMap: textures.envMap,
     envMapIntensity: 0.75,
     roughness: 0.52,
