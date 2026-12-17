@@ -21,6 +21,7 @@ import { meterkastUnitPrefab } from './items/meterkastUnit';
 import { recessedEntranceMatPrefab } from './items/recessedEntranceMat';
 import { atticHeatPumpBoilerPrefab } from './items/atticHeatPumpBoiler';
 import { floorHeatingManifoldPrefab } from './items/floorHeatingManifold';
+import { floorHeatingManifoldCoverPrefab } from './items/floorHeatingManifoldCover';
 import { atticWtwUnitPrefab } from './items/atticWtwUnit';
 import { atticWashingConnectionPrefab } from './items/atticWashingConnection';
 import {
@@ -102,6 +103,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   recessed_entrance_mat: recessedEntranceMatPrefab,
   attic_heat_pump_boiler: atticHeatPumpBoilerPrefab,
   floor_heating_manifold: floorHeatingManifoldPrefab,
+  floor_heating_manifold_cover: floorHeatingManifoldCoverPrefab,
   attic_wtw_unit: atticWtwUnitPrefab,
   attic_washing_connection: atticWashingConnectionPrefab,
   solar_inverter_fronius: solarInverterFroniusPrefab,
@@ -704,11 +706,11 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: 'wardrobe_pax_hasvik_200',
     label: 'IKEA PAX / HASVIK Ondiepe Kledingkast Schuifdeuren (200 × 44 × 201 cm · Grijsbeige)',
     floor: 'first',
-    positionXZ: [1.580, -3.616],
+    positionXZ: [1.600, -3.616],
     rotationDeg: 0,
     provenance: 'user_supplied',
     source:
-      'IKEA PAX / HASVIK ondiepe kledingkast met schuifdeuren grijsbeige/grijsbeige (200 × 44 × 201 cm, 35 cm basiselement + schuifdeuren) langs de trapwand (X = 0.580..2.580 m, Z = -3.836..-3.396 m) netjes naast de 14 cm diepe vloerverwarmingsverdeler op de linker raamwand (X = 0.408..0.548 m, +3.2 cm speling) en 43 cm vrij van het slaapkamerdeurkozijn',
+      'IKEA PAX / HASVIK ondiepe kledingkast met schuifdeuren grijsbeige/grijsbeige (200 × 44 × 201 cm, 35 cm basiselement + schuifdeuren) langs de trapwand (X = 0.600..2.600 m, Z = -3.836..-3.396 m) netjes naast de witte geventileerde verdeler-ombouw op de linker raamwand (X = 0.408..0.578 m, +2.2 cm speling) en 41 cm vrij van het slaapkamerdeurkozijn',
   },
   {
     id: 'ff_slaapkamer_dressoir_malaga',
@@ -1380,15 +1382,35 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     source: 'Ooms HomeDNA referentiefoto, Verkooptekening VK-06, 55.1 & §19: compacte vloerverwarmingsverdeler (vv) onder de trap tegen 12 cm trapwand',
   },
   {
+    id: 'gf_hal_verdeler_ombouw',
+    prefabId: 'floor_heating_manifold_cover',
+    label: 'Witte Geventileerde Verdeler-Ombouw Hal (onder de trap · 46 × 17 × 70 cm)',
+    floor: 'ground',
+    positionXZ: [2.360, -4.045],
+    rotationDeg: 180,
+    provenance: 'user_supplied',
+    source: 'User specification: witte geventileerde metalen/MDF verdeler-ombouw (46 × 17 × 70 cm) met magneetfront om de vloerverwarmingsverdeler onder de trap',
+  },
+  {
     id: 'ff_slaapkamer2_vloerverwarmingsverdeler',
     prefabId: 'floor_heating_manifold',
     label: 'Vloerverwarmingsverdeler 1e Verdieping (vv · Slaapkamer 2 Linker Raamwand)',
     floor: 'first',
-    positionXZ: [0.478, -3.610],
+    positionXZ: [0.478, -3.608],
     rotationDeg: 90,
     partOfFloor: true,
     provenance: 'verified_drawing',
     source: 'Ooms HomeDNA referentiefoto, Verkooptekening VK-06, 55.2 & §19: compacte vloerverwarmingsverdeler (vv) 90° gedraaid op linkerzijgevel (raamwand, X = 0.408 m) in hoek achter/naast PAX-kast',
+  },
+  {
+    id: 'ff_slaapkamer2_verdeler_ombouw',
+    prefabId: 'floor_heating_manifold_cover',
+    label: 'Witte Geventileerde Verdeler-Ombouw Slaapkamer 2 (46 × 17 × 70 cm)',
+    floor: 'first',
+    positionXZ: [0.493, -3.608],
+    rotationDeg: 90,
+    provenance: 'user_supplied',
+    source: 'User specification: witte geventileerde metalen/MDF verdeler-ombouw (46 × 17 × 70 cm) met magneetfront om de vloerverwarmingsverdeler op de linker raamwand naast de PAX-kast',
   },
   {
     id: 'sf_zolder_vloerverwarmingsverdeler',
@@ -1531,18 +1553,6 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     partOfFloor: true,
     provenance: 'verified_drawing',
     source: 'Opdrachtbevestiging & Tekening 55.2 Optie B33: wandlichtpunt (u) in inloopkast tegen woningscheidende wand',
-  },
-  {
-    id: 'sf_wandlicht_overloop_o',
-    prefabId: 'interior_wall_lamp',
-    label: 'Wandarmatuur Overloop Zolder (o · 200 cm+)',
-    floor: 'second',
-    positionXZ: [1.830, -6.1875],
-    elevationOffsetY: 1.920,
-    rotationDeg: 0,
-    partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06 & 55.3: lichtpunt overloop zolder (o) aan achterwand overloop',
   },
   {
     id: 'sf_wandlicht_zolder_voor_p',

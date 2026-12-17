@@ -2042,8 +2042,8 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(placedPaxBox.max.y, Y1_FLOOR + 2.010, 0.001, 'Placed PAX / HASVIK top rail at +4.860 m (59 cm under ceiling)');
   assertClose(placedPaxBox.min.z, -3.836, 0.001, 'Placed PAX / HASVIK back 4 mm clear of stair wall Z = -3.840 m');
   assertClose(placedPaxBox.max.z, -3.396, 0.001, 'Placed PAX / HASVIK front face at Z = -3.396 m (73.6 cm before side window)');
-  assertClose(placedPaxBox.min.x, 0.580, 0.001, 'Placed PAX / HASVIK left edge at X = 0.580 m (+3.2 cm clear of left-wall manifold)');
-  assertClose(placedPaxBox.max.x, 2.580, 0.001, 'Placed PAX / HASVIK right edge at X = 2.580 m (+43.0 cm clear of door frame 3.010 m)');
+  assertClose(placedPaxBox.min.x, 0.600, 0.001, 'Placed PAX / HASVIK left edge at X = 0.600 m (+2.2 cm clear of manifold cover)');
+  assertClose(placedPaxBox.max.x, 2.600, 0.001, 'Placed PAX / HASVIK right edge at X = 2.600 m (+41.0 cm clear of door frame 3.010 m)');
 
   const paxSlides = house.doorManager.getDoors().filter((d) =>
     d.id.startsWith('ff_slaapkamer_kledingkast_pax_hasvik_')
@@ -2440,6 +2440,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   // 18a. Standalone bounding-box checks for new technical prefabs
   const prefabTargets: Array<[string, number, number, number]> = [
     ['floor_heating_manifold', 0.420, 0.140, 0.660],
+    ['floor_heating_manifold_cover', 0.460, 0.170, 0.700],
     ['attic_wtw_unit', 0.860, 0.580, 1.720],
     ['attic_washing_connection', 0.240, 0.120, 1.160],
     ['solar_inverter_fronius', 0.620, 0.170, 0.680],
@@ -2476,7 +2477,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     assertClose(sz.y, expH, 0.006, `${prefabId} height (${(expH * 100).toFixed(1)} cm)`);
   }
 
-  // 18b. Verify zero collision between 1st-floor manifold & shifted PAX wardrobe
+  // 18b. Verify manifold covers cleanly enclose Hal & Slaapkamer 2 manifolds and clear PAX wardrobe
   const getCombinedBox = (id: string) => {
     const meshes = house.meshRegistry.filter((e) => e.mesh.userData.id === id).map((e) => e.mesh);
     if (meshes.length === 0) throw new Error(`Missing placed meshes for "${id}"`);
@@ -2487,15 +2488,34 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     }
     return box;
   };
+  const gfManifoldBox = getCombinedBox('gf_hal_vloerverwarmingsverdeler');
+  const gfCoverBox = getCombinedBox('gf_hal_verdeler_ombouw');
+  if (
+    gfCoverBox.min.x > gfManifoldBox.min.x - 0.015 ||
+    gfCoverBox.max.x < gfManifoldBox.max.x + 0.015 ||
+    gfCoverBox.min.z > gfManifoldBox.min.z - 0.025 ||
+    gfCoverBox.max.y < gfManifoldBox.max.y + 0.035
+  ) {
+    throw new Error('Hal manifold cover does not cleanly enclose gf_hal_vloerverwarmingsverdeler');
+  }
   const ffManifoldBox = getCombinedBox('ff_slaapkamer2_vloerverwarmingsverdeler');
+  const ffCoverBox = getCombinedBox('ff_slaapkamer2_verdeler_ombouw');
   const ffPaxBox = getCombinedBox('ff_slaapkamer_kledingkast_pax_hasvik');
-  if (ffManifoldBox.max.x >= ffPaxBox.min.x - 0.025) {
+  if (
+    ffCoverBox.min.z > ffManifoldBox.min.z - 0.015 ||
+    ffCoverBox.max.z < ffManifoldBox.max.z + 0.015 ||
+    ffCoverBox.max.x < ffManifoldBox.max.x + 0.025 ||
+    ffCoverBox.max.y < ffManifoldBox.max.y + 0.035
+  ) {
+    throw new Error('Slaapkamer 2 manifold cover does not cleanly enclose ff_slaapkamer2_vloerverwarmingsverdeler');
+  }
+  if (ffCoverBox.max.x >= ffPaxBox.min.x - 0.018) {
     throw new Error(
-      `1st-floor floor-heating manifold (maxX=${ffManifoldBox.max.x.toFixed(3)}) crowds PAX wardrobe (minX=${ffPaxBox.min.x.toFixed(3)})`
+      `1st-floor manifold cover (maxX=${ffCoverBox.max.x.toFixed(3)}) crowds PAX wardrobe (minX=${ffPaxBox.min.x.toFixed(3)})`
     );
   }
   console.log(
-    `  ✓ Verified Slaapkamer 2 manifold on left window wall (X=${ffManifoldBox.min.x.toFixed(3)}..${ffManifoldBox.max.x.toFixed(3)}, Z=${ffManifoldBox.min.z.toFixed(3)}..${ffManifoldBox.max.z.toFixed(3)}) clears PAX wardrobe by +${((ffPaxBox.min.x - ffManifoldBox.max.x) * 100).toFixed(1)} cm`
+    `  ✓ Verified Hal & Slaapkamer 2 ventilated manifold covers cleanly enclose both manifolds; Slaapkamer 2 cover (maxX=${ffCoverBox.max.x.toFixed(3)}) clears PAX wardrobe by +${((ffPaxBox.min.x - ffCoverBox.max.x) * 100).toFixed(1)} cm`
   );
 
   // Verify Fronius inverter sits cleanly above attic floor-heating manifold
@@ -2517,7 +2537,6 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     'sf_zolder_wasmachine_aansluiting',
     'sf_zolder_omvormer_fronius',
     'sf_zolder_pv_conduit_e14',
-    'sf_wandlicht_overloop_o',
     'sf_wandlicht_zolder_voor_p',
     'sf_wandlicht_zolder_achter_p',
   ];
