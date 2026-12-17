@@ -280,7 +280,7 @@ export function buildHouseScene(): HouseSceneGroups {
         ? {
             map: drivewayPaverTextures.map,
             bumpMap: drivewayPaverTextures.bumpMap,
-            bumpScale: 0.004,
+            bumpScale: 0.008,
           }
         : {}),
       ...(id === 'wall_tile_bathroom'

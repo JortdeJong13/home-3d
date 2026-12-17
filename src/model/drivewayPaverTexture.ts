@@ -70,10 +70,10 @@ export function getDrivewayPaverTextures(): DrivewayPaverTextureSet {
       const grain = smoothNoise(u, v, GRAIN_CELLS, 23) - 0.5;
       const micro = hash2D(x, y, 37) - 0.5;
 
-      // About 2% total albedo variation, keeping the existing paver color intact.
-      const shade = Math.max(249, Math.min(255, Math.round(252 + cloud * 3.2 + grain * 1.8 + micro * 1.2)));
-      // Near-flat surface relief, just enough for soft grazing-light detail.
-      const relief = Math.max(249, Math.min(255, Math.round(252 + cloud * 3.0 + grain * 2.2 + micro * 1.4)));
+      // Low-contrast mineral clouding that remains visible at the diorama's scale.
+      const shade = Math.max(240, Math.min(255, Math.round(249 + cloud * 8 + grain * 7 + micro * 2)));
+      // A restrained sub-millimetre relief to catch soft grazing light.
+      const relief = Math.max(231, Math.min(255, Math.round(247 + cloud * 20 + grain * 14 + micro * 4)));
       const i = (y * TEX_SIZE + x) * 4;
       albedo[i] = shade;
       albedo[i + 1] = shade;
