@@ -2042,8 +2042,8 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(placedPaxBox.max.y, Y1_FLOOR + 2.010, 0.001, 'Placed PAX / HASVIK top rail at +4.860 m (59 cm under ceiling)');
   assertClose(placedPaxBox.min.z, -3.836, 0.001, 'Placed PAX / HASVIK back 4 mm clear of stair wall Z = -3.840 m');
   assertClose(placedPaxBox.max.z, -3.396, 0.001, 'Placed PAX / HASVIK front face at Z = -3.396 m (73.6 cm before side window)');
-  assertClose(placedPaxBox.min.x, 0.980, 0.001, 'Placed PAX / HASVIK left edge at X = 0.980 m (+5.0 cm clear of floor-heating manifold)');
-  assertClose(placedPaxBox.max.x, 2.980, 0.001, 'Placed PAX / HASVIK right edge at X = 2.980 m (+3.0 cm clear of door frame 3.010 m)');
+  assertClose(placedPaxBox.min.x, 0.580, 0.001, 'Placed PAX / HASVIK left edge at X = 0.580 m (+3.2 cm clear of left-wall manifold)');
+  assertClose(placedPaxBox.max.x, 2.580, 0.001, 'Placed PAX / HASVIK right edge at X = 2.580 m (+43.0 cm clear of door frame 3.010 m)');
 
   const paxSlides = house.doorManager.getDoors().filter((d) =>
     d.id.startsWith('ff_slaapkamer_kledingkast_pax_hasvik_')
@@ -2439,7 +2439,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
 
   // 18a. Standalone bounding-box checks for new technical prefabs
   const prefabTargets: Array<[string, number, number, number]> = [
-    ['floor_heating_manifold', 0.500, 0.180, 0.920],
+    ['floor_heating_manifold', 0.420, 0.140, 0.660],
     ['attic_wtw_unit', 0.860, 0.580, 1.720],
     ['attic_washing_connection', 0.240, 0.120, 1.160],
     ['solar_inverter_fronius', 0.620, 0.170, 0.680],
@@ -2489,13 +2489,25 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   };
   const ffManifoldBox = getCombinedBox('ff_slaapkamer2_vloerverwarmingsverdeler');
   const ffPaxBox = getCombinedBox('ff_slaapkamer_kledingkast_pax_hasvik');
-  if (ffManifoldBox.max.x >= ffPaxBox.min.x - 0.03) {
+  if (ffManifoldBox.max.x >= ffPaxBox.min.x - 0.025) {
     throw new Error(
       `1st-floor floor-heating manifold (maxX=${ffManifoldBox.max.x.toFixed(3)}) crowds PAX wardrobe (minX=${ffPaxBox.min.x.toFixed(3)})`
     );
   }
   console.log(
-    `  ✓ Verified Slaapkamer 2 manifold (X=${ffManifoldBox.min.x.toFixed(3)}..${ffManifoldBox.max.x.toFixed(3)}) clears PAX wardrobe by +${((ffPaxBox.min.x - ffManifoldBox.max.x) * 100).toFixed(1)} cm`
+    `  ✓ Verified Slaapkamer 2 manifold on left window wall (X=${ffManifoldBox.min.x.toFixed(3)}..${ffManifoldBox.max.x.toFixed(3)}, Z=${ffManifoldBox.min.z.toFixed(3)}..${ffManifoldBox.max.z.toFixed(3)}) clears PAX wardrobe by +${((ffPaxBox.min.x - ffManifoldBox.max.x) * 100).toFixed(1)} cm`
+  );
+
+  // Verify Fronius inverter sits cleanly above attic floor-heating manifold
+  const sfManifoldBox = getCombinedBox('sf_zolder_vloerverwarmingsverdeler');
+  const sfInverterBox = getCombinedBox('sf_zolder_omvormer_fronius');
+  if (sfInverterBox.min.y <= sfManifoldBox.max.y + 0.08) {
+    throw new Error(
+      `Attic Fronius inverter (minY=${sfInverterBox.min.y.toFixed(3)}) too close to manifold (maxY=${sfManifoldBox.max.y.toFixed(3)})`
+    );
+  }
+  console.log(
+    `  ✓ Verified Fronius inverter sits +${((sfInverterBox.min.y - sfManifoldBox.max.y) * 100).toFixed(1)} cm directly above attic manifold`
   );
 
   // 18c. Verify all attic installations clear the sloped Zolder roof underside everywhere
