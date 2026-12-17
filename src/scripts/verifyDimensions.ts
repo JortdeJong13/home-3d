@@ -1632,7 +1632,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   let midRunMaxY = -Infinity;
   for (let i = 0; i < balPos.count; i++) {
     bv.fromBufferAttribute(balPos, i).applyMatrix4(balustradeEntry.mesh.matrixWorld);
-    if (bv.x > 1.29 && bv.x < 2.055 && Math.abs(bv.z - -4.810) < 0.04) {
+    if (bv.x > 1.29 && bv.x < 2.0524 && Math.abs(bv.z - -4.810) < 0.04) {
       midRunMaxY = Math.max(midRunMaxY, bv.y);
     }
   }
@@ -1661,7 +1661,12 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   const Y2_BAL = HOUSE_DIMENSIONS.secondFloorElevation.metres; // +5.700 m
 
   assertClose(sfBalBox.max.y, Y2_BAL + 1.000, 0.001, 'Zolder balustrade newel post tops reach exact +1.000 m above Zolder floor (+6.700 m)');
-  assertClose(sfBalBox.min.y, Y2_BAL - 0.190, 0.001, 'Zolder exit newel post base rests flush on Step 14 (+5.510 m) with zero floating edge');
+  assertClose(
+    sfBalBox.min.y,
+    Y2_BAL - HOUSE_DIMENSIONS.floorSlabThickness.metres,
+    0.001,
+    'Zolder balustrade owns upper stair-post continuation from the 1st-floor ceiling (+5.450 m)'
+  );
   assertClose(sfBalBox.min.x, 0.720, 0.001, 'Zolder balustrade wall cleat sits flush against left knieschot inner face (X = 0.720 m)');
   assertClose(sfBalBox.max.x, 2.1275, 0.001, 'Zolder balustrade exit post right face aligns collinearly with rightPost (X = 2.1275 m)');
   assertClose(sfBalBox.min.z, -5.160, 0.001, 'Zolder exit newel post aligns flush with 2nd-floor stairwell rear edge (Z = -5.160 m)');

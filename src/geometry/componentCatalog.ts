@@ -10,7 +10,7 @@ import {
 import { applyScaledLocalTileUVs } from '../model/floorTileTexture';
 import { applyScaledLocalUpperOakUVs } from '../model/upperFloorOakTexture';
 import { applyScaledLocalBergingCoatingUVs } from '../model/bergingCoatingTexture';
-import { FloorLayerId, ProvenanceType } from '../model/houseData';
+import { FloorLayerId, HOUSE_DIMENSIONS, ProvenanceType } from '../model/houseData';
 import { InspectableMetadata, ElementCategory, RegisterMeshFn } from './houseBuilder';
 import { InteractiveDoor } from '../viewer/interactiveDoors';
 import {
@@ -2340,8 +2340,15 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   leftPost.castShadow = true;
   stairGroup.add(leftPost);
 
-  // 3. Right Winder Corner Newel Post at (rightCornerPivotX, pivotZ) rising from floor to upper floor + railing
-  const rightPostH = totalRise + 0.95;
+  // 3. Right winder-corner post stops at this stair's ceiling. Its continuation lives with the
+  // upper-floor balustrade so it is hidden while inspecting this floor on its own.
+  const stairCeilingHeight =
+    floor === 'ground'
+      ? HOUSE_DIMENSIONS.groundFloorCeilingHeight.metres
+      : floor === 'first'
+        ? HOUSE_DIMENSIONS.firstFloorCeilingHeight.metres
+        : totalRise + 0.95;
+  const rightPostH = Math.min(totalRise + 0.95, stairCeilingHeight);
   const rightPost = new THREE.Mesh(
     new THREE.BoxGeometry(postW, rightPostH, postW),
     whiteTreadMat
@@ -2733,6 +2740,20 @@ export function instantiateFirstFloorStairwellBalustrade3D(
   //    existing leftPost (X = 1.258 m) and rightPost (X = 2.090 m).
   // ---------------------------------------------------------------------------
   const stairPostHalf = 0.075 / 2; // 0.0375 m
+
+  // Continuation of the Ground -> 1st floor stair's right-corner post. The lower post
+  // ends at the ground-floor ceiling; this upper length belongs to the 1st-floor railing.
+  const stairPostSize = 0.075;
+  addNewelPost(
+    2.090,
+    -4.810,
+    stairPostSize,
+    stairPostSize,
+    baseY - HOUSE_DIMENSIONS.floorSlabThickness.metres,
+    postTopY,
+    true
+  );
+
   addHorizontalRun('x', -4.810, 1.258 + stairPostHalf, 2.090 - stairPostHalf, 7);
 
   // ---------------------------------------------------------------------------
@@ -2823,13 +2844,14 @@ export function instantiateSecondFloorStairwellBalustrade3D(
     false
   );
 
-  // Corner newel post cap extending stair_ff_to_sf's rightPost cleanly from +0.950 m to +1.000 m
+  // Continuation of stair_ff_to_sf's right-corner post from the 1st-floor ceiling through
+  // the slab to the top of the Zolder balustrade.
   addNewelPost(
     2.090,
     -4.810,
     stairPostSize,
     stairPostSize,
-    baseY + 0.950,
+    baseY - HOUSE_DIMENSIONS.floorSlabThickness.metres,
     postTopY,
     true
   );
