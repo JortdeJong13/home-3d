@@ -12,6 +12,7 @@ import { MaterialId, MATERIAL_PALETTE } from '../model/materials';
 import { MATERIAL_SURFACE_WEATHER } from '../model/seasons';
 import { getExteriorBrickTextures, applyWorldBrickUVs } from '../model/brickTexture';
 import { getGroundFloorTileTextures, applyWorldFloorTileUVs } from '../model/floorTileTexture';
+import { getDrivewayPaverTextures } from '../model/drivewayPaverTexture';
 import { getBathroomWallTileTextures, applyWorldWallTileUVs } from '../model/wallTileTexture';
 import {
   getBathroomFloorTileTextures,
@@ -235,6 +236,7 @@ export function buildHouseScene(): HouseSceneGroups {
   // Material instances (strictly separated from geometry)
   const exteriorBrickTextures = getExteriorBrickTextures();
   const groundTileTextures = getGroundFloorTileTextures();
+  const drivewayPaverTextures = getDrivewayPaverTextures();
   const bathroomWallTileTextures = getBathroomWallTileTextures();
   const bathroomFloorTileTextures = getBathroomFloorTileTextures();
   const showerFloorTileTextures = getShowerFloorTileTextures();
@@ -272,6 +274,13 @@ export function buildHouseScene(): HouseSceneGroups {
             normalMap: groundTileTextures.normalMap,
             normalScale: new THREE.Vector2(0.55, 0.55),
             roughnessMap: groundTileTextures.roughnessMap,
+          }
+        : {}),
+      ...(id === 'plot_driveway_paver'
+        ? {
+            map: drivewayPaverTextures.map,
+            bumpMap: drivewayPaverTextures.bumpMap,
+            bumpScale: 0.004,
           }
         : {}),
       ...(id === 'wall_tile_bathroom'
