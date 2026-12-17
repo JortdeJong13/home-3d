@@ -3,7 +3,7 @@ import { m } from '../model/units';
 import { frontDoorArchPrefab } from './items/frontDoorArch';
 import { standardInteriorDoorPrefab } from './items/standardInteriorDoor';
 import { heatPumpOutdoorPrefab } from './items/heatPumpOutdoor';
-import { rainPipeHwaPrefab, rainPipeHwaFlaredPrefab, rainPipeHwaSectionPrefab } from './items/rainPipeHwa';
+import { rainPipeHwaPrefab, rainPipeHwaSectionPrefab } from './items/rainPipeHwa';
 import { loungeCornerSofaPrefab } from './items/loungeCornerSofa';
 import { loungeCoffeeTablePrefab } from './items/loungeCoffeeTable';
 import { gardenPlanterClusterPrefab } from './items/gardenPlanterCluster';
@@ -85,7 +85,6 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   standard_interior_door: standardInteriorDoorPrefab,
   heat_pump_outdoor: heatPumpOutdoorPrefab,
   rain_pipe_hwa: rainPipeHwaPrefab,
-  rain_pipe_hwa_flared: rainPipeHwaFlaredPrefab,
   rain_pipe_hwa_section: rainPipeHwaSectionPrefab,
   lounge_corner_sofa: loungeCornerSofaPrefab,
   lounge_coffee_table: loungeCoffeeTablePrefab,
@@ -164,13 +163,13 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_berging_regenpijp_achter',
-    prefabId: 'rain_pipe_hwa_flared',
-    label: 'Regenpijp / HWA (Achtergevel Berging · zonder vergaarbak)',
+    prefabId: 'rain_pipe_hwa',
+    label: 'Regenpijp / HWA (Achtergevel Berging)',
     floor: 'ground',
     positionXZ: [-2.85, -13.79],
     rotationDeg: 180,
-    provenance: 'user_supplied',
-    source: 'User preference: plain HWA downpipe without separate collector box, retaining the widened pipe top',
+    provenance: 'verified_drawing',
+    source: 'Verkooptekening VK-06 achtergevel berging: HWA regenpijp met vergaarbak bij buitenhoek',
   },
   {
     id: 'gf_linkerzijgevel_regenpijp_voor',
@@ -1593,13 +1592,13 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_uitbouw_regenpijp_achter',
-    prefabId: 'rain_pipe_hwa_flared',
-    label: 'Regenpijp / HWA (Achtergevel Uitbouw B11a · zonder vergaarbak)',
+    prefabId: 'rain_pipe_hwa',
+    label: 'Regenpijp / HWA (Achtergevel Uitbouw B11a · Binnenhoek Berging)',
     floor: 'ground',
     positionXZ: [0.460, -12.930],
     rotationDeg: 180,
-    provenance: 'user_supplied',
-    source: 'User preference: plain HWA downpipe without separate collector box, retaining the widened pipe top',
+    provenance: 'verified_drawing',
+    source: 'Tekening woonwensen 55.1 (Optie B11a): HWA regenpijp met vergaarbak van plat dak uitbouw in binnenhoek naast berging',
   },
   {
     id: 'gf_voorgevel_kruipruimterooster_links',
@@ -1624,18 +1623,6 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     partOfFloor: true,
     provenance: 'verified_drawing',
     source: 'Technische omschrijving §9: kruipruimte-ventilatierooster in voorgevel net boven maaiveld',
-  },
-  {
-    id: 'gf_achtergevel_kruipruimterooster_links',
-    prefabId: 'facade_vent_grille',
-    label: 'Kruipruimte-ventilatierooster Achtergevel Uitbouw Links (§9)',
-    floor: 'ground',
-    positionXZ: [0.900, -12.869],
-    elevationOffsetY: 0.060,
-    rotationDeg: 180,
-    partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Technische omschrijving §9: kruipruimte-ventilatierooster in achtergevel uitbouw net boven maaiveld',
   },
   {
     id: 'gf_achtergevel_kruipruimterooster_rechts',
@@ -1680,22 +1667,6 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     partOfFloor: true,
     provenance: 'verified_drawing',
     source: 'Technische omschrijving §12: natuurlijke gevelventilatie-opening in halfsteens zijmuur berging',
-  },
-  {
-    id: 'gf_berging_ventilatierooster_achter',
-    prefabId: 'facade_vent_grille',
-    label: 'Gevelventilatierooster Berging Achtergevel (§12)',
-    floor: 'ground',
-    positionXZ: [-1.650, -13.729],
-    elevationOffsetY: 2.150,
-    rotationDeg: 180,
-    dimensionsOverride: {
-      width: cm(15, 'verified_drawing', 'Gevelventilatierooster berging 15 × 10 cm (§12)'),
-      height: cm(10, 'verified_drawing', 'Gevelventilatierooster berging 15 × 10 cm (§12)'),
-    },
-    partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Technische omschrijving §12: natuurlijke gevelventilatie-opening in halfsteens achtermuur berging',
   },
   {
     id: 'gf_achter_buitenvoeler',

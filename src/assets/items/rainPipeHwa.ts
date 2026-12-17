@@ -9,7 +9,7 @@ import { cm } from '../../model/units';
  */
 function buildRainPipe3D(
   { width, depth, height, getMat }: AssetBuilderContext,
-  topStyle: 'collector_box' | 'flared_pipe' | 'plain_pipe'
+  includeHopper: boolean
 ): THREE.Group {
   const group = new THREE.Group();
   const zincMat = getMat('roof_daktrim_zinc');
@@ -20,10 +20,9 @@ function buildRainPipe3D(
 
   let pipeTopY = height;
 
-  const hopperH = Math.min(0.11, height * 0.2);
-
-  if (topStyle === 'collector_box') {
+  if (includeHopper) {
     // Top collector box (vergaderbak) tucked directly under the roof daktrim / eaves
+    const hopperH = Math.min(0.11, height * 0.2);
     const hopperW = Math.min(width * 0.9, 0.135);
     const hopperD = Math.min(depth * 0.9, 0.125);
     const hopperY = height - hopperH / 2 - 0.015;
@@ -44,24 +43,17 @@ function buildRainPipe3D(
     );
     hopperRim.position.set(0, height - rimH / 2, 0);
     group.add(hopperRim);
-  }
 
-  if (topStyle !== 'plain_pipe') {
-    // Tapered top collar; on the collector variant it joins the box to the downspout.
+    // Tapered transition collar from collector box to round downspout
     const funnelH = 0.045;
-    const funnelY = topStyle === 'collector_box'
-      ? height - hopperH - funnelH / 2 - 0.01
-      : height - funnelH / 2;
     const funnel = new THREE.Mesh(
       new THREE.CylinderGeometry(pipeRadius * 1.45, pipeRadius * 1.08, funnelH, 18),
       zincMat
     );
-    funnel.position.set(0, funnelY, pipeZ);
+    funnel.position.set(0, height - hopperH - funnelH / 2 - 0.01, pipeZ);
     group.add(funnel);
 
-    pipeTopY = topStyle === 'collector_box'
-      ? height - hopperH - funnelH - 0.01
-      : height - funnelH;
+    pipeTopY = height - hopperH - funnelH - 0.01;
   }
 
   // Main vertical cylindrical downspout (pure zinc all the way to Y = 0)
@@ -109,19 +101,7 @@ export const rainPipeHwaPrefab: AssetPrefabDefinition = {
     depth: cm(14, 'user_supplied', 'HWA vergaderbak & regenpijp diepte vanaf gevel (14 cm)'),
     height: cm(280, 'verified_drawing', 'Hoogte tot onderkant daktrim berging (+2.80 m)'),
   },
-  build3D: (ctx) => buildRainPipe3D(ctx, 'collector_box'),
-};
-
-/** Downspout with only a short widened top, omitting the separate collector box. */
-export const rainPipeHwaFlaredPrefab: AssetPrefabDefinition = {
-  prefabId: 'rain_pipe_hwa_flared',
-  defaultLabel: 'Regenpijp (HWA · verbrede bovenzijde zonder vergaarbak)',
-  defaultDimensions: {
-    width: cm(15, 'user_supplied', 'HWA regenpijp met verbrede bovenzijde (15 cm)'),
-    depth: cm(14, 'user_supplied', 'HWA regenpijp met verbrede bovenzijde (14 cm diep)'),
-    height: cm(280, 'verified_drawing', 'Hoogte tot onderkant daktrim berging (+2.80 m)'),
-  },
-  build3D: (ctx) => buildRainPipe3D(ctx, 'flared_pipe'),
+  build3D: (ctx) => buildRainPipe3D(ctx, true),
 };
 
 /**
@@ -135,5 +115,5 @@ export const rainPipeHwaSectionPrefab: AssetPrefabDefinition = {
     depth: cm(14, 'user_supplied', 'HWA regenpijp diepte vanaf gevel (14 cm)'),
     height: cm(260, 'verified_drawing', 'Verdiepingshoogte HWA sectie (260 cm)'),
   },
-  build3D: (ctx) => buildRainPipe3D(ctx, 'plain_pipe'),
+  build3D: (ctx) => buildRainPipe3D(ctx, false),
 };
