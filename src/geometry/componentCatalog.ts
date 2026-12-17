@@ -2086,7 +2086,7 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   runWidth = 0.88,
   exitStepDepth = 0.205,
   riserMode: 'closed' | 'open_first_last' = 'closed',
-  upperLandingWallGroup?: THREE.Group
+  upperLandingAssetGroup?: THREE.Group
 ): THREE.Group {
   const stairGroup = new THREE.Group();
   const totalRise = topY - baseY; // 2.85 m
@@ -2513,8 +2513,8 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   // Right wall rail: ONLY on 1st -> 2nd floor (Zolder), where the top turn (Y = 5.83..6.40 m) runs
   // along the solid 12.5 cm right Overloop wall (sf_int_overloop_right, X = 2.940 m) and stops 10 cm
   // before the Zolder Overloop door casing (Z = -5.220 m).
-  // Mounted into `upperLandingWallGroup` (secondGroup) so it drops in with the Zolder floor rather
-  // than floating above the 1st-floor walls when inspecting `2 · 1e Verdieping`!
+  // Mounted into the Zolder secondary-asset group so it stays hidden on the 1st-floor view and
+  // drops in just after the Zolder floor settles.
   if (floor === 'first') {
     const zolderRailGroup = new THREE.Group();
     zolderRailGroup.name = 'sf_stair_wall_handrail_right';
@@ -2524,7 +2524,7 @@ export function instantiateWhiteDoubleTurnStaircase3D(
       new THREE.Vector3(-1, 0, 0),
       zolderRailGroup
     );
-    (upperLandingWallGroup ?? stairGroup).add(zolderRailGroup);
+    (upperLandingAssetGroup ?? stairGroup).add(zolderRailGroup);
   }
 
   targetGroup.add(stairGroup);

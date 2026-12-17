@@ -771,8 +771,13 @@ void main() {`
     0.850,
     0.175,
     'open_first_last',
-    secondGroup
+    furnitureGroups.second
   );
+
+  const zolderStairWallHandrail = furnitureGroups.second.getObjectByName('sf_stair_wall_handrail_right');
+  if (zolderStairWallHandrail) {
+    registerStaggered('sf_stair_wall_handrail_right', zolderStairWallHandrail, 'second', 0);
+  }
 
   // Staircases are secondary assets: they drop in separately, right behind their floor.
   registerStaggered('stair_gf_to_ff', stairGfGroup, 'ground', 0);
