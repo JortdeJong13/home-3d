@@ -2569,18 +2569,41 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     `  ✓ Verified Ubbink Solar DC-dakdoorvoerpan (X=${dcBox.min.x.toFixed(2)}..${dcBox.max.x.toFixed(2)}, Z=${dcBox.min.z.toFixed(2)}..${dcBox.max.z.toFixed(2)}) clear of Velux skylight`
   );
 
-  // 18e. Verify 2nd-floor staircase (1st -> Zolder) is open (§14.1: fewer meshes than closed B61.1 ground stair)
+  // 18e. Verify 2nd-floor staircase (1st -> Zolder) is open (§14.1) & wall handrails match solid walls only
   const stairGfEntry = house.meshRegistry.find((e) => e.mesh.userData.id === 'stair_gf_to_ff')!;
   const stairFfEntry = house.meshRegistry.find((e) => e.mesh.userData.id === 'stair_ff_to_sf')!;
-  const gfStairChildren = stairGfEntry.mesh.parent!.children.length;
-  const ffStairChildren = stairFfEntry.mesh.parent!.children.length;
-  if (ffStairChildren >= gfStairChildren - 10) {
+  const gfStairParent = stairGfEntry.mesh.parent!;
+  const ffStairParent = stairFfEntry.mesh.parent!;
+  const countWoodRails = (parent: THREE.Object3D) =>
+    parent.children.filter(
+      (c) => c instanceof THREE.Mesh && (c.material as THREE.Material).name === 'stair_wall_handrail_natural'
+    ).length;
+  const gfWoodRailMeshes = countWoodRails(gfStairParent); // 2 runs (left + front) × 3 meshes (cyl + 2 end caps) = 6
+  const ffWoodRailMeshes = countWoodRails(ffStairParent); // 3 runs (left + front + solid Zolder right wall) × 3 = 9
+  if (gfWoodRailMeshes !== 6 || ffWoodRailMeshes !== 9) {
     throw new Error(
-      `Expected open 2nd-floor staircase to omit middle 12 risers (gf=${gfStairChildren}, ff=${ffStairChildren})`
+      `Expected 2 handrail runs (6 wood meshes) on ground stair and 3 runs (9 wood meshes) on 1st->Zolder stair, got gf=${gfWoodRailMeshes}, ff=${ffWoodRailMeshes}`
     );
   }
+  const gfStructuralChildren = gfStairParent.children.length - gfWoodRailMeshes - 15; // subtract 2-run brackets (5 × 3)
+  const ffStructuralChildren = ffStairParent.children.length - ffWoodRailMeshes - 21; // subtract 3-run brackets (7 × 3)
+  if (ffStructuralChildren >= gfStructuralChildren - 10) {
+    throw new Error(
+      `Expected open 2nd-floor staircase to omit middle 12 risers (gfStruct=${gfStructuralChildren}, ffStruct=${ffStructuralChildren})`
+    );
+  }
+  // Ensure no handrail on stair_gf_to_ff encroaches on 1st-floor right balustrade (X >= 2.87 m)
+  for (const child of gfStairParent.children) {
+    if (child instanceof THREE.Mesh && (child.material as THREE.Material).name === 'stair_wall_handrail_natural') {
+      child.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(child);
+      if (b.max.x > 2.865) {
+        throw new Error(`Ground stair wall handrail crowds 1st-floor white balustrade (maxX=${b.max.x.toFixed(3)})`);
+      }
+    }
+  }
   console.log(
-    `  ✓ Verified 1st->2nd floor staircase is open (§14.1: first & last risers only; children gf=${gfStairChildren} vs ff=${ffStairChildren}) with natural wood wall handrails`
+    `  ✓ Verified open 2nd-floor stair (§14.1), 1st-floor balustrade clear of ground-stair handrail (maxX <= 2.86 m) & Zolder right-wall handrail mounted cleanly on sf_int_overloop_right`
   );
 
   // 18f. Verify anthracite artificial-stone thresholds at Toilet & Badkamer & flat-roof noodoverstorten

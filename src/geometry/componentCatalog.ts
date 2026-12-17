@@ -2499,13 +2499,20 @@ export function instantiateWhiteDoubleTurnStaircase3D(
     new THREE.Vector3(1, 0, 0)
   );
   // Front 12 cm stair wall rail (steps 3 -> 11 along Z = frontZ - wallStandOff)
+  // On Ground -> 1st floor, stop 10 cm short of maxX (2.94 m) so the rail ends cleanly clear of
+  // the open 1st-floor white spindle balustrade wall post ("muurstijl").
+  // On 1st -> 2nd floor (Zolder), meet the solid right Overloop wall (sf_int_overloop_right at X = 2.94 m).
+  const frontRailEndX = floor === 'ground' ? maxX - 0.100 : maxX - wallStandOff;
   addWallRailSegment(
     new THREE.Vector3(minX + wallStandOff, baseY + stepRise * 3.4 + railHeightAboveTread, frontZ - wallStandOff),
-    new THREE.Vector3(maxX - wallStandOff, baseY + stepRise * 11.2 + railHeightAboveTread, frontZ - wallStandOff),
+    new THREE.Vector3(frontRailEndX, baseY + stepRise * 11.2 + railHeightAboveTread, frontZ - wallStandOff),
     new THREE.Vector3(0, 0, -1)
   );
-  // Right wall rail (only on ground floor where gf_int_hall_right encloses the right side of the stairs)
-  if (floor === 'ground') {
+  // Right wall rail: ONLY on 1st -> 2nd floor (Zolder), where the top turn (Y = 5.83..6.40 m) runs
+  // along the solid 12.5 cm right Overloop wall (sf_int_overloop_right, X = 2.940 m) and stops 10 cm
+  // before the Zolder Overloop door casing (Z = -5.220 m).
+  // Omitted on Ground -> 1st floor because Y = 2.98..3.55 m is the open 1st-floor stairwell balustrade!
+  if (floor === 'first') {
     addWallRailSegment(
       new THREE.Vector3(maxX - wallStandOff, baseY + stepRise * 11.2 + railHeightAboveTread, frontZ - wallStandOff),
       new THREE.Vector3(maxX - wallStandOff, baseY + stepRise * 14.2 + railHeightAboveTread, exitEndZ + 0.04),
