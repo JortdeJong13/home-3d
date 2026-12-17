@@ -3,7 +3,7 @@ import { m } from '../model/units';
 import { frontDoorArchPrefab } from './items/frontDoorArch';
 import { standardInteriorDoorPrefab } from './items/standardInteriorDoor';
 import { heatPumpOutdoorPrefab } from './items/heatPumpOutdoor';
-import { rainPipeHwaPrefab, rainPipeHwaSectionPrefab } from './items/rainPipeHwa';
+import { rainPipeHwaPrefab, rainPipeHwaCollectorPrefab, rainPipeHwaSectionPrefab } from './items/rainPipeHwa';
 import { loungeCornerSofaPrefab } from './items/loungeCornerSofa';
 import { loungeCoffeeTablePrefab } from './items/loungeCoffeeTable';
 import { gardenPlanterClusterPrefab } from './items/gardenPlanterCluster';
@@ -85,6 +85,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   standard_interior_door: standardInteriorDoorPrefab,
   heat_pump_outdoor: heatPumpOutdoorPrefab,
   rain_pipe_hwa: rainPipeHwaPrefab,
+  rain_pipe_hwa_collector: rainPipeHwaCollectorPrefab,
   rain_pipe_hwa_section: rainPipeHwaSectionPrefab,
   lounge_corner_sofa: loungeCornerSofaPrefab,
   lounge_coffee_table: loungeCoffeeTablePrefab,
@@ -163,13 +164,28 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_berging_regenpijp_achter',
-    prefabId: 'rain_pipe_hwa',
+    prefabId: 'rain_pipe_hwa_section',
     label: 'Regenpijp / HWA (Achtergevel Berging)',
     floor: 'ground',
     positionXZ: [-2.85, -13.79],
     rotationDeg: 180,
+    dimensionsOverride: {
+      height: m(2.635, 'calculated', 'Regenpijp eindigt bij de onderkant van de afzonderlijke vergaarbak (+2.635 m)'),
+    },
     provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06 achtergevel berging: HWA regenpijp met vergaarbak bij buitenhoek',
+    source: 'Verkooptekening VK-06 achtergevel berging: HWA-regenpijp; collector gemodelleerd als afzonderlijk first-floor onderdeel',
+  },
+  {
+    id: 'gf_berging_hwa_vergaarbak',
+    prefabId: 'rain_pipe_hwa_collector',
+    label: 'HWA Vergaarbak Achtergevel Berging',
+    floor: 'first',
+    positionXZ: [-2.85, -13.79],
+    elevationOffsetY: -0.215,
+    rotationDeg: 180,
+    partOfFloor: true,
+    provenance: 'verified_drawing',
+    source: 'Verkooptekening VK-06 achtergevel berging: vergaarbak bij buitenhoek, onderkant op +2.635 m',
   },
   {
     id: 'gf_linkerzijgevel_regenpijp_voor',
@@ -1592,13 +1608,28 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_uitbouw_regenpijp_achter',
-    prefabId: 'rain_pipe_hwa',
+    prefabId: 'rain_pipe_hwa_section',
     label: 'Regenpijp / HWA (Achtergevel Uitbouw B11a · Binnenhoek Berging)',
     floor: 'ground',
     positionXZ: [0.460, -12.930],
     rotationDeg: 180,
+    dimensionsOverride: {
+      height: m(2.635, 'calculated', 'Regenpijp eindigt bij de onderkant van de afzonderlijke vergaarbak (+2.635 m)'),
+    },
     provenance: 'verified_drawing',
-    source: 'Tekening woonwensen 55.1 (Optie B11a): HWA regenpijp met vergaarbak van plat dak uitbouw in binnenhoek naast berging',
+    source: 'Tekening woonwensen 55.1 (Optie B11a): HWA-regenpijp; collector gemodelleerd als afzonderlijk first-floor onderdeel',
+  },
+  {
+    id: 'gf_uitbouw_hwa_vergaarbak',
+    prefabId: 'rain_pipe_hwa_collector',
+    label: 'HWA Vergaarbak Achtergevel Uitbouw B11a',
+    floor: 'first',
+    positionXZ: [0.460, -12.930],
+    elevationOffsetY: -0.215,
+    rotationDeg: 180,
+    partOfFloor: true,
+    provenance: 'verified_drawing',
+    source: 'Tekening woonwensen 55.1 (Optie B11a): vergaarbak van plat dak uitbouw in binnenhoek naast berging, onderkant op +2.635 m',
   },
   {
     id: 'gf_voorgevel_kruipruimterooster_links',
@@ -1668,9 +1699,9 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_berging_ventilatierooster_links_achter',
     prefabId: 'facade_vent_grille',
     label: 'Gevelventilatierooster Berging Links Boven (§12)',
-    floor: 'first',
+    floor: 'ground',
     positionXZ: [-3.279, -12.300],
-    elevationOffsetY: -0.700,
+    elevationOffsetY: 2.150,
     rotationDeg: 270,
     dimensionsOverride: {
       width: cm(15, 'verified_drawing', 'Gevelventilatierooster berging 15 × 10 cm (§12)'),
@@ -1684,9 +1715,9 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_berging_ventilatierooster_achter',
     prefabId: 'facade_vent_grille',
     label: 'Gevelventilatierooster Berging Achtergevel (§12)',
-    floor: 'first',
+    floor: 'ground',
     positionXZ: [-1.650, -13.729],
-    elevationOffsetY: -0.700,
+    elevationOffsetY: 2.150,
     rotationDeg: 180,
     dimensionsOverride: {
       width: cm(15, 'verified_drawing', 'Gevelventilatierooster berging 15 × 10 cm (§12)'),
@@ -1700,9 +1731,9 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_achter_buitenvoeler',
     prefabId: 'exterior_temp_sensor',
     label: 'Buitenvoeler Warmtepomp / WTW (Noordgevel Uitbouw · §19/§20)',
-    floor: 'first',
+    floor: 'ground',
     positionXZ: [5.200, -12.8825],
-    elevationOffsetY: -0.750,
+    elevationOffsetY: 2.100,
     rotationDeg: 180,
     partOfFloor: true,
     provenance: 'verified_drawing',
