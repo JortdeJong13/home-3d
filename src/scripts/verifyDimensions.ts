@@ -2578,15 +2578,17 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     parent.children.filter(
       (c) => c instanceof THREE.Mesh && (c.material as THREE.Material).name === 'stair_wall_handrail_natural'
     ).length;
-  const gfWoodRailMeshes = countWoodRails(gfStairParent); // 2 runs (left + front) × 3 meshes (cyl + 2 end caps) = 6
-  const ffWoodRailMeshes = countWoodRails(ffStairParent); // 3 runs (left + front + solid Zolder right wall) × 3 = 9
-  if (gfWoodRailMeshes !== 6 || ffWoodRailMeshes !== 9) {
+  const gfWoodRailMeshes = countWoodRails(gfStairParent); // 2 runs (left + front) × 3 meshes = 6
+  const ffWoodRailMeshes = countWoodRails(ffStairParent); // 2 runs (left + front) × 3 meshes = 6 (right run lives on Zolder secondGroup)
+  const sfRightRailGroup = house.secondGroup.getObjectByName('sf_stair_wall_handrail_right');
+  const sfWoodRailMeshes = sfRightRailGroup ? countWoodRails(sfRightRailGroup) : 0; // 1 run × 3 = 3
+  if (gfWoodRailMeshes !== 6 || ffWoodRailMeshes !== 6 || sfWoodRailMeshes !== 3) {
     throw new Error(
-      `Expected 2 handrail runs (6 wood meshes) on ground stair and 3 runs (9 wood meshes) on 1st->Zolder stair, got gf=${gfWoodRailMeshes}, ff=${ffWoodRailMeshes}`
+      `Expected wood rail meshes gf=6, ff=6, sf(Zolder)=3, got gf=${gfWoodRailMeshes}, ff=${ffWoodRailMeshes}, sf=${sfWoodRailMeshes}`
     );
   }
   const gfStructuralChildren = gfStairParent.children.length - gfWoodRailMeshes - 15; // subtract 2-run brackets (5 × 3)
-  const ffStructuralChildren = ffStairParent.children.length - ffWoodRailMeshes - 21; // subtract 3-run brackets (7 × 3)
+  const ffStructuralChildren = ffStairParent.children.length - ffWoodRailMeshes - 15; // subtract 2-run brackets (5 × 3)
   if (ffStructuralChildren >= gfStructuralChildren - 10) {
     throw new Error(
       `Expected open 2nd-floor staircase to omit middle 12 risers (gfStruct=${gfStructuralChildren}, ffStruct=${ffStructuralChildren})`
@@ -2603,7 +2605,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     }
   }
   console.log(
-    `  ✓ Verified open 2nd-floor stair (§14.1), 1st-floor balustrade clear of ground-stair handrail (maxX <= 2.86 m) & Zolder right-wall handrail mounted cleanly on sf_int_overloop_right`
+    `  ✓ Verified open 2nd-floor stair (§14.1), 1st-floor balustrade clear of ground-stair handrail (maxX <= 2.86 m) & Zolder right-wall handrail grouped in secondGroup (hidden on 1st-floor view)`
   );
 
   // 18f. Verify anthracite artificial-stone thresholds at Toilet & Badkamer & flat-roof noodoverstorten

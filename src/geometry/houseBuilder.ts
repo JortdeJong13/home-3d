@@ -770,7 +770,8 @@ void main() {`
     2.940,
     0.850,
     0.175,
-    'open_first_last'
+    'open_first_last',
+    secondGroup
   );
 
   // Staircases are secondary assets: they drop in separately, right behind their floor.

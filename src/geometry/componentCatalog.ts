@@ -2085,7 +2085,8 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   maxX = minX + 2.47,
   runWidth = 0.88,
   exitStepDepth = 0.205,
-  riserMode: 'closed' | 'open_first_last' = 'closed'
+  riserMode: 'closed' | 'open_first_last' = 'closed',
+  upperLandingWallGroup?: THREE.Group
 ): THREE.Group {
   const stairGroup = new THREE.Group();
   const totalRise = topY - baseY; // 2.85 m
@@ -2442,7 +2443,8 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   const addWallRailSegment = (
     pStart: THREE.Vector3,
     pEnd: THREE.Vector3,
-    wallNormal: THREE.Vector3
+    wallNormal: THREE.Vector3,
+    parentGroup: THREE.Group = stairGroup
   ) => {
     const dir = new THREE.Vector3().subVectors(pEnd, pStart);
     const len = dir.length();
@@ -2454,13 +2456,13 @@ export function instantiateWhiteDoubleTurnStaircase3D(
     cyl.position.copy(pStart).addScaledVector(dir, 0.5);
     cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
     cyl.castShadow = true;
-    stairGroup.add(cyl);
+    parentGroup.add(cyl);
 
     // End caps
     for (const pt of [pStart, pEnd]) {
       const cap = new THREE.Mesh(new THREE.SphereGeometry(railR, 12, 8), naturalWoodRailMat);
       cap.position.copy(pt);
-      stairGroup.add(cap);
+      parentGroup.add(cap);
     }
 
     // Wall mounting brackets (leuninghouders) at 20% and 80% along each run
@@ -2474,7 +2476,7 @@ export function instantiateWhiteDoubleTurnStaircase3D(
 
       const vert = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.042, 8), bracketMetalMat);
       vert.position.copy(bp).add(new THREE.Vector3(0, -0.021, 0));
-      stairGroup.add(vert);
+      parentGroup.add(vert);
 
       const horizDir = new THREE.Vector3().subVectors(dropPt, wallDropPt);
       const horiz = new THREE.Mesh(
@@ -2483,12 +2485,12 @@ export function instantiateWhiteDoubleTurnStaircase3D(
       );
       horiz.position.copy(wallDropPt).addScaledVector(horizDir, 0.5);
       horiz.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), horizDir.clone().normalize());
-      stairGroup.add(horiz);
+      parentGroup.add(horiz);
 
       const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.006, 12), bracketMetalMat);
       plate.position.copy(wallDropPt).addScaledVector(wallNormal, 0.003);
       plate.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), wallNormal);
-      stairGroup.add(plate);
+      parentGroup.add(plate);
     }
   };
 
@@ -2511,13 +2513,18 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   // Right wall rail: ONLY on 1st -> 2nd floor (Zolder), where the top turn (Y = 5.83..6.40 m) runs
   // along the solid 12.5 cm right Overloop wall (sf_int_overloop_right, X = 2.940 m) and stops 10 cm
   // before the Zolder Overloop door casing (Z = -5.220 m).
-  // Omitted on Ground -> 1st floor because Y = 2.98..3.55 m is the open 1st-floor stairwell balustrade!
+  // Mounted into `upperLandingWallGroup` (secondGroup) so it drops in with the Zolder floor rather
+  // than floating above the 1st-floor walls when inspecting `2 · 1e Verdieping`!
   if (floor === 'first') {
+    const zolderRailGroup = new THREE.Group();
+    zolderRailGroup.name = 'sf_stair_wall_handrail_right';
     addWallRailSegment(
       new THREE.Vector3(maxX - wallStandOff, baseY + stepRise * 11.2 + railHeightAboveTread, frontZ - wallStandOff),
       new THREE.Vector3(maxX - wallStandOff, baseY + stepRise * 14.2 + railHeightAboveTread, exitEndZ + 0.04),
-      new THREE.Vector3(-1, 0, 0)
+      new THREE.Vector3(-1, 0, 0),
+      zolderRailGroup
     );
+    (upperLandingWallGroup ?? stairGroup).add(zolderRailGroup);
   }
 
   targetGroup.add(stairGroup);
