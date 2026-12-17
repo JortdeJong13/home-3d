@@ -281,6 +281,7 @@ export interface ResolvedOpeningInstance {
   width: number;
   height: number;
   sillHeight: number;
+  hasExteriorSill?: boolean;
   frameMaterial: MaterialId;
   panelMaterial: MaterialId;
   hasArchTrim?: boolean;
@@ -847,29 +848,31 @@ export function instantiateOpeningPrefab3D(
       const isOwnedWindow = !op.prefabId.startsWith('neighbour_') && !isInteriorDoor;
       if (isOwnedWindow) {
         // 1. Exterior glazed ceramic raamdorpelstenen (sloped gently outward with drip overhang)
-        const extStartZ = frameCenterZ + frameDepth / 2 - 0.008;
-        const extEndZ = wallThickness / 2 + 0.036;
-        const extDepth = extEndZ - extStartZ;
-        if (extDepth > 0.02) {
-          const ceramicSillMat = new THREE.MeshStandardMaterial({
-            color: '#b85032', // Keramisch geglazuurd oranje/rood (§25)
-            roughness: 0.34,
-            metalness: 0.04,
-            name: 'window_raamdorpelsteen_ceramic',
-          });
-          const ceramicSill = new THREE.Mesh(
-            new THREE.BoxGeometry(op.width + 0.016, 0.024, extDepth),
-            ceramicSillMat
-          );
-          ceramicSill.position.set(
-            0,
-            -op.height / 2 + 0.004,
-            (extStartZ + extEndZ) / 2
-          );
-          ceramicSill.rotation.x = 0.14; // Authentic outward rainwater drip pitch
-          ceramicSill.castShadow = true;
-          ceramicSill.receiveShadow = true;
-          group.add(ceramicSill);
+        if (op.hasExteriorSill !== false) {
+          const extStartZ = frameCenterZ + frameDepth / 2 - 0.008;
+          const extEndZ = wallThickness / 2 + 0.036;
+          const extDepth = extEndZ - extStartZ;
+          if (extDepth > 0.02) {
+            const ceramicSillMat = new THREE.MeshStandardMaterial({
+              color: '#b85032', // Keramisch geglazuurd oranje/rood (§25)
+              roughness: 0.34,
+              metalness: 0.04,
+              name: 'window_raamdorpelsteen_ceramic',
+            });
+            const ceramicSill = new THREE.Mesh(
+              new THREE.BoxGeometry(op.width + 0.016, 0.024, extDepth),
+              ceramicSillMat
+            );
+            ceramicSill.position.set(
+              0,
+              -op.height / 2 + 0.004,
+              (extStartZ + extEndZ) / 2
+            );
+            ceramicSill.rotation.x = 0.14; // Authentic outward rainwater drip pitch
+            ceramicSill.castShadow = true;
+            ceramicSill.receiveShadow = true;
+            group.add(ceramicSill);
+          }
         }
 
         // 2. Interior Bianco C composite stone vensterbank (§14.2 & §25; ~20 cm wide, 2.4 cm thick)

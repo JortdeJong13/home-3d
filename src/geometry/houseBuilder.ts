@@ -3427,6 +3427,7 @@ function buildWallWithOpenings(
         width: placement.widthOverride ?? prefab.width,
         height: placement.heightOverride ?? prefab.height,
         sillHeight: placement.sillHeightOverride ?? prefab.sillHeight,
+        hasExteriorSill: placement.hasExteriorSill,
         frameMaterial: prefab.frameMaterial,
         panelMaterial: prefab.panelMaterial,
         hasArchTrim: prefab.hasArchTrim,

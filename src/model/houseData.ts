@@ -151,6 +151,8 @@ export interface WallOpeningPlacement {
   widthOverride?: number;
   heightOverride?: number;
   sillHeightOverride?: number;
+  /** Whether to add an exterior ceramic sill (defaults to true for raised windows). */
+  hasExteriorSill?: boolean;
   /** Which jamb carries the hinge along the wall's start -> end axis (default: 'start') */
   hingeSide?: 'start' | 'end';
   /** Which local normal side the door swings toward when opened (default: '+z', or '-z' for inward exterior doors) */
@@ -763,6 +765,7 @@ export function getHouseWalls(): WallSpec[] {
           prefabId: 'window_slim_1st',
           label: 'Badkamerraam Achtergevel (35 × 160 cm)',
           offsetAlongWall: 4.575, // X = 5.87 - 4.575 = 1.295 m (94 cm from Kantoor wall 2.41 m, 72 cm from outer left wall 0.40 m)
+          hasExteriorSill: false, // VK-06 shows the rear rollaag above this window, without a red sill below
           brickTrimOverride: 'top_rollaag',
         },
       ],
@@ -1005,6 +1008,7 @@ export function getHouseWalls(): WallSpec[] {
           prefabId: 'window_gable_slot',
           label: 'Topgevelraam Achterzijde Zolder (35 × 145 cm)',
           offsetAlongWall: 2.885,
+          hasExteriorSill: false, // VK-06 shows the rear rollaag above this window, without a red sill below
           brickTrimOverride: 'top_rollaag',
         },
       ],
