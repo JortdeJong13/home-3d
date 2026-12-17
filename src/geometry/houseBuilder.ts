@@ -1415,8 +1415,12 @@ function buildPlotAndEnvironment(
   const gateW = Math.abs(-3.27 - gateLeftX);
   const gateH = 1.90;
 
+  // Keep the doorway hitbox on a stationary assembly root while only the gate leaf swings.
+  // The assembly root still receives the staggered ground-floor drop animation.
+  const gateAssembly = new THREE.Group();
+  gateAssembly.position.set(gateLeftX, gateH / 2, -13.72);
   const gatePivot = new THREE.Group();
-  gatePivot.position.set(gateLeftX, gateH / 2, -13.72);
+  gateAssembly.add(gatePivot);
 
   // Simple Dutch wooden-plank garden door ("Tuindeur" with vertical planks, backing ledges, diagonal brace & hardware)
   const plankCount = Math.max(6, Math.round(gateW / 0.13));
@@ -1497,7 +1501,7 @@ function buildPlotAndEnvironment(
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
   );
   gateTrigger.position.set(gateW / 2, 0, 0);
-  gatePivot.add(gateTrigger);
+  gateAssembly.add(gateTrigger);
 
   if (doorManager) {
     doorManager.register({
@@ -1512,14 +1516,14 @@ function buildPlotAndEnvironment(
           currentAngle: 0,
         },
       ],
-      triggerMeshes: [gateTrigger, gateMesh],
+      triggerMeshes: [gateTrigger],
       isHovered: false,
       isPinned: false,
     });
   }
 
-  groundGroup.add(gatePivot);
-  registerStaggered('garden_gate', gatePivot, 'ground', gateH / 2);
+  groundGroup.add(gateAssembly);
+  registerStaggered('garden_gate', gateAssembly, 'ground', gateH / 2);
 
   // Square Driveway Paver Tiles ("Oprit tegels") -> Single InstancedMesh with staggered drop!
   const paverCount = 14;
