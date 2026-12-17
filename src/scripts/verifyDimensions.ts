@@ -2612,7 +2612,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     `  ✓ Verified open 2nd-floor stair (§14.1), 1st-floor balustrade clear of ground-stair handrail (maxX <= 2.86 m) & Zolder right-wall handrail grouped in secondGroup (hidden on 1st-floor view)`
   );
 
-  // 18f. Verify anthracite artificial-stone thresholds at Toilet & Badkamer & flat-roof noodoverstorten
+  // 18f. Verify anthracite artificial-stone thresholds at Toilet & Badkamer and B11a HWA downspout
   const toiletDorpel = getCombinedBox('gf_threshold_toilet');
   const badkamerDorpel = getCombinedBox('ff_threshold_badkamer');
   assertClose(toiletDorpel.max.y, 0.019, 0.002, 'Toilet anthracite stone dorpel top sits +1.9 cm proud');
@@ -2622,11 +2622,9 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     0.002,
     'Badkamer anthracite stone dorpel top sits +1.9 cm proud above 1st floor'
   );
-  getCombinedBox('ff_flat_roof_berging_noodoverstort');
-  getCombinedBox('ff_flat_roof_uitbouw_noodoverstort');
   getCombinedBox('gf_uitbouw_regenpijp_achter');
   console.log(
-    `  ✓ Verified anthracite stone thresholds (Toilet & Badkamer), B11a HWA downspout & 2× flat-roof noodoverstorten`
+    `  ✓ Verified anthracite stone thresholds (Toilet & Badkamer) and B11a HWA downspout`
   );
 
   // 18g. Verify Recessed Entrance Mat over Hal Kruipluik behind front door (80 × 60 cm, 15 cm setback from door wall)

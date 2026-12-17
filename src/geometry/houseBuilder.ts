@@ -3748,42 +3748,6 @@ function buildExtensionAndBergingFlatRoofs(
   addBox(0.27, 5.89, -12.88, -12.80, trimY, trimH, 'roof_daktrim_zinc');        // Extension rear
   addBox(5.81, 5.89, -12.80, -10.46, trimY, trimH, 'roof_daktrim_zinc');        // Extension right
 
-  // 4. Flat-roof Emergency Overflow Scuppers ("Noodoverstort NO" per VK-06 1e verdieping)
-  //    Zinc rectangular overflow spouts projecting 6 cm out of the rear brick fascia below the daktrim
-  const scuppers: Array<{ id: string; label: string; x: number; zWall: number }> = [
-    {
-      id: 'ff_flat_roof_berging_noodoverstort',
-      label: 'Noodoverstort Plat Dak Berging (NO · VK-06)',
-      x: -2.42,
-      zWall: -13.72,
-    },
-    {
-      id: 'ff_flat_roof_uitbouw_noodoverstort',
-      label: 'Noodoverstort Plat Dak Uitbouw B11a (NO · VK-06)',
-      x: 0.84,
-      zWall: -12.86,
-    },
-  ];
-  for (const sc of scuppers) {
-    const spout = addBox(
-      sc.x - 0.045,
-      sc.x + 0.045,
-      sc.zWall - 0.065,
-      sc.zWall + 0.010,
-      Y_WALL_TOP + 0.145,
-      0.042,
-      'roof_daktrim_zinc'
-    );
-    registerMesh(spout, 'roof_daktrim_zinc', {
-      id: sc.id,
-      label: sc.label,
-      dimensionsLabel: '9.0 × 6.5 × 4.2 cm (zinken noodoverstort)',
-      provenance: 'verified_drawing',
-      source: 'Verkooptekening VK-06 (1e verdieping plat dak — noodoverstort NO)',
-      floor: 'first',
-      category: 'construction',
-    });
-  }
 }
 
 /**
