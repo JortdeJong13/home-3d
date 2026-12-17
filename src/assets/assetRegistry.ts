@@ -15,6 +15,8 @@ import { diningChairNikiPrefab } from './items/diningChairNiki';
 import { kitchenTallCabinetWallPrefab } from './items/kitchenTallCabinetWall';
 import { kitchenIslandSavinoPrefab } from './items/kitchenIslandSavino';
 import { wallHungToiletPrefab } from './items/wallHungToilet';
+import { toiletFonteinRenovaPlanPrefab } from './items/toiletFonteinRenovaPlan';
+import { ventilationExhaustValvePrefab } from './items/ventilationExhaustValve';
 import { meterkastUnitPrefab } from './items/meterkastUnit';
 import { atticHeatPumpBoilerPrefab } from './items/atticHeatPumpBoiler';
 import { bathroomRadiatorElectricPrefab } from './items/bathroomRadiatorElectric';
@@ -74,6 +76,8 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   kitchen_tall_cabinet_wall: kitchenTallCabinetWallPrefab,
   kitchen_island_savino: kitchenIslandSavinoPrefab,
   wall_hung_toilet: wallHungToiletPrefab,
+  toilet_fontein_renova_plan: toiletFonteinRenovaPlanPrefab,
+  ventilation_exhaust_valve: ventilationExhaustValvePrefab,
   meterkast_unit: meterkastUnitPrefab,
   attic_heat_pump_boiler: atticHeatPumpBoilerPrefab,
   bathroom_radiator_electric: bathroomRadiatorElectricPrefab,
@@ -466,6 +470,31 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 90,
     provenance: 'verified_drawing',
     source: 'Technische omschrijving §23 (Geberit Renova wandcloset 35.5 × 54 cm), mounted on built-in cistern at X = 1.61 m',
+  },
+  {
+    id: 'gf_toilet_fontein',
+    prefabId: 'toilet_fontein_renova_plan',
+    label: 'Fontein Geberit Renova Plan (Toiletruimte BG · 40 × 25 cm)',
+    floor: 'ground',
+    positionXZ: [2.630, -7.238],
+    elevationOffsetY: 0.625,
+    rotationDeg: 0,
+    provenance: 'verified_drawing',
+    source:
+      'Technische omschrijving §23 (Geberit Renova Plan fontein met overstort, witte kunststof afvoer met wandbuis & verchroomde fonteinkraan), Verkooptekening VK-06 & Tekening 55.1: achterwand rechts (X = 2.43..2.83 m, 10.4 cm uit rechter tegelwand, bovenrand +90 cm)',
+  },
+  {
+    id: 'gf_toilet_afzuigventiel',
+    prefabId: 'ventilation_exhaust_valve',
+    label: 'Afzuigventiel WTW Toiletruimte BG (Ø 125 / 164 mm · Wit)',
+    floor: 'ground',
+    positionXZ: [1.455, -7.190],
+    elevationOffsetY: 2.288,
+    rotationDeg: 90,
+    partOfFloor: true,
+    provenance: 'verified_drawing',
+    source:
+      'Technische omschrijving §20 (WTW balansventilatie afvoer via ventiel in wand/plafond), Verkooptekening VK-06 & Tekening 55.1: mechanisch afzuigventiel op linker toiletmuur (X = 1.440 m, Z = -7.19 m op leidingschacht, hart +2.37 m)',
   },
   {
     id: 'ff_badkamer_wandcloset',

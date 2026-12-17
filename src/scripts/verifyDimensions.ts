@@ -2266,4 +2266,142 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   );
 }
 
+// 17. Verify Toiletruimte BG Fontein (Geberit Renova Plan 40 × 25 cm) & WTW Afzuigventiel (Ø 16.4 cm)
+{
+  console.log('\nVerifying Toiletruimte BG Fontein (Geberit Renova Plan) & WTW Afzuigventiel:');
+
+  // 17a. Geberit Renova Plan Fontein isolated bounding box
+  const fonteinPrefab = ASSET_PREFABS['toilet_fontein_renova_plan'];
+  if (!fonteinPrefab) {
+    throw new Error('Missing toilet_fontein_renova_plan in ASSET_PREFABS');
+  }
+  const isoFontein = fonteinPrefab.build3D({
+    width: fonteinPrefab.defaultDimensions.width.metres,
+    depth: fonteinPrefab.defaultDimensions.depth.metres,
+    height: fonteinPrefab.defaultDimensions.height.metres,
+    getMat: () => new THREE.MeshStandardMaterial(),
+  });
+  isoFontein.updateMatrixWorld(true);
+  const isoFonteinBox = new THREE.Box3().setFromObject(isoFontein);
+  const isoFonteinSize = isoFonteinBox.getSize(new THREE.Vector3());
+  const isoFonteinCenter = isoFonteinBox.getCenter(new THREE.Vector3());
+  assertClose(isoFonteinSize.x, 0.400, 0.001, 'Isolated Geberit Renova Plan fontein width (40.0 cm)');
+  assertClose(isoFonteinSize.z, 0.250, 0.001, 'Isolated Geberit Renova Plan fontein depth (25.0 cm)');
+  assertClose(isoFonteinSize.y, 0.410, 0.001, 'Isolated Geberit Renova Plan fontein full assembly height (41.0 cm)');
+  assertClose(isoFonteinBox.min.y, 0.000, 0.0005, 'Isolated fontein sits at local Y = 0.000 m');
+  assertClose(isoFonteinCenter.x, 0.000, 0.001, 'Isolated fontein centered in X');
+  assertClose(isoFonteinCenter.z, 0.000, 0.001, 'Isolated fontein centered in Z');
+
+  if (!house.staggeredAssets.some((s) => s.id === 'gf_toilet_fontein' && s.floor === 'ground')) {
+    throw new Error('gf_toilet_fontein must be registered in staggeredAssets on floor "ground"');
+  }
+  const placedFonteinMeshes = house.meshRegistry
+    .filter((e) => e.mesh.userData.id === 'gf_toilet_fontein')
+    .map((e) => e.mesh);
+  if (placedFonteinMeshes.length === 0) {
+    throw new Error('Missing placed meshes for gf_toilet_fontein');
+  }
+  const placedFonteinBox = new THREE.Box3();
+  for (const m of placedFonteinMeshes) {
+    m.updateMatrixWorld(true);
+    placedFonteinBox.expandByObject(m);
+  }
+  // Back flush at -7.363 m (1 mm from tiled rear wall at -7.364 m), X in 2.430..2.830 m, rim at +0.900 m
+  assertClose(placedFonteinBox.min.z, -7.363, 0.001, 'Placed fontein back flush to tiled toilet rear wall (-7.363 m)');
+  assertClose(placedFonteinBox.max.z, -7.113, 0.001, 'Placed fontein front apron at -7.113 m');
+  assertClose(placedFonteinBox.min.x, 2.430, 0.001, 'Placed fontein left edge at X = 2.430 m (+28 cm from toilet nose)');
+  assertClose(placedFonteinBox.max.x, 2.830, 0.001, 'Placed fontein right edge at X = 2.830 m (+10.4 cm from right tile)');
+  assertClose(placedFonteinBox.min.y, 0.625, 0.001, 'Placed fontein bottle trap bottom at +0.625 m');
+  assertClose(placedFonteinBox.max.y, 1.035, 0.001, 'Placed fontein chrome faucet top at +1.035 m (below 1.35 m tiles)');
+
+  // 17b. Circular WTW Exhaust Valve (Afzuigventiel Ø 125 / 164 mm) isolated bounding box & frontward normals
+  const valvePrefab = ASSET_PREFABS['ventilation_exhaust_valve'];
+  if (!valvePrefab) {
+    throw new Error('Missing ventilation_exhaust_valve in ASSET_PREFABS');
+  }
+  const isoValve = valvePrefab.build3D({
+    width: valvePrefab.defaultDimensions.width.metres,
+    depth: valvePrefab.defaultDimensions.depth.metres,
+    height: valvePrefab.defaultDimensions.height.metres,
+    getMat: () => new THREE.MeshStandardMaterial(),
+  });
+  isoValve.updateMatrixWorld(true);
+  const isoValveBox = new THREE.Box3().setFromObject(isoValve);
+  const isoValveSize = isoValveBox.getSize(new THREE.Vector3());
+  const isoValveCenter = isoValveBox.getCenter(new THREE.Vector3());
+  assertClose(isoValveSize.x, 0.164, 0.001, 'Isolated WTW exhaust valve outer diameter X (16.4 cm)');
+  assertClose(isoValveSize.y, 0.164, 0.001, 'Isolated WTW exhaust valve outer diameter Y (16.4 cm)');
+  assertClose(isoValveSize.z, 0.030, 0.001, 'Isolated WTW exhaust valve projection depth Z (3.0 cm)');
+  assertClose(isoValveBox.min.y, 0.000, 0.0005, 'Isolated WTW exhaust valve sits at local Y = 0.000 m');
+  assertClose(isoValveCenter.x, 0.000, 0.001, 'Isolated WTW exhaust valve centered in X');
+  assertClose(isoValveCenter.z, 0.000, 0.001, 'Isolated WTW exhaust valve centered in Z');
+
+  // Verify front face of LatheGeometry center disc has outward +Z normals (not inside-out!)
+  const discMesh = isoValve.getObjectByName('vent_valve_center_disc') as THREE.Mesh | undefined;
+  if (!discMesh) {
+    throw new Error('Missing vent_valve_center_disc in ventilation_exhaust_valve');
+  }
+  const discPos = discMesh.geometry.getAttribute('position');
+  const discNorm = discMesh.geometry.getAttribute('normal');
+  let frontNormalZSum = 0;
+  let frontVertCount = 0;
+  for (let i = 0; i < discPos.count; i++) {
+    if (discPos.getZ(i) > 0.011) {
+      frontNormalZSum += discNorm.getZ(i);
+      frontVertCount++;
+    }
+  }
+  if (frontVertCount === 0 || frontNormalZSum / frontVertCount < 0.7) {
+    throw new Error(
+      `WTW valve center disc front normals must face +Z (got avg nz = ${(frontNormalZSum / Math.max(1, frontVertCount)).toFixed(3)})`
+    );
+  }
+
+  // Verify outer collar front crest normals also face +Z (not inside-out!)
+  const collarMesh = isoValve.getObjectByName('vent_valve_outer_collar') as THREE.Mesh | undefined;
+  if (!collarMesh) {
+    throw new Error('Missing vent_valve_outer_collar in ventilation_exhaust_valve');
+  }
+  const collarPos = collarMesh.geometry.getAttribute('position');
+  const collarNorm = collarMesh.geometry.getAttribute('normal');
+  let collarCrestZSum = 0;
+  let collarCrestCount = 0;
+  for (let i = 0; i < collarPos.count; i++) {
+    if (collarPos.getZ(i) > 0.0135) {
+      collarCrestZSum += collarNorm.getZ(i);
+      collarCrestCount++;
+    }
+  }
+  if (collarCrestCount === 0 || collarCrestZSum / collarCrestCount < 0.5) {
+    throw new Error(
+      `WTW valve outer collar crest normals must face +Z (got avg nz = ${(collarCrestZSum / Math.max(1, collarCrestCount)).toFixed(3)})`
+    );
+  }
+
+  // Valve is partOfFloor: true (not staggered) and sits flush on left toilet plaster wall (X = 1.440 m)
+  if (house.staggeredAssets.some((s) => s.id === 'gf_toilet_afzuigventiel')) {
+    throw new Error('gf_toilet_afzuigventiel should be partOfFloor: true (fixed wall installation)');
+  }
+  const placedValveMeshes = house.meshRegistry
+    .filter((e) => e.mesh.userData.id === 'gf_toilet_afzuigventiel')
+    .map((e) => e.mesh);
+  if (placedValveMeshes.length === 0) {
+    throw new Error('Missing placed meshes for gf_toilet_afzuigventiel');
+  }
+  const placedValveBox = new THREE.Box3();
+  for (const m of placedValveMeshes) {
+    m.updateMatrixWorld(true);
+    placedValveBox.expandByObject(m);
+  }
+  assertClose(placedValveBox.min.x, 1.440, 0.001, 'Placed WTW valve back flush on left toilet plaster wall (X = 1.440 m)');
+  assertClose(placedValveBox.max.x, 1.470, 0.001, 'Placed WTW valve front rim projects 3.0 cm into toilet (X = 1.470 m)');
+  assertClose((placedValveBox.min.z + placedValveBox.max.z) / 2, -7.190, 0.001, 'Placed WTW valve centered on ventilation chase (Z = -7.190 m)');
+  assertClose(placedValveBox.min.y, 2.288, 0.001, 'Placed WTW valve bottom at +2.288 m (well above 1.35 m tiles)');
+  assertClose(placedValveBox.max.y, 2.452, 0.001, 'Placed WTW valve top at +2.452 m (14.8 cm below 2.60 m ceiling)');
+
+  console.log(
+    `  ✓ Confirmed Geberit Renova Plan fontein (40 × 25 cm, rim +90 cm, +10.4 cm from right wall, +28.0 cm from toilet) & WTW afzuigventiel (Ø 16.4 × 3.0 cm flush on X = 1.440 m, Z = -7.190 m, center +2.37 m)`
+  );
+}
+
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');
