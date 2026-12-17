@@ -2402,6 +2402,34 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   console.log(
     `  ✓ Confirmed Geberit Renova Plan fontein (40 × 25 cm, rim +90 cm, +10.4 cm from right wall, +28.0 cm from toilet) & WTW afzuigventiel (Ø 16.4 × 3.0 cm flush on X = 1.440 m, Z = -7.190 m, center +2.37 m)`
   );
+
+  // 17c. Two Kitchen WTW Exhaust Valves flush on the koof above the tall kitchen cabinets (Z = -8.044 m)
+  const kitchenValves: Array<{ id: string; expectedX: number }> = [
+    { id: 'gf_keuken_afzuigventiel_links', expectedX: 0.950 },
+    { id: 'gf_keuken_afzuigventiel_rechts', expectedX: 1.200 },
+  ];
+  for (const kv of kitchenValves) {
+    if (house.staggeredAssets.some((s) => s.id === kv.id)) {
+      throw new Error(`${kv.id} should be partOfFloor: true (fixed koof installation)`);
+    }
+    const meshes = house.meshRegistry.filter((e) => e.mesh.userData.id === kv.id).map((e) => e.mesh);
+    if (meshes.length === 0) {
+      throw new Error(`Missing placed meshes for ${kv.id}`);
+    }
+    const box = new THREE.Box3();
+    for (const m of meshes) {
+      m.updateMatrixWorld(true);
+      box.expandByObject(m);
+    }
+    assertClose(box.max.z, -8.044, 0.001, `${kv.id} back flush on kitchen koof front face (Z = -8.044 m)`);
+    assertClose(box.min.z, -8.074, 0.001, `${kv.id} front rim projects 3.0 cm into kitchen (Z = -8.074 m)`);
+    assertClose((box.min.x + box.max.x) / 2, kv.expectedX, 0.001, `${kv.id} centered at X = ${kv.expectedX.toFixed(3)} m`);
+    assertClose(box.min.y, 2.340, 0.001, `${kv.id} bottom at +2.340 m (+9.6 cm above koof bottom 2.244 m)`);
+    assertClose(box.max.y, 2.504, 0.001, `${kv.id} top at +2.504 m (+9.6 cm below 2.600 m ceiling)`);
+  }
+  console.log(
+    `  ✓ Confirmed 2× Kitchen WTW exhaust valves (Ø 16.4 × 3.0 cm) flush on keukenkoof front face (Z = -8.044 m, X = 0.95 m & 1.20 m, 25 cm h.o.h., vertically centered at +2.422 m)`
+  );
 }
 
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');

@@ -497,6 +497,32 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
       'Technische omschrijving §20 (WTW balansventilatie afvoer via ventiel in wand/plafond), Verkooptekening VK-06 & Tekening 55.1: mechanisch afzuigventiel op linker toiletmuur (X = 1.440 m, Z = -7.19 m op leidingschacht, hart +2.37 m)',
   },
   {
+    id: 'gf_keuken_afzuigventiel_links',
+    prefabId: 'ventilation_exhaust_valve',
+    label: 'Afzuigventiel WTW Keuken Links (Ø 125 / 164 mm · Koof Boven Kastenwand)',
+    floor: 'ground',
+    positionXZ: [0.950, -8.059],
+    elevationOffsetY: 2.340,
+    rotationDeg: 180,
+    partOfFloor: true,
+    provenance: 'verified_drawing',
+    source:
+      'Technische omschrijving §20 (WTW balansventilatie keuken), Verkooptekening VK-06 & Tekening 55.1: linker afzuigventiel doorgetrokken in keukenkoof (Z = -8.044 m, X = 0.95 m / 55 cm uit linkerzijgevel, verticaal gecentreerd op +2.422 m)',
+  },
+  {
+    id: 'gf_keuken_afzuigventiel_rechts',
+    prefabId: 'ventilation_exhaust_valve',
+    label: 'Afzuigventiel WTW Keuken Rechts (Ø 125 / 164 mm · Koof Boven Kastenwand)',
+    floor: 'ground',
+    positionXZ: [1.200, -8.059],
+    elevationOffsetY: 2.340,
+    rotationDeg: 180,
+    partOfFloor: true,
+    provenance: 'verified_drawing',
+    source:
+      'Technische omschrijving §20 (WTW balansventilatie keuken), Verkooptekening VK-06 & Tekening 55.1: rechter afzuigventiel doorgetrokken in keukenkoof (Z = -8.044 m, X = 1.20 m / 80 cm uit linkerzijgevel, 25 cm h.o.h., verticaal gecentreerd op +2.422 m)',
+  },
+  {
     id: 'ff_badkamer_wandcloset',
     prefabId: 'wall_hung_toilet',
     label: 'Wandcloset Geberit Renova (Badkamer 1e Verdieping)',
