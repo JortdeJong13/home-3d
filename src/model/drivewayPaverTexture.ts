@@ -38,7 +38,7 @@ function smoothNoise(x: number, y: number, cells: number, seed: number): number 
   return top + (bottom - top) * uy;
 }
 
-function makeTexture(data: Uint8Array, colorSpace: THREE.ColorSpace): THREE.DataTexture {
+function makeTexture(data: Uint8Array<ArrayBuffer>, colorSpace: THREE.ColorSpace): THREE.DataTexture {
   const texture = new THREE.DataTexture(data, TEX_SIZE, TEX_SIZE, THREE.RGBAFormat);
   texture.colorSpace = colorSpace;
   texture.wrapS = THREE.RepeatWrapping;
