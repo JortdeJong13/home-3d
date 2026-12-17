@@ -746,14 +746,14 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
     id: 'gf_hal_schoonloopmat',
     prefabId: 'recessed_entrance_mat',
-    label: 'Verzonken Schoonloopmat met Stalen Matrand (Kruipluik Hal · 92 × 64 cm)',
+    label: 'Verzonken Schoonloopmat met Stalen Matrand (Kruipluik Hal · 80 × 60 cm)',
     floor: 'ground',
-    positionXZ: [0.734, -5.880],
+    positionXZ: [0.858, -5.880],
     elevationOffsetY: 0.005,
     rotationDeg: 90,
     partOfFloor: true,
     provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06, Tekening 55.1 & Technische omschrijving §15.1: verzonken verzinkte stalen matrand + geribbelde schoonloopmat over kruipluik direct achter voordeur',
+    source: 'Verkooptekening VK-06, Tekening 55.1 (1:50), Ooms HomeDNA-foto & §15.1: verzonken verzinkte stalen matrand + geribbelde schoonloopmat (80 × 60 cm) over het kruipluik, 15 cm vanaf de binnenzijde van de linkerzijgevel/voordeur',
   },
   {
     id: 'sf_zolder_warmtepomp_boiler',

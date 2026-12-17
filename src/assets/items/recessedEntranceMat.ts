@@ -71,23 +71,23 @@ function getEntranceMatTexture(): THREE.DataTexture {
  *   front entrance door glides cleanly over it with zero visual clipping.
  *
  * Local coordinate convention (exact bounding box, Y = 0 flush on floor tile):
- * - X spans [-width / 2, +width / 2]   (92 cm along doorway width)
+ * - X spans [-width / 2, +width / 2]   (80 cm along doorway width)
  * - Y spans [0, height]                (0.45 cm flush recessed profile)
- * - Z spans [-depth / 2, +depth / 2]   (64 cm extending inward into Hal)
+ * - Z spans [-depth / 2, +depth / 2]   (60 cm extending inward into Hal)
  */
 export const recessedEntranceMatPrefab: AssetPrefabDefinition = {
   prefabId: 'recessed_entrance_mat',
-  defaultLabel: 'Verzonken Schoonloopmat met Stalen Matrand (Kruipluik Hal · 92 × 64 cm)',
+  defaultLabel: 'Verzonken Schoonloopmat met Stalen Matrand (Kruipluik Hal · 80 × 60 cm)',
   defaultDimensions: {
     width: cm(
-      92,
+      80,
       'verified_drawing',
-      'VK-06, 55.1 & §15.1: verzonken matput / kruipluik direct achter 98 cm voordeurkozijn (92 cm breed)'
+      'VK-06, 55.1 (1:50 nagemeten: 79.9 cm) & Ooms HomeDNA-foto: standaard Nederlands kruipluik / stalen matrand (80 cm breed)'
     ),
     depth: cm(
-      64,
+      60,
       'verified_drawing',
-      'VK-06, 55.1 & §15.1: standaard Nederlandse verzonken matput / kruipluik diepte (64 cm diep)'
+      'VK-06, 55.1 (1:50 nagemeten: 60.2 cm) & Ooms HomeDNA-foto: standaard Nederlands kruipluik / stalen matrand (60 cm diep)'
     ),
     height: cm(
       0.45,
