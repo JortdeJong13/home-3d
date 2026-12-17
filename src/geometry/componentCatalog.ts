@@ -2088,7 +2088,7 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   maxX = minX + 2.47,
   runWidth = 0.88,
   exitStepDepth = 0.205,
-  riserMode: 'closed' | 'open_first_last' = 'closed',
+  riserMode: 'closed' | 'open_first_last' | 'open_entry_only' = 'closed',
   upperLandingAssetGroup?: THREE.Group
 ): THREE.Group {
   const stairGroup = new THREE.Group();
@@ -2212,9 +2212,12 @@ export function instantiateWhiteDoubleTurnStaircase3D(
     // 1. Vertical Front Riser Board (Stootbord, 2.5 cm thick) recessed inward along poly[0] -> poly[1]
     //    Per Opdrachtbevestiging B61.1 & Technische omschrijving §14.1:
     //    - Ground -> 1st floor (`closed`): full risers on every step (B61.1).
-    //    - 1st -> 2nd floor (`open_first_last`): open staircase with risers ONLY on first & last tread (§14.1).
+    //    - 1st -> 2nd floor (`open_entry_only`): open staircase; keep the entry riser,
+    //      but leave the upper treads open per the user's correction.
     const includeRiser =
-      riserMode === 'closed' || i === 0 || i === polygonsXZ.length - 1;
+      riserMode === 'closed' ||
+      i === 0 ||
+      (riserMode === 'open_first_last' && i === polygonsXZ.length - 1);
     if (includeRiser) {
       const p0 = poly[0];
       const p1 = poly[1];
@@ -2442,8 +2445,14 @@ export function instantiateWhiteDoubleTurnStaircase3D(
       topRunDirection.z / topRunLength,
       -topRunDirection.y / topRunLength
     );
-    const centerStart = topRunStart.clone().addScaledVector(topRunDownNormal, -topRunStringerHeight / 2);
-    const centerEnd = topRunEnd.clone().addScaledVector(topRunDownNormal, -topRunStringerHeight / 2);
+    const centerStart = topRunStart
+      .clone()
+      .addScaledVector(topRunDownNormal, -topRunStringerHeight / 2)
+      .add(new THREE.Vector3(-topRunStringerThickness / 2, 0, 0));
+    const centerEnd = topRunEnd
+      .clone()
+      .addScaledVector(topRunDownNormal, -topRunStringerHeight / 2)
+      .add(new THREE.Vector3(-topRunStringerThickness / 2, 0, 0));
     const topRunStringer = new THREE.Mesh(
       new THREE.BoxGeometry(topRunStringerThickness, topRunStringerHeight, topRunLength),
       whiteTreadMat

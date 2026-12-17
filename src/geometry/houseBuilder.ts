@@ -773,7 +773,7 @@ void main() {`
   );
 
   // 1st -> Zolder is directly above Ground -> 1st (X: 0.408..2.940 m, frontZ: -3.960 m)
-  // Per Technische omschrijving §14.1 (B61.2 not selected): open staircase with risers ONLY on first & last tread!
+  // Per Technische omschrijving §14.1 (B61.2 not selected): open staircase; the user confirmed the upper treads remain open.
   const stairFfGroup = instantiateWhiteDoubleTurnStaircase3D(
     firstGroup,
     getMat,
@@ -788,7 +788,7 @@ void main() {`
     2.940,
     0.850,
     0.175,
-    'open_first_last',
+    'open_entry_only',
     furnitureGroups.second
   );
 
