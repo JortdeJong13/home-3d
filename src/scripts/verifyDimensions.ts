@@ -2042,8 +2042,8 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(placedPaxBox.max.y, Y1_FLOOR + 2.010, 0.001, 'Placed PAX / HASVIK top rail at +4.860 m (59 cm under ceiling)');
   assertClose(placedPaxBox.min.z, -3.836, 0.001, 'Placed PAX / HASVIK back 4 mm clear of stair wall Z = -3.840 m');
   assertClose(placedPaxBox.max.z, -3.396, 0.001, 'Placed PAX / HASVIK front face at Z = -3.396 m (73.6 cm before side window)');
-  assertClose(placedPaxBox.min.x, 0.412, 0.001, 'Placed PAX / HASVIK left edge 4 mm clear of left wall plaster X = 0.408 m');
-  assertClose(placedPaxBox.max.x, 2.412, 0.001, 'Placed PAX / HASVIK right edge at X = 2.412 m (+59.8 cm from door frame)');
+  assertClose(placedPaxBox.min.x, 0.980, 0.001, 'Placed PAX / HASVIK left edge at X = 0.980 m (+5.0 cm clear of floor-heating manifold)');
+  assertClose(placedPaxBox.max.x, 2.980, 0.001, 'Placed PAX / HASVIK right edge at X = 2.980 m (+3.0 cm clear of door frame 3.010 m)');
 
   const paxSlides = house.doorManager.getDoors().filter((d) =>
     d.id.startsWith('ff_slaapkamer_kledingkast_pax_hasvik_')
@@ -2066,7 +2066,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     assertClose(s.group.position.x, s.closedPos, 0.002, `${slideDoor.id} returns smoothly to closed position`);
   }
   console.log(
-    `  ✓ Confirmed shallow PAX / HASVIK (200 × 44 × 201 cm) flush in Slaapkamer 2 rear-left corner with 2 interactive sliding doors (+59.8 cm from door frame, +73.6 cm before side window)`
+    `  ✓ Confirmed shallow PAX / HASVIK (200 × 44 × 201 cm) shifted cleanly along Slaapkamer 2 stair wall (+5.0 cm from manifold, +3.0 cm from door frame, +73.6 cm before side window)`
   );
 }
 
@@ -2429,6 +2429,143 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   }
   console.log(
     `  ✓ Confirmed 2× Kitchen WTW exhaust valves (Ø 16.4 × 3.0 cm) flush on keukenkoof front face (Z = -8.044 m, X = 0.95 m & 1.20 m, 25 cm h.o.h., vertically centered at +2.422 m)`
+  );
+}
+
+// 18. Verify Technical Installations (3× Floor-Heating Manifolds, Brink WTW, Fronius Inverter,
+//     Washing Connection, E14 Conduit, DC Roof Feedthrough, Wall Fixtures, Open 2nd Stair & Stone Dorpels)
+{
+  console.log('\nVerifying Technical Installations, Wall Controls, Entry Details & Open 2nd Staircase:');
+
+  // 18a. Standalone bounding-box checks for new technical prefabs
+  const prefabTargets: Array<[string, number, number, number]> = [
+    ['floor_heating_manifold', 0.500, 0.180, 0.920],
+    ['attic_wtw_unit', 0.860, 0.580, 1.720],
+    ['attic_washing_connection', 0.240, 0.120, 1.160],
+    ['solar_inverter_fronius', 0.620, 0.170, 0.680],
+    ['pv_conduit_e14', 0.100, 0.055, 1.080],
+    ['room_thermostat_honeywell', 0.082, 0.028, 0.082],
+    ['wtw_control_switch', 0.082, 0.016, 0.082],
+    ['central_earth_point', 0.082, 0.008, 0.082],
+    ['exterior_wall_lamp_front', 0.090, 0.105, 0.200],
+    ['interior_wall_lamp', 0.100, 0.095, 0.160],
+    ['doorbell_push_button', 0.032, 0.016, 0.076],
+    ['house_number_plaque', 0.120, 0.010, 0.120],
+    ['facade_vent_grille', 0.210, 0.018, 0.065],
+    ['exterior_temp_sensor', 0.065, 0.045, 0.085],
+  ];
+  for (const [prefabId, expW, expD, expH] of prefabTargets) {
+    const prefab = ASSET_PREFABS[prefabId];
+    if (!prefab) throw new Error(`Missing prefab "${prefabId}" in ASSET_PREFABS`);
+    const iso = prefab.build3D({
+      width: prefab.defaultDimensions.width.metres,
+      depth: prefab.defaultDimensions.depth.metres,
+      height: prefab.defaultDimensions.height.metres,
+      getMat: (id) => new THREE.MeshStandardMaterial({ name: id }),
+    });
+    iso.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(iso);
+    const sz = box.getSize(new THREE.Vector3());
+    const ctr = box.getCenter(new THREE.Vector3());
+    assertClose(box.min.y, 0.000, 0.002, `${prefabId} base sits flush at local Y = 0.000 m`);
+    assertClose(ctr.x, 0.000, 0.004, `${prefabId} centered in X`);
+    assertClose(ctr.z, 0.000, 0.004, `${prefabId} centered in Z`);
+    assertClose(sz.x, expW, 0.006, `${prefabId} width (${(expW * 100).toFixed(1)} cm)`);
+    assertClose(sz.z, expD, 0.006, `${prefabId} depth (${(expD * 100).toFixed(1)} cm)`);
+    assertClose(sz.y, expH, 0.006, `${prefabId} height (${(expH * 100).toFixed(1)} cm)`);
+  }
+
+  // 18b. Verify zero collision between 1st-floor manifold & shifted PAX wardrobe
+  const getCombinedBox = (id: string) => {
+    const meshes = house.meshRegistry.filter((e) => e.mesh.userData.id === id).map((e) => e.mesh);
+    if (meshes.length === 0) throw new Error(`Missing placed meshes for "${id}"`);
+    const box = new THREE.Box3();
+    for (const m of meshes) {
+      m.updateMatrixWorld(true);
+      box.expandByObject(m);
+    }
+    return box;
+  };
+  const ffManifoldBox = getCombinedBox('ff_slaapkamer2_vloerverwarmingsverdeler');
+  const ffPaxBox = getCombinedBox('ff_slaapkamer_kledingkast_pax_hasvik');
+  if (ffManifoldBox.max.x >= ffPaxBox.min.x - 0.03) {
+    throw new Error(
+      `1st-floor floor-heating manifold (maxX=${ffManifoldBox.max.x.toFixed(3)}) crowds PAX wardrobe (minX=${ffPaxBox.min.x.toFixed(3)})`
+    );
+  }
+  console.log(
+    `  ✓ Verified Slaapkamer 2 manifold (X=${ffManifoldBox.min.x.toFixed(3)}..${ffManifoldBox.max.x.toFixed(3)}) clears PAX wardrobe by +${((ffPaxBox.min.x - ffManifoldBox.max.x) * 100).toFixed(1)} cm`
+  );
+
+  // 18c. Verify all attic installations clear the sloped Zolder roof underside everywhere
+  const atticInstallIds = [
+    'sf_zolder_vloerverwarmingsverdeler',
+    'sf_zolder_wtw_unit',
+    'sf_zolder_wasmachine_aansluiting',
+    'sf_zolder_omvormer_fronius',
+    'sf_zolder_pv_conduit_e14',
+    'sf_wandlicht_overloop_o',
+    'sf_wandlicht_zolder_voor_p',
+    'sf_wandlicht_zolder_achter_p',
+  ];
+  const tv = new THREE.Vector3();
+  for (const id of atticInstallIds) {
+    const meshes = house.meshRegistry.filter((e) => e.mesh.userData.id === id).map((e) => e.mesh);
+    if (meshes.length === 0) throw new Error(`Missing attic installation "${id}"`);
+    let minClear = Infinity;
+    for (const m of meshes) {
+      m.updateMatrixWorld(true);
+      const pos = m.geometry.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) {
+        tv.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+        const roofY = getZolderRoofUndersideY(tv.x, tv.z);
+        minClear = Math.min(minClear, roofY - tv.y);
+      }
+    }
+    if (minClear < 0.03) {
+      throw new Error(`Attic installation "${id}" clips or crowds sloped roof underside (minClear=${(minClear * 100).toFixed(1)} cm)`);
+    }
+    console.log(`  ✓ Attic asset ${id} clears sloped roof underside by +${(minClear * 100).toFixed(1)} cm`);
+  }
+
+  // 18d. Verify Ubbink Solar DC feedthrough tile clears Velux skylight & sits cleanly under P6/P7
+  const dcBox = getCombinedBox('roof_solar_dc_doorvoerpan');
+  if (dcBox.min.z <= -7.70) {
+    throw new Error(`DC roof feedthrough overlaps Velux skylight Z zone (minZ=${dcBox.min.z.toFixed(3)})`);
+  }
+  console.log(
+    `  ✓ Verified Ubbink Solar DC-dakdoorvoerpan (X=${dcBox.min.x.toFixed(2)}..${dcBox.max.x.toFixed(2)}, Z=${dcBox.min.z.toFixed(2)}..${dcBox.max.z.toFixed(2)}) clear of Velux skylight`
+  );
+
+  // 18e. Verify 2nd-floor staircase (1st -> Zolder) is open (§14.1: fewer meshes than closed B61.1 ground stair)
+  const stairGfEntry = house.meshRegistry.find((e) => e.mesh.userData.id === 'stair_gf_to_ff')!;
+  const stairFfEntry = house.meshRegistry.find((e) => e.mesh.userData.id === 'stair_ff_to_sf')!;
+  const gfStairChildren = stairGfEntry.mesh.parent!.children.length;
+  const ffStairChildren = stairFfEntry.mesh.parent!.children.length;
+  if (ffStairChildren >= gfStairChildren - 10) {
+    throw new Error(
+      `Expected open 2nd-floor staircase to omit middle 12 risers (gf=${gfStairChildren}, ff=${ffStairChildren})`
+    );
+  }
+  console.log(
+    `  ✓ Verified 1st->2nd floor staircase is open (§14.1: first & last risers only; children gf=${gfStairChildren} vs ff=${ffStairChildren}) with natural wood wall handrails`
+  );
+
+  // 18f. Verify anthracite artificial-stone thresholds at Toilet & Badkamer & flat-roof noodoverstorten
+  const toiletDorpel = getCombinedBox('gf_threshold_toilet');
+  const badkamerDorpel = getCombinedBox('ff_threshold_badkamer');
+  assertClose(toiletDorpel.max.y, 0.019, 0.002, 'Toilet anthracite stone dorpel top sits +1.9 cm proud');
+  assertClose(
+    badkamerDorpel.max.y,
+    HOUSE_DIMENSIONS.firstFloorElevation.metres + 0.019,
+    0.002,
+    'Badkamer anthracite stone dorpel top sits +1.9 cm proud above 1st floor'
+  );
+  getCombinedBox('ff_flat_roof_berging_noodoverstort');
+  getCombinedBox('ff_flat_roof_uitbouw_noodoverstort');
+  getCombinedBox('gf_uitbouw_regenpijp_achter');
+  console.log(
+    `  ✓ Verified anthracite stone thresholds (Toilet & Badkamer), B11a HWA downspout & 2× flat-roof noodoverstorten`
   );
 }
 

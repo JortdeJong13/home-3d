@@ -532,8 +532,14 @@ void main() {`
   // Structural Slab Collars (25 cm structural slabs at Y=0.00m, Y=2.85m, Y=5.70m)
   buildStructuralSlabCollars(groundGroup, firstGroup, secondGroup, getMat, registerMesh);
 
-  // Seamless ground-floor tile infill through interior doorways (Hal <-> Woonkamer & Hal <-> Toilet)
-  const gfDoorwayThresholds: Array<{ id: string; label: string; bounds: [number, number, number, number] }> = [
+  // Seamless ground-floor tile infill through Hal <-> Woonkamer doorway, plus raised anthracite artificial-stone
+  // threshold ("kunststenen dorpel, antracietkleurig", Technische omschrijving §14.2 & §25) at Toilet doorway.
+  const gfDoorwayThresholds: Array<{
+    id: string;
+    label: string;
+    bounds: [number, number, number, number];
+    isStoneDorpel?: boolean;
+  }> = [
     {
       id: 'gf_threshold_hall_to_living',
       label: 'Vloertegels Dorpel Hal naar Woonkamer',
@@ -541,37 +547,67 @@ void main() {`
     },
     {
       id: 'gf_threshold_toilet',
-      label: 'Vloertegels Dorpel Hal naar Toilet',
-      bounds: [1.82, -6.45, 2.62, -6.38],
+      label: 'Antraciet Kunststenen Dorpel Toiletruimte (§14.2 / §25)',
+      bounds: [1.795, -6.458, 2.645, -6.372],
+      isStoneDorpel: true,
     },
   ];
+  const anthraciteDorpelMat = new THREE.MeshStandardMaterial({
+    color: '#42464b', // Antraciet kunststeen dorpel (§14.2 & §25)
+    roughness: 0.72,
+    metalness: 0.06,
+    name: 'threshold_anthracite_stone',
+  });
   for (const strip of gfDoorwayThresholds) {
     const [x0, z0, x1, z1] = strip.bounds;
     const w = x1 - x0;
     const d = z1 - z0;
-    const t = 0.03;
     const cx = (x0 + x1) / 2;
-    const cy = -t / 2 + 0.005;
     const cz = (z0 + z1) / 2;
-    const geo = new THREE.BoxGeometry(w, t, d);
-    applyWorldFloorTileUVs(geo, cx, cy, cz);
-    const mesh = new THREE.Mesh(geo, getMat('floor_ground_tile'));
-    mesh.position.set(cx, cy, cz);
-    registerMesh(
-      mesh,
-      'floor_ground_tile',
-      {
-        id: strip.id,
-        label: strip.label,
-        dimensionsLabel: `${(w * 100).toFixed(0)} × ${(d * 100).toFixed(0)} cm`,
-        provenance: 'calculated',
-        source: 'Doorlopende 150×75 cm vloertegels ter plaatse van binnendeurkozijn',
-        floor: 'ground',
-      },
-      false,
-      true
-    );
-    groundGroup.add(mesh);
+    if (strip.isStoneDorpel) {
+      const dorpelH = 0.018; // Top sits +1.4 cm proud of floor tile (+0.005 -> +0.019 m)
+      const cy = 0.001 + dorpelH / 2;
+      const geo = new THREE.BoxGeometry(w, dorpelH, d);
+      const mesh = new THREE.Mesh(geo, anthraciteDorpelMat);
+      mesh.position.set(cx, cy, cz);
+      registerMesh(
+        mesh,
+        'floor_ground_tile',
+        {
+          id: strip.id,
+          label: strip.label,
+          dimensionsLabel: `${(w * 100).toFixed(0)} × ${(d * 100).toFixed(1)} × 1.8 cm (antraciet kunststeen)`,
+          provenance: 'verified_drawing',
+          source: 'Technische omschrijving §14.2 & §25 (antracietkleurige kunststenen dorpel bij toiletdeur)',
+          floor: 'ground',
+        },
+        true,
+        true
+      );
+      groundGroup.add(mesh);
+    } else {
+      const t = 0.03;
+      const cy = -t / 2 + 0.005;
+      const geo = new THREE.BoxGeometry(w, t, d);
+      applyWorldFloorTileUVs(geo, cx, cy, cz);
+      const mesh = new THREE.Mesh(geo, getMat('floor_ground_tile'));
+      mesh.position.set(cx, cy, cz);
+      registerMesh(
+        mesh,
+        'floor_ground_tile',
+        {
+          id: strip.id,
+          label: strip.label,
+          dimensionsLabel: `${(w * 100).toFixed(0)} × ${(d * 100).toFixed(0)} cm`,
+          provenance: 'calculated',
+          source: 'Doorlopende 150×75 cm vloertegels ter plaatse van binnendeurkozijn',
+          floor: 'ground',
+        },
+        false,
+        true
+      );
+      groundGroup.add(mesh);
+    }
   }
 
   // Seamless upper-floor oak plank infill through interior doorways on 1st & 2nd floor
@@ -583,6 +619,7 @@ void main() {`
     floor: 'first' | 'second';
     elevationY: number;
     bounds: [number, number, number, number];
+    isStoneDorpel?: boolean;
   }> = [
     {
       id: 'ff_threshold_bedroom2',
@@ -607,10 +644,11 @@ void main() {`
     },
     {
       id: 'ff_threshold_badkamer',
-      label: 'Click PVC Dorpel Overloop naar Badkamer',
+      label: 'Antraciet Kunststenen Dorpel Badkamer (§14.2 / §25)',
       floor: 'first',
       elevationY: Y1_THRESH,
-      bounds: [1.40, -6.30, 2.30, -6.23],
+      bounds: [1.425, -6.308, 2.275, -6.222],
+      isStoneDorpel: true,
     },
     {
       id: 'sf_threshold_overloop_to_zolder',
@@ -624,29 +662,52 @@ void main() {`
     const [x0, z0, x1, z1] = strip.bounds;
     const w = x1 - x0;
     const d = z1 - z0;
-    const t = 0.03;
     const cx = (x0 + x1) / 2;
-    const cy = strip.elevationY - t / 2 + 0.005;
     const cz = (z0 + z1) / 2;
-    const geo = new THREE.BoxGeometry(w, t, d);
-    applyWorldUpperOakUVs(geo, cx, cy, cz);
-    const mesh = new THREE.Mesh(geo, getMat('floor_upper_oak'));
-    mesh.position.set(cx, cy, cz);
-    registerMesh(
-      mesh,
-      'floor_upper_oak',
-      {
-        id: strip.id,
-        label: strip.label,
-        dimensionsLabel: `${(w * 100).toFixed(0)} × ${(d * 100).toFixed(0)} cm`,
-        provenance: 'calculated',
-        source: 'Doorlopende Click PVC lichtbruin eiken (1220×180 mm) ter plaatse van binnendeurkozijn',
-        floor: strip.floor,
-      },
-      false,
-      true
-    );
-    (strip.floor === 'first' ? firstGroup : secondGroup).add(mesh);
+    if (strip.isStoneDorpel) {
+      const dorpelH = 0.018;
+      const cy = strip.elevationY + 0.001 + dorpelH / 2;
+      const geo = new THREE.BoxGeometry(w, dorpelH, d);
+      const mesh = new THREE.Mesh(geo, anthraciteDorpelMat);
+      mesh.position.set(cx, cy, cz);
+      registerMesh(
+        mesh,
+        'floor_upper_oak',
+        {
+          id: strip.id,
+          label: strip.label,
+          dimensionsLabel: `${(w * 100).toFixed(0)} × ${(d * 100).toFixed(1)} × 1.8 cm (antraciet kunststeen)`,
+          provenance: 'verified_drawing',
+          source: 'Technische omschrijving §14.2 & §25 (antracietkleurige kunststenen dorpel bij badkamerdeur)',
+          floor: strip.floor,
+        },
+        true,
+        true
+      );
+      (strip.floor === 'first' ? firstGroup : secondGroup).add(mesh);
+    } else {
+      const t = 0.03;
+      const cy = strip.elevationY - t / 2 + 0.005;
+      const geo = new THREE.BoxGeometry(w, t, d);
+      applyWorldUpperOakUVs(geo, cx, cy, cz);
+      const mesh = new THREE.Mesh(geo, getMat('floor_upper_oak'));
+      mesh.position.set(cx, cy, cz);
+      registerMesh(
+        mesh,
+        'floor_upper_oak',
+        {
+          id: strip.id,
+          label: strip.label,
+          dimensionsLabel: `${(w * 100).toFixed(0)} × ${(d * 100).toFixed(0)} cm`,
+          provenance: 'calculated',
+          source: 'Doorlopende Click PVC lichtbruin eiken (1220×180 mm) ter plaatse van binnendeurkozijn',
+          floor: strip.floor,
+        },
+        false,
+        true
+      );
+      (strip.floor === 'first' ? firstGroup : secondGroup).add(mesh);
+    }
   }
 
   // ===========================================================================
@@ -675,12 +736,13 @@ void main() {`
   // 4. STAIRCASES (White Double 90°-Turn Staircases: Ground -> 1st & 1st -> 2nd)
   // ===========================================================================
   // Ground -> 1st fits strictly inside Ground Floor Hal (X: 0.408 plaster..2.940 right wall, Z <= -3.960)
+  // Optie B61.1: closed risers on every tread + natural wood wall handrail
   const stairGfGroup = instantiateWhiteDoubleTurnStaircase3D(
     groundGroup,
     getMat,
     registerMesh,
     'stair_gf_to_ff',
-    'Witte Dubbele Kwartslagtrap Begane Grond naar 1e Verdieping (B61.1)',
+    'Witte Dichte Dubbele Kwartslagtrap Begane Grond naar 1e Verdieping (B61.1)',
     'ground',
     0.408,
     -3.960,
@@ -688,16 +750,18 @@ void main() {`
     HOUSE_DIMENSIONS.firstFloorElevation.metres,
     2.940,
     0.850,
-    0.205
+    0.205,
+    'closed'
   );
 
-  // 1st -> Zolder is a direct copy-paste right above Ground -> 1st (X: 0.408..2.940 m, frontZ: -3.960 m)
+  // 1st -> Zolder is directly above Ground -> 1st (X: 0.408..2.940 m, frontZ: -3.960 m)
+  // Per Technische omschrijving §14.1 (B61.2 not selected): open staircase with risers ONLY on first & last tread!
   const stairFfGroup = instantiateWhiteDoubleTurnStaircase3D(
     firstGroup,
     getMat,
     registerMesh,
     'stair_ff_to_sf',
-    'Witte Dubbele Kwartslagtrap 1e Verdieping naar Zolder',
+    'Witte Open Dubbele Kwartslagtrap 1e Verdieping naar Zolder (§14.1)',
     'first',
     0.408,
     -3.960,
@@ -705,7 +769,8 @@ void main() {`
     HOUSE_DIMENSIONS.secondFloorElevation.metres,
     2.940,
     0.850,
-    0.175
+    0.175,
+    'open_first_last'
   );
 
   // Staircases are secondary assets: they drop in separately, right behind their floor.
@@ -3653,6 +3718,43 @@ function buildExtensionAndBergingFlatRoofs(
   addBox(0.27, 0.35, -13.66, -12.88, trimY, trimH, 'roof_daktrim_zinc');        // Berging rear widening right
   addBox(0.27, 5.89, -12.88, -12.80, trimY, trimH, 'roof_daktrim_zinc');        // Extension rear
   addBox(5.81, 5.89, -12.80, -10.46, trimY, trimH, 'roof_daktrim_zinc');        // Extension right
+
+  // 4. Flat-roof Emergency Overflow Scuppers ("Noodoverstort NO" per VK-06 1e verdieping)
+  //    Zinc rectangular overflow spouts projecting 6 cm out of the rear brick fascia below the daktrim
+  const scuppers: Array<{ id: string; label: string; x: number; zWall: number }> = [
+    {
+      id: 'ff_flat_roof_berging_noodoverstort',
+      label: 'Noodoverstort Plat Dak Berging (NO · VK-06)',
+      x: -2.42,
+      zWall: -13.72,
+    },
+    {
+      id: 'ff_flat_roof_uitbouw_noodoverstort',
+      label: 'Noodoverstort Plat Dak Uitbouw B11a (NO · VK-06)',
+      x: 0.84,
+      zWall: -12.86,
+    },
+  ];
+  for (const sc of scuppers) {
+    const spout = addBox(
+      sc.x - 0.045,
+      sc.x + 0.045,
+      sc.zWall - 0.065,
+      sc.zWall + 0.010,
+      Y_WALL_TOP + 0.145,
+      0.042,
+      'roof_daktrim_zinc'
+    );
+    registerMesh(spout, 'roof_daktrim_zinc', {
+      id: sc.id,
+      label: sc.label,
+      dimensionsLabel: '9.0 × 6.5 × 4.2 cm (zinken noodoverstort)',
+      provenance: 'verified_drawing',
+      source: 'Verkooptekening VK-06 (1e verdieping plat dak — noodoverstort NO)',
+      floor: 'first',
+      category: 'construction',
+    });
+  }
 }
 
 /**

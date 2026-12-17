@@ -367,6 +367,40 @@ export function buildDoorLeafWithVisionCutout(params: {
   handleGroup.position.set(dir * (innerW - 0.075), -0.02, 0);
   container.add(handleGroup);
 
+  // PostNL-approved horizontal letterbox with brushed-steel exterior flap & interior draught excluder (§13)
+  const slotW = Math.min(0.31, innerW * 0.44);
+  const slotH = 0.062;
+  const slotY = Math.max(-innerH / 2 + 0.18, visionCenterY - visionH / 2 - 0.105);
+
+  // Exterior brushed-steel outer frame & recessed hinged mail flap (+Z)
+  const mailFrameOut = new THREE.Mesh(
+    new THREE.BoxGeometry(slotW, slotH, 0.008),
+    handleMat
+  );
+  mailFrameOut.position.set(visionCenterX, slotY, leafThickness / 2 + 0.004);
+  container.add(mailFrameOut);
+
+  const mailFlapMat = new THREE.MeshStandardMaterial({
+    color: '#9399a1',
+    roughness: 0.42,
+    metalness: 0.65,
+    name: 'door_mail_flap_steel',
+  });
+  const mailFlap = new THREE.Mesh(
+    new THREE.BoxGeometry(slotW - 0.026, slotH - 0.022, 0.005),
+    mailFlapMat
+  );
+  mailFlap.position.set(visionCenterX, slotY - 0.002, leafThickness / 2 + 0.0085);
+  container.add(mailFlap);
+
+  // Interior draught-excluder brush casing (-Z)
+  const mailDraftIn = new THREE.Mesh(
+    new THREE.BoxGeometry(slotW, slotH + 0.008, 0.014),
+    frameMat
+  );
+  mailDraftIn.position.set(visionCenterX, slotY, -leafThickness / 2 - 0.007);
+  container.add(mailDraftIn);
+
   return { leafPivotContent: container, leafMesh };
 }
 

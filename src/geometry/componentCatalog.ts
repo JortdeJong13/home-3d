@@ -840,6 +840,66 @@ export function instantiateOpeningPrefab3D(
       );
       sillBar.position.set(0, -op.height / 2 + frameThick / 2, frameCenterZ + 0.01);
       group.add(sillBar);
+
+      // Architectural window sills for owned exterior windows (§10.1, §14.2, §25):
+      // - Exterior: Orange-red ceramic glazed sill tiles ("keramisch geglazuurde raamdorpelstenen")
+      // - Interior: Bianco C composite stone windowsill ("vensterbank", ~20 cm deep; omitted in bathroom where wall tiles wrap)
+      const isOwnedWindow = !op.prefabId.startsWith('neighbour_') && !isInteriorDoor;
+      if (isOwnedWindow) {
+        // 1. Exterior glazed ceramic raamdorpelstenen (sloped gently outward with drip overhang)
+        const extStartZ = frameCenterZ + frameDepth / 2 - 0.008;
+        const extEndZ = wallThickness / 2 + 0.036;
+        const extDepth = extEndZ - extStartZ;
+        if (extDepth > 0.02) {
+          const ceramicSillMat = new THREE.MeshStandardMaterial({
+            color: '#b85032', // Keramisch geglazuurd oranje/rood (§25)
+            roughness: 0.34,
+            metalness: 0.04,
+            name: 'window_raamdorpelsteen_ceramic',
+          });
+          const ceramicSill = new THREE.Mesh(
+            new THREE.BoxGeometry(op.width + 0.016, 0.024, extDepth),
+            ceramicSillMat
+          );
+          ceramicSill.position.set(
+            0,
+            -op.height / 2 + 0.004,
+            (extStartZ + extEndZ) / 2
+          );
+          ceramicSill.rotation.x = 0.14; // Authentic outward rainwater drip pitch
+          ceramicSill.castShadow = true;
+          ceramicSill.receiveShadow = true;
+          group.add(ceramicSill);
+        }
+
+        // 2. Interior Bianco C composite stone vensterbank (§14.2 & §25; ~20 cm wide, 2.4 cm thick)
+        if (op.id !== 'ff_win_rear_badkamer') {
+          const intStartZ = -wallThickness / 2 - 0.028; // 2.8 cm proud into room
+          const intEndZ = frameCenterZ - frameDepth / 2 + 0.008;
+          const intDepth = intEndZ - intStartZ;
+          if (intDepth > 0.04) {
+            const biancoCMat = new THREE.MeshStandardMaterial({
+              color: '#f0ede6', // Composietsteen Bianco C (§25)
+              roughness: 0.42,
+              metalness: 0.02,
+              name: 'window_vensterbank_bianco_c',
+            });
+            const sillW = op.width + 0.056; // 2.8 cm side ears past reveal
+            const vensterbank = new THREE.Mesh(
+              new THREE.BoxGeometry(sillW, 0.024, intDepth),
+              biancoCMat
+            );
+            vensterbank.position.set(
+              0,
+              -op.height / 2 + 0.010,
+              (intStartZ + intEndZ) / 2
+            );
+            vensterbank.castShadow = true;
+            vensterbank.receiveShadow = true;
+            group.add(vensterbank);
+          }
+        }
+      }
     }
   }
 
@@ -1106,6 +1166,23 @@ export function instantiateOpeningPrefab3D(
       });
       handle.position.set(dir * (innerW - latchBackset), -0.12 - (-frameThick / 2), 0);
       pivot.add(handle);
+
+      // Privacy thumbturn lock rosette ("vrij-/bezetslot") on toilet & bathroom doors (§13)
+      if (op.id === 'gf_door_toilet' || op.id === 'ff_door_badkamer') {
+        const lockY = -0.12 - (-frameThick / 2) - 0.105;
+        const lockX = dir * (innerW - latchBackset);
+        const lockRosetteGeo = new THREE.CylinderGeometry(0.022, 0.024, 0.008, 20);
+        lockRosetteGeo.rotateX(Math.PI / 2);
+        for (const side of [1, -1] as const) {
+          const rMesh = new THREE.Mesh(lockRosetteGeo, handleMat);
+          rMesh.position.set(lockX, lockY, side * (leafThickness / 2 + 0.003));
+          pivot.add(rMesh);
+        }
+        // Interior privacy thumbturn bar (inside room is -z on both toilet & badkamer doors)
+        const thumbBar = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.026, 0.014), handleMat);
+        thumbBar.position.set(lockX, lockY, -(leafThickness / 2 + 0.012));
+        pivot.add(thumbBar);
+      }
     }
 
     registerMesh(leaf, op.panelMaterial, {
@@ -2007,7 +2084,8 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   topY: number,
   maxX = minX + 2.47,
   runWidth = 0.88,
-  exitStepDepth = 0.205
+  exitStepDepth = 0.205,
+  riserMode: 'closed' | 'open_first_last' = 'closed'
 ): THREE.Group {
   const stairGroup = new THREE.Group();
   const totalRise = topY - baseY; // 2.85 m
@@ -2128,61 +2206,68 @@ export function instantiateWhiteDoubleTurnStaircase3D(
     shape.closePath();
 
     // 1. Vertical Front Riser Board (Stootbord, 2.5 cm thick) recessed inward along poly[0] -> poly[1]
-    const p0 = poly[0];
-    const p1 = poly[1];
-    const edgeDx = p1[0] - p0[0];
-    const edgeDz = p1[1] - p0[1];
-    const edgeLen = Math.hypot(edgeDx, edgeDz);
+    //    Per Opdrachtbevestiging B61.1 & Technische omschrijving §14.1:
+    //    - Ground -> 1st floor (`closed`): full risers on every step (B61.1).
+    //    - 1st -> 2nd floor (`open_first_last`): open staircase with risers ONLY on first & last tread (§14.1).
+    const includeRiser =
+      riserMode === 'closed' || i === 0 || i === polygonsXZ.length - 1;
+    if (includeRiser) {
+      const p0 = poly[0];
+      const p1 = poly[1];
+      const edgeDx = p1[0] - p0[0];
+      const edgeDz = p1[1] - p0[1];
+      const edgeLen = Math.hypot(edgeDx, edgeDz);
 
-    // Compute polygon centroid to orient the riser thickness strictly inward toward the tread
-    let cx = 0;
-    let cz = 0;
-    for (const pt of poly) {
-      cx += pt[0];
-      cz += pt[1];
+      // Compute polygon centroid to orient the riser thickness strictly inward toward the tread
+      let cx = 0;
+      let cz = 0;
+      for (const pt of poly) {
+        cx += pt[0];
+        cz += pt[1];
+      }
+      cx /= poly.length;
+      cz /= poly.length;
+
+      let inX = -edgeDz / edgeLen;
+      let inZ = edgeDx / edgeLen;
+      const midEdgeX = (p0[0] + p1[0]) / 2;
+      const midEdgeZ = (p0[1] + p1[1]) / 2;
+      if ((cx - midEdgeX) * inX + (cz - midEdgeZ) * inZ < 0) {
+        inX = -inX;
+        inZ = -inZ;
+      }
+
+      const clampXZ = (x: number, z: number): [number, number] => [
+        Math.max(minX, Math.min(maxX, x)),
+        Math.min(frontZ, z),
+      ];
+      const r0 = clampXZ(p0[0], p0[1]);
+      const r1 = clampXZ(p1[0], p1[1]);
+      const r2 = clampXZ(p1[0] + inX * riserThick, p1[1] + inZ * riserThick);
+      const r3 = clampXZ(p0[0] + inX * riserThick, p0[1] + inZ * riserThick);
+
+      const riserBot = Math.max(baseY, stepBotY - treadThickness / 2);
+      const riserTop = stepTopY - treadThickness / 2;
+      const riserH = Math.max(0.01, riserTop - riserBot);
+
+      const riserShape = new THREE.Shape();
+      riserShape.moveTo(r0[0], -r0[1]);
+      riserShape.lineTo(r1[0], -r1[1]);
+      riserShape.lineTo(r2[0], -r2[1]);
+      riserShape.lineTo(r3[0], -r3[1]);
+      riserShape.closePath();
+
+      const riserGeo = new THREE.ExtrudeGeometry(riserShape, {
+        depth: riserH,
+        bevelEnabled: false,
+      });
+      riserGeo.rotateX(-Math.PI / 2);
+      const riserMesh = new THREE.Mesh(riserGeo, whiteRiserMat);
+      riserMesh.position.y = riserBot;
+      riserMesh.castShadow = true;
+      riserMesh.receiveShadow = true;
+      stairGroup.add(riserMesh);
     }
-    cx /= poly.length;
-    cz /= poly.length;
-
-    let inX = -edgeDz / edgeLen;
-    let inZ = edgeDx / edgeLen;
-    const midEdgeX = (p0[0] + p1[0]) / 2;
-    const midEdgeZ = (p0[1] + p1[1]) / 2;
-    if ((cx - midEdgeX) * inX + (cz - midEdgeZ) * inZ < 0) {
-      inX = -inX;
-      inZ = -inZ;
-    }
-
-    const clampXZ = (x: number, z: number): [number, number] => [
-      Math.max(minX, Math.min(maxX, x)),
-      Math.min(frontZ, z),
-    ];
-    const r0 = clampXZ(p0[0], p0[1]);
-    const r1 = clampXZ(p1[0], p1[1]);
-    const r2 = clampXZ(p1[0] + inX * riserThick, p1[1] + inZ * riserThick);
-    const r3 = clampXZ(p0[0] + inX * riserThick, p0[1] + inZ * riserThick);
-
-    const riserBot = Math.max(baseY, stepBotY - treadThickness / 2);
-    const riserTop = stepTopY - treadThickness / 2;
-    const riserH = Math.max(0.01, riserTop - riserBot);
-
-    const riserShape = new THREE.Shape();
-    riserShape.moveTo(r0[0], -r0[1]);
-    riserShape.lineTo(r1[0], -r1[1]);
-    riserShape.lineTo(r2[0], -r2[1]);
-    riserShape.lineTo(r3[0], -r3[1]);
-    riserShape.closePath();
-
-    const riserGeo = new THREE.ExtrudeGeometry(riserShape, {
-      depth: riserH,
-      bevelEnabled: false,
-    });
-    riserGeo.rotateX(-Math.PI / 2);
-    const riserMesh = new THREE.Mesh(riserGeo, whiteRiserMat);
-    riserMesh.position.y = riserBot;
-    riserMesh.castShadow = true;
-    riserMesh.receiveShadow = true;
-    stairGroup.add(riserMesh);
 
     // 2. White Tread Plate (Trede, 4 cm thick) at top of step
     const treadGeo = new THREE.ExtrudeGeometry(shape, {
@@ -2334,6 +2419,98 @@ export function instantiateWhiteDoubleTurnStaircase3D(
     );
     bal.position.set(bx, (byBot + byTop) / 2, pivotZ);
     stairGroup.add(bal);
+  }
+
+  // 6. Natural-Lacquered Wooden Wall Handrail ("Muurleuning op leuninghouders", §14.1 & §18)
+  //    Stays strictly inside [minX, maxX] and Z <= frontZ so staircase bounds never shift.
+  const naturalWoodRailMat = new THREE.MeshStandardMaterial({
+    color: '#d4b589', // Naturel grondlak vuren/beuken muurleuning (§18)
+    roughness: 0.68,
+    metalness: 0.0,
+    name: 'stair_wall_handrail_natural',
+  });
+  const bracketMetalMat = new THREE.MeshStandardMaterial({
+    color: '#aeb4bc',
+    roughness: 0.42,
+    metalness: 0.50,
+    name: 'stair_handrail_bracket',
+  });
+  const railR = 0.019; // Ø 3.8 cm round wooden handrail
+  const wallStandOff = 0.055; // 5.5 cm from wall face to rail centerline
+  const railHeightAboveTread = 0.85;
+
+  const addWallRailSegment = (
+    pStart: THREE.Vector3,
+    pEnd: THREE.Vector3,
+    wallNormal: THREE.Vector3
+  ) => {
+    const dir = new THREE.Vector3().subVectors(pEnd, pStart);
+    const len = dir.length();
+    if (len < 0.05) return;
+    const cyl = new THREE.Mesh(
+      new THREE.CylinderGeometry(railR, railR, len, 14),
+      naturalWoodRailMat
+    );
+    cyl.position.copy(pStart).addScaledVector(dir, 0.5);
+    cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    cyl.castShadow = true;
+    stairGroup.add(cyl);
+
+    // End caps
+    for (const pt of [pStart, pEnd]) {
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(railR, 12, 8), naturalWoodRailMat);
+      cap.position.copy(pt);
+      stairGroup.add(cap);
+    }
+
+    // Wall mounting brackets (leuninghouders) at 20% and 80% along each run
+    const bracketFracs = len > 1.4 ? [0.16, 0.50, 0.84] : [0.22, 0.78];
+    for (const f of bracketFracs) {
+      const bp = new THREE.Vector3().lerpVectors(pStart, pEnd, f);
+      const wallPt = bp.clone().addScaledVector(wallNormal, -wallStandOff);
+      // Short downward drop under rail + horizontal stem into wall
+      const dropPt = bp.clone().add(new THREE.Vector3(0, -0.042, 0));
+      const wallDropPt = wallPt.clone().add(new THREE.Vector3(0, -0.042, 0));
+
+      const vert = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.042, 8), bracketMetalMat);
+      vert.position.copy(bp).add(new THREE.Vector3(0, -0.021, 0));
+      stairGroup.add(vert);
+
+      const horizDir = new THREE.Vector3().subVectors(dropPt, wallDropPt);
+      const horiz = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.005, 0.005, horizDir.length(), 8),
+        bracketMetalMat
+      );
+      horiz.position.copy(wallDropPt).addScaledVector(horizDir, 0.5);
+      horiz.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), horizDir.clone().normalize());
+      stairGroup.add(horiz);
+
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.006, 12), bracketMetalMat);
+      plate.position.copy(wallDropPt).addScaledVector(wallNormal, 0.003);
+      plate.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), wallNormal);
+      stairGroup.add(plate);
+    }
+  };
+
+  // Left outer wall rail (steps 1 -> 3 along X = minX + wallStandOff)
+  addWallRailSegment(
+    new THREE.Vector3(minX + wallStandOff, baseY + stepRise * 1.0 + railHeightAboveTread, entryZ + 0.04),
+    new THREE.Vector3(minX + wallStandOff, baseY + stepRise * 3.4 + railHeightAboveTread, frontZ - wallStandOff),
+    new THREE.Vector3(1, 0, 0)
+  );
+  // Front 12 cm stair wall rail (steps 3 -> 11 along Z = frontZ - wallStandOff)
+  addWallRailSegment(
+    new THREE.Vector3(minX + wallStandOff, baseY + stepRise * 3.4 + railHeightAboveTread, frontZ - wallStandOff),
+    new THREE.Vector3(maxX - wallStandOff, baseY + stepRise * 11.2 + railHeightAboveTread, frontZ - wallStandOff),
+    new THREE.Vector3(0, 0, -1)
+  );
+  // Right wall rail (only on ground floor where gf_int_hall_right encloses the right side of the stairs)
+  if (floor === 'ground') {
+    addWallRailSegment(
+      new THREE.Vector3(maxX - wallStandOff, baseY + stepRise * 11.2 + railHeightAboveTread, frontZ - wallStandOff),
+      new THREE.Vector3(maxX - wallStandOff, baseY + stepRise * 14.2 + railHeightAboveTread, exitEndZ + 0.04),
+      new THREE.Vector3(-1, 0, 0)
+    );
   }
 
   targetGroup.add(stairGroup);
