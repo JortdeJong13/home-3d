@@ -30,6 +30,7 @@ import { nightstandLivsonNo6Prefab } from './items/nightstandLivsonNo6';
 import { swivelChairLeaBronzePrefab } from './items/swivelChairLeaBronze';
 import { wardrobePaxHasvikPrefab } from './items/wardrobePaxHasvik';
 import { dresserMalagaOakPrefab } from './items/dresserMalagaOak';
+import { floorLampAllanGreyPrefab } from './items/floorLampAllanGrey';
 import { indoorPlantFicusPrefab } from './items/indoorPlantFicus';
 import {
   solarPanelAikoPrefab,
@@ -88,6 +89,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   swivel_chair_lea_bronze: swivelChairLeaBronzePrefab,
   wardrobe_pax_hasvik_200: wardrobePaxHasvikPrefab,
   dresser_malaga_oak: dresserMalagaOakPrefab,
+  floor_lamp_allan_grey: floorLampAllanGreyPrefab,
   indoor_plant_ficus_elastica: indoorPlantFicusPrefab,
   solar_panel_aiko_475: solarPanelAikoPrefab,
   solar_mounting_rack_5x2: solarMountingRackPrefab,
@@ -627,6 +629,17 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     provenance: 'user_supplied',
     source:
       'Calicosy MALAGA dressoir licht hout (Leen Bakker, EAN 3456850148831, 120 × 40 × 72 cm: 58 cm kast + 14 cm zwarte metalen poten, afgeronde lamellen-zijkanten, zwart dubbel blad, 2 push-to-open deuren), geplaatst tegen de voorgevel (X = 1.75..2.95 m, Z = -0.425 m) tussen Draaifauteuil Léa (+7.6 cm) en het Frans balkon (+58.0 cm)',
+  },
+  {
+    id: 'ff_slaapkamer_vloerlamp_allan',
+    prefabId: 'floor_lamp_allan_grey',
+    label: 'Vloerlamp Allan Grijs Stof met Schakelaar (Lampgigant Q51932 · 30 × 50.5 × 170 cm)',
+    floor: 'first',
+    positionXZ: [1.498, -0.679],
+    rotationDeg: 204,
+    provenance: 'user_supplied',
+    source:
+      'Lampgigant grijze vloerlamp stof Allan met schakelaar (SKU Q51932, H 170 × L 50.5 cm, kap Ø 21 cm, voet Ø 30 cm, schakelaar op snoer), geplaatst in Slaapkamer 2 tussen Draaifauteuil Léa en Dressoir MALAGA (voet op X=1.54, Z=-0.585 m, kap licht richting leesfauteuil gedraaid)',
   },
   {
     id: 'gf_hal_meterkast',

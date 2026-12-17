@@ -2160,4 +2160,110 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   );
 }
 
+// 16. Verify Lampgigant Grijze Vloerlamp Stof Allan met Schakelaar (Q51932 · 30 × 50.5 × 170 cm) in Slaapkamer 2
+{
+  console.log('\nVerifying Lampgigant Vloerlamp Allan Grijs Stof (Q51932 · 30 × 50.5 × 170 cm) in Slaapkamer 2:');
+  const allanPrefab = ASSET_PREFABS['floor_lamp_allan_grey'];
+  if (!allanPrefab) {
+    throw new Error('Missing floor_lamp_allan_grey in ASSET_PREFABS');
+  }
+  const isoAllan = allanPrefab.build3D({
+    width: allanPrefab.defaultDimensions.width.metres,
+    depth: allanPrefab.defaultDimensions.depth.metres,
+    height: allanPrefab.defaultDimensions.height.metres,
+    getMat: () => new THREE.MeshStandardMaterial(),
+  });
+  isoAllan.updateMatrixWorld(true);
+  const isoAllanBox = new THREE.Box3();
+  isoAllan.traverse((obj) => {
+    if ((obj as THREE.Mesh).isMesh && !obj.userData.isInteractiveTrigger && !obj.userData.isLightBeam) {
+      isoAllanBox.expandByObject(obj);
+    }
+  });
+  const isoAllanSize = isoAllanBox.getSize(new THREE.Vector3());
+  const isoAllanCenter = isoAllanBox.getCenter(new THREE.Vector3());
+  assertClose(isoAllanSize.x, 0.300, 0.001, 'Isolated Allan floor lamp width (Ø 30.0 cm base)');
+  assertClose(isoAllanSize.z, 0.505, 0.001, 'Isolated Allan floor lamp depth / length (50.5 cm overhang)');
+  assertClose(isoAllanSize.y, 1.700, 0.001, 'Isolated Allan floor lamp height (170.0 cm)');
+  assertClose(isoAllanBox.min.y, 0.000, 0.0005, 'Isolated Allan floor lamp base sits flush at local Y = 0.000 m');
+  assertClose(isoAllanCenter.x, 0.000, 0.001, 'Isolated Allan floor lamp centered in X');
+  assertClose(isoAllanCenter.z, 0.000, 0.001, 'Isolated Allan floor lamp centered in Z');
+
+  // Verify lampshade bottom diameter matches official Breedte = 21.0 cm
+  const shadeBotMesh = isoAllan.getObjectByName('allan_shade_bottom_trim') as THREE.Mesh | undefined;
+  if (!shadeBotMesh) {
+    throw new Error('Missing allan_shade_bottom_trim mesh in floor_lamp_allan_grey');
+  }
+  const shadeBotBox = new THREE.Box3().setFromObject(shadeBotMesh);
+  assertClose(shadeBotBox.max.x - shadeBotBox.min.x, 0.210, 0.001, 'Allan lampshade bottom diameter (Breedte 21.0 cm)');
+
+  if (!house.staggeredAssets.some((s) => s.id === 'ff_slaapkamer_vloerlamp_allan' && s.floor === 'first')) {
+    throw new Error('ff_slaapkamer_vloerlamp_allan must be registered in staggeredAssets on floor "first"');
+  }
+
+  const placedAllanMeshes = house.meshRegistry
+    .filter((e) => e.mesh.userData.id === 'ff_slaapkamer_vloerlamp_allan')
+    .map((e) => e.mesh);
+  if (placedAllanMeshes.length === 0) {
+    throw new Error('Missing placed meshes for ff_slaapkamer_vloerlamp_allan');
+  }
+
+  const Y1_FLOOR = HOUSE_DIMENSIONS.firstFloorElevation.metres; // +2.85 m
+  const placedAllanBox = new THREE.Box3();
+  let minWallClearZ = Infinity;
+  let minDresserClear = Infinity;
+  let minChairClear = Infinity;
+  const av = new THREE.Vector3();
+  const baseDiscMesh = placedAllanMeshes.find((m) => m.name === 'allan_base_disc');
+  if (!baseDiscMesh) {
+    throw new Error('Missing allan_base_disc in placed ff_slaapkamer_vloerlamp_allan');
+  }
+
+  // Collect Draaifauteuil Léa vertices (within Y < 0.72 m) for exact 3D surface clearance check against lamp base/pole
+  const chairVerts: Array<[number, number]> = [];
+  for (const e of house.meshRegistry.filter((m) => m.mesh.userData.id === 'ff_slaapkamer_draaifauteuil_lea')) {
+    e.mesh.updateMatrixWorld(true);
+    const pos = e.mesh.geometry.getAttribute('position');
+    const step = Math.max(1, Math.floor(pos.count / 400));
+    for (let i = 0; i < pos.count; i += step) {
+      av.fromBufferAttribute(pos, i).applyMatrix4(e.mesh.matrixWorld);
+      chairVerts.push([av.x, av.z]);
+    }
+  }
+
+  for (const m of placedAllanMeshes) {
+    m.updateMatrixWorld(true);
+    placedAllanBox.expandByObject(m);
+    const pos = m.geometry.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      av.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+      minWallClearZ = Math.min(minWallClearZ, -0.408 - av.z);
+      // Check lower lamp (Y below dresser & chair tops: < Y1_FLOOR + 0.75 m) against MALAGA left semicircle & Léa chair
+      if (av.y < Y1_FLOOR + 0.75) {
+        const dMalaga = Math.hypot(av.x - 1.950, av.z - -0.625) - 0.200;
+        minDresserClear = Math.min(minDresserClear, dMalaga);
+        for (let k = 0; k < chairVerts.length; k++) {
+          const dChair = Math.hypot(av.x - chairVerts[k][0], av.z - chairVerts[k][1]);
+          if (dChair < minChairClear) minChairClear = dChair;
+        }
+      }
+    }
+  }
+
+  assertClose(placedAllanBox.min.y, Y1_FLOOR, 0.001, 'Placed Allan floor lamp sits flush on 1st floor (+2.850 m)');
+  assertClose(placedAllanBox.max.y, Y1_FLOOR + 1.700, 0.001, 'Placed Allan floor lamp top arm peak at +4.550 m');
+  if (minWallClearZ < 0.015) {
+    throw new Error(`Placed Allan floor lamp too close to front wall plaster (-0.408 m): clearance ${(minWallClearZ * 100).toFixed(1)} cm`);
+  }
+  if (minDresserClear < 0.04) {
+    throw new Error(`Placed Allan floor lamp collides/crowds MALAGA dresser: clearance ${(minDresserClear * 100).toFixed(1)} cm`);
+  }
+  if (minChairClear < 0.06) {
+    throw new Error(`Placed Allan floor lamp collides/crowds Draaifauteuil Léa: clearance ${(minChairClear * 100).toFixed(1)} cm`);
+  }
+  console.log(
+    `  ✓ Confirmed Vloerlamp Allan (30 × 50.5 × 170 cm, kap Ø 21 cm) fits cleanly between Draaifauteuil Léa (+${(minChairClear * 100).toFixed(1)} cm) & Dressoir MALAGA (+${(minDresserClear * 100).toFixed(1)} cm) with +${(minWallClearZ * 100).toFixed(1)} cm front-wall clearance`
+  );
+}
+
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');
