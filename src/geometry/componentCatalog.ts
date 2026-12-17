@@ -2419,6 +2419,53 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   midBottomStringer.rotation.z = midRailAngle;
   stairGroup.add(midBottomStringer);
 
+  // Short structural stringer on the open side of the final stair run (1st -> Zolder).
+  // The final two straight treads sit above the 1st-floor exit balustrade; this cheek ties
+  // their exposed ends together and follows their underside up to the Zolder landing.
+  if (floor === 'first') {
+    const topRunStringerHeight = 0.16;
+    const topRunStringerThickness = 0.045;
+    const topRunStart = new THREE.Vector3(
+      rightCornerPivotX,
+      baseY + stepRise * 13 - treadThickness,
+      pivotZ
+    );
+    const topRunEnd = new THREE.Vector3(
+      rightCornerPivotX,
+      baseY + stepRise * 14 - treadThickness,
+      exitEndZ
+    );
+    const topRunDirection = new THREE.Vector3().subVectors(topRunEnd, topRunStart);
+    const topRunLength = topRunDirection.length();
+    const topRunDownNormal = new THREE.Vector3(
+      0,
+      topRunDirection.z / topRunLength,
+      -topRunDirection.y / topRunLength
+    );
+    const centerStart = topRunStart.clone().addScaledVector(topRunDownNormal, -topRunStringerHeight / 2);
+    const centerEnd = topRunEnd.clone().addScaledVector(topRunDownNormal, -topRunStringerHeight / 2);
+    const topRunStringer = new THREE.Mesh(
+      new THREE.BoxGeometry(topRunStringerThickness, topRunStringerHeight, topRunLength),
+      whiteTreadMat
+    );
+    topRunStringer.position.copy(centerStart).add(centerEnd).multiplyScalar(0.5);
+    topRunStringer.quaternion.setFromUnitVectors(
+      new THREE.Vector3(0, 0, 1),
+      topRunDirection.normalize()
+    );
+    topRunStringer.name = 'stair_ff_to_sf_top_stringer';
+    registerMesh(topRunStringer, 'window_frame_cream', {
+      id: 'stair_ff_to_sf_top_stringer',
+      label: 'Trapwang bovenste trapdeel 1e verdieping naar zolder',
+      dimensionsLabel: `${topRunLength.toFixed(2)} m langs de trap · 16 cm hoog · 4.5 cm dik`,
+      provenance: 'assumed',
+      source: 'User description of the missing structural side board; size matched to the modeled stair stringer details',
+      floor,
+      category: 'construction',
+    });
+    stairGroup.add(topRunStringer);
+  }
+
   for (let b = 1; b <= 4; b++) {
     const t = b / 5;
     const bx = THREE.MathUtils.lerp(leftCornerPivotX, rightCornerPivotX, t);
