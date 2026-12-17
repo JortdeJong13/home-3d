@@ -18,6 +18,7 @@ import { wallHungToiletPrefab } from './items/wallHungToilet';
 import { toiletFonteinRenovaPlanPrefab } from './items/toiletFonteinRenovaPlan';
 import { ventilationExhaustValvePrefab } from './items/ventilationExhaustValve';
 import { meterkastUnitPrefab } from './items/meterkastUnit';
+import { recessedEntranceMatPrefab } from './items/recessedEntranceMat';
 import { atticHeatPumpBoilerPrefab } from './items/atticHeatPumpBoiler';
 import { floorHeatingManifoldPrefab } from './items/floorHeatingManifold';
 import { atticWtwUnitPrefab } from './items/atticWtwUnit';
@@ -98,6 +99,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   toilet_fontein_renova_plan: toiletFonteinRenovaPlanPrefab,
   ventilation_exhaust_valve: ventilationExhaustValvePrefab,
   meterkast_unit: meterkastUnitPrefab,
+  recessed_entrance_mat: recessedEntranceMatPrefab,
   attic_heat_pump_boiler: atticHeatPumpBoilerPrefab,
   floor_heating_manifold: floorHeatingManifoldPrefab,
   attic_wtw_unit: atticWtwUnitPrefab,
@@ -740,6 +742,18 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     partOfFloor: true,
     provenance: 'verified_drawing',
     source: 'Verkooptekening VK-06, Tekening 55.1 & Technische omschrijving §13, §15.4, §21.1, §22.1 (80.9 × 44.9 × 260 cm)',
+  },
+  {
+    id: 'gf_hal_schoonloopmat',
+    prefabId: 'recessed_entrance_mat',
+    label: 'Verzonken Schoonloopmat met Stalen Matrand (Kruipluik Hal · 92 × 64 cm)',
+    floor: 'ground',
+    positionXZ: [0.734, -5.880],
+    elevationOffsetY: 0.005,
+    rotationDeg: 90,
+    partOfFloor: true,
+    provenance: 'verified_drawing',
+    source: 'Verkooptekening VK-06, Tekening 55.1 & Technische omschrijving §15.1: verzonken verzinkte stalen matrand + geribbelde schoonloopmat over kruipluik direct achter voordeur',
   },
   {
     id: 'sf_zolder_warmtepomp_boiler',

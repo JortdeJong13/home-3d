@@ -2453,6 +2453,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     ['house_number_plaque', 0.120, 0.010, 0.120],
     ['facade_vent_grille', 0.210, 0.018, 0.065],
     ['exterior_temp_sensor', 0.065, 0.045, 0.085],
+    ['recessed_entrance_mat', 0.920, 0.640, 0.0045],
   ];
   for (const [prefabId, expW, expD, expH] of prefabTargets) {
     const prefab = ASSET_PREFABS[prefabId];
@@ -2566,6 +2567,17 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   getCombinedBox('gf_uitbouw_regenpijp_achter');
   console.log(
     `  ✓ Verified anthracite stone thresholds (Toilet & Badkamer), B11a HWA downspout & 2× flat-roof noodoverstorten`
+  );
+
+  // 18g. Verify Recessed Entrance Mat over Hal Kruipluik behind front door (92 × 64 cm)
+  const matBox = getCombinedBox('gf_hal_schoonloopmat');
+  assertClose(matBox.min.x, 0.414, 0.001, 'Recessed entrance mat left edge 6 mm clear of Hal plaster (X = 0.414 m)');
+  assertClose(matBox.max.x, 1.054, 0.001, 'Recessed entrance mat right edge at X = 1.054 m (64 cm deep)');
+  assertClose(matBox.min.z, -6.340, 0.001, 'Recessed entrance mat rear edge clears meterkast niche (-6.380 m)');
+  assertClose(matBox.max.z, -5.420, 0.001, 'Recessed entrance mat front edge clears stair Step 1 (-5.150 m)');
+  assertClose(matBox.min.y, 0.005, 0.0005, 'Recessed entrance mat sits flush on Hal floor tile (+0.005 m)');
+  console.log(
+    `  ✓ Verified verzonken schoonloopmat (92 × 64 cm, X=0.414..1.054 m, Z=-6.340..-5.420 m) centered behind front entrance door`
   );
 }
 
