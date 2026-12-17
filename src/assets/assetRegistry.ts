@@ -1567,18 +1567,6 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     source: 'Verkooptekening VK-06 & 55.3: lichtpunt voorzijde zolder (p) op voorgevel naast topgevelraam',
   },
   {
-    id: 'sf_wandlicht_zolder_achter_p',
-    prefabId: 'interior_wall_lamp',
-    label: 'Wandarmatuur Zolder Achtergevel (p · 223 cm+)',
-    floor: 'second',
-    positionXZ: [2.400, -10.0045],
-    elevationOffsetY: 2.150,
-    rotationDeg: 0,
-    partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06 & 55.3: lichtpunt achterzijde zolder (p) op achtergevel naast topgevelraam',
-  },
-  {
     id: 'gf_voordeur_beldrukker',
     prefabId: 'doorbell_push_button',
     label: 'Beldrukker / Deurbel Voordeur (1,20 m+)',

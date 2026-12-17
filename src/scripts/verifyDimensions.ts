@@ -2538,7 +2538,6 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     'sf_zolder_omvormer_fronius',
     'sf_zolder_pv_conduit_e14',
     'sf_wandlicht_zolder_voor_p',
-    'sf_wandlicht_zolder_achter_p',
   ];
   const tv = new THREE.Vector3();
   for (const id of atticInstallIds) {
