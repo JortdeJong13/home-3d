@@ -13,6 +13,7 @@ import { MATERIAL_SURFACE_WEATHER } from '../model/seasons';
 import { getExteriorBrickTextures, applyWorldBrickUVs } from '../model/brickTexture';
 import { getGroundFloorTileTextures, applyWorldFloorTileUVs } from '../model/floorTileTexture';
 import { getDrivewayPaverTextures } from '../model/drivewayPaverTexture';
+import { getFlatRoofBitumenTextures } from '../model/flatRoofBitumenTexture';
 import { getBathroomWallTileTextures, applyWorldWallTileUVs } from '../model/wallTileTexture';
 import {
   getBathroomFloorTileTextures,
@@ -237,6 +238,7 @@ export function buildHouseScene(): HouseSceneGroups {
   const exteriorBrickTextures = getExteriorBrickTextures();
   const groundTileTextures = getGroundFloorTileTextures();
   const drivewayPaverTextures = getDrivewayPaverTextures();
+  const flatRoofBitumenTextures = getFlatRoofBitumenTextures();
   const bathroomWallTileTextures = getBathroomWallTileTextures();
   const bathroomFloorTileTextures = getBathroomFloorTileTextures();
   const showerFloorTileTextures = getShowerFloorTileTextures();
@@ -281,6 +283,13 @@ export function buildHouseScene(): HouseSceneGroups {
             map: drivewayPaverTextures.map,
             bumpMap: drivewayPaverTextures.bumpMap,
             bumpScale: 0.008,
+          }
+        : {}),
+      ...(id === 'roof_flat_bitumen'
+        ? {
+            map: flatRoofBitumenTextures.map,
+            bumpMap: flatRoofBitumenTextures.bumpMap,
+            bumpScale: 0.005,
           }
         : {}),
       ...(id === 'wall_tile_bathroom'
