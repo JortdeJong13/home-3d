@@ -31,6 +31,9 @@ interface TechnicalPalette {
   darkCharcoal: THREE.MeshStandardMaterial;
   satinSteel: THREE.MeshStandardMaterial;
   darkBronze: THREE.MeshStandardMaterial;
+  ventGrilleFrame: THREE.MeshStandardMaterial;
+  ventGrilleCavity: THREE.MeshStandardMaterial;
+  ventGrilleSlat: THREE.MeshStandardMaterial;
   enamelDark: THREE.MeshStandardMaterial;
   frostedGlass: THREE.MeshStandardMaterial;
 }
@@ -74,6 +77,21 @@ function getTechPalette(): TechnicalPalette {
       color: '#3a3b3e',
       roughness: 0.78,
       metalness: 0.14,
+    }),
+    ventGrilleFrame: new THREE.MeshStandardMaterial({
+      color: '#555b61', // Matte dark grey, softer than near-black
+      roughness: 0.80,
+      metalness: 0.04,
+    }),
+    ventGrilleCavity: new THREE.MeshStandardMaterial({
+      color: '#41474d', // Keep the recessed opening darker to retain depth
+      roughness: 0.86,
+      metalness: 0.02,
+    }),
+    ventGrilleSlat: new THREE.MeshStandardMaterial({
+      color: '#4d545a',
+      roughness: 0.82,
+      metalness: 0.04,
     }),
     enamelDark: new THREE.MeshStandardMaterial({
       color: '#2c3036',
@@ -563,26 +581,26 @@ export const facadeVentGrillePrefab: AssetPrefabDefinition = {
     const backD = depth * 0.5;
     const back = new THREE.Mesh(
       new THREE.BoxGeometry(width - 0.006, height - 0.006, backD),
-      pal.enamelDark
+      pal.ventGrilleCavity
     );
     back.position.set(0, height / 2, backZ + backD / 2);
     group.add(back);
 
     // Perimeter flange frame (reaches exact ±width/2, 0..height, +depth/2)
     const rim = 0.008;
-    const topBar = new THREE.Mesh(new THREE.BoxGeometry(width, rim, depth), pal.darkCharcoal);
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(width, rim, depth), pal.ventGrilleFrame);
     topBar.position.set(0, height - rim / 2, 0);
     group.add(topBar);
 
-    const botBar = new THREE.Mesh(new THREE.BoxGeometry(width, rim, depth), pal.darkCharcoal);
+    const botBar = new THREE.Mesh(new THREE.BoxGeometry(width, rim, depth), pal.ventGrilleFrame);
     botBar.position.set(0, rim / 2, 0);
     group.add(botBar);
 
-    const leftBar = new THREE.Mesh(new THREE.BoxGeometry(rim, height - rim * 2, depth), pal.darkCharcoal);
+    const leftBar = new THREE.Mesh(new THREE.BoxGeometry(rim, height - rim * 2, depth), pal.ventGrilleFrame);
     leftBar.position.set(-width / 2 + rim / 2, height / 2, 0);
     group.add(leftBar);
 
-    const rightBar = new THREE.Mesh(new THREE.BoxGeometry(rim, height - rim * 2, depth), pal.darkCharcoal);
+    const rightBar = new THREE.Mesh(new THREE.BoxGeometry(rim, height - rim * 2, depth), pal.ventGrilleFrame);
     rightBar.position.set(width / 2 - rim / 2, height / 2, 0);
     group.add(rightBar);
 
@@ -593,7 +611,7 @@ export const facadeVentGrillePrefab: AssetPrefabDefinition = {
       const sy = rim + ((i + 0.5) / slatCount) * innerH;
       const slat = new THREE.Mesh(
         new THREE.BoxGeometry(width - rim * 2, 0.0038, depth * 0.65),
-        pal.darkBronze
+        pal.ventGrilleSlat
       );
       slat.position.set(0, sy, 0.001);
       slat.rotation.x = 0.35;
