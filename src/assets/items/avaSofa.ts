@@ -134,11 +134,11 @@ export const avaSofa: AssetPrefabDefinition = {
       group.add(mesh);
     }
 
-    // Curves describe the inset contours in XZ. The bevel adds 7 cm around them.
+    // Inset contours in XZ allow for a 5 cm shell bevel and 7 cm seat bevel.
     function upholstery(path: THREE.Shape, shell = false) {
       const raw = new THREE.ExtrudeGeometry(path, {
         depth: shell ? .39 : .24, steps: 12, curveSegments: 14,
-        bevelSize: .07, bevelThickness: shell ? .13 : .08, bevelSegments: 8,
+        bevelSize: shell ? .05 : .07, bevelThickness: shell ? .13 : .08, bevelSegments: 8,
       });
       raw.rotateX(Math.PI / 2);
       raw.translate(0, shell ? .56 : .36, 0);
@@ -151,7 +151,7 @@ export const avaSofa: AssetPrefabDefinition = {
           const x = points.getX(i), y = points.getY(i), z = points.getZ(i);
           const t = (y - .04) / .65;
           const fullness = 4 * t * (1 - t);
-          points.setX(i, x * (1 + .078 * fullness));
+          points.setX(i, x * (1 + .023 * fullness));
           points.setZ(i, z - .078 * fullness * THREE.MathUtils.smoothstep(-z, .3, .72));
           points.setY(i, y - .12 * t * THREE.MathUtils.smoothstep(z, -.65, .12));
         }
@@ -169,10 +169,10 @@ export const avaSofa: AssetPrefabDefinition = {
     shell.moveTo(-.87, -.765);
     shell.quadraticCurveTo(0, -.85, .87, -.765);
     shell.bezierCurveTo(1.43, -.765, 1.43, -.29, 1.29, .035);
-    shell.bezierCurveTo(1.25, .12, 1.225, .08, 1.245, -.015);
-    shell.bezierCurveTo(1.35, -.45, 1.23, -.682, .84, -.682);
+    shell.bezierCurveTo(1.25, .12, 1.225, .08, 1.255, -.015);
+    shell.bezierCurveTo(1.37, -.45, 1.23, -.682, .84, -.682);
     shell.quadraticCurveTo(0, -.703, -.84, -.682);
-    shell.bezierCurveTo(-1.23, -.682, -1.35, -.45, -1.245, -.015);
+    shell.bezierCurveTo(-1.23, -.682, -1.37, -.45, -1.255, -.015);
     shell.bezierCurveTo(-1.225, .08, -1.25, .12, -1.29, .035);
     shell.bezierCurveTo(-1.43, -.29, -1.43, -.765, -.87, -.765);
     upholstery(shell, true);
@@ -182,20 +182,20 @@ export const avaSofa: AssetPrefabDefinition = {
     seat.moveTo(.27, -.59);
     seat.lineTo(.27, .045);
     seat.bezierCurveTo(.27, .15, -.06, .015, -.44, .12);
-    seat.bezierCurveTo(-.82, .225, -1.17, .185, -1.19, -.04);
-    seat.bezierCurveTo(-1.22, -.43, -1.11, -.59, -.85, -.59);
+    seat.bezierCurveTo(-.82, .225, -1.19, .185, -1.225, -.04);
+    seat.bezierCurveTo(-1.29, -.46, -1.15, -.62, -.85, -.59);
     seat.closePath();
     upholstery(seat);
 
-    // Broad oval nose with a narrower waist where the chaise meets the seat.
+    // Tapered oval nose where the chaise meets the seat.
     const chaise = new THREE.Shape();
     chaise.moveTo(.41, -.59);
     chaise.lineTo(.41, .12);
-    chaise.bezierCurveTo(.41, .23, .39, .29, .39, .405);
-    chaise.bezierCurveTo(.39, .67, .58, .805, .84, .805);
-    chaise.bezierCurveTo(1.12, .805, 1.30, .66, 1.30, .405);
-    chaise.bezierCurveTo(1.30, .22, 1.19, .11, 1.19, -.08);
-    chaise.bezierCurveTo(1.19, -.42, 1.11, -.59, .84, -.59);
+    chaise.bezierCurveTo(.41, .23, .445, .29, .445, .405);
+    chaise.bezierCurveTo(.445, .66, .61, .805, .84, .805);
+    chaise.bezierCurveTo(1.08, .805, 1.235, .66, 1.235, .405);
+    chaise.bezierCurveTo(1.235, .22, 1.215, .11, 1.23, -.08);
+    chaise.bezierCurveTo(1.285, -.46, 1.15, -.62, .84, -.59);
     chaise.closePath();
     upholstery(chaise);
 
