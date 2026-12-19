@@ -2317,9 +2317,16 @@ export function instantiateWhiteDoubleTurnStaircase3D(
     // The last two treads project into the hall beyond the full-height post.
     const thickness = 0.020;
     const z = pivotZ - 0.015;
-    const pullMaterial = new THREE.MeshStandardMaterial({
-      color: '#484442', roughness: 0.86, metalness: 0.04,
+    // Reference drawing in mm: 116 × 21 face, 27 projection, 96 centres.
+    const outline = new THREE.Shape();
+    outline.absarc(0, -47.5, 9.5, Math.PI, 2 * Math.PI, false);
+    outline.absarc(0, 47.5, 9.5, 0, Math.PI, false);
+    outline.closePath();
+    const pullGeometry = new THREE.ExtrudeGeometry(outline, {
+      depth: 5.5, bevelThickness: 1, bevelSize: 1, bevelSegments: 4, curveSegments: 12,
     });
+    pullGeometry.translate(0, 0, 1).scale(0.001, 0.001, 0.001);
+    const mountGeometry = new THREE.CylinderGeometry(0.006, 0.006, 0.0195, 20);
 
     const door = (name: string, label: string, x0: number, x1: number,
       head: number, topLeft: number, topRight: number, hingeRight: boolean) => {
@@ -2353,15 +2360,14 @@ export function instantiateWhiteDoubleTurnStaircase3D(
         id: name, label, floor, provenance: 'assumed', source: 'Ontwerp trapkast',
         dimensionsLabel: `${Math.round(width * 1000)} × ${Math.round(height * 1000)} mm`,
       });
-      // Rounded bar with 128 mm mounting centres and 30 mm finger clearance.
-      const pull = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.15, 4, 12), pullMaterial);
-      pull.position.set(sign * (width - 0.055), Math.min(1, height - 0.14), -0.038);
-      pull.castShadow = true;
+      const pull = new THREE.Mesh(pullGeometry, whiteTreadMat);
+      pull.position.set(sign * (width - 0.055), Math.min(1, height - 0.14), -0.027);
+      pull.castShadow = pull.receiveShadow = true;
       pivot.add(pull);
-      for (const offset of [-0.064, 0.064]) {
-        const mount = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.038, 12), pullMaterial);
+      for (const offset of [-0.048, 0.048]) {
+        const mount = new THREE.Mesh(mountGeometry, whiteTreadMat);
         mount.rotation.x = Math.PI / 2;
-        mount.position.set(0, offset, 0.019);
+        mount.position.set(0, offset, 0.027 - 0.0195 / 2);
         mount.castShadow = true;
         pull.add(mount);
       }
