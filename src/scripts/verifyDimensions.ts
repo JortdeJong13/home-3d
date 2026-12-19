@@ -381,6 +381,12 @@ applyDayNightState(rig, house, 0.0, null);
 const bboxDay = new THREE.Box3().setFromObject(house.root);
 applyDayNightState(rig, house, 1.0, null);
 const bboxNight = new THREE.Box3().setFromObject(house.root);
+for (const id of ['roof_gravel', 'roof_flat_bitumen', 'roof_tile_ceramic', 'roof_tile_anthracite', 'attic_roof_board'] as const) {
+  const material = house.materialMap.get(id);
+  if (!material || Boolean(material.defines.EXTERIOR_ROOF) !== (id !== 'attic_roof_board')) {
+    throw new Error(`Incorrect local light mask for ${id}`);
+  }
+}
 const nightCounts = mobileRendering ? [0, 5, 7, 8, 8] : [0, 10, 16, 20, 20];
 for (const stop of FLOOR_STOPS) {
   applyScrollProgressToScene(house, stop.progress);

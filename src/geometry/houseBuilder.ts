@@ -356,6 +356,12 @@ export function buildHouseScene(): HouseSceneGroups {
         : {}),
     });
 
+    // Local lights have no shadow maps. Keep them off the outer roof skin,
+    // including gravel and tile normals facing lights below the deck.
+    // Three includes material defines in its shader program cache key.
+    if (id.startsWith('roof_') || id === 'neighbour_roof_grey') {
+      mat.defines.EXTERIOR_ROOF = 1;
+    }
     const weatherSurf = MATERIAL_SURFACE_WEATHER[id];
     const maskedLightsBegin = THREE.ShaderChunk.lights_fragment_begin
       .replace(
@@ -369,12 +375,20 @@ export function buildHouseScene(): HouseSceneGroups {
       .replace(
         'getPointLightInfo( pointLight, geometryPosition, directLight );',
         `getPointLightInfo( pointLight, geometryPosition, directLight );
-		directLight.color *= inHouseInterior;`
+#ifdef EXTERIOR_ROOF
+		directLight.color = vec3(0.0);
+#else
+		directLight.color *= inHouseInterior;
+#endif`
       )
       .replace(
         'getSpotLightInfo( spotLight, geometryPosition, directLight );',
         `getSpotLightInfo( spotLight, geometryPosition, directLight );
-		directLight.color *= (1.0 - inHouseInterior);`
+#ifdef EXTERIOR_ROOF
+		directLight.color = vec3(0.0);
+#else
+		directLight.color *= (1.0 - inHouseInterior);
+#endif`
       );
 
     if (weatherSurf) {
