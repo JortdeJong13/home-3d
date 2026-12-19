@@ -2098,7 +2098,8 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   runWidth = 0.88,
   exitStepDepth = 0.205,
   riserMode: 'closed' | 'open_first_last' = 'closed',
-  upperLandingAssetGroup?: THREE.Group
+  upperLandingAssetGroup?: THREE.Group,
+  registerCupboardDoor?: (door: InteractiveDoor) => void
 ): THREE.Group {
   const stairGroup = new THREE.Group();
   const totalRise = topY - baseY; // 2.85 m
@@ -2312,6 +2313,74 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   const seat = cheek(pivotZ - exitStepDepth, y(14));
   const topRunStringer = board(`${id}_top_stringer`, cheek(pivotZ - h, y(13) + lip), seat);
   board('exit_seat', seat, cheek(exitEndZ, y(14)));
+  if (floor === 'ground' && riserMode === 'closed') {
+    // The last two treads project into the hall beyond the full-height post.
+    const thickness = 0.020;
+    const side = (z: number, top: number): End => ({
+      a: [rx, z], b: [rx + thickness, z], bottom: baseY, top,
+    });
+    board('cupboard_return', side(pivotZ - h, y(13) + lip - boardH),
+      side(pivotZ - exitStepDepth, seat.bottom));
+    board('cupboard_return_end', side(pivotZ - exitStepDepth, seat.bottom),
+      side(exitEndZ, seat.bottom));
+
+    const door = (name: string, label: string, x0: number, x1: number, z: number,
+      head: number, topLeft: number, topRight: number, hingeRight: boolean) => {
+      const jamb = (x: number, bottom: number, top: number): End => ({
+        a: [x, z], b: [x, z + thickness], bottom, top,
+      });
+      // Follow the horizontal heel cut before the middle stringer starts rising.
+      const heelEnd = lx + mid * ((1.01 + boardH - lip) / stepRise - 6);
+      if (topLeft < topRight && heelEnd > x0 && heelEnd < x1) {
+        board(name + '_heel', jamb(x0, head, topLeft), jamb(heelEnd, head, topLeft));
+        board(name + '_header', jamb(heelEnd, head, topLeft), jamb(x1, head, topRight));
+      } else {
+        board(name + '_header', jamb(x0, head, topLeft), jamb(x1, head, topRight));
+      }
+      // Leave space for the pull beside the hall wall when fully open.
+      const leftEdge = x0 + 0.004;
+      const rightEdge = x1 - (hingeRight ? 0.075 : 0.004);
+      if (hingeRight) board(name + '_jamb', jamb(rightEdge + 0.004, baseY, head), jamb(x1, baseY, head));
+      const width = rightEdge - leftEdge;
+      const height = head - baseY - 0.014;
+      const sign = hingeRight ? -1 : 1;
+      const pivot = new THREE.Group();
+      pivot.position.set(hingeRight ? rightEdge : leftEdge, baseY + 0.010, z);
+      stairGroup.add(pivot);
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(width, height, thickness), whiteRiserMat);
+      leaf.name = name;
+      leaf.position.set(sign * width / 2, height / 2, thickness / 2);
+      leaf.castShadow = leaf.receiveShadow = true;
+      pivot.add(leaf);
+      registerMesh(leaf, 'interior_wall_plaster', {
+        id: name, label, floor, provenance: 'assumed', source: 'Ontwerp trapkast',
+        dimensionsLabel: `${Math.round(width * 1000)} × ${Math.round(height * 1000)} mm`,
+      });
+      const pull = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.115, 0.032), whiteTreadMat);
+      pull.position.set(sign * (width - 0.055), Math.min(1, height - 0.14), -0.016);
+      pull.castShadow = true;
+      pivot.add(pull);
+      const trigger = new THREE.Mesh(leaf.geometry, new THREE.MeshBasicMaterial({ visible: false }));
+      trigger.position.copy(pivot.position).add(leaf.position);
+      stairGroup.add(trigger);
+      registerCupboardDoor?.({
+        id: name, label, floor, triggerMeshes: [trigger, leaf, pull],
+        pivots: [{ group: pivot, closedAngle: 0, currentAngle: 0, openAngle: THREE.MathUtils.degToRad(hingeRight ? -90 : 84) }],
+        isHovered: false, isPinned: false,
+      });
+    };
+    const middleBottom = (x: number) =>
+      Math.max(baseY + 1.01, y(6 + (x - lx) / mid) + lip - boardH);
+    door('gf_trapkast_links', 'Trapkast links', lx + h, rx - h, pivotZ - 0.015,
+      baseY + 0.98, middleBottom(lx + h), middleBottom(rx - h), false);
+    const transom = (x: number): End => ({
+      a: [x, exitEndZ], b: [x, exitEndZ + thickness], bottom: seat.bottom, top: y(14) - treadThickness,
+    });
+    board('cupboard_transom', transom(rx + h), transom(right));
+    door('gf_trapkast_rechts', 'Trapkast rechts', rx + thickness, maxX, exitEndZ,
+      baseY + 2.13, seat.bottom, seat.bottom, true);
+  }
+
   registerMesh(topRunStringer, 'window_frame_cream', {
     id: topRunStringer.name,
     label: 'Binnenboom bovenste trapdeel',

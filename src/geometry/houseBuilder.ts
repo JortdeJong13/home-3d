@@ -795,7 +795,9 @@ void main() {`
     2.940,
     0.850,
     0.205,
-    'closed'
+    'closed',
+    undefined,
+    door => doorManager.register(door)
   );
 
   // 1st -> Zolder is directly above Ground -> 1st (X: 0.408..2.940 m, frontZ: -3.960 m)
@@ -3787,7 +3789,7 @@ function buildBergingHatch(
   insert(frame, 'hatch_frame');
   const grip = rectangle(0.10, 0.04, 0, 0.22);
   lid.holes.push(grip);
-  insert(grip, 'hatch_frame', 0.008);
+  insert(grip, 'hatch_frame', 0.003);
   const cover = insert(lid, 'floor_berging_coating');
   registerMesh(cover, 'floor_berging_coating', {
     id: 'gf_berging_kruipluik_b23',
