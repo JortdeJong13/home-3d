@@ -488,6 +488,29 @@ console.log(
   `  ✓ All ${doors.length} interactive doors & gate verified (pivots, triggers, open/close animation)`
 );
 
+{
+  const sash = doors.find(d => d.id === 'gf_win_front_living_casement')!;
+  const curtain = doors.find(d => d.id === 'gf_ellis_front')!;
+  const settle = () => {
+    for (let i = 0; i < 60; i++) house.doorManager.update(.05);
+  };
+  sash.isPinned = true;
+  settle();
+  curtain.isPinned = true;
+  settle();
+  sash.isHovered = true;
+  settle();
+  assertClose(sash.pivots[0].currentAngle, 0, .001, 'Closed curtain blocks the front sash');
+  if (sash.isPinned) throw new Error('Front sash remained pinned behind curtain');
+  curtain.isPinned = false;
+  settle();
+  sash.isHovered = true;
+  settle();
+  assertClose(sash.pivots[0].currentAngle, sash.pivots[0].openAngle, .001, 'Front sash works again with curtains aside');
+  sash.isHovered = false;
+  settle();
+}
+
 // Verify Staircase Fit & Zero Wall Clipping
 house.root.updateMatrixWorld(true);
 const mural = house.root.getObjectByName('gf_hall_watercolour');

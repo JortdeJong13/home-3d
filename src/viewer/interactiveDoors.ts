@@ -22,6 +22,7 @@ export interface InteractiveDoorSlide {
 
 export interface InteractiveDoor {
   clickOnly?: boolean;
+  blockedBy?: InteractiveDoor;
   id: string;
   label: string;
   floor: FloorLayerId;
@@ -74,12 +75,18 @@ export class InteractiveDoorManager {
     return true;
   }
 
+  private isBlocked(door: InteractiveDoor): boolean {
+    const blocker = door.blockedBy;
+    if (!blocker || !this.isDoorVisible(blocker)) return false;
+    return blocker.isPinned || !!blocker.slides?.some(s => s.currentPos !== s.closedPos);
+  }
+
   private findHitDoor(raycaster: THREE.Raycaster): InteractiveDoor | null {
     const candidateMeshes: THREE.Object3D[] = [];
     const meshToDoor = new Map<THREE.Object3D, InteractiveDoor>();
 
     for (const door of this.doors) {
-      if (!this.isDoorVisible(door)) continue;
+      if (!this.isDoorVisible(door) || this.isBlocked(door)) continue;
       for (const mesh of door.triggerMeshes) {
         candidateMeshes.push(mesh);
         meshToDoor.set(mesh, door);
@@ -129,6 +136,10 @@ export class InteractiveDoorManager {
     let moved = false;
 
     for (const door of this.doors) {
+      if (this.isBlocked(door)) {
+        door.isHovered = false;
+        door.isPinned = false;
+      }
       const wantOpen = door.isPinned || (!door.clickOnly && door.isHovered);
 
       for (const pivot of door.pivots) {
