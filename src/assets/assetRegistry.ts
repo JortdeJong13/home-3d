@@ -1,4 +1,4 @@
-import { kaatRoestbruin } from './items/kaatRoestbruin';
+import { susetteTerra } from './items/susetteTerra';
 import { blanketBasket } from './items/blanketBasket';
 import { livingRoomRug } from './items/livingRoomRug';
 import { amberFloorLamp } from './items/amberFloorLamp';
@@ -88,7 +88,7 @@ import { cm } from '../model/units';
  * 3. Add its placement(s) to `PLACED_ASSETS` below.
  */
 export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
-  kaat_roestbruin: kaatRoestbruin(),
+  susette_terra: susetteTerra(),
   front_entrance_portal: frontDoorArchPrefab,
   standard_interior_door: standardInteriorDoorPrefab,
   heat_pump_outdoor: heatPumpOutdoorPrefab,
@@ -169,25 +169,25 @@ const rugInset = 0.30;
  *
  * Add `PlacedAssetSpec` entries here to place objects into specific rooms/floors.
  */
-const kaatSource = 'Kwantum Kaat Roestbruin · overgordijn met dubbele plooi. Kleur en weefstructuur benaderd op basis van de referentiefoto. Railmaat geschat.';
+const susetteSource = 'Kwantum Susette Terra · overgordijn met dubbele plooi. Kleur en weefstructuur benaderd op basis van de referentiefoto. Railmaat geschat.';
 
 export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
-    id: 'gf_curtain_front', prefabId: 'kaat_roestbruin', floor: 'ground',
-    label: 'Kaat Roestbruin · voorraam', positionXZ: [2.61, -0.49],
-    elevationOffsetY: 0.01, provenance: 'assumed', source: kaatSource,
+    id: 'gf_curtain_front', prefabId: 'susette_terra', floor: 'ground',
+    label: 'Susette Terra · voorraam', positionXZ: [2.61, -0.49],
+    elevationOffsetY: 0.01, provenance: 'assumed', source: susetteSource,
   },
   {
-    id: 'gf_curtain_side', prefabId: 'kaat_roestbruin', floor: 'ground',
-    label: 'Kaat Roestbruin · zijraam', positionXZ: [0.49, -1.96], rotationDeg: -90,
+    id: 'gf_curtain_side', prefabId: 'susette_terra', floor: 'ground',
+    label: 'Susette Terra · zijraam', positionXZ: [0.49, -1.96], rotationDeg: -90,
     dimensionsOverride: { width: m(2, 'assumed', 'Zijraam plus 30 cm per kant') },
-    elevationOffsetY: 0.01, provenance: 'assumed', source: kaatSource,
+    elevationOffsetY: 0.01, provenance: 'assumed', source: susetteSource,
   },
   {
-    id: 'gf_curtain_garden', prefabId: 'kaat_roestbruin', floor: 'ground',
+    id: 'gf_curtain_garden', prefabId: 'susette_terra', floor: 'ground',
     dimensionsOverride: { width: m(4, 'assumed', 'Tuindeuren plus 30 cm per kant') },
-    label: 'Kaat Roestbruin · tuindeuren', positionXZ: [2.94, -12.37], rotationDeg: 180,
-    elevationOffsetY: 0.01, provenance: 'assumed', source: kaatSource,
+    label: 'Susette Terra · tuindeuren', positionXZ: [2.94, -12.37], rotationDeg: 180,
+    elevationOffsetY: 0.01, provenance: 'assumed', source: susetteSource,
   },
   {
     id: 'gf_rug_woonkamer',

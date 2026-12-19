@@ -26,10 +26,10 @@ function curtainWeave() {
   return map;
 }
 
-export function kaatRoestbruin(): AssetPrefabDefinition {
+export function susetteTerra(): AssetPrefabDefinition {
   return {
-    prefabId: 'kaat_roestbruin',
-    defaultLabel: 'Kwantum Kaat Roestbruin · dubbele plooi',
+    prefabId: 'susette_terra',
+    defaultLabel: 'Kwantum Susette Terra · dubbele plooi',
     defaultDimensions: {
       width: cm(320, 'assumed', 'Kozijn plus 30 cm per kant'),
       height: cm(259, 'calculated', 'Plafondhoogte min 1 cm vloerspeling'),
@@ -56,7 +56,7 @@ export function kaatRoestbruin(): AssetPrefabDefinition {
       }
       const weave = curtainWeave();
       const fabric = new THREE.MeshStandardMaterial({
-        color: 0xab805e, roughness: .93, map: weave,
+        color: 0xbd7950, roughness: .93, map: weave,
         bumpMap: weave, bumpScale: .001, side: THREE.DoubleSide,
       });
       const span = width / 2;
