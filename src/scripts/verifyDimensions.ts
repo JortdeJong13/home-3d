@@ -361,6 +361,21 @@ console.log('\nChecking 3D Scene Graph & Scroll Animation Invariants:');
 console.log(`  ✓ Total inspectable 3D meshes registered: ${house.meshRegistry.length}`);
 
 applyScrollProgressToScene(house, 1.0);
+{
+  // Check the woven body independently of the handles and draped blanket.
+  const basket = house.staggeredAssets.find(item => item.id === 'gf_blanket_basket')!.object;
+  basket.updateWorldMatrix(true, true);
+  const body = new THREE.Box3();
+  for (const child of basket.children) {
+    if (child.name === 'basket_weave') {
+      body.expandByObject(child, true);
+    }
+  }
+  assertClose(body.min.y, 0, 0.003, 'Basket weave reaches the floor');
+  assertClose(body.getSize(new THREE.Vector3()).x, 0.40, 0.015, 'Basket weave diameter');
+  const ray = new THREE.Raycaster(new THREE.Vector3(0.7, 1, -3.57), new THREE.Vector3(0, -1, 0));
+  assertClose(ray.intersectObject(basket)[0]?.point.y ?? -1, 0.44, 0.05, 'Blankets visible above basket rim');
+}
 assertClose(house.groundGroup.position.y, 0.0, 0.0001, 'Ground Floor at exact Y=0.00m when assembled');
 assertClose(house.firstGroup.position.y, 0.0, 0.0001, '1st Floor at exact Y=0.00m when assembled');
 assertClose(house.secondGroup.position.y, 0.0, 0.0001, '2nd Floor at exact Y=0.00m when assembled');

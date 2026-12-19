@@ -20,8 +20,10 @@ export const blanketBasket: AssetPrefabDefinition = {
       return new THREE.MeshStandardMaterial({ color, roughness: 0.94, side: THREE.DoubleSide });
     }
     const straw = [0xceb184, 0xd4b98e, 0xc9ac80, 0xd0b589].map(matte);
-    function add(geometry: THREE.BufferGeometry, material: THREE.Material) {
-      group.add(new THREE.Mesh(geometry, material));
+    function add(geometry: THREE.BufferGeometry, material: THREE.MeshStandardMaterial) {
+      const mesh = new THREE.Mesh(geometry, material);
+      if (straw.includes(material) && geometry instanceof ParametricGeometry) mesh.name = 'basket_weave';
+      group.add(mesh);
     }
 
     // Rounded rope courses with a shallow diagonal twist across each strand.
@@ -47,7 +49,7 @@ export const blanketBasket: AssetPrefabDefinition = {
           const tangent = loop.getTangentAt(t);
           return loop.getPointAt(t).add(new THREE.Vector3(cos(a), -tangent.z * sin(a), tangent.y * sin(a)).multiplyScalar(0.004));
         });
-        add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 240, 6, 0.0044), straw[j]);
+        add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 240, 0.0044, 6), straw[j]);
       }
     }
 
