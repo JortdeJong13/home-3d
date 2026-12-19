@@ -1,3 +1,4 @@
+import { lgOled55G5 } from './items/lgOled55G5';
 import { AssetPrefabDefinition, PlacedAssetSpec } from './assetTypes';
 import { m } from '../model/units';
 import { frontDoorArchPrefab } from './items/frontDoorArch';
@@ -87,6 +88,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   rain_pipe_hwa: rainPipeHwaPrefab,
   rain_pipe_hwa_collector: rainPipeHwaCollectorPrefab,
   rain_pipe_hwa_section: rainPipeHwaSectionPrefab,
+  [lgOled55G5.prefabId]: lgOled55G5,
   lounge_corner_sofa: loungeCornerSofaPrefab,
   lounge_coffee_table: loungeCoffeeTablePrefab,
   garden_planter_cluster: gardenPlanterClusterPrefab,
@@ -152,6 +154,15 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
  * Add `PlacedAssetSpec` entries here to place objects into specific rooms/floors.
  */
 export const PLACED_ASSETS: PlacedAssetSpec[] = [
+  {
+    id: 'gf_tv_woonkamer',
+    prefabId: lgOled55G5.prefabId,
+    floor: 'ground',
+    positionXZ: [(0.40 + 3.01) / 2, -3.84 + lgOled55G5.defaultDimensions.depth.metres / 2],
+    elevationOffsetY: 1.07 - lgOled55G5.defaultDimensions.height.metres / 2,
+    provenance: 'assumed',
+    source: 'Gecentreerd tegen de trapwand met verzonken Slim Fit-beugel, schermhart op 107 cm zit-ooghoogte.',
+  },
   {
     id: 'gf_berging_warmtepomp_buitenunit',
     prefabId: 'heat_pump_outdoor',
