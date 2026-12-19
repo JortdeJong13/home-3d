@@ -2,19 +2,22 @@ import * as THREE from 'three';
 import { cm } from '../../model/units';
 import type { AssetPrefabDefinition } from '../assetTypes';
 
-// Small repeat of alternating warp and weft, filtered to avoid shimmer at house scale.
-function linenWeave() {
-  const pixels = new Uint8Array(32 * 32 * 4);
-  for (let y = 0; y < 32; y++) {
-    for (let x = 0; x < 32; x++) {
-      const warp = x % 4 !== 0;
-      const weft = y % 4 !== 0;
-      const over = ((x >> 2) + (y >> 2)) % 2;
-      const tone = 239 + Math.round(9 * Math.sin(over ? x * 3 : y * 5));
-      pixels.set([tone, tone, tone, warp && weft ? 255 : warp || weft ? 235 : 165], (y * 32 + x) * 4);
+// Dense warp and weft with irregular yarn thickness and longer flecks.
+function curtainWeave() {
+  const size = 256;
+  const pixels = new Uint8Array(size * size * 4);
+  const yarn = (i: number) => Math.sin(i * 19.37) * Math.cos(i * 3.17);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const warp = x >> 2, weft = y >> 2;
+      const across = (warp + weft) % 2 === 0;
+      const ridge = [0, 12, 14, 4][(across ? x : y) % 4];
+      const fleck = yarn(warp + 73 * (y >> 5));
+      const tone = Math.round(222 + ridge + 8 * yarn(warp) + 5 * yarn(weft) + 6 * fleck);
+      pixels.set([tone, tone, tone, 255], (y * size + x) * 4);
     }
   }
-  const map = new THREE.DataTexture(pixels, 32, 32);
+  const map = new THREE.DataTexture(pixels, size, size);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.generateMipmaps = true;
   map.minFilter = THREE.LinearMipmapLinearFilter;
@@ -23,10 +26,10 @@ function linenWeave() {
   return map;
 }
 
-export function ellisTaupe(): AssetPrefabDefinition {
+export function kaatRoestbruin(): AssetPrefabDefinition {
   return {
-    prefabId: 'ellis_taupe',
-    defaultLabel: 'Kwantum Ellis Taupe · dubbele plooi',
+    prefabId: 'kaat_roestbruin',
+    defaultLabel: 'Kwantum Kaat Roestbruin · dubbele plooi',
     defaultDimensions: {
       width: cm(320, 'assumed', 'Kozijn plus 30 cm per kant'),
       height: cm(259, 'calculated', 'Plafondhoogte min 1 cm vloerspeling'),
@@ -51,9 +54,10 @@ export function ellisTaupe(): AssetPrefabDefinition {
         arm.position.set(x, rail.position.y, wallZ - .052);
         group.add(plate, arm);
       }
+      const weave = curtainWeave();
       const fabric = new THREE.MeshStandardMaterial({
-        color: 0xb5a393, roughness: .92, map: linenWeave(),
-        transparent: true, opacity: .94, depthWrite: false, side: THREE.DoubleSide,
+        color: 0xab805e, roughness: .93, map: weave,
+        bumpMap: weave, bumpScale: .001, side: THREE.DoubleSide,
       });
       const span = width / 2;
       const panels: THREE.Mesh[] = [];
@@ -81,7 +85,7 @@ export function ellisTaupe(): AssetPrefabDefinition {
           const projection = THREE.MathUtils.lerp(drape, heading, gather);
           const lift = .006 * ridge * Math.max(0, 1 - down / .04);
           position.setXYZ(i, -side * span * u, height - .006 - down + lift + .006 * down / height, railZ - projection);
-          uv.setXY(i, u * width / 2 / .016, (height - down) / .016);
+          uv.setXY(i, u * width / 2 / .16, (height - down) / .16);
         }
         cloth.computeVertexNormals();
         const panel = new THREE.Mesh(cloth, fabric);

@@ -1,4 +1,4 @@
-import { ellisTaupe } from './items/ellisTaupe';
+import { kaatRoestbruin } from './items/kaatRoestbruin';
 import { blanketBasket } from './items/blanketBasket';
 import { livingRoomRug } from './items/livingRoomRug';
 import { amberFloorLamp } from './items/amberFloorLamp';
@@ -88,7 +88,7 @@ import { cm } from '../model/units';
  * 3. Add its placement(s) to `PLACED_ASSETS` below.
  */
 export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
-  ellis_taupe: ellisTaupe(),
+  kaat_roestbruin: kaatRoestbruin(),
   front_entrance_portal: frontDoorArchPrefab,
   standard_interior_door: standardInteriorDoorPrefab,
   heat_pump_outdoor: heatPumpOutdoorPrefab,
@@ -169,25 +169,25 @@ const rugInset = 0.30;
  *
  * Add `PlacedAssetSpec` entries here to place objects into specific rooms/floors.
  */
-const ellisSource = 'Kwantum Ellis Taupe 4323075, 85% polyester en 15% linnen. Kleur, transparantie en railmaat geschat.';
+const kaatSource = 'Kwantum Kaat Roestbruin · overgordijn met dubbele plooi. Kleur en weefstructuur benaderd op basis van de referentiefoto. Railmaat geschat.';
 
 export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
-    id: 'gf_ellis_front', prefabId: 'ellis_taupe', floor: 'ground',
-    label: 'Ellis Taupe · voorraam', positionXZ: [2.61, -0.49],
-    elevationOffsetY: 0.01, provenance: 'assumed', source: ellisSource,
+    id: 'gf_curtain_front', prefabId: 'kaat_roestbruin', floor: 'ground',
+    label: 'Kaat Roestbruin · voorraam', positionXZ: [2.61, -0.49],
+    elevationOffsetY: 0.01, provenance: 'assumed', source: kaatSource,
   },
   {
-    id: 'gf_ellis_side', prefabId: 'ellis_taupe', floor: 'ground',
-    label: 'Ellis Taupe · zijraam', positionXZ: [0.49, -1.96], rotationDeg: -90,
+    id: 'gf_curtain_side', prefabId: 'kaat_roestbruin', floor: 'ground',
+    label: 'Kaat Roestbruin · zijraam', positionXZ: [0.49, -1.96], rotationDeg: -90,
     dimensionsOverride: { width: m(2, 'assumed', 'Zijraam plus 30 cm per kant') },
-    elevationOffsetY: 0.01, provenance: 'assumed', source: ellisSource,
+    elevationOffsetY: 0.01, provenance: 'assumed', source: kaatSource,
   },
   {
-    id: 'gf_ellis_garden', prefabId: 'ellis_taupe', floor: 'ground',
+    id: 'gf_curtain_garden', prefabId: 'kaat_roestbruin', floor: 'ground',
     dimensionsOverride: { width: m(4, 'assumed', 'Tuindeuren plus 30 cm per kant') },
-    label: 'Ellis Taupe · tuindeuren', positionXZ: [2.94, -12.37], rotationDeg: 180,
-    elevationOffsetY: 0.01, provenance: 'assumed', source: ellisSource,
+    label: 'Kaat Roestbruin · tuindeuren', positionXZ: [2.94, -12.37], rotationDeg: 180,
+    elevationOffsetY: 0.01, provenance: 'assumed', source: kaatSource,
   },
   {
     id: 'gf_rug_woonkamer',

@@ -490,7 +490,7 @@ console.log(
 
 {
   const sash = doors.find(d => d.id === 'gf_win_front_living_casement')!;
-  const curtain = doors.find(d => d.id === 'gf_ellis_front')!;
+  const curtain = doors.find(d => d.id === 'gf_curtain_front')!;
   const settle = () => {
     for (let i = 0; i < 60; i++) house.doorManager.update(.05);
   };
