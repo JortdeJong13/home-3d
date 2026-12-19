@@ -1,3 +1,4 @@
+import { avaSofa } from './items/avaSofa';
 import { lgOled55G5 } from './items/lgOled55G5';
 import { AssetPrefabDefinition, PlacedAssetSpec } from './assetTypes';
 import { m } from '../model/units';
@@ -88,6 +89,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   rain_pipe_hwa: rainPipeHwaPrefab,
   rain_pipe_hwa_collector: rainPipeHwaCollectorPrefab,
   rain_pipe_hwa_section: rainPipeHwaSectionPrefab,
+  [avaSofa.prefabId]: avaSofa,
   [lgOled55G5.prefabId]: lgOled55G5,
   lounge_corner_sofa: loungeCornerSofaPrefab,
   lounge_coffee_table: loungeCoffeeTablePrefab,
@@ -154,6 +156,15 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
  * Add `PlacedAssetSpec` entries here to place objects into specific rooms/floors.
  */
 export const PLACED_ASSETS: PlacedAssetSpec[] = [
+  {
+    id: 'gf_ava_woonkamer',
+    prefabId: avaSofa.prefabId,
+    floor: 'ground',
+    positionXZ: [0.40 + 0.60 + 1.50, -0.40 - 0.60 - 0.875],
+    rotationDeg: 180,
+    provenance: 'assumed',
+    source: 'Voor de tv aan de trapwand, 60 cm vrij langs voorgevel en linkerzijgevel.',
+  },
   {
     id: 'gf_tv_woonkamer',
     prefabId: lgOled55G5.prefabId,
