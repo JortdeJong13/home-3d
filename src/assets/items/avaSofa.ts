@@ -5,7 +5,7 @@ import { cm } from '../../model/units';
 
 const source = 'https://www.goossenswonen.nl/p/300917855/loungebank-ava-beige-stof/';
 
-// A 25.6 cm repeat with alternating warp and weft, flecks and yarn variation.
+// A 35.2 cm repeat with alternating warp and weft, flecks and yarn variation.
 function createNaturalWeave() {
   const size = 512;
   const pixels = new Uint8Array(size * size * 4);
@@ -56,8 +56,8 @@ function fabricGeometry(geo: THREE.BufferGeometry) {
     const normal = b.cross(c);
     const x = Math.abs(normal.x), y = Math.abs(normal.y), z = Math.abs(normal.z);
     for (let j = i; j < i + 3; j++) {
-      uv[j * 2] = (x > y && x > z ? pos.getZ(j) : pos.getX(j)) / .256;
-      uv[j * 2 + 1] = (y >= x && y > z ? pos.getZ(j) : pos.getY(j)) / .256;
+      uv[j * 2] = (x > y && x > z ? pos.getZ(j) : pos.getX(j)) / .352;
+      uv[j * 2 + 1] = (y >= x && y > z ? pos.getZ(j) : pos.getY(j)) / .352;
     }
   }
   flat.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
@@ -75,7 +75,7 @@ export const avaSofa: AssetPrefabDefinition = {
   build3D({ width, depth, height }) {
     const group = new THREE.Group();
     group.scale.set(width / 3, height / 0.83, depth / 1.75);
-    const fabric = new THREE.MeshStandardMaterial({ color: 0xede7dc, roughness: .93, map: weave, bumpMap: weave, bumpScale: .00035 });
+    const fabric = new THREE.MeshStandardMaterial({ color: 0xede7dc, roughness: .93, map: weave, bumpMap: weave, bumpScale: .00048 });
     const feet = new THREE.MeshStandardMaterial({ color: 0x38322f, roughness: 0.87 });
 
     // Two fabric panels meet at a pinched seam. Sample more densely near the
@@ -170,9 +170,9 @@ export const avaSofa: AssetPrefabDefinition = {
     shell.quadraticCurveTo(0, -.85, .87, -.765);
     shell.bezierCurveTo(1.43, -.765, 1.43, -.29, 1.29, .035);
     shell.bezierCurveTo(1.25, .12, 1.19, .08, 1.21, -.015);
-    shell.bezierCurveTo(1.28, -.41, 1.18, -.65, .84, -.65);
-    shell.quadraticCurveTo(0, -.735, -.84, -.65);
-    shell.bezierCurveTo(-1.18, -.65, -1.28, -.41, -1.21, -.015);
+    shell.bezierCurveTo(1.32, -.45, 1.23, -.682, .84, -.682);
+    shell.quadraticCurveTo(0, -.703, -.84, -.682);
+    shell.bezierCurveTo(-1.23, -.682, -1.32, -.45, -1.21, -.015);
     shell.bezierCurveTo(-1.19, .08, -1.25, .12, -1.29, .035);
     shell.bezierCurveTo(-1.43, -.29, -1.43, -.765, -.87, -.765);
     upholstery(shell, true);
