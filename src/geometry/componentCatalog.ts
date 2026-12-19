@@ -2329,36 +2329,47 @@ export function instantiateWhiteDoubleTurnStaircase3D(
     const mountGeometry = new THREE.CylinderGeometry(0.006, 0.006, 0.0195, 20);
 
     const door = (name: string, label: string, x0: number, x1: number,
-      head: number, topLeft: number, topRight: number, hingeRight: boolean) => {
+      headAt: (x: number) => number, topLeft: number, topRight: number, hingeRight: boolean) => {
       const jamb = (x: number, bottom: number, top: number): End => ({
         a: [x, z], b: [x, z + thickness], bottom, top,
       });
-      // Follow the horizontal heel cut before the middle stringer starts rising.
+      const header = (x: number, top: number) => jamb(x, headAt(x), top);
+      // The short level heel needs a tapered filler above the straight sloping cut.
       const heelEnd = lx + mid * ((1.01 + boardH - lip) / stepRise - 6);
       if (topLeft < topRight && heelEnd > x0 && heelEnd < x1) {
-        board(name + '_heel', jamb(x0, head, topLeft), jamb(heelEnd, head, topLeft));
-        board(name + '_header', jamb(heelEnd, head, topLeft), jamb(x1, head, topRight));
+        board(name + '_heel', header(x0, topLeft), header(heelEnd, topLeft));
+        board(name + '_header', header(heelEnd, topLeft), header(x1, topRight));
       } else {
-        board(name + '_header', jamb(x0, head, topLeft), jamb(x1, head, topRight));
+        board(name + '_header', header(x0, topLeft), header(x1, topRight));
       }
       // Leave space for the pull beside the hall wall when fully open.
       const leftEdge = x0 + 0.004;
       const rightEdge = x1 - (hingeRight ? 0.075 : 0.004);
-      if (hingeRight) board(name + '_jamb', jamb(rightEdge + 0.004, baseY, head), jamb(x1, baseY, head));
+      if (hingeRight) board(name + '_jamb', jamb(rightEdge + 0.004, baseY, headAt(rightEdge + 0.004)), jamb(x1, baseY, headAt(x1)));
       const width = rightEdge - leftEdge;
-      const height = head - baseY - 0.014;
+      const height = headAt(leftEdge) - baseY - 0.014;
+      const rightHeight = headAt(rightEdge) - baseY - 0.014;
+      const profile = new THREE.Shape();
+      profile.moveTo(-width / 2, 0);
+      profile.lineTo(width / 2, 0);
+      profile.lineTo(width / 2, rightHeight);
+      profile.lineTo(-width / 2, height);
+      profile.closePath();
+      const geometry = new THREE.ExtrudeGeometry(profile, { depth: thickness, bevelEnabled: false });
+      const heightLabel = height === rightHeight ? Math.round(height * 1000)
+        : `${Math.round(height * 1000)}–${Math.round(rightHeight * 1000)}`;
       const sign = hingeRight ? -1 : 1;
       const pivot = new THREE.Group();
       pivot.position.set(hingeRight ? rightEdge : leftEdge, baseY + 0.010, z);
       stairGroup.add(pivot);
-      const leaf = new THREE.Mesh(new THREE.BoxGeometry(width, height, thickness), whiteTreadMat);
+      const leaf = new THREE.Mesh(geometry, whiteTreadMat);
       leaf.name = name;
-      leaf.position.set(sign * width / 2, height / 2, thickness / 2);
+      leaf.position.x = sign * width / 2;
       leaf.castShadow = leaf.receiveShadow = true;
       pivot.add(leaf);
       registerMesh(leaf, 'window_frame_cream', {
         id: name, label, floor, provenance: 'assumed', source: 'Ontwerp trapkast',
-        dimensionsLabel: `${Math.round(width * 1000)} × ${Math.round(height * 1000)} mm`,
+        dimensionsLabel: `${Math.round(width * 1000)} × ${heightLabel} mm`,
       });
       const pull = new THREE.Mesh(pullGeometry, whiteTreadMat);
       pull.position.set(sign * (width - 0.055), Math.min(1, height - 0.14), -0.027);
@@ -2383,10 +2394,10 @@ export function instantiateWhiteDoubleTurnStaircase3D(
     const middleBottom = (x: number) =>
       Math.max(baseY + 1.01, y(6 + (x - lx) / mid) + lip - boardH);
     door('gf_trapkast_links', 'Trapkast links', lx + h, rx - h,
-      baseY + 0.98, middleBottom(lx + h), middleBottom(rx - h), false);
+      x => y(6 + (x - lx) / mid) + lip - boardH - 0.020, middleBottom(lx + h), middleBottom(rx - h), false);
     const rightTop = y(12) - treadThickness;
     door('gf_trapkast_rechts', 'Trapkast rechts', rx + h, maxX,
-      baseY + 2.13, rightTop, rightTop, true);
+      () => baseY + 2.13, rightTop, rightTop, true);
   }
 
   registerMesh(topRunStringer, 'window_frame_cream', {
