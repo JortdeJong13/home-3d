@@ -1,3 +1,4 @@
+import { mobileRendering } from '../model/renderProfile';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
@@ -865,7 +866,16 @@ void main() {`
   // ===========================================================================
   // 9. WARM INTERIOR LIGHTS (For Night Mode — balanced 3000K warm-white coverage across all rooms)
   // ===========================================================================
-  const lightPositions: Array<{ pos: [number, number, number]; group: THREE.Group; intensity: number }> = [
+  // On mobile, use broader pools of warm light at the front, middle and rear.
+  // These lights have no wall occlusion, so adjacent rooms share their coverage.
+  const lightPositions: Array<{ pos: [number, number, number]; group: THREE.Group; intensity: number }> = mobileRendering ? [
+    { pos: [2.98, 2.30, -2.10], group: groundGroup, intensity: 6.0 },
+    { pos: [3.18, 2.30, -5.75], group: groundGroup, intensity: 6.6 },
+    { pos: [3.20, 2.30, -9.80], group: groundGroup, intensity: 6.5 },
+    { pos: [2.98, 5.15, -2.85], group: firstGroup, intensity: 7.5 },
+    { pos: [3.05, 5.15, -7.65], group: firstGroup, intensity: 8.5 },
+    { pos: [3.25, 7.85, -5.20], group: secondGroup, intensity: 8.5 },
+  ] : [
     { pos: [2.98, 2.30, -2.10], group: groundGroup, intensity: 5.5 },  // Woonkamer front
     { pos: [4.25, 2.30, -5.60], group: groundGroup, intensity: 3.6 },  // Woonkamer passage
     { pos: [3.20, 2.30, -9.80], group: groundGroup, intensity: 5.8 },  // Woonkeuken / Eetkamer
@@ -5139,6 +5149,10 @@ function buildPlacedAssets(
     const height = hDim.metres;
 
     const label = placed.label ?? prefab.defaultLabel;
+    // Retain both front facade washes. Other lamps keep their glow and beam
+    // shaders without adding a spotlight calculation to every lit surface.
+    const useSpotlight = !mobileRendering || placed.id === 'front_garden_spot_facade_left' ||
+      placed.id === 'front_garden_spot_facade_right';
     const assetGroup = prefab.build3D({
       width,
       depth,
@@ -5158,7 +5172,7 @@ function buildPlacedAssets(
             });
           }
         : undefined,
-      registerNightLight: exteriorSpotLights ? (light) => exteriorSpotLights.push(light) : undefined,
+      registerNightLight: exteriorSpotLights && useSpotlight ? (light) => exteriorSpotLights.push(light) : undefined,
       registerNightShader: nightEffectShaders ? (mat) => nightEffectShaders.push(mat) : undefined,
     });
     const baseY = floorBaseY[placed.floor] + (placed.elevationOffsetY ?? 0.0);

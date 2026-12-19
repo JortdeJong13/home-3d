@@ -35,7 +35,7 @@ export class EdgeBlurPass {
   private hiddenHitboxes: THREE.Object3D[] = [];
 
   constructor(private renderer: THREE.WebGLRenderer) {
-    const blurTaps = mobileRendering ? 6 : 28;
+    const blurTaps = mobileRendering ? 8 : 28;
 
     this.target = new THREE.WebGLRenderTarget(4, 4, {
       type: THREE.HalfFloatType,

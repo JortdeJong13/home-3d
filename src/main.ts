@@ -26,7 +26,7 @@ const renderer = new THREE.WebGLRenderer({
   alpha: true,
   powerPreference: 'high-performance',
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobileRendering ? 1.1 : 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobileRendering ? 1.25 : 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -504,7 +504,7 @@ window.addEventListener('resize', () => {
   clearSnapIdleTimer();
   syncScrollFromWindow();
   lastSkyUpdate = -Infinity;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobileRendering ? 1.1 : 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobileRendering ? 1.25 : 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
   cameraController.handleResize(window.innerWidth, window.innerHeight);
   needsRender = true;

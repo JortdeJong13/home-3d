@@ -1,3 +1,4 @@
+import { mobileRendering } from '../model/renderProfile';
 import { batchMobileMeshes } from '../viewer/mobileScene';
 import * as THREE from 'three';
 import { HOUSE_DIMENSIONS, getHouseWalls, getRoomFloors } from '../model/houseData';
@@ -380,6 +381,27 @@ applyDayNightState(rig, house, 0.0, null);
 const bboxDay = new THREE.Box3().setFromObject(house.root);
 applyDayNightState(rig, house, 1.0, null);
 const bboxNight = new THREE.Box3().setFromObject(house.root);
+const nightCounts = mobileRendering ? [0, 5, 7, 8, 8] : [0, 10, 16, 20, 20];
+for (const stop of FLOOR_STOPS) {
+  applyScrollProgressToScene(house, stop.progress);
+  let count = 0;
+  house.root.traverseVisible(obj => {
+    if ((obj instanceof THREE.PointLight || obj instanceof THREE.SpotLight) && obj.intensity > 0) count++;
+  });
+  if (count !== nightCounts[stop.index]) {
+    throw new Error(`Expected ${nightCounts[stop.index]} night lights at ${stop.id}, got ${count}`);
+  }
+  console.log(`  ✓ Night lights at ${stop.id}: ${count}`);
+}
+if (mobileRendering) {
+  applyDayNightState(rig, house, 0, null);
+  house.root.traverseVisible(obj => {
+    if (obj instanceof THREE.PointLight || obj instanceof THREE.SpotLight) {
+      throw new Error('Mobile daylight still includes local lights');
+    }
+  });
+  applyDayNightState(rig, house, 1, null);
+}
 assertClose(
   bboxDay.max.y - bboxDay.min.y,
   bboxNight.max.y - bboxNight.min.y,
