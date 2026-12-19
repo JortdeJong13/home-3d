@@ -2382,33 +2382,11 @@ export function instantiateWhiteDoubleTurnStaircase3D(
         mount.castShadow = true;
         pull.add(mount);
       }
-      const hookMeshes: THREE.Mesh[] = [];
-      if (name === 'gf_trapkast_rechts') {
-        // Fixed white hooks project 56 mm into the 75 mm hinge-side clearance.
-        const path = new THREE.CubicBezierCurve3(
-          new THREE.Vector3(0, 0, -0.004), new THREE.Vector3(0, -0.010, -0.040),
-          new THREE.Vector3(0, -0.006, -0.046), new THREE.Vector3(0, 0.024, -0.049)
-        );
-        const plate = new THREE.CylinderGeometry(0.018, 0.018, 0.006, 24);
-        plate.rotateX(Math.PI / 2).translate(0, 0, -0.003);
-        const arm = new THREE.TubeGeometry(path, 16, 0.006, 12, false);
-        const tip = new THREE.SphereGeometry(0.007, 16, 12);
-        tip.translate(0, path.v3.y, path.v3.z);
-        for (const offset of [-0.230, 0, 0.230]) {
-          for (const part of [plate, arm, tip]) {
-            const hook = new THREE.Mesh(part, whiteTreadMat);
-            hook.position.set(leaf.position.x + offset, baseY + 1.65 - pivot.position.y, 0);
-            hook.castShadow = hook.receiveShadow = true;
-            pivot.add(hook);
-            hookMeshes.push(hook);
-          }
-        }
-      }
       const trigger = new THREE.Mesh(leaf.geometry, new THREE.MeshBasicMaterial({ visible: false }));
       trigger.position.copy(pivot.position).add(leaf.position);
       stairGroup.add(trigger);
       registerCupboardDoor?.({
-        id: name, label, floor, triggerMeshes: [trigger, leaf, pull, ...hookMeshes],
+        id: name, label, floor, triggerMeshes: [trigger, leaf, pull],
         pivots: [{ group: pivot, closedAngle: 0, currentAngle: 0, openAngle: THREE.MathUtils.degToRad(hingeRight ? -90 : 84) }],
         isHovered: false, isPinned: false,
       });
