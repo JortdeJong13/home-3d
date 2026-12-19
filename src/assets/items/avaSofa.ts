@@ -5,6 +5,65 @@ import { cm } from '../../model/units';
 
 const source = 'https://www.goossenswonen.nl/p/300917855/loungebank-ava-beige-stof/';
 
+// A 25.6 cm repeat with alternating warp and weft, flecks and yarn variation.
+function createNaturalWeave() {
+  const size = 512;
+  const pixels = new Uint8Array(size * size * 4);
+  let seed = 917855;
+  const noise = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296 - .5;
+  };
+  const yarn = Array.from({ length: 256 }, noise);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const row = y >> 2, col = x >> 2;
+      const warp = (row + col) % 2 === 0;
+      const ridge = Math.cos(((warp ? x : y) - 1.5) * Math.PI / 2);
+      const thread = yarn[warp ? col : 128 + row];
+      const tone = 222 + 11 * ridge + 15 * thread + 35 * noise();
+      const i = (y * size + x) * 4;
+      pixels[i] = Math.min(255, tone + 3);
+      pixels[i + 1] = Math.min(255, tone + 2 * thread);
+      pixels[i + 2] = Math.min(255, tone - 3 + 5 * thread);
+      pixels[i + 3] = 255;
+    }
+  }
+  const map = new THREE.DataTexture(pixels, size, size);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.generateMipmaps = true;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.magFilter = THREE.LinearFilter;
+  map.anisotropy = 4;
+  map.needsUpdate = true;
+  return map;
+}
+
+const weave = createNaturalWeave();
+
+// Project each triangle onto its broadest plane to keep thread spacing
+// consistent on the front, top and curved sides. Retain the smooth normals.
+function fabricGeometry(geo: THREE.BufferGeometry) {
+  geo.computeVertexNormals();
+  const flat = geo.toNonIndexed();
+  const pos = flat.attributes.position;
+  const uv = new Float32Array(pos.count * 2);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i += 3) {
+    a.fromBufferAttribute(pos, i);
+    b.fromBufferAttribute(pos, i + 1).sub(a);
+    c.fromBufferAttribute(pos, i + 2).sub(a);
+    const normal = b.cross(c);
+    const x = Math.abs(normal.x), y = Math.abs(normal.y), z = Math.abs(normal.z);
+    for (let j = i; j < i + 3; j++) {
+      uv[j * 2] = (x > y && x > z ? pos.getZ(j) : pos.getX(j)) / .256;
+      uv[j * 2 + 1] = (y >= x && y > z ? pos.getZ(j) : pos.getY(j)) / .256;
+    }
+  }
+  flat.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return mergeVertices(flat, 1e-6);
+}
+
 export const avaSofa: AssetPrefabDefinition = {
   prefabId: 'ava_sofa_right',
   defaultLabel: 'Goossens Ava – 2,5-zits met chaise longue rechts, naturel',
@@ -16,7 +75,7 @@ export const avaSofa: AssetPrefabDefinition = {
   build3D({ width, depth, height }) {
     const group = new THREE.Group();
     group.scale.set(width / 3, height / 0.83, depth / 1.75);
-    const fabric = new THREE.MeshStandardMaterial({ color: 0xe0d8cc, roughness: 0.93 });
+    const fabric = new THREE.MeshStandardMaterial({ color: 0xede7dc, roughness: .93, map: weave, bumpMap: weave, bumpScale: .00035 });
     const feet = new THREE.MeshStandardMaterial({ color: 0x38322f, roughness: 0.87 });
 
     // Two fabric panels meet at a pinched seam. Sample more densely near the
@@ -63,8 +122,7 @@ export const avaSofa: AssetPrefabDefinition = {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
       geo.setIndex(faces);
-      geo.computeVertexNormals();
-      const mesh = new THREE.Mesh(geo, fabric);
+      const mesh = new THREE.Mesh(fabricGeometry(geo), fabric);
       mesh.name = name;
       mesh.add(new THREE.Mesh(new THREE.TubeGeometry(
         new THREE.CatmullRomCurve3(seam, true), 180, .0018, 6, true), welt));
@@ -101,8 +159,7 @@ export const avaSofa: AssetPrefabDefinition = {
         const bounds = geo.boundingBox!;
         geo.scale(1.5 / bounds.max.x, 1, -.875 / bounds.min.z);
       }
-      geo.computeVertexNormals();
-      const mesh = new THREE.Mesh(geo, fabric);
+      const mesh = new THREE.Mesh(fabricGeometry(geo), fabric);
       mesh.castShadow = mesh.receiveShadow = true;
       group.add(mesh);
     }
@@ -134,10 +191,10 @@ export const avaSofa: AssetPrefabDefinition = {
     const chaise = new THREE.Shape();
     chaise.moveTo(.41, -.59);
     chaise.lineTo(.41, .12);
-    chaise.bezierCurveTo(.41, .23, .35, .29, .35, .405);
-    chaise.bezierCurveTo(.35, .67, .56, .805, .84, .805);
-    chaise.bezierCurveTo(1.14, .805, 1.34, .66, 1.34, .405);
-    chaise.bezierCurveTo(1.34, .22, 1.19, .11, 1.19, -.08);
+    chaise.bezierCurveTo(.41, .23, .39, .29, .39, .405);
+    chaise.bezierCurveTo(.39, .67, .58, .805, .84, .805);
+    chaise.bezierCurveTo(1.12, .805, 1.30, .66, 1.30, .405);
+    chaise.bezierCurveTo(1.30, .22, 1.19, .11, 1.19, -.08);
     chaise.bezierCurveTo(1.19, -.42, 1.11, -.59, .84, -.59);
     chaise.closePath();
     upholstery(chaise);
