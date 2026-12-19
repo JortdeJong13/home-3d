@@ -851,7 +851,6 @@ void main() {`
   //    So when inspecting 1 · Begane Grond, the entire ground floor & berging are open!
   // ===========================================================================
   buildExtensionAndBergingFlatRoofs(firstGroup, getMat, registerMesh);
-  buildBergingHatch(groundGroup, getMat, registerMesh);
 
   // ===========================================================================
   // 7. PITCHED INTERSECTING ROOF (Dwarskap bnr. 55 + Langskap Context bnr. 56)
@@ -2968,6 +2967,9 @@ function buildRoomSlab(
     }
     shape.closePath();
 
+    if (room.id === 'room_gf_berging') {
+      buildBergingHatch(shape, targetGroup, room.elevationY + 0.005, finishThickness, getMat, registerMesh);
+    }
     const finishGeo = new THREE.ExtrudeGeometry(shape, {
       depth: finishThickness,
       bevelEnabled: false,
@@ -3747,24 +3749,46 @@ function buildQuarterTurnStaircase(
 
 // B23 is additional to the entrance hatch. The cover follows the planned epoxy finish.
 function buildBergingHatch(
+  floorShape: THREE.Shape,
   ground: THREE.Group,
+  top: number,
+  thickness: number,
   getMat: (id: MaterialId) => THREE.MeshStandardMaterial,
   registerMesh: RegisterMeshFn
 ) {
-  const hatch = new THREE.Group();
-  hatch.position.set(-HOUSE_DIMENSIONS.bergingInteriorWidth.metres / 2, 0.005, -8.32);
-  ground.add(hatch);
-  const plate = (w: number, d: number, y: number, mat: MaterialId, z = 0) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.001, d), getMat(mat));
-    mesh.position.set(0, y + 0.0005, z);
-    hatch.add(mesh);
+  const x = -HOUSE_DIMENSIONS.bergingInteriorWidth.metres / 2;
+  const z = -8.32;
+  // Floor shapes use X and -Z before rotation into the horizontal plane.
+  function rectangle(w: number, d: number, cx = 0, cz = 0) {
+    const shape = new THREE.Shape();
+    shape.moveTo(cx - w / 2, -cz - d / 2);
+    shape.lineTo(cx + w / 2, -cz - d / 2);
+    shape.lineTo(cx + w / 2, -cz + d / 2);
+    shape.lineTo(cx - w / 2, -cz + d / 2);
+    shape.closePath();
+    return shape;
+  }
+  function insert(shape: THREE.Shape, material: MaterialId, recess = 0) {
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness - recess, bevelEnabled: false });
+    geo.rotateX(-Math.PI / 2);
+    if (material === 'floor_berging_coating') {
+      applyWorldBergingCoatingUVs(geo, x, top - thickness, z);
+    }
+    const mesh = new THREE.Mesh(geo, getMat(material));
+    mesh.position.set(x, top - thickness, z);
+    ground.add(mesh);
     return mesh;
-  };
-  plate(0.80, 0.60, 0, 'roof_daktrim_zinc');
-  plate(0.77, 0.57, 0.001, 'roof_flat_bitumen');
-  const cover = plate(0.76, 0.56, 0.002, 'floor_berging_coating');
-  plate(0.10, 0.04, 0.003, 'roof_daktrim_zinc', 0.22);
-  plate(0.078, 0.017, 0.004, 'roof_flat_bitumen', 0.22);
+  }
+  const width = 0.80, depth = 0.60, rim = 0.02;
+  floorShape.holes.push(rectangle(width, depth, x, z));
+  const frame = rectangle(width, depth);
+  const lid = rectangle(width - 2 * rim, depth - 2 * rim);
+  frame.holes.push(lid);
+  insert(frame, 'hatch_frame');
+  const grip = rectangle(0.10, 0.04, 0, 0.22);
+  lid.holes.push(grip);
+  insert(grip, 'hatch_frame', 0.008);
+  const cover = insert(lid, 'floor_berging_coating');
   registerMesh(cover, 'floor_berging_coating', {
     id: 'gf_berging_kruipluik_b23',
     label: 'Kruipluik berging (B23)',

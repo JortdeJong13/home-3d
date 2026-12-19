@@ -2018,7 +2018,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   const hatch = bounds('gf_berging_kruipluik_b23', 'floor_berging_coating');
   assertClose((hatch.min.x + hatch.max.x) / 2, -1.595, 0.001, 'B23 centred between side walls');
   assertClose(bBox.max.z - hatch.max.z, 0.39, 0.001, 'B23 cover inside front of berging');
-  assertClose(hatch.max.y, bBox.max.y + 0.003, 0.0005, 'B23 cover at coating level');
+  assertClose(hatch.max.y, bBox.max.y, 0.0005, 'B23 cover at coating level');
   const roof = bounds('ff_flat_roof_berging', 'roof_gravel');
   bounds('ff_flat_roof_extension', 'roof_flat_bitumen');
   const ballast = house.meshRegistry.find(e => e.materialId === 'roof_gravel')!.mesh.material as THREE.MeshStandardMaterial;

@@ -22,6 +22,7 @@ export type MaterialId =
   | 'floor_bathroom_shower_tile'
   | 'floor_tile_beige'
   | 'floor_berging_concrete'
+  | 'hatch_frame'
   | 'floor_berging_coating'
   | 'floor_bedroom_soft'
   | 'floor_zolder_wood'
@@ -222,6 +223,12 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     metalness: 0.0,
   },
   // Berging Simple 2K Epoxy Floor Coating (ProCoat 2K 210, RAL 7042 Verkeersgrijs A)
+  hatch_frame: {
+    colorDay: '#626569',
+    colorNight: '#30343a',
+    roughness: 0.9,
+    metalness: 0.02,
+  },
   floor_berging_coating: {
     colorDay: '#ffffff',
     colorNight: '#626770',
