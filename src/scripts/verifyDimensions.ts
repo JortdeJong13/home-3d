@@ -387,6 +387,17 @@ for (const id of ['roof_gravel', 'roof_flat_bitumen', 'roof_tile_ceramic', 'roof
     throw new Error(`Incorrect local light mask for ${id}`);
   }
 }
+let solarMeshes = 0;
+house.root.traverse(obj => {
+  if (!(obj instanceof THREE.Mesh) || !obj.name.startsWith('solar_')) return;
+  solarMeshes++;
+  if (!obj.material.defines?.EXTERIOR_ROOF) {
+    throw new Error(`Solar component exposed to local lights: ${obj.name}`);
+  }
+});
+if (solarMeshes !== SOLAR_ARRAY_SPEC.panels.length * 3 + 2) {
+  throw new Error(`Unexpected solar mesh count: ${solarMeshes}`);
+}
 const nightCounts = mobileRendering ? [0, 5, 7, 8, 8] : [0, 10, 16, 20, 20];
 for (const stop of FLOOR_STOPS) {
   applyScrollProgressToScene(house, stop.progress);

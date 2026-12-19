@@ -33,6 +33,9 @@ export type MaterialId =
   | 'roof_flat_bitumen'
   | 'roof_daktrim_zinc'
   | 'roof_fascia_white'
+  | 'roof_solar_frame'
+  | 'roof_solar_backsheet'
+  | 'roof_solar_rail'
   | 'roof_solar_panel'
   | 'window_frame_cream'
   | 'window_trim_terracotta'
@@ -294,6 +297,24 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     colorNight: '#94928d',
     roughness: 0.85,
     metalness: 0.0,
+  },
+  roof_solar_frame: {
+    colorDay: '#14161a',
+    colorNight: '#14161a',
+    roughness: 0.72,
+    metalness: 0.1,
+  },
+  roof_solar_backsheet: {
+    colorDay: '#111317',
+    colorNight: '#111317',
+    roughness: 0.86,
+    metalness: 0.02,
+  },
+  roof_solar_rail: {
+    colorDay: '#181a1f',
+    colorNight: '#181a1f',
+    roughness: 0.78,
+    metalness: 0.08,
   },
   roof_solar_panel: {
     colorDay: '#1c1e22',

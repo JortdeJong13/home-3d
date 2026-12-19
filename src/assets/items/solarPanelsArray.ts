@@ -234,19 +234,9 @@ export const solarPanelAikoPrefab: AssetPrefabDefinition = {
       cellMat.needsUpdate = true;
     }
 
-    const frameMat = new THREE.MeshStandardMaterial({
-      color: '#14161a',
-      roughness: 0.72,
-      metalness: 0.10,
-      name: 'aiko_black_frame',
-    });
+    const frameMat = getMat('roof_solar_frame');
 
-    const backsheetMat = new THREE.MeshStandardMaterial({
-      color: '#111317',
-      roughness: 0.86,
-      metalness: 0.02,
-      name: 'aiko_black_backsheet',
-    });
+    const backsheetMat = getMat('roof_solar_backsheet');
 
     const cellGeos: THREE.BufferGeometry[] = [];
     const frameGeos: THREE.BufferGeometry[] = [];
@@ -329,22 +319,12 @@ export const solarMountingRackPrefab: AssetPrefabDefinition = {
     ),
   },
 
-  build3D: ({ width, depth, height }) => {
+  build3D: ({ width, depth, height, getMat }) => {
     const rootGroup = new THREE.Group();
 
-    const railMat = new THREE.MeshStandardMaterial({
-      color: '#181a1f',
-      roughness: 0.78,
-      metalness: 0.08,
-      name: 'black_anodized_mounting',
-    });
+    const railMat = getMat('roof_solar_rail');
 
-    const clampMat = new THREE.MeshStandardMaterial({
-      color: '#14161a',
-      roughness: 0.72,
-      metalness: 0.10,
-      name: 'black_panel_clamps',
-    });
+    const clampMat = getMat('roof_solar_frame');
 
     const railGeos: THREE.BufferGeometry[] = [];
     const clampGeos: THREE.BufferGeometry[] = [];
