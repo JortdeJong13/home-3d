@@ -1,16 +1,7 @@
 import * as THREE from 'three';
 
-/**
- * Ultra-Subtle Terracotta-Red Accent Brick Palette & Whisper-Soft Mortar
- *
- * Keeps all window surrounds, top rollagen, and the front entrance brick arch
- * calm and predominantly warm terracotta red (`#b5654d`, ~85% of bricks within
- * ±3% linear luminance), with only the odd subtly darker red brick (~15%, max
- * ~16% linear dip) and whisper-soft close-value warm mortar so ACES Filmic tone
- * mapping never creates harsh contrast or stripy outlines.
- */
-
-export const ACCENT_BRICK_MORTAR_HEX = '#b36851';
+// Warm, matte Brons masonry (§25). Keep the low contrast of the reference render.
+export const ACCENT_BRICK_MORTAR_HEX = '#a57861';
 
 interface AccentBrickTone {
   hex: string;
@@ -18,18 +9,12 @@ interface AccentBrickTone {
   isDarkAccent?: boolean;
 }
 
-/**
- * Predominantly core terracotta red (~85%), with occasional subtly darker red bricks (~15%):
- * - ~85% core terracotta red (`#b3634b`..`#b6674f`, within ±3% linear of `#b5654d`)
- * - ~10% subtly darker warm red (`#ae5e47`, ~0.89× linear)
- * -  ~5% occasional slightly deeper red (`#aa5b44`, ~0.84× linear)
- */
 const ACCENT_BRICK_TONES: readonly AccentBrickTone[] = [
-  { hex: '#b6674f', weight: 25 },
-  { hex: '#b5654d', weight: 38 },
-  { hex: '#b3634b', weight: 22 },
-  { hex: '#ae5e47', weight: 10, isDarkAccent: true },
-  { hex: '#aa5b44', weight: 5, isDarkAccent: true },
+  { hex: '#a5755b', weight: 25 },
+  { hex: '#a37359', weight: 38 },
+  { hex: '#a17157', weight: 22 },
+  { hex: '#9c6c54', weight: 10, isDarkAccent: true },
+  { hex: '#986950', weight: 5, isDarkAccent: true },
 ];
 
 /** Deterministic FNV-1a string hash for stable per-opening brick seeds. */
@@ -51,8 +36,8 @@ function hashInt(a: number, b: number, salt: number): number {
 }
 
 /**
- * Pick a deterministic terracotta-red brick color: predominantly uniform warm red
- * with only the occasional subtly darker red brick (never two dark bricks adjacent).
+ * Pick a deterministic bronze brick color: predominantly uniform warm bronze
+ * with only the occasional subtly darker bronze brick (never two dark bricks adjacent).
  */
 export function pickAccentBrickColor(
   seed: number,
@@ -70,7 +55,7 @@ export function pickAccentBrickColor(
 
   const rTone = hashInt(seed, brickIndex, 17) * totalWeight;
   let acc = 0;
-  let chosenSlot = 1; // default to core #b5654d
+  let chosenSlot = 1; // default to core #a37359
   for (let i = 0; i < ACCENT_BRICK_TONES.length; i++) {
     if (prevWasDark && ACCENT_BRICK_TONES[i].isDarkAccent) continue;
     acc += ACCENT_BRICK_TONES[i].weight;

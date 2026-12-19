@@ -95,7 +95,7 @@ export interface MaterialStyleDef {
  * - SHARED_TERRACOTTA_BRICK: Front entrance arch + all exterior window/door brick surrounds & rollagen.
  *   Uses per-brick multi-tone Dutch "Brons" & warm beige mortar vertex colors (`accentBrickPalette.ts`),
  *   so colorDay is neutral white (#ffffff) and colorNight dims the masonry harmoniously.
- * - door_exterior_sage: Front door + Berging garage/rear doors + 1st-floor French balcony railings
+ * - door_exterior_sage: Front door + Berging garage door + 1st-floor French balcony railings
  */
 const SHARED_TERRACOTTA_BRICK = {
   colorDay: '#ffffff',

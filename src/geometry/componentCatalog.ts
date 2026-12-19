@@ -14,6 +14,7 @@ import { FloorLayerId, HOUSE_DIMENSIONS, ProvenanceType } from '../model/houseDa
 import { InspectableMetadata, ElementCategory, RegisterMeshFn } from './houseBuilder';
 import { InteractiveDoor } from '../viewer/interactiveDoors';
 import {
+  ENTRANCE_HEIGHT,
   buildDecorativeBrickArchMeshes,
   buildDoorLeafWithVisionCutout,
   createBrushedSteelLeverHandle,
@@ -67,27 +68,27 @@ export const OPENING_PREFABS: Record<OpeningPrefabId, OpeningPrefabSpec> = {
   // 1. Standard Interior Door (B77b stompe deur — shared across Toilet, Slaapkamer, Kast, Badkamer, Kantoor, Zolder)
   door_inner_standard_b77b: {
     prefabId: 'door_inner_standard_b77b',
-    defaultLabel: 'Standaard Binnendeur B77b (98 × 220 cm)',
+    defaultLabel: 'Standaard Binnendeur B77b (98 × ca. 245 cm)',
     width: 0.98,
-    height: 2.20,
+    height: 2.45,
     sillHeight: 0.00,
     frameMaterial: 'window_frame_cream',
     panelMaterial: 'door_interior_white',
-    provenance: 'verified_drawing',
-    source: 'Tekening woonwensen 55.1–55.3 (Optie B77b stompe binnendeuren)',
+    provenance: 'assumed',
+    source: 'Hoogte geschat uit VK-06. Technische omschrijving §13 stompe deuren, B77b afgerond RVS beslag',
   },
 
   // 2. Special Ground Floor Living Room Door (B72 — oak frame with 4 glass panels, as in Eetkamer 3.png)
   door_inner_living_glass_b72: {
     prefabId: 'door_inner_living_glass_b72',
-    defaultLabel: 'Houten Glasdeur Hal naar Woonkamer B72 (98 × 220 cm)',
+    defaultLabel: 'Eigen glasdeur hal–woonkamer na B72 (98 × ca. 245 cm)',
     width: 0.98,
-    height: 2.20,
+    height: 2.45,
     sillHeight: 0.00,
     frameMaterial: 'door_interior_white',
     panelMaterial: 'window_glass_day',
-    provenance: 'verified_drawing',
-    source: 'Tekening woonwensen 55.1 (B72) & Eetkamer 3.png render',
+    provenance: 'assumed',
+    source: 'Hoogte geschat uit VK-06. B72 laat deur en kozijn vervallen. Eigen invulling volgens Eetkamer 3.png',
   },
 
   // 3. First Floor French Balcony Windows (Shared on Front Slaapkamer & Rear Kantoor)
@@ -177,15 +178,15 @@ export const OPENING_PREFABS: Record<OpeningPrefabId, OpeningPrefabSpec> = {
   // 9. Front Entrance Door with Exterior-Only Decorative Brick Arch
   door_entrance_front: {
     prefabId: 'door_entrance_front',
-    defaultLabel: 'Voordeur / Entree Hal (98 × 208 cm + Decoratieve Boog)',
+    defaultLabel: 'Voordeur / Entree Hal (98 × ca. 240 cm + Decoratieve Boog)',
     width: 0.98,
-    height: 2.08,
+    height: ENTRANCE_HEIGHT,
     sillHeight: 0.00,
     frameMaterial: 'window_frame_cream',
     panelMaterial: 'door_exterior_sage',
     hasArchTrim: true,
-    provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06 linkerzijgevel & Woning.jpg',
+    provenance: 'assumed',
+    source: 'Hoogte geschat uit VK-06. Verkooptekening VK-06 linkerzijgevel & Woning.jpg',
   },
 
   // 10. Rear Double Garden Doors with Sidelights (Option B13)
@@ -205,29 +206,29 @@ export const OPENING_PREFABS: Record<OpeningPrefabId, OpeningPrefabSpec> = {
   // 11. Berging Garage Kanteldeur (Up-and-Over Tilt Door)
   door_berging_garage_double: {
     prefabId: 'door_berging_garage_double',
-    defaultLabel: 'Garagedeur Kanteldeur (235 × 225 cm)',
+    defaultLabel: 'Garagedeur Kanteldeur (235 × ca. 235 cm)',
     width: 2.35,
-    height: 2.25,
+    height: 2.35,
     sillHeight: 0.00,
     frameMaterial: 'door_exterior_sage',
     panelMaterial: 'door_exterior_sage',
     hasTerracottaSurround: false, // Top red brick rollaag is built directly into the garage door asset
-    provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06 voorgevel & referentiefoto (sage-groene kanteldeur met verticale profilering en rollaag bovenzijde)',
+    provenance: 'assumed',
+    source: 'Hoogte geschat uit VK-06. Verkooptekening VK-06 voorgevel & referentiefoto (sage-groene kanteldeur met verticale profilering en rollaag bovenzijde)',
   },
 
   // 12. Berging Rear Garden Door
   door_berging_garden_rear: {
     prefabId: 'door_berging_garden_rear',
-    defaultLabel: 'Achterdeur Berging naar Tuin (100 × 230 cm)',
+    defaultLabel: 'Achterdeur Berging naar Tuin (100 × ca. 240 cm)',
     width: 1.00,
-    height: 2.30,
+    height: 2.40,
     sillHeight: 0.00,
     frameMaterial: 'window_frame_cream',
-    panelMaterial: 'door_exterior_sage',
+    panelMaterial: 'window_frame_cream',
     hasTerracottaSurround: false, // Top red brick rollaag is built directly into the door asset
-    provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06 achtergevel & technische tekening achterdeur berging',
+    provenance: 'assumed',
+    source: 'Hoogte geschat uit VK-06. Verkooptekening VK-06 achtergevel & technische omschrijving §25, loopdeur wit RAL 9010',
   },
 
   // 13. Neighbour Context Ground Front Window
@@ -906,6 +907,23 @@ export function instantiateOpeningPrefab3D(
     }
   }
 
+  // E04b: unpowered cable end under the lintel, upper right as seen from outside.
+  if (op.id === 'gf_win_front_living') {
+    const exit = new THREE.Vector3(op.width / 2 - 0.04, op.height / 2 - 0.03, frameCenterZ + frameDepth / 2);
+    const lead = new THREE.CatmullRomCurve3([
+      exit, exit.clone().add(new THREE.Vector3(0, -0.01, 0.045)),
+      exit.clone().add(new THREE.Vector3(0, -0.06, 0.065)),
+      exit.clone().add(new THREE.Vector3(-0.012, -0.145, 0.07)),
+    ]);
+    const cable = new THREE.Mesh(new THREE.TubeGeometry(lead, 16, 0.005, 8), getMat('roof_tile_anthracite'));
+    group.add(cable);
+    registerMesh(cable, 'roof_tile_anthracite', {
+      id: 'gf_screen_e04b', label: 'Voedingskabel toekomstige zonwering (E04b)',
+      dimensionsLabel: 'Rechtsboven, lengte indicatief', floor, provenance: 'assumed',
+      source: '55.1 en opdrachtbevestiging E04b. Spanningsloos kabeluiteinde onder de latei.',
+    });
+  }
+
   // 2. Decorative Red-Brown Brick Surround OR Top-Only Soldier Course ("rollaag")
   //    (ONLY on the exterior facade surface, z = +wallThickness / 2!)
   //    - 'surround' (front/side): vertical soldier bricks top & bottom, horizontal brick courses on jambs.
@@ -1036,7 +1054,7 @@ export function instantiateOpeningPrefab3D(
     registerMesh(archResult.outerBorderMesh, 'exterior_arch_brick', {
       id: `${op.id}_arch_border`,
       label: 'Decoratieve Gemetselde Boog (Rollaag)',
-      dimensionsLabel: '1.50 × 2.83 m (Asymmetrisch Portaal)',
+      dimensionsLabel: '1.50 × 3.15 m (Asymmetrisch Portaal)',
       provenance: op.provenance,
       source: op.source,
       floor,
@@ -1167,12 +1185,12 @@ export function instantiateOpeningPrefab3D(
         leverDirection: dir === 1 ? -1 : 1,
         latchEdgeOffset: dir * latchBackset,
       });
-      handle.position.set(dir * (innerW - latchBackset), -0.12 - (-frameThick / 2), 0);
+      handle.position.set(dir * (innerW - latchBackset), 0.98 - innerH / 2, 0);
       pivot.add(handle);
 
       // Privacy thumbturn lock rosette ("vrij-/bezetslot") on toilet & bathroom doors (§13)
       if (op.id === 'gf_door_toilet' || op.id === 'ff_door_badkamer') {
-        const lockY = -0.12 - (-frameThick / 2) - 0.105;
+        const lockY = 0.98 - innerH / 2 - 0.105;
         const lockX = dir * (innerW - latchBackset);
         const lockRosetteGeo = new THREE.CylinderGeometry(0.022, 0.024, 0.008, 20);
         lockRosetteGeo.rotateX(Math.PI / 2);
@@ -1802,9 +1820,9 @@ export function instantiateOpeningPrefab3D(
       sill.receiveShadow = true;
       group.add(sill);
 
-      // 2. Sage-green rear berging door leaf: upper glass (~60%), lower horizontal-grooved panel (~40%)
+      // 2. White rear berging door leaf: upper glass (~60%), lower horizontal-grooved panel (~40%)
       // Hinged on the right (+X) in exterior view, swinging outward (+Z) into the garden.
-      // Lifted 2 mm above the anthracite sill (Y = +0.037 .. +2.235 m) so the door bottom never clips the threshold.
+      // Lifted 2 mm above the anthracite sill (Y = +0.037 .. +2.335 m) so the door bottom never clips the threshold.
       const sillGap = 0.002;
       const leafH = Math.max(0.4, innerH - sillTopY - sillGap);
       const doorPivot = new THREE.Group();
@@ -1877,7 +1895,7 @@ export function instantiateOpeningPrefab3D(
         handleMat: rearHandleMat,
         leverDirection: 1,
       });
-      rearHandle.position.set(-innerW + stileW / 2, -0.02, 0);
+      rearHandle.position.set(-innerW + stileW / 2, 1.05 - sillTopY - sillGap - leafH / 2, 0);
       doorPivot.add(rearHandle);
 
       group.add(doorPivot);

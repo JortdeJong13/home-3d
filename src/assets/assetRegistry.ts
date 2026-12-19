@@ -1283,7 +1283,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: 'wall_switch_single',
     label: 'Opbouw Wisselschakelaar Berging Voor (q · 33 cm uit garagedeur · 105 cm+)',
     floor: 'ground',
-    positionXZ: [-0.021, -8.26],
+    positionXZ: [-0.021, -7.98],
     elevationOffsetY: 1.009,
     rotationDeg: 270,
     dimensionsOverride: {

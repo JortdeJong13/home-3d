@@ -112,12 +112,12 @@ assertClose(
   'Ground Floor Extended Interior Depth Chain (966 + 240 == 1206 cm)'
 );
 
-// Berging length chain: 5.13 m overlap along house + 0.86 m rear protrusion = 5.99 m
+// Berging length chain: 5.41 m overlap along house + 0.86 m rear protrusion = 6.27 m
 assertClose(
   HOUSE_DIMENSIONS.bergingOverlapWithHouse.metres + HOUSE_DIMENSIONS.bergingRearProtrusion.metres,
   HOUSE_DIMENSIONS.bergingExteriorLength.metres,
   0.001,
-  'Berging Length Chain (5.13m overlap + 0.86m protrusion == 5.99m length)'
+  'Berging Length Chain (5.41m overlap + 0.86m protrusion == 6.27m length)'
 );
 
 // 1st Floor rear width chain: Badkamer (2.01 m) + 0.07 m wall + Kantoor (3.09 m) = 5.17 m
@@ -1872,8 +1872,8 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     },
     {
       id: 'ff_win_rear_badkamer',
-      expectedMinX: 1.12,
-      expectedMaxX: 1.47,
+      expectedMinX: 1.305,
+      expectedMaxX: 1.655,
       expectedMinY: 5.15,
       expectedMaxY: 5.15 + 0.115 * 1.15,
     },
@@ -1985,8 +1985,39 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(bBox.min.x, -3.190, 0.001, 'Unified berging floor left edge X = -3.190 m');
   assertClose(bBox.max.x, 0.250, 0.001, 'Unified berging floor rear-widening right edge X = +0.250 m');
   assertClose(bBox.min.z, -13.640, 0.001, 'Unified berging floor rear edge Z = -13.640 m');
-  assertClose(bBox.max.z, -7.930, 0.001, 'Unified berging floor front edge Z = -7.930 m');
+  assertClose(bBox.max.z, -7.650, 0.001, 'Unified berging floor front edge Z = -7.650 m');
   assertClose(bBox.max.y, 0.005, 0.0005, 'Unified berging floor top surface Y = +0.005 m');
+
+  assertClose(bBox.max.z - bBox.min.z, 5.99, 0.001, 'VK-06 berging clear internal depth');
+  assertClose(HOUSE_DIMENSIONS.bergingExteriorLength.metres,
+    HOUSE_DIMENSIONS.bergingInteriorLength.metres + HOUSE_DIMENSIONS.bergingFrontWallThickness.metres +
+    HOUSE_DIMENSIONS.bergingOtherWallThickness.metres, 0.001, 'Berging exterior includes both end walls');
+  const bounds = (id: string, material: string) => {
+    const item = house.meshRegistry.find(e => e.mesh.userData.id === id);
+    if (!item || item.materialId !== material) throw new Error(`Missing ${id} in ${material}`);
+    item.mesh.updateWorldMatrix(true, false);
+    return new THREE.Box3().setFromObject(item.mesh);
+  };
+  const hatch = bounds('gf_berging_kruipluik_b23', 'floor_berging_coating');
+  assertClose((hatch.min.x + hatch.max.x) / 2, -1.595, 0.001, 'B23 centred between side walls');
+  assertClose(bBox.max.z - hatch.max.z, 0.39, 0.001, 'B23 cover inside front of berging');
+  assertClose(hatch.max.y, bBox.max.y + 0.003, 0.0005, 'B23 cover at coating level');
+  const roof = bounds('ff_flat_roof_berging', 'plot_driveway_gravel');
+  assertClose(roof.max.z, -7.51, 0.001, 'Gravel terminates at front trim');
+  const garage = bounds('gf_door_berging_front', 'door_exterior_sage');
+  assertClose(garage.max.y, 2.35, 0.001, 'Garage opening follows VK-06 elevation estimate');
+  assertClose(garage.min.z, -7.578, 0.001, 'Kanteldeur in relocated front wall');
+  const arch = bounds('gf_door_entrance_arch_border', 'exterior_arch_brick');
+  assertClose(arch.max.y, 3.15, 0.005, 'Front arch follows estimated entrance head + radius');
+  const beam = house.root.getObjectByName('berging_balk_10');
+  if (!beam || new THREE.Box3().setFromObject(beam).min.y <= garage.max.y) {
+    throw new Error('Berging timber joists missing or too low for kanteldeur');
+  }
+  bounds('gf_door_berging_rear', 'window_frame_cream');
+  const cable = bounds('gf_screen_e04b', 'roof_tile_anthracite');
+  assertClose(cable.max.y, 2.275, 0.002, 'E04b under front lintel');
+  assertClose(cable.max.x, 3.875, 0.002, 'E04b on right jamb from outside');
+  if (cable.max.z <= 0) throw new Error('E04b cable must emerge outside the front facade');
 
   const garageInnerThresh = house.root.getObjectByName('gf_door_berging_front_interior_threshold') as THREE.Mesh | undefined;
   const garageOuterSill = house.root.getObjectByName('gf_door_berging_front_anthracite_sill') as THREE.Mesh | undefined;
@@ -2024,7 +2055,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
       `Expected berging interior walls to remain floor_berging_concrete, got ${bergingWallInner.materialId}`
     );
   }
-  console.log('  ✓ Confirmed single seamless L-shaped berging floor (18.41 m²), anthracite garage sill & clip-free rear door threshold');
+  console.log('  ✓ Confirmed single seamless L-shaped berging floor (19.30 m²), anthracite garage sill & clip-free rear door threshold');
 }
 
 // Verify Gentle Non-Oscillating Magnetic Floor Snap Helper

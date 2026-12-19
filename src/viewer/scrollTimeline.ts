@@ -24,7 +24,7 @@ export const FLOOR_STOPS: FloorStop[] = [
     index: 1,
     progress: 0.25,
     title: 'Begane Grond',
-    subtitle: 'Woonkamer (3.44 m) · Hal (2.54 × 2.42 m) · Eetkamer/Keuken (5.02 m) · Totale diepte 12.06 m · Berging (3.19 × 5.71 m)',
+    subtitle: 'Woonkamer (3.44 m) · Hal (2.54 × 2.42 m) · Eetkamer/Keuken (5.02 m) · Totale diepte 12.06 m · Berging (3.19–3.44 × 5.99 m)',
     elevationLabel: '0.00 m → +2.60 m',
   },
   {

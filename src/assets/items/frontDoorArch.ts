@@ -10,6 +10,8 @@ import {
 } from '../../model/accentBrickPalette';
 import { m, cm } from '../../model/units';
 
+export const ENTRANCE_HEIGHT = 2.40; // VK-06 linkerzijgevel, estimated from scale
+
 export interface BrickArchBuildResult {
   group: THREE.Group;
   outerBorderMesh: THREE.Mesh;
@@ -21,7 +23,7 @@ export interface BrickArchBuildResult {
  *
  * Local coordinate convention (origin at bottom-center of the 1.50 m portal):
  * - X spans [-0.75, +0.75] (total width 1.50 m)
- * - Y spans [0.00, 2.83] (door height 2.08 m + semicircular arch radius 0.75 m)
+ * - Y spans [0.00, 3.15] (door height 2.40 m + semicircular arch radius 0.75 m)
  * - Z starts at 0.00 (main facade brick face) and extrudes outward toward +Z.
  *
  * Door opening sits asymmetrically on the left:
@@ -39,7 +41,7 @@ export function buildDecorativeBrickArchMeshes(
 
   const rOuter = 0.75; // 1.50 m total portal width / 2
   const rInner = 0.62; // 13 cm outer arch border (rollaag)
-  const springY = 2.08; // Top of door frame
+  const springY = ENTRANCE_HEIGHT; // Top of door frame
   const doorRightLocalX = 0.36; // Right edge of 0.98 m door opening in portal space (-0.62 + 0.98 = +0.36)
 
   // Slightly deeper derivative of exterior_arch_brick for the recessed tympanum & right pier
@@ -364,7 +366,7 @@ export function buildDoorLeafWithVisionCutout(params: {
     handleMat,
     leverDirection: dir === 1 ? -1 : 1,
   });
-  handleGroup.position.set(dir * (innerW - 0.075), -0.02, 0);
+  handleGroup.position.set(dir * (innerW - 0.075), 1.0 - innerH / 2, 0);
   container.add(handleGroup);
 
   // PostNL-approved horizontal letterbox with brushed-steel exterior flap & interior draught excluder (§13)
@@ -414,7 +416,7 @@ export const frontDoorArchPrefab: AssetPrefabDefinition = {
   defaultDimensions: {
     width: m(1.50, 'verified_drawing', 'Totale breedte gemetseld entreeportaal 150 cm (VK-06 & HomeByMe)'),
     depth: cm(20, 'user_supplied', 'Totale diepte entreedeur-kozijn inclusief gemetseld reliëf (20 cm)'),
-    height: m(2.83, 'verified_drawing', 'Hoogte tot bovenzijde rollaagboog 283 cm (208 cm deur + 75 cm boogradius)'),
+    height: m(3.15, 'assumed', 'VK-06, schaalmeting boog circa 315 cm (240 cm deur + 75 cm boogradius)'),
   },
   build3D: (ctx: AssetBuilderContext) => {
     const group = new THREE.Group();
@@ -440,7 +442,7 @@ export const frontDoorArchPrefab: AssetPrefabDefinition = {
 
     // Door opening spans X in [-0.62, +0.36] (width = 0.98 m, centered at X = -0.13 m)
     const doorW = 0.98;
-    const doorH = 2.08;
+    const doorH = ENTRANCE_HEIGHT;
     const doorCenterX = -0.13;
     const frameThick = 0.065;
     const frameDepth = 0.11;

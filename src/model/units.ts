@@ -75,5 +75,5 @@ export const PROVENANCE_LABELS: Record<ProvenanceType, string> = {
   verified_drawing: 'Verified (Builder Drawing VK-06 / 55.1–55.3)',
   user_supplied: 'User Supplied (HomeByMe / Garden Plan)',
   calculated: 'Calculated (Derived from Verified Chain)',
-  assumed: 'Assumed (Standard Dutch Bouwbesluit Detail)',
+  assumed: 'Aanname of schaalmeting',
 };

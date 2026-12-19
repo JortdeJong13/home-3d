@@ -836,6 +836,7 @@ void main() {`
   //    So when inspecting 1 · Begane Grond, the entire ground floor & berging are open!
   // ===========================================================================
   buildExtensionAndBergingFlatRoofs(firstGroup, getMat, registerMesh);
+  buildBergingHatch(groundGroup, getMat, registerMesh);
 
   // ===========================================================================
   // 7. PITCHED INTERSECTING ROOF (Dwarskap bnr. 55 + Langskap Context bnr. 56)
@@ -1157,11 +1158,11 @@ function buildPlotAndEnvironment(
     patioRearY + quarterR * Math.sin(arcStartAngle)
   );
   gravelShape.absarc(patioCornerX, patioRearY, quarterR, arcStartAngle, 0, true);
-  // Trace around the Berging footprint (X: -3.27..0.33 at Z: -12.86..-13.72, X: -3.27..0.00 at Z: -7.73..-12.86) so gravel never clips inside it
+  // Trace around the Berging footprint (X: -3.27..0.33 at Z: -12.86..-13.72, X: -3.27..0.00 at Z: -7.45..-12.86) so gravel never clips inside it
   gravelShape.lineTo(0.33, 13.72);
   gravelShape.lineTo(-3.27, 13.72);
-  gravelShape.lineTo(-3.27, 7.73);
-  gravelShape.lineTo(0.00, 7.73);
+  gravelShape.lineTo(-3.27, 7.45);
+  gravelShape.lineTo(0.00, 7.45);
   // Branch across the front garden between the flower border (Z: 0..1.05 m) and lawn (Z: 1.95..4.82 m)
   // Tuck slightly under the 0.20 m rounded corner of the soil bed at (0.00, 1.05) so gravel shows cleanly
   gravelShape.lineTo(0.00, -0.83);
@@ -3497,7 +3498,9 @@ function buildWallWithOpenings(
         hingeSide: placement.hingeSide,
         swingSide: placement.swingSide,
         provenance: prefab.provenance,
-        source: prefab.source,
+        source: placement.id === 'ff_win_rear_badkamer'
+          ? prefab.source + '. Positie geschat uit VK-06.'
+          : prefab.source,
       };
 
       const u0 = Math.max(0.004, resolved.offsetAlongWall - resolved.width / 2);
@@ -3727,6 +3730,36 @@ function buildQuarterTurnStaircase(
   targetGroup.add(stairGroup);
 }
 
+// B23 is additional to the entrance hatch. The cover follows the planned epoxy finish.
+function buildBergingHatch(
+  ground: THREE.Group,
+  getMat: (id: MaterialId) => THREE.MeshStandardMaterial,
+  registerMesh: RegisterMeshFn
+) {
+  const hatch = new THREE.Group();
+  hatch.position.set(-HOUSE_DIMENSIONS.bergingInteriorWidth.metres / 2, 0.005, -8.32);
+  ground.add(hatch);
+  const plate = (w: number, d: number, y: number, mat: MaterialId, z = 0) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.001, d), getMat(mat));
+    mesh.position.set(0, y + 0.0005, z);
+    hatch.add(mesh);
+    return mesh;
+  };
+  plate(0.80, 0.60, 0, 'roof_daktrim_zinc');
+  plate(0.77, 0.57, 0.001, 'roof_flat_bitumen');
+  const cover = plate(0.76, 0.56, 0.002, 'floor_berging_coating');
+  plate(0.10, 0.04, 0.003, 'roof_daktrim_zinc', 0.22);
+  plate(0.078, 0.017, 0.004, 'roof_flat_bitumen', 0.22);
+  registerMesh(cover, 'floor_berging_coating', {
+    id: 'gf_berging_kruipluik_b23',
+    label: 'Kruipluik berging (B23)',
+    dimensionsLabel: 'ca. 80 × 60 cm incl. rand',
+    floor: 'ground',
+    provenance: 'assumed',
+    source: 'Opdrachtbevestiging B23 en 55.1, midden voorin. Formaat en afstand tot deur geschat.',
+  });
+}
+
 /**
  * Build the flat roofs of the 2.40 m Rear Extension (B11a) and the Attached Berging
  * as part of the 1st Floor layer (`firstGroup`, step 2) so that when viewing `1 · Begane Grond`,
@@ -3778,30 +3811,54 @@ function buildExtensionAndBergingFlatRoofs(
     floor: 'first',
   });
 
-  const bergingRoof = addBox(-3.21, 0.00, -13.66, -7.79, bitumenY, bitumenH, 'roof_flat_bitumen');
-  registerMesh(bergingRoof, 'roof_flat_bitumen', {
+  // §12. Keep the exposed timber soffit with its roof when the first floor lifts.
+  // Illustrative joist spacing and fall towards the rear HWA, not construction dimensions.
+  const deckBottom = (z: number) => 2.71 + (z + 13.66) * 0.01;
+  const roofStrip = (x1: number, x2: number, z1: number, z2: number) => {
+    const middle = (z1 + z2) / 2;
+    const layers = [
+      addBox(x1, x2, z1, z2, deckBottom(middle) + 0.011, 0.022, 'stair_wood_oak'),
+      addBox(x1, x2, z1, z2, deckBottom(middle) + 0.026, 0.008, 'roof_flat_bitumen'),
+      addBox(x1, x2, z1, z2, deckBottom(middle) + 0.050, 0.040, 'plot_driveway_gravel'),
+    ];
+    for (const layer of layers) {
+      const { position, uv } = layer.geometry.attributes;
+      for (let i = 0; i < position.count; i++) {
+        position.setY(i, position.getY(i) + position.getZ(i) * 0.01);
+        uv.setXY(i, position.getX(i) + layer.position.x, position.getZ(i) + middle);
+      }
+      layer.geometry.computeVertexNormals();
+    }
+    return layers[2];
+  };
+  const bergingRoof = roofStrip(-3.21, 0, -13.66, -7.51);
+  roofStrip(0, 0.27, -13.66, -12.80);
+  for (let i = 0; i < 11; i++) {
+    const z = -13.59 + i * 0.587;
+    const joist = addBox(-3.19, z < -12.90 ? 0.25 : 0, z - 0.032, z + 0.032,
+      deckBottom(z) - 0.09, 0.18, 'stair_wood_oak');
+    joist.name = `berging_balk_${i}`;
+  }
+  registerMesh(bergingRoof, 'plot_driveway_gravel', {
     id: 'ff_flat_roof_berging',
-    label: 'Plat Dak Berging (3.44 × 5.99 m op +2.85 m)',
-    dimensionsLabel: '3.44 × 5.99 m',
-    provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06 Doorsnede AA & HomeByMe',
+    label: 'Plat dak berging met grind en zichtbare houten balklaag',
+    dimensionsLabel: 'max. 3.60 × 6.27 m',
+    provenance: 'calculated',
+    source: 'VK-06 en technische omschrijving §12. Balkmaten, tussenafstand en afschot indicatief.',
     floor: 'first',
   });
 
-  // Rear widening of the berging: X: 0.00 -> 0.27 m, Z: -13.66 -> -12.80 m
-  addBox(0.00, 0.27, -13.66, -12.80, bitumenY, bitumenH, 'roof_flat_bitumen');
-
-  // 2. Brick fascia (+2.60 -> +2.80 m) continuing outer walls up to the daktrim
-  addBox(-3.27, 0.00, -7.93, -7.73, brickY, brickH, 'exterior_brick_main');     // Berging front
-  addBox(-3.27, -3.19, -13.64, -7.93, brickY, brickH, 'exterior_brick_main');   // Berging left
+  // Masonry fascia under the zinc trim
+  addBox(-3.27, 0.00, -7.65, -7.45, brickY, brickH, 'exterior_brick_main');     // Berging front
+  addBox(-3.27, -3.19, -13.64, -7.65, brickY, brickH, 'exterior_brick_main');   // Berging left
   addBox(-3.27, 0.33, -13.72, -13.64, brickY, brickH, 'exterior_brick_main');   // Berging rear
   addBox(0.25, 0.33, -13.64, -12.86, brickY, brickH, 'exterior_brick_main');    // Berging rear widening right
   addBox(0.33, 5.87, -12.86, -12.46, brickY, brickH, 'exterior_brick_main');    // Extension rear
   addBox(5.57, 5.87, -12.46, -10.46, brickY, brickH, 'exterior_brick_main');    // Extension right
 
   // 3. Thin light-grey perimeter daktrim (+2.80 -> +2.87 m, 2 cm drip overhang)
-  addBox(-3.29, 0.00, -7.79, -7.71, trimY, trimH, 'roof_daktrim_zinc');         // Berging front
-  addBox(-3.29, -3.21, -13.66, -7.79, trimY, trimH, 'roof_daktrim_zinc');       // Berging left
+  addBox(-3.29, 0.00, -7.51, -7.43, trimY, trimH, 'roof_daktrim_zinc');         // Berging front
+  addBox(-3.29, -3.21, -13.66, -7.51, trimY, trimH, 'roof_daktrim_zinc');       // Berging left
   addBox(-3.29, 0.35, -13.74, -13.66, trimY, trimH, 'roof_daktrim_zinc');       // Berging rear
   addBox(0.27, 0.35, -13.66, -12.88, trimY, trimH, 'roof_daktrim_zinc');        // Berging rear widening right
   addBox(0.27, 5.89, -12.88, -12.80, trimY, trimH, 'roof_daktrim_zinc');        // Extension rear
@@ -5513,9 +5570,11 @@ function buildSanitaryFinishesAndCisterns(
 
   addTilePanel(firstGroup, 'first', Y1, 'ff_bath_tile_left_shower', 'Wandtegels Badkamer Linkerwand Douche (450×225 Mat Wit)', bathLeftInnerX + WALL_GAP, bathLeftInnerX + WALL_GAP + TILE_T, Y1 + 0.001, Y1Top, bathRearInnerZ + WALL_GAP + TILE_T, -7.28 - WALL_GAP - TILE_T, ffTileSource);
 
-  // 2. Rear exterior wall (inner plaster face Z = -10.052 m), cut cleanly around ff_win_rear_badkamer (X: 1.12..1.47 m, Y: Y1+0.70..Y1+2.30 m)
-  const winMinX = 1.12;
-  const winMaxX = 1.47;
+  // 2. Rear exterior wall (inner plaster face Z = -10.052 m), cut cleanly around ff_win_rear_badkamer (X: 1.305..1.655 m, Y: Y1+0.70..Y1+2.30 m)
+  const winCenter = HOUSE_DIMENSIONS.bathroomWindowCenterX.metres;
+  const halfWidth = OPENING_PREFABS.window_slim_1st.width / 2;
+  const winMinX = winCenter - halfWidth;
+  const winMaxX = winCenter + halfWidth;
   const winSillY = Y1 + 0.70;
   const winHeadY = Y1 + 2.30;
   addTilePanel(firstGroup, 'first', Y1, 'ff_bath_tile_rear_left', 'Wandtegels Badkamer Achterwand Links (450×225 Mat Wit)', bathLeftInnerX + WALL_GAP, winMinX, Y1 + 0.001, Y1Top, bathRearInnerZ + WALL_GAP, bathRearInnerZ + WALL_GAP + TILE_T, ffTileSource);
@@ -5526,11 +5585,11 @@ function buildSanitaryFinishesAndCisterns(
   // 3. Right interior wall (separating Badkamer from Kantoor, X = 2.41 m, full depth from rear tile to front wall)
   addTilePanel(firstGroup, 'first', Y1, 'ff_bath_tile_right', 'Wandtegels Badkamer Rechterwand (450×225 Mat Wit)', 2.41 - WALL_GAP - TILE_T, 2.41 - WALL_GAP, Y1 + 0.001, Y1Top, bathRearInnerZ + WALL_GAP, -6.30 - WALL_GAP, ffTileSource);
 
-  // 4. Front interior wall (Z = -6.30 m), cut cleanly around ff_door_badkamer (X: 1.36..2.34 m, Y: Y1..Y1+2.20 m)
+  // 4. Front interior wall (Z = -6.30 m), cut cleanly around ff_door_badkamer (X: 1.36..2.34 m, Y: Y1..Y1+2.45 m)
   //    plus the 17 cm strip above the cistern plateau (X: 0.70..0.87 m, Y: Y1+1.00..Y1Top)
   const doorMinX = 1.36;
   const doorMaxX = 2.34;
-  const doorHeadY = Y1 + 2.20;
+  const doorHeadY = Y1 + OPENING_PREFABS.door_inner_standard_b77b.height;
   addTilePanel(firstGroup, 'first', Y1, 'ff_bath_tile_front_above_cistern', 'Wandtegels Badkamer Voorwand Boven Reservoir (450×225 Mat Wit)', 0.70 + WALL_GAP + TILE_T, 0.87 + WALL_GAP, Y1 + 1.00, Y1Top, -6.30 - WALL_GAP - TILE_T, -6.30 - WALL_GAP, ffTileSource);
   addTilePanel(firstGroup, 'first', Y1, 'ff_bath_tile_front_left', 'Wandtegels Badkamer Voorwand Links van Deur (450×225 Mat Wit)', 0.87 + WALL_GAP, doorMinX, Y1 + 0.001, Y1Top, -6.30 - WALL_GAP - TILE_T, -6.30 - WALL_GAP, ffTileSource);
   addTilePanel(firstGroup, 'first', Y1, 'ff_bath_tile_front_right', 'Wandtegels Badkamer Voorwand Rechts van Deur (450×225 Mat Wit)', doorMaxX, 2.41 - WALL_GAP - TILE_T, Y1 + 0.001, Y1Top, -6.30 - WALL_GAP - TILE_T, -6.30 - WALL_GAP, ffTileSource);

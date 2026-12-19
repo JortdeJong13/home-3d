@@ -38,7 +38,7 @@ All internal geometry uses **metres** (`1.0 = 1.00 m`). Helper functions `m(...)
   - `Z = -10.46 m`: Outer face of upper-floor rear exterior wall (`10.46 m` base exterior depth).
   - `Z = -12.46 m`: Inner face of `40 cm` extended ground-floor rear wall (`9.66 m + 2.40 m B11a extension = 12.06 m` interior depth).
   - `Z = -12.86 m`: Outer face of extended ground-floor rear wall (`12.86 m` exterior depth).
-  - `Z = -13.72 m`: Outer face of *Berging* rear wall (`0.86 m` protrusion behind extended house; *Berging* spans `Z = -7.73..-13.72 m`, total length `5.99 m`).
+  - `Z = -13.72 m`: Outer face of *Berging* rear wall (`0.86 m` protrusion behind extended house; *Berging* spans `Z = -7.45..-13.72 m`, inside length `5.99 m`, total length `6.27 m`).
   - `Z = -20.63 m`: Rear plot boundary (`7.77 m` back garden depth behind `Z = -12.86 m`).
 - **`Y` axis (Vertical Elevation)**:
   - `Y = 0.00 m`: Ground floor finished floor level (*Peil*), `2.60 m` ceiling height.

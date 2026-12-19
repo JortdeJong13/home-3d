@@ -38,7 +38,7 @@ export type { ProvenanceType };
  *     Z = -10.46 m : Rear exterior face of 1st & 2nd floor (-10.06 - 0.40 m outer wall = -10.46 m)
  *     Z = -12.46 m : Rear interior face of extended ground floor (-0.40 - 12.06 m = -12.46 m; 966 + 240 = 1206 cm!)
  *     Z = -12.86 m : Rear exterior face of extended ground floor (-12.46 - 0.40 m outer wall = -12.86 m)
- *     Z = -13.72 m : Rear exterior face of Berging (protrudes 0.86 m behind extended house; 5.99 m total length)
+ *     Z = -13.72 m : Rear exterior face of Berging (protrudes 0.86 m behind extended house; 6.27 m total length)
  *     Z = -20.63 m : Rear Plot Boundary (777 cm back garden behind Z = -12.86 m extended house; total right boundary = 25.63 m)
  */
 
@@ -52,7 +52,8 @@ export const HOUSE_DIMENSIONS = {
   atticWallThickness: cm(12.5, 'user_supplied', 'User specification: Inner walls around the attic stair hall (Overloop) are 12.5 cm thick'),
   bergingFrontWallThickness: cm(20, 'user_supplied', 'User specification: Wall with the garage door is 20 cm thick'),
   bergingOtherWallThickness: cm(8, 'user_supplied', 'User specification: Other berging walls are 8 cm thick'),
-  bergingExteriorWidth: m(3.44, 'verified_drawing', 'Verkooptekening VK-06 & HomeByMe Ground Floor (3.44 m)'),
+  bergingRearInteriorWidth: m(3.44, 'verified_drawing', 'VK-06 berging achterin, tussen binnenvlakken'),
+  bergingExteriorWidth: m(3.60, 'calculated', '3.44 m + 2 × 8 cm achterin'),
   bergingInteriorWidth: m(3.19, 'verified_drawing', 'Verkooptekening VK-06 & HomeByMe Ground Floor (3.19 m)'),
   totalBuildingWidth: m(9.14, 'calculated', 'Exact chain: 0.08m (berging left) + 3.19m (berging) + 0.40m (left outer) + 5.17m (house) + 0.30m (shared wall) = 9.14 m'),
 
@@ -78,8 +79,10 @@ export const HOUSE_DIMENSIONS = {
   kitchenBaseDepth: m(2.62, 'verified_drawing', 'Verkooptekening VK-06 base kitchen depth before extension (2,62 m)'),
   kitchenDiningDepthExtended: m(5.02, 'calculated', 'Exact chain: 2.62 m (VK-06 base kitchen) + 2.40 m (B11a extension) = 5.02 m (502 cm)'),
   kitchenTallCabinetNicheWidth: m(1.60, 'verified_drawing', 'Tekening woonwensen 55.1 ID55.1 kitchen cabinet wall (1600 mm)'),
-  bergingExteriorLength: m(5.99, 'verified_drawing', 'Verkooptekening VK-06 & HomeByMe Ground Floor Berging length (5.99 m)'),
-  bergingOverlapWithHouse: m(5.13, 'calculated', '5.99 m Berging length - 0.86 m rear protrusion = 5.13 m overlap along house'),
+  bathroomWindowCenterX: m(1.48, 'assumed', 'VK-06 schaalmeting achtergevel en plattegrond, ca. 108 cm vanaf de binnenzijde'),
+  bergingInteriorLength: m(5.99, 'verified_drawing', 'VK-06 berging, tussen binnenvlakken'),
+  bergingExteriorLength: m(6.27, 'calculated', '20 cm + 5.99 m + 8 cm'),
+  bergingOverlapWithHouse: m(5.41, 'calculated', '6.27 m Berging length - 0.86 m rear protrusion = 5.41 m overlap along house'),
   bergingRearProtrusion: cm(86, 'user_supplied', 'HomeByMe Ground Floor Berging protrusion past extended rear wall (0.86 m)'),
 
   // 3. First Floor Dimensions (1e Verdieping — 7 cm standard inner walls, 12 cm stair-front wall)
@@ -490,7 +493,7 @@ export function getHouseWalls(): WallSpec[] {
         {
           id: 'gf_door_toilet',
           prefabId: 'door_inner_standard_b77b',
-          label: 'Toiletdeur B77b (98 × 220 cm)',
+          label: 'Toiletdeur B77b (98 × ca. 245 cm)',
           offsetAlongWall: 0.85,
           hingeSide: 'end', // VK-06: hinged on east/living-room jamb, swinging outward (+z) into Hal
           swingSide: '+z',
@@ -549,13 +552,13 @@ export function getHouseWalls(): WallSpec[] {
     // - Front wall with garage door: 20 cm (0.20 m) thick!
     // - Other berging walls (left, rear, right 0.86m protrusion): 8 cm (0.08 m) thick!
     // Interior width = 3.19 m (X: -3.19 to 0.00 m), Left 8cm wall X: -3.27 to -3.19 m (centerline X = -3.23 m).
-    // Length = 5.99 m (Z: -7.73 to -13.72 m, protruding 0.86 m behind -12.86 m).
+    // Length = 6.27 m (Z: -7.45 to -13.72 m, protruding 0.86 m behind -12.86 m).
     {
       id: 'gf_berging_front',
       label: 'Voorgevel Berging met Garagedeur (3.27 m — 20 cm dik)',
       floor: 'ground',
-      start: [-3.27, -7.83],
-      end: [0.00, -7.83],
+      start: [-3.27, -7.55],
+      end: [0.00, -7.55],
       thickness: 0.20,
       baseY: 0.00,
       height: H0,
@@ -577,7 +580,7 @@ export function getHouseWalls(): WallSpec[] {
       label: 'Linkerzijgevel Berging (5.99 m — 8 cm dik)',
       floor: 'ground',
       start: [-3.23, -13.64],
-      end: [-3.23, -7.93],
+      end: [-3.23, -7.65],
       thickness: 0.08,
       baseY: 0.00,
       height: H0,
@@ -589,7 +592,7 @@ export function getHouseWalls(): WallSpec[] {
     },
     {
       id: 'gf_berging_rear',
-      label: 'Achtergevel Berging met Tuindeur (3.27 m — 8 cm dik)',
+      label: 'Achtergevel Berging met Tuindeur (3.60 m — 8 cm dik)',
       floor: 'ground',
       start: [0.33, -13.68],
       end: [-3.27, -13.68],
@@ -656,8 +659,8 @@ export function getHouseWalls(): WallSpec[] {
       id: 'gf_berging_pilaster_mid_left',
       label: 'Gemetselde Penant Linkerzijwand Berging Midden (8 × 16 cm)',
       floor: 'ground',
-      start: [-3.15, -10.805],
-      end: [-3.15, -10.645],
+      start: [-3.15, -10.725],
+      end: [-3.15, -10.565],
       thickness: 0.08,
       baseY: 0.00,
       height: H0,
@@ -766,7 +769,7 @@ export function getHouseWalls(): WallSpec[] {
           id: 'ff_win_rear_badkamer',
           prefabId: 'window_slim_1st',
           label: 'Badkamerraam Achtergevel (35 × 160 cm)',
-          offsetAlongWall: 4.575, // X = 5.87 - 4.575 = 1.295 m (94 cm from Kantoor wall 2.41 m, 72 cm from outer left wall 0.40 m)
+          offsetAlongWall: 5.87 - HOUSE_DIMENSIONS.bathroomWindowCenterX.metres,
           hasExteriorSill: false, // VK-06 shows the rear rollaag above this window, without a red sill below
           brickTrimOverride: 'top_rollaag',
         },
@@ -828,7 +831,7 @@ export function getHouseWalls(): WallSpec[] {
         {
           id: 'ff_door_bedroom2',
           prefabId: 'door_inner_standard_b77b',
-          label: 'Deur Slaapkamer Voorzijde B77b (98 × 220 cm)',
+          label: 'Deur Slaapkamer Voorzijde B77b (98 × ca. 245 cm)',
           offsetAlongWall: 0.495, // Center X = 3.005 + 0.495 = 3.50 m (frame X = 3.01..3.99 m), cleanly between stairwell balustrade (X = 3.005 m) & Kast wall (X = 4.00 m)
           hingeSide: 'start', // 55.2: hinged on west/stair jamb, swinging inward (+z) into Slaapkamer 2
           swingSide: '+z',
@@ -853,7 +856,7 @@ export function getHouseWalls(): WallSpec[] {
         {
           id: 'ff_door_kast',
           prefabId: 'door_inner_standard_b77b',
-          label: 'Deur Inloopkast B77b (98 × 220 cm)',
+          label: 'Deur Inloopkast B77b (98 × ca. 245 cm)',
           offsetAlongWall: 1.17, // Center Z = -3.91 - 1.17 = -5.08 m
           hingeSide: 'start', // 55.2: hinged on front/south jamb, swinging outward (-z) into Overloop
           swingSide: '-z',
@@ -878,7 +881,7 @@ export function getHouseWalls(): WallSpec[] {
         {
           id: 'ff_door_badkamer',
           prefabId: 'door_inner_standard_b77b',
-          label: 'Badkamerdeur B77b (98 × 220 cm)',
+          label: 'Badkamerdeur B77b (98 × ca. 245 cm)',
           offsetAlongWall: 1.45,
           hingeSide: 'start', // VK-06 & 55.2: hinged on west/left jamb, swinging outward (+z) into Overloop
           swingSide: '+z',
@@ -886,7 +889,7 @@ export function getHouseWalls(): WallSpec[] {
         {
           id: 'ff_door_kantoor',
           prefabId: 'door_inner_standard_b77b',
-          label: 'Deur Kantoor B77b (98 × 220 cm)',
+          label: 'Deur Kantoor B77b (98 × ca. 245 cm)',
           offsetAlongWall: 2.95,
           hingeSide: 'start', // 55.2: hinged on west/bathroom-wall jamb, swinging inward (-z) into Kantoor
           swingSide: '-z',
@@ -1216,6 +1219,7 @@ export function getHouseWalls(): WallSpec[] {
         {
           id: 'sf_door_overloop_to_zolder',
           prefabId: 'door_inner_standard_b77b',
+          heightOverride: 2.20, // Retain the separately reviewed attic opening.
           label: 'Deur Overloop naar Zolder B77b (98 × 220 cm — 3.5 cm kozijn / 10.0 cm dagmaat van achterwand)',
           offsetAlongWall: 1.850, // Center Z = -5.710 m; outer frame Z = [-6.200, -5.220] (3.5 cm from inner rear wall -6.235 m, 6.0 cm clear past stairwell exit -5.160 m; exact VK-06 10.0 cm clear doorway offset!)
           hingeSide: 'end', // VK-06 & 55.3: hinged on rear/north jamb, swinging (+z) into Zolder
@@ -1513,12 +1517,12 @@ export function getRoomFloors(): RoomFloorSpec[] {
       id: 'room_gf_berging',
       label: 'Aangebouwde Berging / Garage (2K Epoxy Coating RAL 7042)',
       floor: 'ground',
-      bounds: [-3.19, -13.64, 0.25, -7.93],
-      // Single continuous L-shaped polygon (main 3.19 × 5.71 m + 0.25 × 0.78 m rear widening)
+      bounds: [-3.19, -13.64, 0.25, -7.65],
+      // Single continuous L-shaped polygon (main 3.19 × 5.99 m + 0.25 × 0.78 m rear widening)
       // so the coated berging floor renders as one seamless slab with zero internal join line.
       polygon: [
-        [-3.19, -7.93],
-        [0.00, -7.93],
+        [-3.19, -7.65],
+        [0.00, -7.65],
         [0.00, -12.86],
         [0.25, -12.86],
         [0.25, -13.64],
@@ -1528,8 +1532,8 @@ export function getRoomFloors(): RoomFloorSpec[] {
       thickness: 0.25,
       topMaterial: 'floor_berging_coating',
       edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((3.19 * 5.71 + 0.25 * 0.78).toFixed(2)),
-      dimensionsLabel: '3.19–3.44 × 5.71 m (uitw. 3.44 × 5.99 m)',
+      areaSqm: Number((3.19 * 5.99 + 0.25 * 0.78).toFixed(2)),
+      dimensionsLabel: '3.19–3.44 × 5.99 m (buiten maximaal 3.60 × 6.27 m)',
       provenance: 'verified_drawing',
       source: 'Verkooptekening VK-06 & Technische omschrijving §12 (cementgebonden afwerkvloer) + simpele 2K epoxy vloercoating (RAL 7042 Verkeersgrijs A)',
     },

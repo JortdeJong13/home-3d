@@ -52,7 +52,7 @@ Use `m(value, provenance, source)` or `cm(value, provenance, source)` from [src/
 | **`ground`** | **Entree / Hal** | `0.40` → `2.94 m` | `-6.38` → `-3.96 m` | `2.54 × 2.42 m` | Front entrance door on `X = 0.40` (`Z = -5.50`); stairs at `Z: -4.91..-3.96` |
 | **`ground`** | **Garderobe / Meterkast Nis** | `0.40` → `1.37 m` | `-7.37` → `-6.38 m` | `0.97 × 0.99 m` | Left of toilet |
 | **`ground`** | **Toiletruimte** | `1.44` → `2.94 m` | `-7.37` → `-6.45 m` | `1.50 × 0.92 m` | Door on front wall `Z = -6.45` |
-| **`ground`** | **Berging (Garage)** | `-3.19` → `0.00 m` | `-13.64` → `-7.93 m` | `3.19 × 5.71 m` | Double garage doors on `Z = -7.93`, garden door on `Z = -13.64` |
+| **`ground`** | **Berging (Garage)** | `-3.19` → `0.00 m` | `-13.64` → `-7.65 m` | `3.19 × 5.99 m` | Up-and-over garage door on `Z = -7.65`, garden door on `Z = -13.64` |
 | **`first`** | **Slaapkamer 2 (Voorzijde)** | `0.40` → `5.57 m` | `-3.84` → `-0.40 m` | `5.17 × 3.44 m` | French balcony on `Z = -0.40`, side window on `X = 0.40` |
 | **`first`** | **Overloop (1e Verd.)** | `0.40` → `4.00 m` | `-6.23` → `-3.96 m` | `3.60 × 2.27 m` | Stairs at `X: 0.40..2.94, Z: -4.91..-3.96` |
 | **`first`** | **Inloopkast / Kast** | `4.07` → `5.57 m` | `-6.23` → `-3.96 m` | `1.50 × 2.27 m` | Door from Overloop on `X = 4.07` |
@@ -62,7 +62,7 @@ Use `m(value, provenance, source)` or `cm(value, provenance, source)` from [src/
 | **`second`** | **Zolder (Rechts)** | `3.01` → `5.57 m` | `-6.36` → `-3.86 m` | `2.56 × 2.50 m` | Alongside Zolder Overloop |
 | **`second`** | **Zolder (Achterzijde)** | `1.15` → `5.57 m` | `-10.06` → `-6.36 m` | `3.64 × 3.70 m` | WP/WTW units in rear-left corner (`X: 1.50..2.30, Z: -9.80..-6.60`) |
 | **`plot`** | **Achtertuin** | `-4.28` → `5.87 m` | `-20.63` → `-12.86 m` | `10.15 × 7.77 m` | Stone patio `Z: -14.40..-12.86`; slanted left boundary `-4.28 m` (rear) to `-5.00 m` (front) |
-| **`plot`** | **Voortuin & Oprit** | `-5.00` → `5.87 m` | `-7.73` → `+5.00 m` | `10.87 × 5.00 m` | `500 cm` front garden depth in front of `Z = 0.00 m`; `1087 cm` width at `Z = +5.00 m` |
+| **`plot`** | **Voortuin & Oprit** | `-5.00` → `5.87 m` | `-7.45` → `+5.00 m` | `10.87 × 5.00 m` | `500 cm` front garden depth in front of `Z = 0.00 m`; `1087 cm` width at `Z = +5.00 m` |
 
 ---
 
