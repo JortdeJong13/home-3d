@@ -158,10 +158,13 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_tv_woonkamer',
     prefabId: lgOled55G5.prefabId,
     floor: 'ground',
-    positionXZ: [(0.40 + 3.01) / 2, -3.84 + lgOled55G5.defaultDimensions.depth.metres / 2],
-    elevationOffsetY: 1.07 - lgOled55G5.defaultDimensions.height.metres / 2,
-    provenance: 'assumed',
-    source: 'Gecentreerd tegen de trapwand met verzonken Slim Fit-beugel, schermhart op 107 cm zit-ooghoogte.',
+    positionXZ: [
+      3.01 - 0.10 - lgOled55G5.defaultDimensions.width.metres / 2,
+      -3.84 + lgOled55G5.defaultDimensions.depth.metres / 2,
+    ],
+    elevationOffsetY: 0.60,
+    provenance: 'user_supplied',
+    source: 'Slim Fit tegen de trapwand, onderrand 60 cm boven de vloer en rechterrand 10 cm van de halhoek.',
   },
   {
     id: 'gf_berging_warmtepomp_buitenunit',
