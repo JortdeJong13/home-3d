@@ -5,7 +5,7 @@ import { cm } from '../../model/units';
 
 const source = 'https://www.goossenswonen.nl/p/300917855/loungebank-ava-beige-stof/';
 
-// A 35.2 cm repeat with alternating warp and weft, flecks and yarn variation.
+// A seamless 35.2 cm repeat with irregular clusters of raised yarn.
 function createNaturalWeave() {
   const size = 512;
   const pixels = new Uint8Array(size * size * 4);
@@ -14,29 +14,49 @@ function createNaturalWeave() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296 - .5;
   };
-  const yarn = Array.from({ length: 256 }, noise);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const row = y >> 2, col = x >> 2;
-      const warp = (row + col) % 2 === 0;
-      const ridge = Math.cos(((warp ? x : y) - 1.5) * Math.PI / 2);
-      const thread = yarn[warp ? col : 128 + row];
-      const tone = 222 + 11 * ridge + 15 * thread + 35 * noise();
-      const i = (y * size + x) * 4;
-      pixels[i] = Math.min(255, tone + 3);
-      pixels[i + 1] = Math.min(255, tone + 2 * thread);
-      pixels[i + 2] = Math.min(255, tone - 3 + 5 * thread);
-      pixels[i + 3] = 255;
+  const pile = new Float32Array(size * size);
+  const relief = new Uint8Array(size * size);
+  // Overlap small tufts in loose rows. Wrap each tuft across tile boundaries.
+  for (let row = 0; row < 80; row++) {
+    for (let col = 0; col < 72; col++) {
+      const cx = (col + .7 * noise() + .5 * (row % 2)) * size / 72;
+      const cy = (row + .7 * noise()) * size / 80;
+      const angle = 2.4 * noise();
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      const width = 5.6 + 2 * noise(), depth = 4.2 + 1.6 * noise();
+      const height = .84 + .3 * noise();
+      for (let y = Math.floor(cy) - 7; y <= cy + 7; y++) {
+        for (let x = Math.floor(cx) - 7; x <= cx + 7; x++) {
+          const u = ((x - cx) * cos + (y - cy) * sin) / width;
+          const v = ((y - cy) * cos - (x - cx) * sin) / depth;
+          const r = u * u + v * v + .17 * noise();
+          if (r >= 1) continue;
+          const i = ((y + size) % size) * size + (x + size) % size;
+          pile[i] = Math.max(pile[i], height * Math.sqrt(1 - r));
+        }
+      }
     }
   }
+  for (let i = 0; i < pile.length; i++) {
+    const h = pile[i];
+    const tone = Math.min(252, 156 + 87 * Math.sqrt(h) + 24 * noise());
+    pixels[4 * i] = tone + 3;
+    pixels[4 * i + 1] = tone;
+    pixels[4 * i + 2] = tone - 3;
+    pixels[4 * i + 3] = 255;
+    relief[i] = Math.max(0, Math.min(255, 245 * h + 18 * noise()));
+  }
   const map = new THREE.DataTexture(pixels, size, size);
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.generateMipmaps = true;
-  map.minFilter = THREE.LinearMipmapLinearFilter;
-  map.magFilter = THREE.LinearFilter;
-  map.anisotropy = 4;
-  map.needsUpdate = true;
-  return map;
+  const bumpMap = new THREE.DataTexture(relief, size, size, THREE.RedFormat);
+  for (const texture of [map, bumpMap]) {
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.generateMipmaps = true;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    texture.anisotropy = 4;
+    texture.needsUpdate = true;
+  }
+  return { map, bumpMap };
 }
 
 const weave = createNaturalWeave();
@@ -75,7 +95,7 @@ export const avaSofa: AssetPrefabDefinition = {
   build3D({ width, depth, height }) {
     const group = new THREE.Group();
     group.scale.set(width / 3, height / 0.83, depth / 1.75);
-    const fabric = new THREE.MeshStandardMaterial({ color: 0xede7dc, roughness: .93, map: weave, bumpMap: weave, bumpScale: .00048 });
+    const fabric = new THREE.MeshStandardMaterial({ color: 0xede7dc, roughness: .93, ...weave, bumpScale: .0011 });
     const feet = new THREE.MeshStandardMaterial({ color: 0x38322f, roughness: 0.87 });
 
     // Two fabric panels meet at a pinched seam. Sample more densely near the
