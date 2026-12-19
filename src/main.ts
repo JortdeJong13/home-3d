@@ -1,3 +1,5 @@
+import { batchMobileMeshes, warmMobileFloors } from './viewer/mobileScene';
+import { mobileRendering } from './model/renderProfile';
 import * as THREE from 'three';
 import { buildHouseScene, HouseSceneGroups } from './geometry/houseBuilder';
 import { IsometricCameraController, CameraPreset } from './viewer/cameraController';
@@ -17,17 +19,14 @@ import { SEASON_ORDER, SeasonId, SeasonWeights, createSeasonWeights } from './mo
 // 1. INITIALISE THREE.JS SCENE & SOFT ARCHITECTURAL DIORAMA RENDERER
 // =============================================================================
 const canvas = document.getElementById('webgl-canvas') as HTMLCanvasElement;
-const isTouchDevice =
-  typeof window !== 'undefined' &&
-  (window.matchMedia?.('(pointer: coarse)').matches || /iPad|iPhone|Android/i.test(navigator.userAgent));
 
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: true,
+  antialias: !mobileRendering,
   alpha: true,
   powerPreference: 'high-performance',
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, isTouchDevice ? 1.25 : 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobileRendering ? 1.1 : 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -55,7 +54,11 @@ let rawScrollProgress = 0.0;
 let smoothedScrollProgress = 0.0;
 
 const houseGroups: HouseSceneGroups = buildHouseScene();
+if (mobileRendering) batchMobileMeshes(houseGroups);
 scene.add(houseGroups.root);
+let warmup = mobileRendering
+  ? warmMobileFloors(houseGroups, renderer, mesh => edgeBlur.compileMesh(mesh, scene, cameraController.camera))
+  : null;
 const weatherSystem = new WeatherSystem(houseGroups);
 
 // =============================================================================
@@ -500,7 +503,8 @@ window.addEventListener('resize', () => {
   suppressSnapUntilMs = Math.max(suppressSnapUntilMs, performance.now() + 180);
   clearSnapIdleTimer();
   syncScrollFromWindow();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, isTouchDevice ? 1.25 : 1.5));
+  lastSkyUpdate = -Infinity;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobileRendering ? 1.1 : 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
   cameraController.handleResize(window.innerWidth, window.innerHeight);
   needsRender = true;
@@ -513,6 +517,7 @@ let lastTime = performance.now();
 let lastTrackedStopIndex = -1;
 let lastUiScrollProgress = -1;
 let needsRender = true;
+let lastSkyUpdate = -Infinity;
 applyDayNightState(lightingRig, houseGroups, 0, celestialRotorEl, currentSeasonWeights);
 applyScrollProgressToScene(houseGroups, 0);
 
@@ -599,11 +604,23 @@ function animate(now: number) {
   }
 
   if (!needsRender && !scrollChanged && !doorsMoved && !lightingDirty && !cameraMoved && !weatherActive) {
+    if (warmup && nightFactor === 0) {
+      const deadline = performance.now() + 2;
+      while (performance.now() < deadline) {
+        if (warmup.next().done) {
+          warmup = null;
+          break;
+        }
+      }
+    }
     return;
   }
   needsRender = false;
 
-  skyRenderer.update(currentNightPhase, currentSeasonWeights);
+  if (!mobileRendering || cameraMoved || lightingDirty || now - lastSkyUpdate >= 100) {
+    skyRenderer.update(currentNightPhase, currentSeasonWeights);
+    lastSkyUpdate = now;
+  }
   edgeBlur.render(scene, cameraController.camera);
   weatherSystem.updateAndRender(
     renderer,

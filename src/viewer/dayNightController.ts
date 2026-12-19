@@ -1,3 +1,4 @@
+import { mobileRendering } from '../model/renderProfile';
 import * as THREE from 'three';
 import { HouseSceneGroups } from '../geometry/houseBuilder';
 import { MATERIAL_PALETTE, MaterialId } from '../model/materials';
@@ -44,10 +45,7 @@ export function createLightingRig(scene: THREE.Scene): SceneLightingRig {
   sunLight.position.set(-14, 24, 15);
   sunLight.target.position.set(1.2, 1.5, -6.5);
   sunLight.castShadow = true;
-  const isTouchDevice =
-    typeof window !== 'undefined' &&
-    (window.matchMedia?.('(pointer: coarse)').matches || /iPad|iPhone|Android/i.test(navigator.userAgent));
-  const shadowRes = isTouchDevice ? 1024 : 2048;
+  const shadowRes = mobileRendering ? 1024 : 2048;
   sunLight.shadow.mapSize.width = shadowRes;
   sunLight.shadow.mapSize.height = shadowRes;
   sunLight.shadow.camera.near = 2;
@@ -193,10 +191,12 @@ export function applyDayNightState(
   for (const pt of groups.interiorLights) {
     const maxI = (pt.userData.maxNightIntensity as number) ?? 4.0;
     pt.intensity = maxI * interiorFactor * interiorGlowBoost;
+    if (mobileRendering) pt.visible = interiorFactor > 0;
   }
   for (const spot of groups.exteriorSpotLights) {
     const maxI = (spot.userData.maxNightIntensity as number) ?? 3.8;
     spot.intensity = maxI * interiorFactor * interiorGlowBoost;
+    if (mobileRendering) spot.visible = interiorFactor > 0;
   }
   for (const shaderMat of groups.nightEffectShaders) {
     if (shaderMat.uniforms.uNightStrength) {

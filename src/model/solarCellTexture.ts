@@ -1,7 +1,8 @@
+import { surfaceTextureSize } from './renderProfile';
 import * as THREE from 'three';
 
-const TEX_W = 512;
-const TEX_H = 1024;
+const TEX_W = surfaceTextureSize / 2;
+const TEX_H = surfaceTextureSize;
 
 // AIKO Neostar 3S+ 475 Wp (54-cell / 108 half-cut N-Type ABC matrix):
 // 6 cell rows along U (panel height 1.134 m) × 18 half-cell columns along V (panel width 1.762 m).

@@ -1,3 +1,4 @@
+import { surfaceTextureSize } from './renderProfile';
 import * as THREE from 'three';
 
 /**
@@ -22,7 +23,7 @@ export const GROUND_TILE_REPEAT_H_M = GROUND_TILE_LENGTH_M * GROUND_TILE_ROWS; /
 export const GROUND_TILE_ORIGIN_X = 0.40;
 export const GROUND_TILE_ORIGIN_Z = -0.15;
 
-const TEX_SIZE = 1024;
+const TEX_SIZE = surfaceTextureSize;
 
 // Hairline rectified joint (~1.6 mm) with tone closely matched to the tile
 const JOINT_HALF_M = 0.0008;
@@ -131,7 +132,7 @@ function createDataTexture(
 }
 
 /**
- * Generates (and caches) a seamless procedural 1024×1024 150×75 cm limestone
+ * Generates (and caches) a seamless procedural 150×75 cm limestone
  * floor tile texture set:
  * - Smooth, soft warm cream-limestone albedo (`map`) with gentle mineral clouding
  * - Rich tactile stone surface relief (`normalMap`) + matte-satin `roughnessMap`

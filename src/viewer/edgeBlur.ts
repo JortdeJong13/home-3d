@@ -1,3 +1,4 @@
+import { mobileRendering } from '../model/renderProfile';
 import * as THREE from 'three';
 
 /**
@@ -34,10 +35,7 @@ export class EdgeBlurPass {
   private hiddenHitboxes: THREE.Object3D[] = [];
 
   constructor(private renderer: THREE.WebGLRenderer) {
-    const isTouchDevice =
-      typeof window !== 'undefined' &&
-      (window.matchMedia?.('(pointer: coarse)').matches || /iPad|iPhone|Android/i.test(navigator.userAgent));
-    const blurTaps = isTouchDevice ? 14 : 28;
+    const blurTaps = mobileRendering ? 6 : 28;
 
     this.target = new THREE.WebGLRenderTarget(4, 4, {
       type: THREE.HalfFloatType,
@@ -68,7 +66,7 @@ export class EdgeBlurPass {
       uniforms: {
         tColor: { value: this.target.texture },
         tDepth: { value: this.target.depthTexture },
-        tFullDepth: { value: this.depthTarget.depthTexture },
+        tFullDepth: { value: this.getSceneDepthTexture() },
         uCamWorld: { value: new THREE.Matrix4() },
         uProjInv: { value: new THREE.Matrix4() },
         uTexel: { value: new THREE.Vector2(1, 1) },
@@ -196,8 +194,19 @@ export class EdgeBlurPass {
     this.quadScene.add(quad);
   }
 
+  // Compile with the same linear colour space and tone mapping as the house pass.
+  compileMesh(mesh: THREE.Mesh, scene: THREE.Scene, camera: THREE.Camera) {
+    const previous = this.renderer.getRenderTarget();
+    try {
+      this.renderer.setRenderTarget(this.target);
+      this.renderer.compile(mesh, camera, scene);
+    } finally {
+      this.renderer.setRenderTarget(previous);
+    }
+  }
+
   getSceneDepthTexture(): THREE.Texture {
-    return this.depthTarget.depthTexture!;
+    return (mobileRendering ? this.target : this.depthTarget).depthTexture!;
   }
 
   getDrawingSize(): THREE.Vector2 {
@@ -213,7 +222,7 @@ export class EdgeBlurPass {
     this.renderer.getDrawingBufferSize(this.size);
     if (this.target.width !== this.size.x || this.target.height !== this.size.y) {
       this.target.setSize(this.size.x, this.size.y);
-      this.depthTarget.setSize(Math.max(2, Math.floor(this.size.x * 0.5)), Math.max(2, Math.floor(this.size.y * 0.5)));
+      if (!mobileRendering) this.depthTarget.setSize(Math.max(2, Math.floor(this.size.x * 0.5)), Math.max(2, Math.floor(this.size.y * 0.5)));
       this.material.uniforms.uTexel.value.set(1 / this.size.x, 1 / this.size.y);
       this.material.uniforms.uMaxBlurPx.value = Math.max(6, this.size.y * 0.016);
     }
@@ -226,6 +235,16 @@ export class EdgeBlurPass {
     this.renderer.clear();
     this.renderer.render(scene, camera);
 
+    // Mobile reuses opaque depth for the fade and weather, including behind glass.
+    if (!mobileRendering) this.renderFullDepth(scene, camera);
+
+    // 3. Composite with plot-edge blur & fade
+    this.renderer.setRenderTarget(null);
+    this.renderer.clear();
+    this.renderer.render(this.quadScene, this.quadCamera);
+  }
+
+  private renderFullDepth(scene: THREE.Scene, camera: THREE.OrthographicCamera) {
     // 2. Render Z-only pass for all visible geometry (including transparent trees & glass)
     if (this.cachedScene !== scene) {
       this.cachedScene = scene;
@@ -275,10 +294,5 @@ export class EdgeBlurPass {
       }
       this.hiddenHitboxes.length = 0;
     }
-
-    // 3. Composite with plot-edge blur & fade
-    this.renderer.setRenderTarget(null);
-    this.renderer.clear();
-    this.renderer.render(this.quadScene, this.quadCamera);
   }
 }

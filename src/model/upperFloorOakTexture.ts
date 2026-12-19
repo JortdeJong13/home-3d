@@ -1,3 +1,4 @@
+import { surfaceTextureSize } from './renderProfile';
 import * as THREE from 'three';
 
 /**
@@ -27,7 +28,7 @@ export const UPPER_OAK_REPEAT_H_M = UPPER_OAK_PLANK_LENGTH_M * UPPER_OAK_ROWS; /
 export const UPPER_OAK_ORIGIN_X = 0.40;
 export const UPPER_OAK_ORIGIN_Z = -0.40;
 
-const TEX_SIZE = 1024;
+const TEX_SIZE = surfaceTextureSize;
 
 // Hairline 4-sided micro V-groove half-width (~0.75 mm per side -> ~1.5 mm subtle bevel seam)
 const GROOVE_HALF_M = 0.00075;
@@ -123,7 +124,7 @@ function createDataTexture(
 }
 
 /**
- * Generates (and caches) a seamless procedural 1024×1024 light-brown oak click-PVC
+ * Generates (and caches) a seamless procedural light-brown oak click-PVC
  * plank texture set (`map`, `normalMap`, `roughnessMap`) using THREE.DataTexture
  * so it runs identically in both the browser and Node.js.
  */

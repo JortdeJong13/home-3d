@@ -1,3 +1,4 @@
+import { batchMobileMeshes } from '../viewer/mobileScene';
 import * as THREE from 'three';
 import { HOUSE_DIMENSIONS, getHouseWalls, getRoomFloors } from '../model/houseData';
 import { WALL_TILE_W_M, WALL_TILE_H_M } from '../model/wallTileTexture';
@@ -2773,6 +2774,44 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   console.log(
     `  ✓ Verified verzonken schoonloopmat (80 × 60 cm, X=0.558..1.158 m, Z=-6.280..-5.480 m) 15 cm behind front entrance door`
   );
+}
+
+// Mobile batching must preserve every layer and every independently moving object.
+{
+  applyScrollProgressToScene(house, 1);
+  function layerStats(layer: THREE.Object3D) {
+    let meshes = 0;
+    let triangles = 0;
+    layer.traverse(obj => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      meshes++;
+      triangles += (obj.geometry.index ?? obj.geometry.attributes.position).count / 3 *
+        (obj instanceof THREE.InstancedMesh ? obj.count : 1);
+    });
+    return { meshes, triangles, bounds: new THREE.Box3().setFromObject(layer, true) };
+  }
+  const before = house.root.children.map(layerStats);
+  batchMobileMeshes(house);
+  const after = house.root.children.map(layerStats);
+  let savings = 0;
+  after.forEach(({ meshes, triangles, bounds }, i) => {
+    const original = before[i];
+    savings += original.meshes - meshes;
+    if (triangles !== original.triangles || bounds.min.distanceTo(original.bounds.min) > 0.0001 ||
+        bounds.max.distanceTo(original.bounds.max) > 0.0001) {
+      throw new Error('Mobile batching changed layer ' + i);
+    }
+  });
+  const retained = new Set<THREE.Object3D>();
+  house.root.traverse(obj => retained.add(obj));
+  for (const door of house.doorManager.getDoors()) {
+    for (const obj of [...door.triggerMeshes, ...door.pivots.map(p => p.group),
+      ...(door.slides ?? []).map(s => s.group)]) {
+      if (!retained.has(obj)) throw new Error('Detached mobile door component ' + door.id);
+    }
+  }
+  if (savings <= 0) throw new Error('No mobile meshes batched');
+  console.log(`  ✓ Mobile batching removed ${savings} meshes with unchanged layer bounds and triangle counts`);
 }
 
 console.log('\nALL DIMENSIONAL, PREFAB & 3D SCENE CHECKS PASSED SUCCESSFULLY.');

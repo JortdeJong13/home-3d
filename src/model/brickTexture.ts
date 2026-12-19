@@ -1,3 +1,4 @@
+import { surfaceTextureSize } from './renderProfile';
 import * as THREE from 'three';
 
 /**
@@ -9,7 +10,7 @@ import * as THREE from 'three';
 export const BRICK_TILE_WIDTH_M = 2.60;
 export const BRICK_TILE_HEIGHT_M = 2.40;
 
-const TEX_SIZE = 1024;
+const TEX_SIZE = surfaceTextureSize;
 const BRICK_COLS = 10;
 const BRICK_ROWS = 32;
 
@@ -77,7 +78,7 @@ function pickBrickTone(col: number, row: number): BrickTone {
 let cachedTextures: { map: THREE.DataTexture; bumpMap: THREE.DataTexture } | null = null;
 
 /**
- * Generates (and caches) a seamless procedural 1024×1024 running-bond brick
+ * Generates (and caches) a seamless procedural running-bond brick
  * albedo map + subtle mortar-recess bump map. Uses THREE.DataTexture so it
  * runs identically in both the browser and Node.js verification scripts.
  */
