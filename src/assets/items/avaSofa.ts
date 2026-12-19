@@ -201,11 +201,11 @@ export const avaSofa: AssetPrefabDefinition = {
 
     pillow('Rug midden', .714, .406, .245, 0, -.532, 0, -.21, 1);
     for (const side of [-1, 1]) {
-      pillow('Rug ' + side, .696, .406, .24, side * .695, -.496, -side * .11, -.22, side * 2);
+      pillow('Rug ' + side, .679, .406, .24, side * .695, -.514, -side * .085, -.22, side * 2);
       // Both side pillows lean against the arm in the same local plane.
-      const yaw = -side * 1.02;
-      pillow('Arm ' + side, .434, .383, .139, side * 1.114, -.211, yaw, -.41, side);
-      pillow('Voor ' + side, .382, .368, .16, side * .973, -.110, yaw, -.41, side * 3);
+      const yaw = -side * 1.08;
+      pillow('Arm ' + side, .434, .383, .139, side * 1.144, -.249, yaw, -.41, side);
+      pillow('Voor ' + side, .382, .368, .16, side * 1.003, -.148, yaw, -.41, side * 3);
     }
     for (const [x, z] of [[-1.06, -.62], [-1.10, .03], [.23, .03], [.23, -.74],
       [.58, .63], [1.10, .63], [1.06, -.62]]) {
