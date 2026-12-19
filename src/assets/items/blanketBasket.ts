@@ -82,8 +82,7 @@ export const blanketBasket: AssetPrefabDefinition = {
 
     // Soft folded throws tucked into the opening.
     const mustard = matte(0xd4a017);
-    mustard.map = mustard.bumpMap = waffleTexture();
-    mustard.bumpScale = 0.004;
+    mustard.map = waffleTexture();
     function addThrow(geometry: THREE.BufferGeometry, span: number, length: number) {
       // Scale surface UVs to keep each waffle about 12 mm across.
       const uv = geometry.getAttribute('uv');
@@ -94,13 +93,21 @@ export const blanketBasket: AssetPrefabDefinition = {
     }
     addThrow(new THREE.CylinderGeometry(0.183, 0.165, 0.24, 64).translate(0, 0.24, 0), 1.104, 0.24);
     for (let i = 0; i < 3; i++) {
-      addThrow(new ParametricGeometry((u, v, p) => {
+      const folded = new ParametricGeometry((u, v, p) => {
         const x = 2 * u - 1, a = 2 * PI * v;
         const peak = 0.096 - i * 0.022 + 0.024 * sin(4 * x + i * 2) + 0.012 * x;
         p.set(x * (i === 0 ? 0.133 : 0.158),
           0.35 + peak * Math.sqrt(1 - x ** 8) * sin(a),
           -0.102 + i * 0.076 + 0.018 * sin(5 * x + i) + 0.04 * cos(a) * (1 - x ** 6));
-      }, 48, 32), i === 0 ? 0.266 : 0.316, 0.444 - i * 0.072);
+      }, 48, 32);
+      // Each end collapses to a point, so the parametric tangent there is zero.
+      const normals = folded.getAttribute('normal');
+      const uv = folded.getAttribute('uv');
+      for (let j = 0; j < normals.count; j++) {
+        const u = uv.getX(j);
+        if (u === 0 || u === 1) normals.setXYZ(j, 2 * u - 1, 0, 0);
+      }
+      addThrow(folded, i === 0 ? 0.266 : 0.316, 0.444 - i * 0.072);
     }
 
     // Follow the rim, then let the hem pool just above the floor.
