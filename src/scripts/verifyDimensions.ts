@@ -490,6 +490,13 @@ console.log(
 
 // Verify Staircase Fit & Zero Wall Clipping
 house.root.updateMatrixWorld(true);
+const mural = house.root.getObjectByName('gf_hall_watercolour');
+if (!mural) throw new Error('Missing living room mural');
+const muralBounds = new THREE.Box3().setFromObject(mural);
+assertClose(muralBounds.min.x, 3.01, 0.0001, 'Mural on living room face');
+assertClose(muralBounds.min.z - (-5.33), 0.50, 0.0001, 'White strip beside hall door');
+assertClose(muralBounds.max.z, -3.84, 0.0001, 'Mural starts at front corner');
+assertClose(muralBounds.max.y, 2.60, 0.0001, 'Mural starts at ceiling');
 const getBoundsById = (id: string) => {
   const entry = house.meshRegistry.find((e) => e.mesh.userData.id === id);
   if (!entry) throw new Error(`Missing mesh "${id}" in meshRegistry`);

@@ -3540,6 +3540,27 @@ function buildWallWithOpenings(
       const v1 = resolved.sillHeight + resolved.height;
       openingRects.push({ u0, u1, v0, v1 });
 
+      if (placement.id === 'gf_door_hall_to_living') {
+        // Local +Z faces the living room. Leave 50 cm of plaster before the jamb.
+        const width = u0 - 0.50;
+        const height = width * 1942 / 809;
+        const map = typeof document === 'undefined' ? null : new THREE.TextureLoader().load(
+          new URL('./hallWatercolour.webp', import.meta.url).href
+        );
+        if (map) map.colorSpace = THREE.SRGBColorSpace;
+        const mural = new THREE.Mesh(
+          new THREE.PlaneGeometry(width, height),
+          new THREE.MeshStandardMaterial({
+            map, transparent: true, depthWrite: false, roughness: 0.94,
+            polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+          })
+        );
+        mural.name = 'gf_hall_watercolour';
+        mural.position.set(width / 2, wall.height - height / 2, wall.thickness / 2);
+        mural.receiveShadow = true;
+        wallContainer.add(mural);
+      }
+
       const hole = new THREE.Path();
       hole.moveTo(u0, v0);
       hole.lineTo(u1, v0);
