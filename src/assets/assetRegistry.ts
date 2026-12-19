@@ -175,18 +175,18 @@ const ellisSource = 'Kwantum Ellis Taupe 4323075, 85% polyester en 15% linnen. K
 export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
     id: 'gf_ellis_front', prefabId: 'ellis_taupe', floor: 'ground',
-    label: 'Ellis Taupe · voorraam', positionXZ: [2.61, -0.56],
+    label: 'Ellis Taupe · voorraam', positionXZ: [2.61, -0.49],
     elevationOffsetY: 0.01, provenance: 'assumed', source: ellisSource,
   },
   {
     id: 'gf_ellis_side', prefabId: 'ellis_taupe', floor: 'ground',
-    label: 'Ellis Taupe · zijraam', positionXZ: [0.56, -1.96], rotationDeg: 90,
+    label: 'Ellis Taupe · zijraam', positionXZ: [0.49, -1.96], rotationDeg: -90,
     dimensionsOverride: { width: m(1.8, 'assumed', 'Zijraam plus 20 cm per kant') },
     elevationOffsetY: 0.01, provenance: 'assumed', source: ellisSource,
   },
   {
     id: 'gf_ellis_garden', prefabId: 'ellis_taupe_open', floor: 'ground',
-    label: 'Ellis Taupe · tuindeuren', positionXZ: [2.94, -12.30],
+    label: 'Ellis Taupe · tuindeuren', positionXZ: [2.94, -12.37], rotationDeg: 180,
     elevationOffsetY: 0.01, provenance: 'assumed', source: ellisSource,
   },
   {
