@@ -64,11 +64,13 @@ export function kaatRoestbruin(): AssetPrefabDefinition {
       const stackRatio = .22;
       const pleats = Math.round(width / 2 / .125);
       // Dense rows at the heading capture the turned edge and the pinch 10 cm down.
-      const rows = [0, .003, .008, .015, .04, .075, .094, .10, .106, .12, .15, .20, .28, .40, .58, .85, 1.2, 1.7, 2.1, height];
+      const rows = [0, .003, .008, .015, .04, .075, .094, .10, .106, .12, .15, .20, .28, .40, .58, .80, 1.05, 1.30, 1.55, 1.80, 2.02, 2.20, 2.34, 2.45, 2.53, height];
       const segments = pleats * 32;
       for (const side of [-1, 1]) {
         const cloth = new THREE.PlaneGeometry(span, height, segments, rows.length - 1);
         const { position, uv } = cloth.attributes;
+        const stacked = position.clone();
+        const seed = width * 3.7 + side * 2.1;
         for (let i = 0; i < position.count; i++) {
           const u = (i % (segments + 1)) / segments;
           const down = rows[Math.floor(i / (segments + 1))];
@@ -80,19 +82,35 @@ export function kaatRoestbruin(): AssetPrefabDefinition {
           const spacing = .094 - .054 * pinch;
           const ridge = Math.exp(-(((Math.abs(t) - spacing) / .055) ** 2));
           const heading = .017 + (.044 - .014 * pinch) * ridge;
-          const phase = cycle * Math.PI * 2;
-          const drape = -.07 * Math.cos(phase + .13 * Math.sin(phase / 2) * down / height);
+          // The stitched heading stays fixed while folds drift and soften below it.
+          const fall = down / height;
+          const free = THREE.MathUtils.smoothstep(down, .12, height);
+          const edge = Math.sin(Math.PI * u);
+          const bias = Math.sin(cycle * 1.43 + seed + fall * 2.4);
+          const drift = .17 * bias + .21 * Math.sin(cycle * .68 - fall * 3 + seed);
+          const phase = 2 * Math.PI * (cycle + edge * (.06 + free) * drift);
+          const amplitude = .069 - edge * (.012 + .008 * bias + .004 * Math.cos(cycle * 2.3 + seed));
+          const drape = -amplitude * Math.cos(phase + .23 * bias * Math.sin(phase));
           const projection = THREE.MathUtils.lerp(drape, heading, gather);
           const lift = .006 * ridge * Math.max(0, 1 - down / .04);
-          position.setXYZ(i, -side * span * u, height - .006 - down + lift + .006 * down / height, railZ - projection);
+          const hem = fall ** 5 * (.004 * (1 + Math.cos(phase)) + .005 * (1 + bias));
+          const y = (height - .006) * (1 - fall) + lift + hem;
+          const x = -side * span * u;
+          position.setXYZ(i, x, y, railZ - projection);
+
+          // Gathered panels fan out at the hem. Remove the flare as the edges meet.
+          const flare = .055 * free + .012 * Math.sin(Math.PI * fall) * Math.sin(seed + fall * 4);
+          stacked.setXYZ(i, x - side * u * flare / stackRatio, y, railZ - projection);
           uv.setXY(i, u * width / 2 / .16, (height - down) / .16);
         }
+        cloth.morphAttributes.position = [stacked];
         cloth.computeVertexNormals();
         const panel = new THREE.Mesh(cloth, fabric);
         panel.receiveShadow = true;
         // Scale along the rail around the fixed outside edge, keeping fold depth.
         panel.position.x = side * span;
         panel.scale.x = stackRatio;
+        panel.morphTargetInfluences![0] = 1;
         panels.push(panel);
         group.add(panel);
       }
@@ -103,7 +121,10 @@ export function kaatRoestbruin(): AssetPrefabDefinition {
           group: panels[0], axis: 'x', closedPos: -span, openPos: -span * stackRatio, currentPos: -span,
           onUpdate: (_, t) => {
             const scale = THREE.MathUtils.lerp(stackRatio, 1, t);
-            for (const panel of panels) panel.scale.x = scale;
+            for (const panel of panels) {
+              panel.scale.x = scale;
+              panel.morphTargetInfluences![0] = (1 - t) * stackRatio / scale;
+            }
           },
         }],
       });
