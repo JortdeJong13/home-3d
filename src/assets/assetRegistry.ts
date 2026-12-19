@@ -1,3 +1,4 @@
+import { blanketBasket } from './items/blanketBasket';
 import { avaSofa } from './items/avaSofa';
 import { lgOled55G5 } from './items/lgOled55G5';
 import { AssetPrefabDefinition, PlacedAssetSpec } from './assetTypes';
@@ -89,6 +90,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   rain_pipe_hwa: rainPipeHwaPrefab,
   rain_pipe_hwa_collector: rainPipeHwaCollectorPrefab,
   rain_pipe_hwa_section: rainPipeHwaSectionPrefab,
+  [blanketBasket.prefabId]: blanketBasket,
   [avaSofa.prefabId]: avaSofa,
   [lgOled55G5.prefabId]: lgOled55G5,
   lounge_corner_sofa: loungeCornerSofaPrefab,
@@ -164,6 +166,15 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 180,
     provenance: 'assumed',
     source: 'Voor de tv aan de trapwand, 60 cm vrij langs voorgevel en linkerzijgevel.',
+  },
+  {
+    id: 'gf_blanket_basket',
+    prefabId: blanketBasket.prefabId,
+    floor: 'ground',
+    positionXZ: [0.76, -3.55],
+    rotationDeg: 70,
+    provenance: 'assumed',
+    source: 'HomeByMe: bij de wandcontactdoos in de hoek links van de tv.',
   },
   {
     id: 'gf_tv_woonkamer',
