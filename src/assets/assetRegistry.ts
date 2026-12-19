@@ -1,4 +1,5 @@
 import { blanketBasket } from './items/blanketBasket';
+import { livingRoomRug } from './items/livingRoomRug';
 import { avaSofa } from './items/avaSofa';
 import { lgOled55G5 } from './items/lgOled55G5';
 import { AssetPrefabDefinition, PlacedAssetSpec } from './assetTypes';
@@ -92,6 +93,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   rain_pipe_hwa_section: rainPipeHwaSectionPrefab,
   [blanketBasket.prefabId]: blanketBasket,
   [avaSofa.prefabId]: avaSofa,
+  [livingRoomRug.prefabId]: livingRoomRug,
   [lgOled55G5.prefabId]: lgOled55G5,
   lounge_corner_sofa: loungeCornerSofaPrefab,
   lounge_coffee_table: loungeCoffeeTablePrefab,
@@ -152,6 +154,10 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   wall_switch_indicator: wallSwitchIndicatorPrefab,
 };
 
+const sofaLeftX = 0.40 + 0.60;
+const sofaBackZ = -0.40 - 0.60;
+const rugInset = 0.30;
+
 /**
  * PLACED ASSETS IN BOUWNUMMER 55
  *
@@ -159,10 +165,25 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
  */
 export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
+    id: 'gf_rug_woonkamer',
+    prefabId: livingRoomRug.prefabId,
+    floor: 'ground',
+    positionXZ: [
+      sofaLeftX + rugInset + livingRoomRug.defaultDimensions.depth.metres / 2,
+      sofaBackZ - rugInset - livingRoomRug.defaultDimensions.width.metres / 2,
+    ],
+    rotationDeg: 90,
+    provenance: 'user_supplied',
+    source: '30 cm onder de bank vanaf de rug en de kant van het zijraam.',
+  },
+  {
     id: 'gf_ava_woonkamer',
     prefabId: avaSofa.prefabId,
     floor: 'ground',
-    positionXZ: [0.40 + 0.60 + 1.50, -0.40 - 0.60 - 0.875],
+    positionXZ: [
+      sofaLeftX + avaSofa.defaultDimensions.width.metres / 2,
+      sofaBackZ - avaSofa.defaultDimensions.depth.metres / 2,
+    ],
     rotationDeg: 180,
     provenance: 'assumed',
     source: 'Voor de tv aan de trapwand, 60 cm vrij langs voorgevel en linkerzijgevel.',
