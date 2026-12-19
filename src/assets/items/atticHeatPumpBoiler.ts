@@ -265,8 +265,8 @@ export const atticHeatPumpBoilerPrefab: AssetPrefabDefinition = {
     const pipeZ = backZ + 0.045;
     const pipeR = 0.017;
 
-    // Two clean vertical risers from Hydrobox down to floor
-    for (const dx of [-0.05, 0.03]) {
+    // Keep both risers clear of the socket beside the expansion vessel.
+    for (const dx of [-0.09, -0.03]) {
       addPipeRun(
         [
           new THREE.Vector3(hydroX + dx, hydroBaseY, hydroZ - 0.04),

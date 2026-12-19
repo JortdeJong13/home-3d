@@ -5,7 +5,7 @@ import { formatDimension } from '../model/units';
 import { OPENING_PREFABS } from '../geometry/componentCatalog';
 import { ASSET_PREFABS, PLACED_ASSETS } from '../assets/assetRegistry';
 import { SOLAR_ARRAY_SPEC } from '../assets/items/solarPanelsArray';
-import { buildHouseScene, getZolderRoofTopY, getZolderRoofUndersideY, ROOF_SPEC } from '../geometry/houseBuilder';
+import { ATTIC_WINDOW, buildHouseScene, getZolderRoofTopY, getZolderRoofUndersideY, ROOF_SPEC } from '../geometry/houseBuilder';
 import {
   FLOOR_STOPS,
   MAGNETIC_SNAP_RADIUS,
@@ -254,7 +254,7 @@ const zolderLeftKnieschot = walls.find((w) => w.id === 'sf_wall_left_eaves');
 if (!zolderLeftKnieschot?.clipToRoof) {
   throw new Error('Zolder left knieschot (sf_wall_left_eaves) must have clipToRoof: true');
 }
-assertClose(zolderLeftKnieschot.start[0], 0.685, 0.001, 'Left knieschot centerline at X = 0.685 m (inner face 0.72 m)');
+assertClose(zolderLeftKnieschot.start[0], 0.802, 0.001, 'Left knieschot centerline at X = 0.802 m (inner face 0.837 m)');
 assertClose(zolderLeftKnieschot.height, 1.00, 0.001, 'Left knieschot height is 1.00 m across the entire wall');
 
 const Y2 = HOUSE_DIMENSIONS.secondFloorElevation.metres;
@@ -268,39 +268,31 @@ assertClose(
 const targetKneeH = HOUSE_DIMENSIONS.zolderKneeWallHeight.metres; // 1.50 m
 const wallFrontX = walls.find((w) => w.id === 'sf_knieschot_front_right_x');
 assertClose(wallFrontX?.height ?? 0, targetKneeH, 0.001, 'Front corner knieschot (x) height is 1.50 m');
-assertClose(wallFrontX?.start[0] ?? 0, 4.898, 0.001, 'Front corner knieschot (x) room face aligned to 1.50 m roof line (X = 4.863 m, centerline 4.898 m)');
+assertClose(wallFrontX?.start[0] ?? 0, 4.815, 0.001, 'Front corner knieschot (x) room face aligned to 1.50 m roof line (X = 4.780 m, centerline 4.815 m)');
 
 const wallRearX = walls.find((w) => w.id === 'sf_knieschot_rear_right_x');
 assertClose(wallRearX?.height ?? 0, targetKneeH, 0.001, 'Rear corner knieschot (x) height is 1.50 m');
-assertClose(wallRearX?.start[0] ?? 0, 4.898, 0.001, 'Rear corner knieschot (x) room face aligned to 1.50 m roof line (X = 4.863 m, centerline 4.898 m)');
+assertClose(wallRearX?.start[0] ?? 0, 4.815, 0.001, 'Rear corner knieschot (x) room face aligned to 1.50 m roof line (X = 4.780 m, centerline 4.815 m)');
 
 const wallFrontZ = walls.find((w) => w.id === 'sf_knieschot_front_right_z');
 assertClose(wallFrontZ?.height ?? 0, targetKneeH, 0.001, 'Front corner knieschot (z) height is 1.50 m');
-assertClose(wallFrontZ?.start[1] ?? 0, -1.934, 0.001, 'Front corner knieschot (z) room face aligned to 1.50 m roof contour (Z = -1.969 m)');
+assertClose(wallFrontZ?.start[1] ?? 0, -1.940, 0.001, 'Front corner knieschot (z) room face aligned to 1.50 m roof contour (Z = -1.975 m)');
 
 const wallRearZ = walls.find((w) => w.id === 'sf_knieschot_rear_right_z');
 assertClose(wallRearZ?.height ?? 0, targetKneeH, 0.001, 'Rear corner knieschot (z) height is 1.50 m');
-assertClose(wallRearZ?.start[1] ?? 0, -8.526, 0.001, 'Rear corner knieschot (z) room face aligned to 1.50 m roof contour (Z = -8.491 m)');
+assertClose(wallRearZ?.start[1] ?? 0, -8.520, 0.001, 'Rear corner knieschot (z) room face aligned to 1.50 m roof contour (Z = -8.485 m)');
 
 assertClose(
-  getZolderRoofUndersideY(4.863, -0.40) - Y2,
+  getZolderRoofUndersideY(4.780, -0.40) - Y2,
   1.50,
   0.002,
   'Right corner knieschot room face aligns to exact 1.50 m point on exterior gable wall'
 );
 
 // Verify analytical roof underside continuity along the diagonal Kielkeper (uX == uZ)
-const kielLeft = getZolderRoofUndersideY(4.4275, -2.725);
-const kielRight = getZolderRoofUndersideY(4.4276, -2.725);
-assertClose(kielLeft, kielRight, 0.002, 'Dwarskap and Langskap undersides meet continuously at Kielkeper');
-const hLeft150 = getZolderRoofUndersideY(1.14, -5.23) - Y2;
-const hRight150 = getZolderRoofUndersideY(4.78, -1.975) - Y2;
-if (hLeft150 < 1.40 || hLeft150 > 1.75 || hRight150 < 1.40 || hRight150 > 1.75) {
-  throw new Error(`Expected ~1.50 m roof underside near VK-06 H=1.50m contour (got left=${hLeft150.toFixed(2)}, right=${hRight150.toFixed(2)})`);
-}
-console.log(
-  `  ✓ Attic roof underside & VK-06 H=1.50m alignment verified (left=${hLeft150.toFixed(2)} m, right=${hRight150.toFixed(2)} m)`
-);
+const kielLeft = getZolderRoofUndersideY(3.8825, -3.6025);
+const kielRight = getZolderRoofUndersideY(3.8826, -3.6025);
+assertClose(kielLeft, kielRight, 0.0002, 'Dwarskap and Langskap undersides meet continuously at Kielkeper');
 
 // Verify Zolder Overloop door placement per VK-06 (clear of rear wall AND stairwell exit at Z = -5.160 m)
 const zolderOverloopRightWall = walls.find((w) => w.id === 'sf_int_overloop_right');
@@ -449,6 +441,35 @@ const getBoundsById = (id: string) => {
   const target = id.startsWith('stair_') ? entry.mesh.parent! : entry.mesh;
   return new THREE.Box3().setFromObject(target);
 };
+// VK-06 starred dimensions refer to clear height, not floor boundaries.
+const lining = house.roofGroup.getObjectByName('sf_roof_lining');
+if (!lining) throw new Error('Missing attic roof lining');
+function headroom(x: number, z: number) {
+  const ray = new THREE.Raycaster(new THREE.Vector3(x, Y2, z), new THREE.Vector3(0, 1, 0));
+  const hit = ray.intersectObject(lining!, false)[0];
+  if (!hit) throw new Error(`Missing roof lining at ${x}, ${z}`);
+  return hit.distance;
+}
+for (const z of [-1, -9.6]) {
+  assertClose(headroom(1.14, z), 1.50, 0.001, 'Left 1.50 m line, 4.43 m from party wall');
+  assertClose(headroom(4.78, z), 1.50, 0.001, 'Right 1.50 m line, 3.64 m from left line');
+  assertClose(headroom(1.808, z), 2.60, 0.002, 'Left 2.60 m contour');
+  assertClose(headroom(4.13, z), 2.60, 0.002, 'Right 2.60 m contour');
+}
+for (const sign of [-1, 1]) {
+  assertClose(headroom(5.56, -5.23 + sign * 3.255), 1.50, 0.001, '6.51 m span along party wall');
+  assertClose(headroom(5.56, -5.23 + sign * 2.077), 2.60, 0.002, 'Cross roof 2.60 m contour');
+  assertClose(headroom(3.8825, -5.23 + sign * 1.6275), 3.02, 0.001, 'Continuous diagonal valley');
+}
+assertClose(headroom(1.14, -5.7), 1.50, 0.001, 'Landing headroom at left contour');
+// The existing stair edge at X=2.94 leaves 2 cm more than VK-06's approximate 1.78 m.
+assertClose(getBoundsById('sf_int_overloop_right').min.x - 1.14,
+  HOUSE_DIMENSIONS.zolderOverloopWidth150.metres + 0.02, 0.001,
+  'Landing width at 1.50 m including 2 cm for stair alignment');
+const skylight = getBoundsById('sf_win_zolder_dakraam');
+assertClose(skylight.getCenter(new THREE.Vector3()).z, -8.49, 0.001, 'Skylight centre estimated from left elevation');
+assertClose(skylight.max.z - skylight.min.z, 0.73, 0.001, 'Estimated 82 cm frame less two 45 mm stiles');
+
 // Probe the actual top faces just inside both gable joints and beyond the folds.
 const atticPartyMesh = house.meshRegistry.find(e => e.mesh.userData.id === 'sf_wall_party_zolder')!.mesh;
 for (const side of ['front', 'rear']) {
@@ -480,7 +501,7 @@ assertClose(stairFfBox.min.x, 0.408, 0.002, '1st->Zolder stair left edge aligns 
 assertClose(stairFfBox.max.x, 2.940, 0.002, '1st->Zolder stair right edge aligns to Zolder Overloop right wall (2.940 m)');
 assertClose(stairFfBox.max.z, -3.960, 0.002, '1st->Zolder stair front edge aligns directly above Ground->1st (-3.960 m)');
 
-// Verify Left Knieschot Slants in Width (X) Direction & Stair Cheek Stops at X = 0.65 m
+// Verify Left Knieschot Slants in Width (X) Direction & Stair Cheek Stops at X = 0.767 m
 const checkSlantedKnieschot = (id: string) => {
   const entry = house.meshRegistry.find((e) => e.mesh.userData.id === id);
   if (!entry) throw new Error(`Missing mesh "${id}"`);
@@ -491,29 +512,29 @@ const checkSlantedKnieschot = (id: string) => {
   let maxYAtInner = -Infinity;
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
-    if (Math.abs(v.x - 0.65) < 0.002) maxYAtOuter = Math.max(maxYAtOuter, v.y);
-    if (Math.abs(v.x - 0.72) < 0.002) maxYAtInner = Math.max(maxYAtInner, v.y);
+    if (Math.abs(v.x - 0.767) < 0.002) maxYAtOuter = Math.max(maxYAtOuter, v.y);
+    if (Math.abs(v.x - 0.837) < 0.002) maxYAtInner = Math.max(maxYAtInner, v.y);
   }
-  assertClose(maxYAtOuter, getZolderRoofUndersideY(0.65) - 0.004, 0.002, `${id} outer edge (X=0.65) slants to roof underside`);
-  assertClose(maxYAtInner, getZolderRoofUndersideY(0.72) - 0.004, 0.002, `${id} inner edge (X=0.72) slants to roof underside`);
+  assertClose(maxYAtOuter, getZolderRoofUndersideY(0.767) - 0.004, 0.002, `${id} outer edge (X=0.767) slants to roof underside`);
+  assertClose(maxYAtInner, getZolderRoofUndersideY(0.837) - 0.004, 0.002, `${id} inner edge (X=0.837) slants to roof underside`);
 };
 checkSlantedKnieschot('sf_wall_left_eaves');
 checkSlantedKnieschot('sf_wall_left_eaves_rear');
 const stairCheekBox = getBoundsById('sf_wall_left_eaves_stair_cheek');
 assertClose(stairCheekBox.min.x, 0.40, 0.002, 'Stairwell cheek wall starts at outer wall inner face (0.40 m)');
-assertClose(stairCheekBox.max.x, 0.65, 0.002, 'Stairwell cheek wall meets rear knieschot outer face cleanly (0.65 m)');
+assertClose(stairCheekBox.max.x, 0.767, 0.002, 'Stairwell cheek wall meets rear knieschot outer face cleanly (0.767 m)');
 
-// Verify Right-Side Corner Knieschotten meet cleanly at X = 4.863 m without overlap and slant under the roof
+// Verify Right-Side Corner Knieschotten meet cleanly at X = 4.780 m without overlap and slant under the roof
 const frontRightXBox = getBoundsById('sf_knieschot_front_right_x');
 const frontRightZBox = getBoundsById('sf_knieschot_front_right_z');
 const rearRightXBox = getBoundsById('sf_knieschot_rear_right_x');
 const rearRightZBox = getBoundsById('sf_knieschot_rear_right_z');
-assertClose(frontRightXBox.min.x, 4.863, 0.002, 'Front-right corner knieschot (x) room face aligns to 1.50 m contour (4.863 m)');
-assertClose(frontRightXBox.min.z, -1.899, 0.002, 'Front-right corner knieschot (x) stops flush at eaves face of _z (-1.899 m)');
-assertClose(frontRightZBox.min.x, 4.863, 0.002, 'Front-right corner knieschot (z) starts flush at room face of _x (4.863 m)');
-assertClose(rearRightXBox.min.x, 4.863, 0.002, 'Rear-right corner knieschot (x) room face aligns to 1.50 m contour (4.863 m)');
-assertClose(rearRightXBox.max.z, -8.561, 0.002, 'Rear-right corner knieschot (x) stops flush at eaves face of _z (-8.561 m)');
-assertClose(rearRightZBox.min.x, 4.863, 0.002, 'Rear-right corner knieschot (z) starts flush at room face of _x (4.863 m)');
+assertClose(frontRightXBox.min.x, 4.780, 0.002, 'Front-right corner knieschot (x) room face aligns to 1.50 m contour (4.780 m)');
+assertClose(frontRightXBox.min.z, -1.905, 0.002, 'Front-right corner knieschot (x) stops flush at eaves face of _z (-1.905 m)');
+assertClose(frontRightZBox.min.x, 4.780, 0.002, 'Front-right corner knieschot (z) starts flush at room face of _x (4.780 m)');
+assertClose(rearRightXBox.min.x, 4.780, 0.002, 'Rear-right corner knieschot (x) room face aligns to 1.50 m contour (4.780 m)');
+assertClose(rearRightXBox.max.z, -8.555, 0.002, 'Rear-right corner knieschot (x) stops flush at eaves face of _z (-8.555 m)');
+assertClose(rearRightZBox.min.x, 4.780, 0.002, 'Rear-right corner knieschot (z) starts flush at room face of _x (4.780 m)');
 
 const checkRightXSlant = (id: string) => {
   const entry = house.meshRegistry.find((e) => e.mesh.userData.id === id)!;
@@ -525,11 +546,11 @@ const checkRightXSlant = (id: string) => {
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
     if (v.z < -1.80 && v.z > -8.66) continue; // Check pure Dwarskap span away from Kielkeper valley
-    if (Math.abs(v.x - 4.863) < 0.002) maxYRoom = Math.max(maxYRoom, v.y);
-    if (Math.abs(v.x - 4.933) < 0.002) maxYEaves = Math.max(maxYEaves, v.y);
+    if (Math.abs(v.x - 4.780) < 0.002) maxYRoom = Math.max(maxYRoom, v.y);
+    if (Math.abs(v.x - 4.850) < 0.002) maxYEaves = Math.max(maxYEaves, v.y);
   }
-  assertClose(maxYRoom, getZolderRoofUndersideY(4.863, -0.40) - 0.004, 0.002, `${id} room face (X=4.863) slants to 1.50 m roof underside`);
-  assertClose(maxYEaves, getZolderRoofUndersideY(4.933, -0.40) - 0.004, 0.002, `${id} eaves face (X=4.933) slants to Dwarskap roof underside`);
+  assertClose(maxYRoom, getZolderRoofUndersideY(4.780, -0.40) - 0.004, 0.002, `${id} room face (X=4.780) slants to 1.50 m roof underside`);
+  assertClose(maxYEaves, getZolderRoofUndersideY(4.850, -0.40) - 0.004, 0.002, `${id} eaves face (X=4.850) slants to Dwarskap roof underside`);
 };
 checkRightXSlant('sf_knieschot_front_right_x');
 checkRightXSlant('sf_knieschot_rear_right_x');
@@ -710,7 +731,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
 
   assertClose(minWorldZAll, -9.56, 0.002, '10-panel array rear edge at Z = -9.560 m (0.90 m from rear gable)');
   assertClose(maxWorldZAll, -0.67, 0.002, '10-panel array front edge at Z = -0.670 m (0.67 m from front gable)');
-  if (minWorldXAll <= 1.34 + 0.05) {
+  if (minWorldXAll <= ATTIC_WINDOW.lowerX + ATTIC_WINDOW.slopeLength * cosT + 0.05) {
     throw new Error(`Solar panels encroach on Velux skylight X zone (minWorldX=${minWorldXAll.toFixed(3)} m)`);
   }
   if (maxWorldXAll >= ROOF_SPEC.ridgeX - 0.10) {
@@ -719,7 +740,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(minPerpAll, 0.090, 0.002, 'All 10 panels underside mounting clearance = 0.090 m off roof tiles');
   assertClose(maxPerpAll, 0.120, 0.002, 'All 10 panels top frame surface = 0.120 m perpendicular off roof tiles');
 
-  const sVeluxTop = 1.34 / cosT + 0.0425;
+  const sVeluxTop = ATTIC_WINDOW.lowerX / cosT + ATTIC_WINDOW.slopeLength + 0.06;
   const rioolMesh = house.meshRegistry.find((e) => e.mesh.userData.id === 'roof_riool_ontluchting')?.mesh;
   if (!rioolMesh) {
     throw new Error('Missing roof_riool_ontluchting mesh in meshRegistry');
@@ -848,12 +869,12 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     minPerpL = Math.min(minPerpL, perpH);
     maxPerpL = Math.max(maxPerpL, perpH);
 
-    // Must not intrude inside tilted Velux dakraam cutout (s: winX0/cosL .. winX1/cosL, Z: -8.60..-7.70)
+    // Must not intrude inside tilted Velux dakraam cutout (s: winX0/cosL .. winX1/cosL, Z: -8.90..-8.08)
     const sinL = Math.sin(SOLAR_ARRAY_SPEC.slopeAngleRad);
     const sCoord = v.x * cosL + (v.y - ROOF_SPEC.yEavesTop) * sinL;
-    const sWin0 = 0.72 / cosL;
-    const sWin1 = 1.34 / cosL;
-    if (sCoord > sWin0 + 0.002 && sCoord < sWin1 - 0.002 && v.z > -8.598 && v.z < -7.702) {
+    const sWin0 = ATTIC_WINDOW.lowerX / cosL;
+    const sWin1 = sWin0 + ATTIC_WINDOW.slopeLength;
+    if (sCoord > sWin0 + 0.002 && sCoord < sWin1 - 0.002 && Math.abs(v.z - ATTIC_WINDOW.centerZ) < ATTIC_WINDOW.width / 2 - 0.002) {
       throw new Error(
         `Left roof tile vertex intrudes into Velux dakraam cutout at s=${sCoord.toFixed(3)}, z=${v.z.toFixed(3)}`
       );
@@ -1510,7 +1531,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   const zolderFloorBox = new THREE.Box3().setFromObject(zolderFloorEntry.mesh);
   const zolderSlabBox = new THREE.Box3().setFromObject(zolderSlabEntry.mesh);
 
-  assertClose(zolderFloorBox.min.x, 0.685, 0.0005, 'Unified Zolder oak floor minX tucked to left knieschot centerline (0.685 m)');
+  assertClose(zolderFloorBox.min.x, 0.802, 0.0005, 'Unified Zolder oak floor minX tucked to left knieschot centerline (0.802 m)');
   assertClose(zolderFloorBox.max.x, 5.570, 0.0005, 'Unified Zolder oak floor maxX flush at party wall (5.570 m)');
   assertClose(zolderFloorBox.min.z, -10.060, 0.0005, 'Unified Zolder oak floor minZ flush at rear gable (-10.060 m)');
   assertClose(zolderFloorBox.max.z, -0.400, 0.0005, 'Unified Zolder oak floor maxZ flush at front gable (-0.400 m)');
@@ -1524,7 +1545,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(zolderSlabBox.max.y, Y2 - 0.020, 0.0005, 'Unified Zolder structural slab top (+5.680 m)');
 
   // Ensure zero triangles of room_sf_zolder intrude into Overloop or corner knieschotten,
-  // and zero internal vertical faces exist along the former open-floor seams (Z = -1.934, -3.86, -6.36, -8.526).
+  // and zero internal vertical faces exist along the former open-floor seams (Z = -1.940, -3.86, -6.36, -8.520).
   {
     const pos = zolderFloorEntry.mesh.geometry.getAttribute('position');
     const norm = zolderFloorEntry.mesh.geometry.getAttribute('normal');
@@ -1543,12 +1564,12 @@ checkRightXSlant('sf_knieschot_rear_right_x');
         if (cx < 3.063 && cz > -6.358 && cz < -3.862) {
           throw new Error(`Unified Zolder floor intrudes into Overloop at (${cx.toFixed(3)}, ${cz.toFixed(3)})`);
         }
-        if (cx > 4.900 && (cz > -1.932 || cz < -8.528)) {
+        if (cx > 4.817 && (cz > -1.938 || cz < -8.522)) {
           throw new Error(`Unified Zolder floor intrudes into right corner knieschot at (${cx.toFixed(3)}, ${cz.toFixed(3)})`);
         }
       } else if (Math.abs(ny) < 0.2) {
         // Side wall face: must never appear inside the open room along the former seam lines!
-        if ((Math.abs(cz - -1.934) < 0.005 || Math.abs(cz - -8.526) < 0.005) && cx < 4.890) {
+        if ((Math.abs(cz - -1.940) < 0.005 || Math.abs(cz - -8.520) < 0.005) && cx < 4.807) {
           throw new Error(`Internal vertical seam face found in open Zolder floor at (${cx.toFixed(3)}, ${cz.toFixed(3)})`);
         }
         if ((Math.abs(cz - -3.86) < 0.005 || Math.abs(cz - -6.36) < 0.005) && cx > 3.070) {
@@ -1692,7 +1713,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     0.001,
     'Zolder balustrade owns upper stair-post continuation from the 1st-floor ceiling (+5.450 m)'
   );
-  assertClose(sfBalBox.min.x, 0.720, 0.001, 'Zolder balustrade wall cleat sits flush against left knieschot inner face (X = 0.720 m)');
+  assertClose(sfBalBox.min.x, 0.837, 0.001, 'Zolder balustrade wall cleat sits flush against left knieschot inner face (X = 0.837 m)');
   assertClose(sfBalBox.max.x, 2.1275, 0.001, 'Zolder balustrade exit post right face aligns collinearly with rightPost (X = 2.1275 m)');
   assertClose(sfBalBox.min.z, -5.160, 0.001, 'Zolder exit newel post aligns flush with 2nd-floor stairwell rear edge (Z = -5.160 m)');
 
@@ -1796,8 +1817,8 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   }
   assertClose(fMinY, Y2_BAL, 0.001, 'Placed Ficus pot sits flush on Zolder Overloop floor (+5.700 m)');
   assertClose(fMaxY, Y2_BAL + 1.344, 0.001, 'Placed Ficus top leaf reaches +7.044 m (+134.4 cm)');
-  if (fMinX < 0.720 + 0.06) {
-    throw new Error(`Placed Ficus clips or crowds left knieschot X=0.720 m (minX=${fMinX.toFixed(3)} m)`);
+  if (fMinX < 0.837 + 0.06) {
+    throw new Error(`Placed Ficus clips or crowds left knieschot X=0.837 m (minX=${fMinX.toFixed(3)} m)`);
   }
   if (fMinZ < -6.235 + 0.08) {
     throw new Error(`Placed Ficus clips or crowds rear overloop wall Z=-6.235 m (minZ=${fMinZ.toFixed(3)} m)`);
@@ -1809,7 +1830,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     throw new Error(`Placed Ficus comes too close to sloped attic roof underside (minClear=${fMinRoofClear.toFixed(3)} m)`);
   }
   console.log(
-    `  ✓ Placed Ficus Elastica fits cleanly at attic hall dead end: +${((fMinX - 0.720) * 100).toFixed(1)} cm from left knieschot, +${((fMinZ - -6.235) * 100).toFixed(1)} cm from rear wall, +${((-4.866 - fMaxZ) * 100).toFixed(1)} cm from balustrade, +${(fMinRoofClear * 100).toFixed(1)} cm under sloped roof`
+    `  ✓ Placed Ficus Elastica fits cleanly at attic hall dead end: +${((fMinX - 0.837) * 100).toFixed(1)} cm from left knieschot, +${((fMinZ - -6.235) * 100).toFixed(1)} cm from rear wall, +${((-4.866 - fMaxZ) * 100).toFixed(1)} cm from balustrade, +${(fMinRoofClear * 100).toFixed(1)} cm under sloped roof`
   );
 }
 
@@ -2560,8 +2581,33 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     `  ✓ Verified Fronius inverter sits +${((sfInverterBox.min.y - sfManifoldBox.max.y) * 100).toFixed(1)} cm directly above attic manifold`
   );
 
+  // Check the installation meshes against the socket housings.
+  for (const [outlet, appliance] of [
+    ['sf_wcd_zolder_wp', 'sf_zolder_warmtepomp_boiler'],
+    ['sf_wcd_zolder_wtw', 'sf_zolder_wtw_unit'],
+    ['sf_wcd_zolder_wasmachine_wm', 'sf_zolder_wasmachine_aansluiting'],
+  ]) {
+    const box = getCombinedBox(outlet);
+    for (const { mesh } of house.meshRegistry) {
+      if (mesh.userData.id !== appliance) continue;
+      if (!box.intersectsBox(new THREE.Box3().setFromObject(mesh))) continue;
+      const pos = mesh.geometry.getAttribute('position');
+      const index = mesh.geometry.index;
+      const triangle = new THREE.Triangle();
+      for (let i = 0; i < (index?.count ?? pos.count); i += 3) {
+        triangle.setFromAttributeAndIndices(pos, index?.getX(i) ?? i,
+          index?.getX(i + 1) ?? i + 1, index?.getX(i + 2) ?? i + 2);
+        triangle.a.applyMatrix4(mesh.matrixWorld);
+        triangle.b.applyMatrix4(mesh.matrixWorld);
+        triangle.c.applyMatrix4(mesh.matrixWorld);
+        if (box.intersectsTriangle(triangle)) throw new Error(`${appliance} intersects ${outlet}`);
+      }
+    }
+  }
+
   // 18c. Verify all attic installations clear the sloped Zolder roof underside everywhere
   const atticInstallIds = [
+    'sf_zolder_warmtepomp_boiler',
     'sf_zolder_vloerverwarmingsverdeler',
     'sf_zolder_wtw_unit',
     'sf_zolder_wasmachine_aansluiting',
@@ -2591,7 +2637,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
 
   // 18d. Verify Ubbink Solar DC feedthrough tile clears Velux skylight & sits cleanly under P6/P7
   const dcBox = getCombinedBox('roof_solar_dc_doorvoerpan');
-  if (dcBox.min.z <= -7.70) {
+  if (dcBox.min.z <= ATTIC_WINDOW.centerZ + ATTIC_WINDOW.width / 2) {
     throw new Error(`DC roof feedthrough overlaps Velux skylight Z zone (minZ=${dcBox.min.z.toFixed(3)})`);
   }
   console.log(

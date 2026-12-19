@@ -144,7 +144,7 @@ export const ROOF_SPEC = {
   yRidge: HOUSE_DIMENSIONS.roofRidgeHeight.metres,            // +10.90 m
   /** Slim 10 cm vertical thickness for the outer roof tile + batten layer (matches photo profile) */
   tileThickness: 0.10,
-  /** Total vertical roof build-up from outer tile top to interior ceiling plaster (~0.35 m perp kapelement) */
+  /** Vertical build-up at the ridge only. Interior planes follow the VK-06 headroom contours. */
   verticalThickness: 0.66,
   ridgeX: 2.985,
   leftWallOuterX: 0.00,
@@ -180,15 +180,24 @@ export function getZolderRoofTopY(x: number, z: number = ROOF_SPEC.nbRidgeZ): nu
   return yRidge - u * rise;
 }
 
-/**
- * Analytically compute the exact 3D roof underside elevation Y at any world coordinate (x, z).
- * Derived directly from the planar geometry of the intersecting Dwarskap and Langskap roofs
- * in buildPitchedRoofSystem so all walls, knieschotten, and openings align natively to the roof
- * with zero manual guessing or clipping.
- */
+// VK-06 starred dimensions are measured 1.50 m above the finished floor.
+// The outer tile shell has its own pitch and valley lines.
+const innerRidgeY = ROOF_SPEC.yRidge - ROOF_SPEC.verticalThickness;
+const rise150 = innerRidgeY - HOUSE_DIMENSIONS.secondFloorElevation.metres - 1.50;
+const left150 = 5.57 - HOUSE_DIMENSIONS.zolderWidthFromLeft150ToParty.metres;
+const right150 = left150 + HOUSE_DIMENSIONS.zolderWidthBetween150Lines.metres;
+const innerLeftSlope = rise150 / (ROOF_SPEC.ridgeX - left150);
+const innerRightSlope = rise150 / (right150 - ROOF_SPEC.ridgeX);
+const innerCrossSlope = rise150 / (HOUSE_DIMENSIONS.zolderPartyWall150Length.metres / 2);
+
 export function getZolderRoofUndersideY(x: number, z: number = ROOF_SPEC.nbRidgeZ): number {
-  return getZolderRoofTopY(x, z) - ROOF_SPEC.verticalThickness;
+  const dx = x - ROOF_SPEC.ridgeX;
+  if (dx < 0) return innerRidgeY + dx * innerLeftSlope;
+  return innerRidgeY - Math.min(dx * innerRightSlope, Math.abs(z - ROOF_SPEC.nbRidgeZ) * innerCrossSlope);
 }
+
+// Estimated standard window from the left elevation, not the optional B40 window.
+export const ATTIC_WINDOW = { lowerX: 0.68, width: 0.82, slopeLength: 1.18, centerZ: -8.49 } as const;
 
 /**
  * Create the complete, dimensionally accurate 3D house and site scene graph.
@@ -3189,9 +3198,9 @@ function buildClippedWallPrismGeometry(
   const nx = -dz / length;
   const nz = dx / length;
 
-  const { ridgeX, rightPartyX, nbRidgeZ, nbFrontEavesZ } = ROOF_SPEC;
-  const spanX = rightPartyX - ridgeX;
-  const spanZ = nbFrontEavesZ - nbRidgeZ;
+  const { ridgeX, nbRidgeZ } = ROOF_SPEC;
+  const spanX = right150 - ridgeX;
+  const spanZ = HOUSE_DIMENSIONS.zolderPartyWall150Length.metres / 2;
   const foldLines: Array<[number, number, number]> = [
     [1, 0, -ridgeX],
     [0, 1, -nbRidgeZ],
@@ -3365,8 +3374,7 @@ function buildAtticPartyWall(wall: WallSpec, length: number, bottom: number) {
   const { offsetAlongWall: ridge, peakHeight } = wall.gablePeak!;
   const half = wall.thickness / 2;
   const gableSlope = (ATTIC_GABLE.peak - ATTIC_GABLE.eaves) / ATTIC_GABLE.rightRun;
-  const roofSlope = (ROOF_SPEC.yRidge - ROOF_SPEC.yEavesTop) /
-    (ROOF_SPEC.nbFrontEavesZ - ROOF_SPEC.nbRidgeZ);
+  const roofSlope = innerCrossSlope;
   const positions: number[] = [];
   const indices: number[] = [];
   for (const z of [-half, half]) {
@@ -3795,7 +3803,7 @@ function buildExtensionAndBergingFlatRoofs(
  * Build a planar 3D roof polygon extruded vertically downward by `verticalThickness`,
  * separating the outer roof tiles/edges (`outerGeo`) from the interior ceiling underside (`ceilingGeo`)
  * so intersecting roof planes share exact 3D ridge/valley vertices while interior ceilings render
- * in clean white plaster (`interior_wall_plaster`).
+ * with a separate lining material.
  */
 function buildRoofSlopeGeometries(
   topPoints: Array<[number, number, number]>,
@@ -3957,7 +3965,7 @@ function buildBoxGutterAndKlossen(
 /**
  * Build the pitched intersecting roof system:
  * - Slim 10 cm outer roof tile shell (Dwarskap + Langskap + bnr. 56 context) sitting cleanly atop walls
- * - Interior white plaster ceiling lining strictly inside exterior walls at the true kapelement underside
+ * - Unfinished attic roof boards strictly inside exterior walls at the true kapelement underside
  * - Recessed rear-left Velux dakraam cutting through both shells
  * - Mitered anthracite gevelpannen (verge tiles), half-round nokvorsten (ridge caps), bakgoten + klossen, and roof vents.
  */
@@ -3970,7 +3978,6 @@ function buildPitchedRoofSystem(
     yEavesTop,
     yRidge,
     tileThickness,
-    verticalThickness,
     ridgeX,
     leftWallOuterX,
     leftTileEdgeX,
@@ -4051,12 +4058,13 @@ function buildPitchedRoofSystem(
 
   // Skylight bounds (rear-left slope, cut through both tile shell and interior ceiling lining)
   // Positioned ~3-4 tile courses above the bakgoot matching the exterior render & VK-06
-  const winX0 = 0.72;
-  const winX1 = 1.34;
-  // Horizontal top reveal (bovendagkant) shifts upper ceiling cutout up-slope so ceiling never blocks the window
-  const ceilWinX1 = winX1 + (verticalThickness - tileThickness) * (leftRunX / leftRiseY);
-  const winZ0 = -8.60;
-  const winZ1 = -7.70;
+  const winX0 = ATTIC_WINDOW.lowerX;
+  const winX1 = winX0 + ATTIC_WINDOW.slopeLength * leftRunX / leftSlopeLen;
+  const winZ0 = ATTIC_WINDOW.centerZ - ATTIC_WINDOW.width / 2;
+  const winZ1 = ATTIC_WINDOW.centerZ + ATTIC_WINDOW.width / 2;
+  // Splay the lower reveal to the knee wall and keep the upper reveal level.
+  const ceilWinX0 = 0.837;
+  const ceilWinX1 = ridgeX + (getZolderRoofTopY(winX1) - tileThickness - innerRidgeY) / innerLeftSlope;
   const yWallOuter = getZolderRoofTopY(leftWallOuterX); // 6.23 m
   const yTileEdge = getZolderRoofTopY(leftTileEdgeX);   // 6.167 m (strictly above bakgoot yTop=6.12 m)
   const yWin0 = getZolderRoofTopY(winX0);
@@ -4211,8 +4219,8 @@ function buildPitchedRoofSystem(
         id: 'sf_win_zolder_dakraam',
         label: 'Dakraam Zolder (Linker Dakvlak)',
         dimensionsLabel: `${skWidthZ.toFixed(2)} × ${skSlopeLen.toFixed(2)} m`,
-        provenance: 'verified_drawing',
-        source: 'Verkooptekening VK-06 Zolder, Doorsnede AA & Gevelrender',
+        provenance: 'assumed',
+        source: 'Geschat uit VK-06 linkerzijgevel en doorsnede AA. Standaard dakraam zonder expliciete maatvoering.',
         floor: 'roof',
       },
       false,
@@ -4221,9 +4229,9 @@ function buildPitchedRoofSystem(
     skGroup.add(glassMesh);
     roofGroup.add(skGroup);
 
-    // World-aligned interior reveal shaft (vertical lower dagkant + horizontal upper dagkant + trapezoidal cheeks)
-    // bridging the skylight frame cleanly down to the ceiling cutout [winX0..ceilWinX1] with zero obstruction.
-    const yBotCeil = getZolderRoofUndersideY(winX0, winZ0);
+    // World-aligned interior reveal shaft (sloped lower dagkant + horizontal upper dagkant + trapezoidal cheeks)
+    // bridging the skylight frame cleanly down to the ceiling cutout [ceilWinX0..ceilWinX1] with zero obstruction.
+    const yBotCeil = getZolderRoofUndersideY(ceilWinX0, winZ0);
     const yTopInner = yWin1 - tileThickness; // Horizontal top dagkant meets ceiling underside at ceilWinX1
     const yWin0Top = yWin0 - 0.025;
     const yWin1Top = yWin1 - 0.025;
@@ -4241,10 +4249,10 @@ function buildPitchedRoofSystem(
       pushShaftTri(a, c, d);
     };
 
-    // Lower vertical wall (X = winX0, +X normal; starts at yBotCeil + 0.04 above ceilMesh's 4 cm cut face)
+    // Lower reveal from the inside edge of the knee wall to the frame
     pushShaftQuad(
-      [winX0, yBotCeil + 0.04, winZ1],
-      [winX0, yBotCeil + 0.04, winZ0],
+      [ceilWinX0, yBotCeil, winZ1],
+      [ceilWinX0, yBotCeil, winZ0],
       [winX0, yWin0Top, winZ0],
       [winX0, yWin0Top, winZ1]
     );
@@ -4264,7 +4272,7 @@ function buildPitchedRoofSystem(
     );
     // Front cheek (Z = winZ1, -Z normal)
     pushShaftQuad(
-      [winX0, yBotCeil, winZ1],
+      [ceilWinX0, yBotCeil, winZ1],
       [winX0, yWin0Top, winZ1],
       [winX1, yTopInner, winZ1],
       [ceilWinX1, yTopInner, winZ1]
@@ -4276,7 +4284,7 @@ function buildPitchedRoofSystem(
     );
     // Rear cheek (Z = winZ0, +Z normal)
     pushShaftQuad(
-      [winX0, yBotCeil, winZ0],
+      [ceilWinX0, yBotCeil, winZ0],
       [ceilWinX1, yTopInner, winZ0],
       [winX1, yTopInner, winZ0],
       [winX0, yWin0Top, winZ0]
@@ -4640,19 +4648,18 @@ function buildPitchedRoofSystem(
     roofGroup.add(kilMesh);
   }
 
-  // 4. Slim Interior White Ceiling Lining (strictly inside exterior walls: X 0.40..5.57, Z -10.06..-0.40)
+  // 4. Interior roof lining (strictly inside exterior walls: X 0.40..5.57, Z -10.06..-0.40)
   //    plus perimeter closure walls connecting the ceiling lining up to the outer roof tile shell so
-  //    lifting the roof halfway during scroll reveals a sealed white ceiling assembly with no open cavity.
+  //    lifting the roof halfway during scroll reveals a sealed roof assembly with no open cavity.
   {
     const inMinX = 0.40;
     const inMaxX = 5.58;   // Tucked 1 cm inside 30 cm party wall (behind inner plaster face at X = 5.577)
     const inFrontZ = -0.39; // Tucked 1 cm inside 40 cm front gable (behind inner plaster face at Z = -0.393)
     const inRearZ = -10.07; // Tucked 1 cm inside 40 cm rear gable (behind inner plaster face at Z = -10.067)
-    // Exact Z where diagonal kielkeper (uX == uZ) intersects X = inMaxX
-    const uXIn = (inMaxX - ridgeX) / (rightPartyX - ridgeX);
-    const spanZ = nbFrontEavesZ - nbRidgeZ;
-    const kielFrontZ = nbRidgeZ + uXIn * spanZ;
-    const kielRearZ = nbRidgeZ - uXIn * spanZ;
+    const innerRun = (inMaxX - ridgeX) * innerRightSlope / innerCrossSlope;
+    const kielFrontZ = nbRidgeZ + innerRun;
+    const kielRearZ = nbRidgeZ - innerRun;
+    const outerRun = (inMaxX - ridgeX) * (nbFrontEavesZ - nbRidgeZ) / rightRunX;
 
     const ptUnder = (x: number, z: number): [number, number, number] => [
       x,
@@ -4664,7 +4671,7 @@ function buildPitchedRoofSystem(
       // Left slope ceiling around skylight opening
       [ptUnder(inMinX, inFrontZ), ptUnder(ridgeX, inFrontZ), ptUnder(ridgeX, winZ1), ptUnder(inMinX, winZ1)],
       [ptUnder(inMinX, winZ0), ptUnder(ridgeX, winZ0), ptUnder(ridgeX, inRearZ), ptUnder(inMinX, inRearZ)],
-      [ptUnder(inMinX, winZ1), ptUnder(winX0, winZ1), ptUnder(winX0, winZ0), ptUnder(inMinX, winZ0)],
+      [ptUnder(inMinX, winZ1), ptUnder(ceilWinX0, winZ1), ptUnder(ceilWinX0, winZ0), ptUnder(inMinX, winZ0)],
       [ptUnder(ceilWinX1, winZ1), ptUnder(ridgeX, winZ1), ptUnder(ridgeX, winZ0), ptUnder(ceilWinX1, winZ0)],
       // Right Dwarskap front & rear wings
       [ptUnder(ridgeX, inFrontZ), ptUnder(inMaxX, inFrontZ), ptUnder(inMaxX, kielFrontZ), ptUnder(ridgeX, nbRidgeZ)],
@@ -4732,7 +4739,7 @@ function buildPitchedRoofSystem(
     );
 
     // Right party-wall line closure (X = inMaxX following Dwarskap/Kielkeper/Langskap contour, +X outward)
-    const rightZBreaks = [inFrontZ, kielFrontZ, nbRidgeZ, kielRearZ, inRearZ];
+    const rightZBreaks = [inFrontZ, kielFrontZ, nbRidgeZ + outerRun, nbRidgeZ, nbRidgeZ - outerRun, kielRearZ, inRearZ];
     for (let i = 0; i < rightZBreaks.length - 1; i++) {
       const z0 = rightZBreaks[i];
       const z1 = rightZBreaks[i + 1];
@@ -4749,7 +4756,29 @@ function buildPitchedRoofSystem(
 
     const mergedCeil = mergeGeometries(ceilGeos, false);
     ceilGeos.forEach((g) => g.dispose());
-    const ceilMesh = new THREE.Mesh(mergedCeil, getMat('interior_wall_plaster'));
+    // Unfinished green-brown sheathing (§11.1). Approximate 1.20 m panel
+    // courses running up each pitch, with a narrow joint across the repeat.
+    const lining = getMat('attic_roof_board');
+    const strip = new Uint8Array(512 * 4).fill(255);
+    strip.set([165, 165, 165, 255]);
+    const seams = new THREE.DataTexture(strip, 512, 1);
+    seams.wrapS = THREE.RepeatWrapping;
+    seams.magFilter = THREE.LinearFilter;
+    seams.minFilter = THREE.LinearMipmapLinearFilter;
+    seams.generateMipmaps = true;
+    seams.needsUpdate = true;
+    lining.map = seams;
+    const vertices = mergedCeil.getAttribute('position');
+    const normals = mergedCeil.getAttribute('normal');
+    const uv = new THREE.BufferAttribute(new Float32Array(vertices.count * 2), 2);
+    for (let i = 0; i < vertices.count; i++) {
+      const alongRidge = Math.abs(normals.getX(i)) > Math.abs(normals.getZ(i))
+        ? vertices.getZ(i) - nbRidgeZ : vertices.getX(i) - ridgeX;
+      uv.setXY(i, alongRidge / 1.20, 0.5);
+    }
+    mergedCeil.setAttribute('uv', uv);
+    const ceilMesh = new THREE.Mesh(mergedCeil, lining);
+    ceilMesh.name = 'sf_roof_lining';
     ceilMesh.castShadow = false;
     ceilMesh.receiveShadow = true;
     roofGroup.add(ceilMesh);

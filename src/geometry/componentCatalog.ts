@@ -2669,7 +2669,7 @@ export function instantiateFirstFloorStairwellBalustrade3D(
  * Matches Verkooptekening VK-06, Tekening woonwensen 55.3, and Technische omschrijving §14.1 & §18:
  * - Right side of the Zolder stairwell is enclosed by the 12.5 cm Overloop wall (`sf_int_overloop_right`).
  * - Encloses both open fall edges on the Zolder Overloop:
- *   1. Rear stairwell span from left 1.00 m knieschot (X = 0.720 m) across to corner post (X = 2.090 m),
+ *   1. Rear stairwell span from left 1.00 m knieschot (X = 0.837 m) across to corner post (X = 2.090 m),
  *      flush on the Overloop oak floor (Z = -4.810..-4.870 m) and clear below the sloped roof underside.
  *   2. Exit pocket cheek along X = 2.090 m from the corner post to the top-step exit edge (Z = -5.160 m).
  */
@@ -2690,19 +2690,19 @@ export function instantiateSecondFloorStairwellBalustrade3D(
   const rearCenterZ = -4.838; // front face of 5.6 cm handrail sits flush at stairwell edge Z = -4.810 m
 
   // ---------------------------------------------------------------------------
-  // 1. REAR STAIRWELL BALUSTRADE (Z = -4.838 m, X = 0.720..2.090 m)
-  //    Left wall cleat sits flush against left knieschot (X = 0.720 m, top +0.990 m clear under roof +0.996 m)
+  // 1. REAR STAIRWELL BALUSTRADE (Z = -4.838 m, X = 0.837..2.090 m)
+  //    Left wall cleat sits flush against left knieschot (X = 0.837 m, top +0.990 m clear under roof +1.001 m)
   //    and 100% on top of the Overloop oak floor (Z = -4.870..-4.810 m).
   // ---------------------------------------------------------------------------
   const wallCleatW = 0.038;
   const wallCleatD = 0.060;
   addNewelPost(
-    0.720 + wallCleatW / 2,
+    0.837 + wallCleatW / 2,
     -4.810 - wallCleatD / 2,
     wallCleatW,
     wallCleatD,
     baseY,
-    baseY + 0.990, // +6.690 m: aligns with 1.00 m knieschot & clears sloped roof underside (+6.696 m)
+    baseY + 0.990, // +6.690 m: aligns with 1.00 m knieschot & clears sloped roof underside (+6.701 m)
     false
   );
 
@@ -2714,7 +2714,7 @@ export function instantiateSecondFloorStairwellBalustrade3D(
     baseY - HOUSE_DIMENSIONS.floorSlabThickness.metres, baseY, false);
   addNewelPost(2.090, (frontPostZ + rearPostZ) / 2, stairPostSize, frontPostZ - rearPostZ,
     baseY, postTopY, true);
-  addHorizontalRun('x', rearCenterZ, 0.720 + wallCleatW, 2.090 - stairPostHalf, 12);
+  addHorizontalRun('x', rearCenterZ, 0.837 + wallCleatW, 2.090 - stairPostHalf, 12);
 
   // ---------------------------------------------------------------------------
   // 2. EXIT POCKET CHEEK BALUSTRADE (X = 2.090 m, Z = -4.838..-5.160 m)

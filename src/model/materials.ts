@@ -12,6 +12,7 @@ export type MaterialId =
   | 'exterior_brick_plinth'
   | 'exterior_arch_brick'
   | 'exterior_arch_brick_infill'
+  | 'attic_roof_board'
   | 'interior_wall_plaster'
   | 'wall_tile_bathroom'
   | 'floor_living_oak'
@@ -134,6 +135,12 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     metalness: SHARED_TERRACOTTA_BRICK.metalness,
   },
 
+  attic_roof_board: {
+    colorDay: '#a29a77',
+    colorNight: '#857e62',
+    roughness: 0.94,
+    metalness: 0,
+  },
   // Interior Walls (Warm powdery off-white plaster)
   interior_wall_plaster: {
     colorDay: '#f7f5f1',
