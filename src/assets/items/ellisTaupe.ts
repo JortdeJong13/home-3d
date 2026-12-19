@@ -26,11 +26,11 @@ function linenWeave() {
 export function ellisTaupe(open: boolean): AssetPrefabDefinition {
   return {
     prefabId: open ? 'ellis_taupe_open' : 'ellis_taupe',
-    defaultLabel: 'Kwantum Ellis Taupe · wavegordijn',
+    defaultLabel: 'Kwantum Ellis Taupe · dubbele plooi',
     defaultDimensions: {
-      width: cm(open ? 390 : 300, 'assumed', 'Rail inclusief ruimte naast het kozijn'),
+      width: cm(open ? 400 : 320, 'assumed', 'Kozijn plus 30 cm per kant'),
       height: cm(259, 'calculated', 'Plafondhoogte min 1 cm vloerspeling'),
-      depth: cm(18, 'assumed', '11 cm wandafstand plus 7 cm halve waveplooi'),
+      depth: cm(18, 'assumed', '11 cm wandafstand plus 7 cm plooidiepte'),
     },
     build3D({ width, height, depth, getMat }) {
       const group = new THREE.Group();
@@ -56,17 +56,30 @@ export function ellisTaupe(open: boolean): AssetPrefabDefinition {
         transparent: true, opacity: .94, depthWrite: false, side: THREE.DoubleSide,
       });
       const span = open ? .72 : width / 2;
-      const waves = Math.round(width / 2 / .24);
-      const drop = height - .016;
+      const pleats = Math.round(width / 2 / .125);
+      // Dense rows at the heading capture the turned edge and the pinch 10 cm down.
+      const rows = [0, .003, .008, .015, .04, .075, .094, .10, .106, .12, .15, .20, .28, .40, .58, .85, 1.2, 1.7, 2.1, height];
+      const segments = pleats * 32;
       for (const side of [-1, 1]) {
-        const cloth = new THREE.PlaneGeometry(span, drop, waves * 24, 16);
+        const cloth = new THREE.PlaneGeometry(span, height, segments, rows.length - 1);
         const { position, uv } = cloth.attributes;
         for (let i = 0; i < position.count; i++) {
-          const u = uv.getX(i), v = uv.getY(i);
-          const phase = u * waves * Math.PI * 2;
-          const fold = Math.sin(phase + .16 * (1 - v) * Math.sin(phase / 2));
-          position.setXYZ(i, side * (width / 2 - span * u), v * drop, railZ + fold * .07);
-          uv.setXY(i, u * width / 2 / .016, v * drop / .016);
+          const u = (i % (segments + 1)) / segments;
+          const down = rows[Math.floor(i / (segments + 1))];
+          const cycle = u * pleats;
+          const t = cycle % 1 - .5;
+          const pinch = Math.exp(-(((down - .10) / .028) ** 2));
+          const gather = 1 - THREE.MathUtils.smoothstep(down, .11, .38);
+          // Two narrow ridges meet at the stitch, then fan into a soft full fold.
+          const spacing = .094 - .054 * pinch;
+          const ridge = Math.exp(-(((Math.abs(t) - spacing) / .055) ** 2));
+          const heading = .017 + (.044 - .014 * pinch) * ridge;
+          const phase = cycle * Math.PI * 2;
+          const drape = -.07 * Math.cos(phase + .13 * Math.sin(phase / 2) * down / height);
+          const projection = THREE.MathUtils.lerp(drape, heading, gather);
+          const lift = .006 * ridge * Math.max(0, 1 - down / .04);
+          position.setXYZ(i, side * (width / 2 - span * u), height - .006 - down + lift + .006 * down / height, railZ - projection);
+          uv.setXY(i, u * width / 2 / .016, (height - down) / .016);
         }
         cloth.computeVertexNormals();
         const panel = new THREE.Mesh(cloth, fabric);
