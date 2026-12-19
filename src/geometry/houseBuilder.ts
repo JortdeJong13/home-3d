@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
+  ATTIC_GABLE,
   HOUSE_DIMENSIONS,
   WallSpec,
   RoomFloorSpec,
@@ -3358,6 +3359,44 @@ function buildClippedWallPrismGeometry(
   return geo;
 }
 
+// Local +U runs rear to front, +Z points into bnr. 55. The two faces
+// meet the Langskap at different distances from the ridge, forming diagonal folds.
+function buildAtticPartyWall(wall: WallSpec, length: number, bottom: number) {
+  const { offsetAlongWall: ridge, peakHeight } = wall.gablePeak!;
+  const half = wall.thickness / 2;
+  const gableSlope = (ATTIC_GABLE.peak - ATTIC_GABLE.eaves) / ATTIC_GABLE.rightRun;
+  const roofSlope = (ROOF_SPEC.yRidge - ROOF_SPEC.yEavesTop) /
+    (ROOF_SPEC.nbFrontEavesZ - ROOF_SPEC.nbRidgeZ);
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const z of [-half, half]) {
+    const endHeight = wall.height + (half + z) * gableSlope;
+    const run = (peakHeight - endHeight) / roofSlope;
+    for (const [u, h] of [[0, endHeight], [ridge - run, endHeight], [ridge, peakHeight],
+                          [ridge + run, endHeight], [length, endHeight]]) {
+      positions.push(u, bottom, z, u, h, z);
+    }
+  }
+  const quad = (a: number, b: number, c: number, d: number) =>
+    indices.push(a, b, c, a, c, d);
+  const stride = positions.length / 6;
+  for (let a = 0; a < stride - 2; a += 2) {
+    const b = a + stride;
+    quad(a, a + 1, a + 3, a + 2); // neighbour
+    quad(b, b + 2, b + 3, b + 1); // attic
+    quad(a + 1, b + 1, b + 3, a + 3); // top
+    quad(a, a + 2, b + 2, b); // underside
+  }
+  quad(0, stride, stride + 1, 1);
+  quad(stride - 2, stride - 1, 2 * stride - 1, 2 * stride - 2);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  const flat = geometry.toNonIndexed();
+  flat.computeVertexNormals();
+  return flat;
+}
+
 /**
  * Build a wall (rectangular, roof-clipped trapezoidal, or gable-peaked) with exact openings
  * resolved from the centralized `OPENING_PREFABS` catalog (`src/geometry/componentCatalog.ts`).
@@ -3471,7 +3510,9 @@ function buildWallWithOpenings(
   }
 
   let baseWallGeo: THREE.BufferGeometry;
-  if (wall.oneSidedExteriorOnly) {
+  if (wall.id === 'sf_wall_party_zolder') {
+    baseWallGeo = buildAtticPartyWall(wall, length, bottomY);
+  } else if (wall.oneSidedExteriorOnly) {
     const faceGeo = new THREE.ShapeGeometry(shape);
     faceGeo.translate(0, 0, wall.thickness / 2);
     baseWallGeo = faceGeo;

@@ -212,6 +212,8 @@ export interface RoomFloorSpec {
   source: string;
 }
 
+export const ATTIC_GABLE = { eaves: 0.42, peak: 5.08, rightRun: 2.885 } as const;
+
 /**
  * Complete Architectural Wall Definitions for Bouwnummer 55 (+ Attached Neighbour 56 Context)
  *
@@ -959,10 +961,10 @@ export function getHouseWalls(): WallSpec[] {
       end: [5.87, -0.20],
       thickness: 0.40,
       baseY: Y2,
-      height: 0.42,
+      height: ATTIC_GABLE.eaves,
       gablePeak: {
         offsetAlongWall: 2.985,
-        peakHeight: 5.08, // Outer brick leaf rises cleanly to 10.78 m (2 cm under the 10 cm roof tile shell)
+        peakHeight: ATTIC_GABLE.peak, // Outer brick leaf rises cleanly to 10.78 m (2 cm under the 10 cm roof tile shell)
       },
       exteriorMaterial: 'exterior_brick_main',
       interiorMaterial: 'interior_wall_plaster',
@@ -990,10 +992,10 @@ export function getHouseWalls(): WallSpec[] {
       end: [0.00, -10.26],
       thickness: 0.40,
       baseY: Y2,
-      height: 0.42,
+      height: ATTIC_GABLE.eaves,
       gablePeak: {
-        offsetAlongWall: 2.885,
-        peakHeight: 5.08, // Outer brick leaf rises cleanly to 10.78 m (2 cm under the 10 cm roof tile shell)
+        offsetAlongWall: ATTIC_GABLE.rightRun,
+        peakHeight: ATTIC_GABLE.peak, // Outer brick leaf rises cleanly to 10.78 m (2 cm under the 10 cm roof tile shell)
       },
       exteriorMaterial: 'exterior_brick_main',
       interiorMaterial: 'interior_wall_plaster',
@@ -1007,7 +1009,7 @@ export function getHouseWalls(): WallSpec[] {
           id: 'sf_win_rear_slot',
           prefabId: 'window_gable_slot',
           label: 'Topgevelraam Achterzijde Zolder (35 × 145 cm)',
-          offsetAlongWall: 2.885,
+          offsetAlongWall: ATTIC_GABLE.rightRun,
           hasExteriorSill: false, // VK-06 shows the rear rollaag above this window, without a red sill below
           brickTrimOverride: 'top_rollaag',
         },
@@ -1145,7 +1147,7 @@ export function getHouseWalls(): WallSpec[] {
     },
 
     // 4. Right Shared Party Wall on Zolder (30 cm dik, X = 5.72 m, Z: -10.06 -> -0.40 m, length = 9.66 m)
-    // Pointy gable profile matching the intersecting Langskap underside (0.04 m at Z=-0.40/-10.06 -> 1.50 m at knieschot -> 4.54 m peak at Z=-5.23 m)!
+    // The sloping gable ends continue across the party wall until they meet the Langskap underside.
     {
       id: 'sf_wall_party_zolder',
       label: 'Woningscheidende Wand met Buren (Zolder — 30 cm dik, Puntgevel onder Kap)',
@@ -1154,7 +1156,7 @@ export function getHouseWalls(): WallSpec[] {
       end: [5.72, -0.40],
       thickness: 0.30,
       baseY: Y2,
-      height: 0.04,
+      height: ATTIC_GABLE.eaves,
       gablePeak: {
         offsetAlongWall: 4.83,
         peakHeight: 4.54, // Matches getZolderRoofUndersideY(5.72, -5.23) - Y2 = 10.24 - 5.70 = 4.54 m

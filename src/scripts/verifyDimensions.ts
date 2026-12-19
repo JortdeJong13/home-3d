@@ -449,6 +449,28 @@ const getBoundsById = (id: string) => {
   const target = id.startsWith('stair_') ? entry.mesh.parent! : entry.mesh;
   return new THREE.Box3().setFromObject(target);
 };
+// Probe the actual top faces just inside both gable joints and beyond the folds.
+const atticPartyMesh = house.meshRegistry.find(e => e.mesh.userData.id === 'sf_wall_party_zolder')!.mesh;
+for (const side of ['front', 'rear']) {
+  const gable = house.meshRegistry.find(e => e.mesh.userData.id === `sf_wall_${side}_gable`)!.mesh;
+  for (const x of [5.571, 5.72, 5.869]) {
+    const topAt = (mesh: THREE.Object3D, z: number) => {
+      const ray = new THREE.Raycaster(new THREE.Vector3(x, 12, z), new THREE.Vector3(0, -1, 0));
+      const hit = ray.intersectObject(mesh, true)[0];
+      if (!hit) throw new Error(`Missing attic wall at X=${x}, Z=${z}`);
+      return hit.point.y;
+    };
+    const joint = side === 'front' ? -0.40 : -10.06;
+    const inward = side === 'front' ? -1 : 1;
+    const endY = topAt(gable.parent!, joint - inward * 0.001);
+    for (const depth of [0.001, 0.6, 1.57]) {
+      const z = joint + inward * depth;
+      assertClose(topAt(atticPartyMesh, z), Math.max(endY, getZolderRoofUndersideY(x, z)),
+        0.0001, `Attic party wall follows ${side} gable and roof at X=${x}, Z=${z}`);
+    }
+  }
+}
+
 const stairGfBox = getBoundsById('stair_gf_to_ff');
 const stairFfBox = getBoundsById('stair_ff_to_sf');
 assertClose(stairGfBox.min.x, 0.408, 0.002, 'Ground->1st stair left edge aligns to Hal plaster face (0.408 m)');
