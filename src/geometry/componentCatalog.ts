@@ -2372,7 +2372,7 @@ export function instantiateWhiteDoubleTurnStaircase3D(
         dimensionsLabel: `${Math.round(width * 1000)} × ${heightLabel} mm`,
       });
       const pull = new THREE.Mesh(pullGeometry, whiteTreadMat);
-      pull.position.set(sign * (width - 0.055), Math.min(1, height - 0.14), -0.027);
+      pull.position.set(sign * (width - 0.055), 1, -0.027);
       pull.castShadow = pull.receiveShadow = true;
       pivot.add(pull);
       for (const offset of [-0.048, 0.048]) {
