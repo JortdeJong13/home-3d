@@ -2866,6 +2866,18 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     `  ✓ Verified anthracite stone thresholds (Toilet & Badkamer) and B11a HWA downspout`
   );
 
+  const rugBox = getCombinedBox('gf_rug_woonkamer');
+  const tileBox = getCombinedBox('room_gf_woonkamer_front');
+  assertClose(rugBox.min.y, tileBox.max.y, 0.0001, 'Living room rug rests on finished tile');
+  assertClose(rugBox.max.y - tileBox.max.y, 0.010, 0.0001, 'Full rug thickness above tile');
+  for (const { mesh, materialId } of house.meshRegistry) {
+    if (materialId !== 'floor_ground_tile') continue;
+    const tile = mesh.material as THREE.Material;
+    if (tile.polygonOffset && tile.polygonOffsetFactor < 0) {
+      throw new Error('Ground tile slope bias can hide the rug at oblique camera angles');
+    }
+  }
+
   // 18g. Verify Recessed Entrance Mat over Hal Kruipluik behind front door (80 × 60 cm, 15 cm setback from door wall)
   const matBox = getCombinedBox('gf_hal_schoonloopmat');
   assertClose(matBox.min.x, 0.558, 0.001, 'Recessed entrance mat left edge set back 15 cm from Hal plaster (X = 0.558 m)');

@@ -170,6 +170,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_rug_woonkamer',
     prefabId: livingRoomRug.prefabId,
     floor: 'ground',
+    elevationOffsetY: 0.005, // Top of the finished tile.
     positionXZ: [
       sofaLeftX + rugInset + livingRoomRug.defaultDimensions.depth.metres / 2,
       sofaBackZ - rugInset - livingRoomRug.defaultDimensions.width.metres / 2,
