@@ -1,5 +1,6 @@
 import { blanketBasket } from './items/blanketBasket';
 import { livingRoomRug } from './items/livingRoomRug';
+import { amberFloorLamp } from './items/amberFloorLamp';
 import { avaSofa } from './items/avaSofa';
 import { lgOled55G5 } from './items/lgOled55G5';
 import { AssetPrefabDefinition, PlacedAssetSpec } from './assetTypes';
@@ -92,6 +93,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   rain_pipe_hwa_collector: rainPipeHwaCollectorPrefab,
   rain_pipe_hwa_section: rainPipeHwaSectionPrefab,
   [blanketBasket.prefabId]: blanketBasket,
+  [amberFloorLamp.prefabId]: amberFloorLamp,
   [avaSofa.prefabId]: avaSofa,
   [livingRoomRug.prefabId]: livingRoomRug,
   [lgOled55G5.prefabId]: lgOled55G5,
@@ -187,6 +189,15 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 180,
     provenance: 'assumed',
     source: 'Voor de tv aan de trapwand, 60 cm vrij langs voorgevel en linkerzijgevel.',
+  },
+  {
+    id: 'gf_vloerlamp_woonkamer',
+    prefabId: amberFloorLamp.prefabId,
+    floor: 'ground',
+    positionXZ: [sofaLeftX - 0.30, sofaBackZ + 0.30],
+    rotationDeg: 135,
+    provenance: 'assumed',
+    source: 'In de hoek achter de bank, 30 cm uit de voorgevel en de linkerzijgevel.',
   },
   {
     id: 'gf_blanket_basket',
