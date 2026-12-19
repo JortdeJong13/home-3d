@@ -59,6 +59,7 @@ import { swivelChairLeaBronzePrefab } from './items/swivelChairLeaBronze';
 import { wardrobePaxHasvikPrefab } from './items/wardrobePaxHasvik';
 import { dresserMalagaOakPrefab } from './items/dresserMalagaOak';
 import { floorLampAllanGreyPrefab } from './items/floorLampAllanGrey';
+import { fiddleLeafFig } from './items/fiddleLeafFig';
 import { indoorPlantFicusPrefab } from './items/indoorPlantFicus';
 import {
   solarPanelAikoPrefab,
@@ -143,6 +144,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   wardrobe_pax_hasvik_200: wardrobePaxHasvikPrefab,
   dresser_malaga_oak: dresserMalagaOakPrefab,
   floor_lamp_allan_grey: floorLampAllanGreyPrefab,
+  [fiddleLeafFig.prefabId]: fiddleLeafFig,
   indoor_plant_ficus_elastica: indoorPlantFicusPrefab,
   solar_panel_aiko_475: solarPanelAikoPrefab,
   solar_mounting_rack_5x2: solarMountingRackPrefab,
@@ -199,6 +201,14 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 135,
     provenance: 'assumed',
     source: 'In de hoek achter de bank, 30 cm uit de voorgevel en de linkerzijgevel.',
+  },
+  {
+    id: 'gf_ficus_woonkamer',
+    prefabId: fiddleLeafFig.prefabId,
+    floor: 'ground',
+    positionXZ: [5.06, -0.89],
+    provenance: 'assumed',
+    source: 'Rechtervoorhoek van de woonkamer bij de dubbele wandcontactdoos.',
   },
   {
     id: 'gf_blanket_basket',
