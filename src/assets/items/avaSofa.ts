@@ -169,11 +169,11 @@ export const avaSofa: AssetPrefabDefinition = {
     shell.moveTo(-.87, -.765);
     shell.quadraticCurveTo(0, -.85, .87, -.765);
     shell.bezierCurveTo(1.43, -.765, 1.43, -.29, 1.29, .035);
-    shell.bezierCurveTo(1.25, .12, 1.19, .08, 1.21, -.015);
-    shell.bezierCurveTo(1.32, -.45, 1.23, -.682, .84, -.682);
+    shell.bezierCurveTo(1.25, .12, 1.225, .08, 1.245, -.015);
+    shell.bezierCurveTo(1.35, -.45, 1.23, -.682, .84, -.682);
     shell.quadraticCurveTo(0, -.703, -.84, -.682);
-    shell.bezierCurveTo(-1.23, -.682, -1.32, -.45, -1.21, -.015);
-    shell.bezierCurveTo(-1.19, .08, -1.25, .12, -1.29, .035);
+    shell.bezierCurveTo(-1.23, -.682, -1.35, -.45, -1.245, -.015);
+    shell.bezierCurveTo(-1.225, .08, -1.25, .12, -1.29, .035);
     shell.bezierCurveTo(-1.43, -.29, -1.43, -.765, -.87, -.765);
     upholstery(shell, true);
 
