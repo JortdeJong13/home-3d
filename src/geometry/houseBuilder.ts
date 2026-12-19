@@ -767,7 +767,7 @@ void main() {`
         ? firstGroup
         : secondGroup;
 
-    buildWallWithOpenings(wall, targetGroup, getMat, registerMesh, doorManager);
+    buildWallWithOpenings(wall, targetGroup, firstGroup, getMat, registerMesh, doorManager);
   }
 
   // Stepped brick corbels ("uitgemetselde gootklossen") at front-left & rear-left gable corners supporting the bakgoot
@@ -3453,6 +3453,7 @@ function buildAtticPartyWall(wall: WallSpec, length: number, bottom: number) {
 function buildWallWithOpenings(
   wall: WallSpec,
   targetGroup: THREE.Group,
+  firstGroup: THREE.Group,
   getMat: (id: MaterialId) => THREE.MeshStandardMaterial,
   registerMesh: RegisterMeshFn,
   doorManager?: InteractiveDoorManager
@@ -3576,7 +3577,8 @@ function buildWallWithOpenings(
         wall.floor,
         getMat,
         registerMesh,
-        (door) => doorManager?.register(door)
+        (door) => doorManager?.register(door),
+        { group: firstGroup, height: wall.height - resolved.sillHeight }
       );
     }
   }

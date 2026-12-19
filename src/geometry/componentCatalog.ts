@@ -16,6 +16,7 @@ import { InteractiveDoor } from '../viewer/interactiveDoors';
 import {
   ENTRANCE_HEIGHT,
   buildDecorativeBrickArchMeshes,
+  splitArchMesh,
   buildDoorLeafWithVisionCutout,
   createBrushedSteelLeverHandle,
 } from '../assets/items/frontDoorArch';
@@ -776,7 +777,8 @@ export function instantiateOpeningPrefab3D(
     cast?: boolean,
     receive?: boolean
   ) => THREE.Mesh,
-  onRegisterDoor?: (door: InteractiveDoor) => void
+  onRegisterDoor?: (door: InteractiveDoor) => void,
+  upperArch?: { group: THREE.Group; height: number }
 ) {
   const group = new THREE.Group();
   group.position.set(op.offsetAlongWall, op.sillHeight + op.height / 2, 0);
@@ -1051,22 +1053,25 @@ export function instantiateOpeningPrefab3D(
     const archResult = buildDecorativeBrickArchMeshes(getMat, 0.076, 0.044);
     archResult.group.position.set(0.13, -op.height / 2, wallThickness / 2 - 0.002);
 
-    registerMesh(archResult.outerBorderMesh, 'exterior_arch_brick', {
-      id: `${op.id}_arch_border`,
-      label: 'Decoratieve Gemetselde Boog (Rollaag)',
-      dimensionsLabel: '1.50 × 3.15 m (Asymmetrisch Portaal)',
-      provenance: op.provenance,
-      source: op.source,
-      floor,
-    });
-    registerMesh(archResult.recessedInfillMesh, 'exterior_arch_brick', {
-      id: `${op.id}_arch_infill`,
-      label: 'Gemetseld Boogveld & Rechter Penant',
-      dimensionsLabel: 'Verdiept metselwerk (1.6 cm terugliggend)',
-      provenance: op.provenance,
-      source: op.source,
-      floor,
-    });
+    const upper = wallContainer.clone(false);
+    upper.translateX(group.position.x + archResult.group.position.x);
+    upper.translateY(op.sillHeight);
+    upper.translateZ(archResult.group.position.z);
+    if (upperArch) upperArch.group.add(upper);
+
+    for (const [mesh, part, label, dimensionsLabel] of [
+      [archResult.outerBorderMesh, 'border', 'Decoratieve Gemetselde Boog (Rollaag)', '1.50 × 3.15 m (Asymmetrisch Portaal)'],
+      [archResult.recessedInfillMesh, 'infill', 'Gemetseld Boogveld & Rechter Penant', 'Verdiept metselwerk (1.6 cm terugliggend)'],
+    ] as const) {
+      const id = `${op.id}_arch_${part}`;
+      const meta = { label, dimensionsLabel, provenance: op.provenance, source: op.source };
+      if (upperArch) {
+        const top = splitArchMesh(mesh, upperArch.height);
+        upper.add(top);
+        registerMesh(top, 'exterior_arch_brick', { ...meta, id: `${id}_upper`, floor: 'first' });
+      }
+      registerMesh(mesh, 'exterior_arch_brick', { ...meta, id, floor });
+    }
     group.add(archResult.group);
   }
 

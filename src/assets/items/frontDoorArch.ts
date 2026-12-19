@@ -18,6 +18,49 @@ export interface BrickArchBuildResult {
   recessedInfillMesh: THREE.Mesh;
 }
 
+// Clip the merged, non-indexed triangles while preserving UVs, normals and brick colours.
+export function splitArchMesh(mesh: THREE.Mesh, height: number): THREE.Mesh {
+  const source = mesh.geometry;
+  const attributes = Object.entries(source.attributes);
+  const clip = (upper: boolean) => {
+    const buffers = attributes.map(() => [] as number[]);
+    const emit = ([a, b, t]: number[]) => {
+      attributes.forEach(([, attr], k) => {
+        for (let c = 0; c < attr.itemSize; c++) {
+          buffers[k].push(THREE.MathUtils.lerp(attr.getComponent(a, c), attr.getComponent(b, c), t));
+        }
+      });
+    };
+    const position = source.attributes.position;
+    for (let i = 0; i < position.count; i += 3) {
+      const polygon: number[][] = [];
+      for (let j = 0; j < 3; j++) {
+        const a = i + j;
+        const b = i + (j + 1) % 3;
+        const da = position.getY(a) - height;
+        const db = position.getY(b) - height;
+        if (upper ? da >= 0 : da <= 0) polygon.push([a, a, 0]);
+        if (da * db < 0) polygon.push([a, b, da / (da - db)]);
+      }
+      for (let j = 2; j < polygon.length; j++) {
+        emit(polygon[0]);
+        emit(polygon[j - 1]);
+        emit(polygon[j]);
+      }
+    }
+    const result = new THREE.BufferGeometry();
+    attributes.forEach(([name, attr], k) => {
+      result.setAttribute(name, new THREE.Float32BufferAttribute(buffers[k], attr.itemSize));
+    });
+    return result;
+  };
+  const top = mesh.clone();
+  top.geometry = clip(true);
+  mesh.geometry = clip(false);
+  source.dispose();
+  return top;
+}
+
 /**
  * Shared procedural builder for the asymmetrical red-brick entrance portal.
  *

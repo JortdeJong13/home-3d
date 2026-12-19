@@ -2051,7 +2051,12 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   const garage = bounds('gf_door_berging_front', 'door_exterior_sage');
   assertClose(garage.max.y, 2.35, 0.001, 'Garage opening follows VK-06 elevation estimate');
   assertClose(garage.min.z, -7.578, 0.001, 'Kanteldeur in relocated front wall');
-  const arch = bounds('gf_door_entrance_arch_border', 'exterior_arch_brick');
+  for (const part of ['border', 'infill']) {
+    const id = `gf_door_entrance_arch_${part}`;
+    assertClose(bounds(id, 'exterior_arch_brick').max.y, 2.60, 0.0001, 'Entrance at ground wall top');
+    assertClose(bounds(id + '_upper', 'exterior_arch_brick').min.y, 2.60, 0.0001, 'Entrance at first wall base');
+  }
+  const arch = bounds('gf_door_entrance_arch_border_upper', 'exterior_arch_brick');
   assertClose(arch.max.y, 3.15, 0.005, 'Front arch follows estimated entrance head + radius');
   const beam = house.root.getObjectByName('berging_balk_10');
   if (!beam || new THREE.Box3().setFromObject(beam).min.y <= garage.max.y) {
