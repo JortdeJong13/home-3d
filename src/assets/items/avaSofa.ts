@@ -102,7 +102,7 @@ export const avaSofa: AssetPrefabDefinition = {
     // perimeter so the inflated faces turn smoothly into the narrow edge.
     const welt = new THREE.MeshStandardMaterial({ color: 0xd5ccbe, roughness: .93 });
     function pillow(name: string, w: number, h: number, d: number, x: number,
-      z: number, yaw: number, tilt: number, phase: number) {
+      z: number, yaw: number, tilt: number, phase: number, corner = 0, backEnd = 0) {
       const n = 36;
       const vertices: number[] = [];
       const faces: number[] = [];
@@ -115,11 +115,16 @@ export const avaSofa: AssetPrefabDefinition = {
         // radiating from the stitching. Vary their positions between cushions.
         const fold = .009 * Math.sin(24 * u + 5 * v + phase) * Math.exp(-7 * b)
           + .007 * Math.sin(19 * v - 4 * u + phase) * Math.exp(-8 * a);
-        const px = w / 2 * u * (1 - .042 * b - .026 * (1 - v) / 2);
+        const wrap = THREE.MathUtils.smoothstep(backEnd * u, .35, 1);
+        const px = backEnd * .138 * wrap + w / 2 * u * (1 - .042 * b - .026 * (1 - v) / 2);
         const py = h / 2 * v - .019 * a * (v + 1) / 2 + .005 * u * Math.sin(phase);
-        const pz = .009 * Math.sin(3 * u + phase) * v + .013 * b
+        // Fill the rear of the arm cushion towards the curved corner.
+        // Leave the contact face and perimeter seam shared by both panels.
+        const padding = corner && side < 0
+          ? loft * (.075 + .064 * THREE.MathUtils.smoothstep(-corner * u, -.65, .6)) : 0;
+        const pz = -.049 * wrap - (side < 0 ? .08 * wrap * loft : 0) - padding + .009 * Math.sin(3 * u + phase) * v + .013 * b
           + side * (d / 2 * loft + fold * Math.min(1, loft * 5));
-        return new THREE.Vector3(px, py, pz);
+        return new THREE.Vector3(px + corner * .46 * padding, py, pz);
       }
       for (const side of [1, -1]) {
         const start = vertices.length / 3;
@@ -213,7 +218,11 @@ export const avaSofa: AssetPrefabDefinition = {
     chaise.moveTo(.41, -.633);
     chaise.lineTo(.41, .12);
     chaise.bezierCurveTo(.41, .22, .39, .29, .39, .415);
-    chaise.absellipse(.80, .415, .41, .39, Math.PI, 0, true, 0);
+    // Explicit shared endpoints avoid a nearly zero-length connector from
+    // the ellipse start, which folds the extruded bevel back on itself.
+    const k = 4 * (Math.SQRT2 - 1) / 3;
+    chaise.bezierCurveTo(.39, .415 + k * .39, .80 - k * .41, .805, .80, .805);
+    chaise.bezierCurveTo(.80 + k * .41, .805, 1.21, .415 + k * .39, 1.21, .415);
     chaise.bezierCurveTo(1.21, .22, 1.21, .08, 1.23, -.08);
     chaise.bezierCurveTo(1.32, -.48, 1.16, -.633, .84, -.633);
     chaise.closePath();
@@ -221,10 +230,10 @@ export const avaSofa: AssetPrefabDefinition = {
 
     pillow('Rug midden', .714, .406, .245, 0, -.532, 0, -.21, 1);
     for (const side of [-1, 1]) {
-      pillow('Rug ' + side, .679, .406, .24, side * .695, -.514, -side * .085, -.22, side * 2);
+      pillow('Rug ' + side, .679, .406, .24, side * .695, -.514, -side * .085, -.22, side * 2, 0, side);
       // Both side pillows lean against the arm in the same local plane.
       const yaw = -side * 1.08;
-      pillow('Arm ' + side, .434, .383, .139, side * 1.144, -.249, yaw, -.41, side);
+      pillow('Arm ' + side, .434, .383, .139, side * 1.144, -.249, yaw, -.41, side, side);
       pillow('Voor ' + side, .382, .368, .16, side * 1.003, -.148, yaw, -.41, side * 3);
     }
     for (const [x, z] of [[-1.06, -.62], [-1.10, .03], [.23, .03], [.23, -.74],
