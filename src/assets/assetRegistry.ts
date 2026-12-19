@@ -88,8 +88,7 @@ import { cm } from '../model/units';
  * 3. Add its placement(s) to `PLACED_ASSETS` below.
  */
 export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
-  ellis_taupe: ellisTaupe(false),
-  ellis_taupe_open: ellisTaupe(true),
+  ellis_taupe: ellisTaupe(),
   front_entrance_portal: frontDoorArchPrefab,
   standard_interior_door: standardInteriorDoorPrefab,
   heat_pump_outdoor: heatPumpOutdoorPrefab,
@@ -185,7 +184,8 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     elevationOffsetY: 0.01, provenance: 'assumed', source: ellisSource,
   },
   {
-    id: 'gf_ellis_garden', prefabId: 'ellis_taupe_open', floor: 'ground',
+    id: 'gf_ellis_garden', prefabId: 'ellis_taupe', floor: 'ground',
+    dimensionsOverride: { width: m(4, 'assumed', 'Tuindeuren plus 30 cm per kant') },
     label: 'Ellis Taupe · tuindeuren', positionXZ: [2.94, -12.37], rotationDeg: 180,
     elevationOffsetY: 0.01, provenance: 'assumed', source: ellisSource,
   },

@@ -21,6 +21,7 @@ export interface InteractiveDoorSlide {
 }
 
 export interface InteractiveDoor {
+  clickOnly?: boolean;
   id: string;
   label: string;
   floor: FloorLayerId;
@@ -128,7 +129,7 @@ export class InteractiveDoorManager {
     let moved = false;
 
     for (const door of this.doors) {
-      const wantOpen = door.isHovered || door.isPinned;
+      const wantOpen = door.isPinned || (!door.clickOnly && door.isHovered);
 
       for (const pivot of door.pivots) {
         const target = wantOpen ? pivot.openAngle : pivot.closedAngle;

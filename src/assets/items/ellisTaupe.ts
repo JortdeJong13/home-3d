@@ -23,16 +23,16 @@ function linenWeave() {
   return map;
 }
 
-export function ellisTaupe(open: boolean): AssetPrefabDefinition {
+export function ellisTaupe(): AssetPrefabDefinition {
   return {
-    prefabId: open ? 'ellis_taupe_open' : 'ellis_taupe',
+    prefabId: 'ellis_taupe',
     defaultLabel: 'Kwantum Ellis Taupe · dubbele plooi',
     defaultDimensions: {
-      width: cm(open ? 400 : 320, 'assumed', 'Kozijn plus 30 cm per kant'),
+      width: cm(320, 'assumed', 'Kozijn plus 30 cm per kant'),
       height: cm(259, 'calculated', 'Plafondhoogte min 1 cm vloerspeling'),
       depth: cm(18, 'assumed', '11 cm wandafstand plus 7 cm plooidiepte'),
     },
-    build3D({ width, height, depth, getMat }) {
+    build3D({ width, height, depth, getMat, registerInteractiveDoor }) {
       const group = new THREE.Group();
       const rail = new THREE.Mesh(new THREE.BoxGeometry(width, .016, .024), getMat('door_interior_white'));
       // Local +Z faces the wall. Centre the complete assembly including brackets.
@@ -55,7 +55,9 @@ export function ellisTaupe(open: boolean): AssetPrefabDefinition {
         color: 0xb5a393, roughness: .92, map: linenWeave(),
         transparent: true, opacity: .94, depthWrite: false, side: THREE.DoubleSide,
       });
-      const span = open ? .72 : width / 2;
+      const span = width / 2;
+      const panels: THREE.Mesh[] = [];
+      const stackRatio = .22;
       const pleats = Math.round(width / 2 / .125);
       // Dense rows at the heading capture the turned edge and the pinch 10 cm down.
       const rows = [0, .003, .008, .015, .04, .075, .094, .10, .106, .12, .15, .20, .28, .40, .58, .85, 1.2, 1.7, 2.1, height];
@@ -78,14 +80,29 @@ export function ellisTaupe(open: boolean): AssetPrefabDefinition {
           const drape = -.07 * Math.cos(phase + .13 * Math.sin(phase / 2) * down / height);
           const projection = THREE.MathUtils.lerp(drape, heading, gather);
           const lift = .006 * ridge * Math.max(0, 1 - down / .04);
-          position.setXYZ(i, side * (width / 2 - span * u), height - .006 - down + lift + .006 * down / height, railZ - projection);
+          position.setXYZ(i, -side * span * u, height - .006 - down + lift + .006 * down / height, railZ - projection);
           uv.setXY(i, u * width / 2 / .016, (height - down) / .016);
         }
         cloth.computeVertexNormals();
         const panel = new THREE.Mesh(cloth, fabric);
         panel.receiveShadow = true;
+        // Scale along the rail around the fixed outside edge, keeping fold depth.
+        panel.position.x = side * span;
+        panel.scale.x = stackRatio;
+        panels.push(panel);
         group.add(panel);
       }
+      registerInteractiveDoor?.({
+        clickOnly: true,
+        triggerMeshes: [rail, ...panels],
+        slides: [{
+          group: panels[0], axis: 'x', closedPos: -span, openPos: -span * stackRatio, currentPos: -span,
+          onUpdate: (_, t) => {
+            const scale = THREE.MathUtils.lerp(stackRatio, 1, t);
+            for (const panel of panels) panel.scale.x = scale;
+          },
+        }],
+      });
       return group;
     },
   };

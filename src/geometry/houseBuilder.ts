@@ -5299,6 +5299,7 @@ function buildPlacedAssets(
               floor: placed.floor,
               pivots: reg.pivots ?? [],
               slides: reg.slides,
+              clickOnly: reg.clickOnly,
               triggerMeshes: reg.triggerMeshes,
               isHovered: false,
               isPinned: false,
