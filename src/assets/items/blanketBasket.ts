@@ -54,9 +54,9 @@ export const blanketBasket: AssetPrefabDefinition = {
     }
 
     // Soft folded throws tucked into the opening.
-    const cream = matte(0xf5f0e6);
-    const linen = matte(0xe1dcd3);
-    add(new THREE.CylinderGeometry(0.183, 0.165, 0.24, 64).translate(0, 0.24, 0), linen);
+    const mustard = matte(0xc58c2d);
+    const dustyRose = matte(0xd696a1);
+    add(new THREE.CylinderGeometry(0.183, 0.165, 0.24, 64).translate(0, 0.24, 0), dustyRose);
     for (let i = 0; i < 3; i++) {
       add(new ParametricGeometry((u, v, p) => {
         const x = 2 * u - 1, a = 2 * PI * v;
@@ -64,7 +64,7 @@ export const blanketBasket: AssetPrefabDefinition = {
         p.set(x * (i === 0 ? 0.133 : 0.158),
           0.35 + peak * Math.sqrt(1 - x ** 8) * sin(a),
           -0.102 + i * 0.076 + 0.018 * sin(5 * x + i) + 0.04 * cos(a) * (1 - x ** 6));
-      }, 48, 32), i === 1 ? linen : cream);
+      }, 48, 32), i === 2 ? dustyRose : mustard);
     }
 
     // Follow the rim, then let the hem pool just above the floor.
@@ -80,7 +80,7 @@ export const blanketBasket: AssetPrefabDefinition = {
       p.x = 0.093 * x - 0.036 - 0.034 * v;
       p.y += fold * t.z * (1 - v * v);
       p.z -= fold * t.y + (1 - v) * 2.2 * p.x ** 2;
-    }, 40, 64), linen);
+    }, 40, 64), dustyRose);
 
     const bounds = new THREE.Box3().setFromObject(group, true);
     const center = bounds.getCenter(new THREE.Vector3());
