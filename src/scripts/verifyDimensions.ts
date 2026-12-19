@@ -488,9 +488,15 @@ console.log(
   `  ✓ All ${doors.length} interactive doors & gate verified (pivots, triggers, open/close animation)`
 );
 
-{
-  const sash = doors.find(d => d.id === 'gf_win_front_living_casement')!;
-  const curtain = doors.find(d => d.id === 'gf_curtain_front')!;
+for (const [windowId, curtainId] of [
+  ['gf_win_front_living_casement', 'gf_curtain_front'],
+  ['ff_win_front_french', 'ff_curtain_front'],
+  ['ff_win_side_bedroom2_casement', 'ff_curtain_side'],
+  ['ff_win_rear_kantoor', 'ff_curtain_office'],
+]) {
+  const sash = doors.find(d => d.id === windowId);
+  const curtain = doors.find(d => d.id === curtainId);
+  if (!sash || !curtain) throw new Error(`Missing interaction for ${windowId} or ${curtainId}`);
   const settle = () => {
     for (let i = 0; i < 60; i++) house.doorManager.update(.05);
   };
@@ -500,13 +506,13 @@ console.log(
   settle();
   sash.isHovered = true;
   settle();
-  assertClose(sash.pivots[0].currentAngle, 0, .001, 'Closed curtain blocks the front sash');
-  if (sash.isPinned) throw new Error('Front sash remained pinned behind curtain');
+  assertClose(sash.pivots[0].currentAngle, 0, .001, `Closed curtain blocks ${windowId}`);
+  if (sash.isPinned) throw new Error(`${windowId} remained pinned behind curtain`);
   curtain.isPinned = false;
   settle();
   sash.isHovered = true;
   settle();
-  assertClose(sash.pivots[0].currentAngle, sash.pivots[0].openAngle, .001, 'Front sash works again with curtains aside');
+  assertClose(sash.pivots[0].currentAngle, sash.pivots[0].openAngle, .001, `${windowId} opens with curtains aside`);
   sash.isHovered = false;
   settle();
 }

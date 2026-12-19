@@ -26,9 +26,9 @@ function curtainWeave() {
   return map;
 }
 
-export function susetteTerra(): AssetPrefabDefinition {
+export function susetteTerra(prefabId = 'susette_terra', rightClearance?: { height: number; depth: number }): AssetPrefabDefinition {
   return {
-    prefabId: 'susette_terra',
+    prefabId,
     defaultLabel: 'Kwantum Susette Terra · dubbele plooi',
     defaultDimensions: {
       width: cm(320, 'assumed', 'Kozijn plus 30 cm per kant'),
@@ -96,11 +96,25 @@ export function susetteTerra(): AssetPrefabDefinition {
           const hem = fall ** 5 * (.004 * (1 + Math.cos(phase)) + .005 * (1 + bias));
           const y = (height - .006) * (1 - fall) + lift + hem;
           const x = -side * span * u;
-          position.setXYZ(i, x, y, railZ - projection);
+          // Ease the lower right folds behind nearby furniture, retaining the wall gap.
+          let z = railZ - projection;
+          if (side === 1 && rightClearance) {
+            const contact = 1 - THREE.MathUtils.smoothstep(y, rightClearance.height, rightClearance.height + .45);
+            const tuck = (offset: number) => {
+              const weight = contact * THREE.MathUtils.smoothstep(offset, .04, .30);
+              const compressed = wallZ - .04 - (projection + .07) * (rightClearance.depth - .04) / .14;
+              return THREE.MathUtils.lerp(railZ - projection, compressed, weight);
+            };
+            z = tuck(span + x);
+            stacked.setZ(i, tuck(span + x * stackRatio));
+          } else {
+            stacked.setZ(i, z);
+          }
+          position.setXYZ(i, x, y, z);
 
           // Gathered panels fan out at the hem. Remove the flare as the edges meet.
           const flare = .055 * free + .012 * Math.sin(Math.PI * fall) * Math.sin(seed + fall * 4);
-          stacked.setXYZ(i, x - side * u * flare / stackRatio, y, railZ - projection);
+          stacked.setXY(i, x - side * u * flare / stackRatio, y);
           uv.setXY(i, u * width / 2 / .16, (height - down) / .16);
         }
         cloth.morphAttributes.position = [stacked];

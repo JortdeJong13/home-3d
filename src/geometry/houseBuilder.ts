@@ -882,10 +882,17 @@ void main() {`
     nightEffectShaders
   );
 
-  // The inward-opening sash needs the front curtain to be fully drawn aside.
+  // Inward-opening leaves need their curtains fully drawn aside.
   const interactions = doorManager.getDoors();
-  const frontSash = interactions.find(d => d.id === 'gf_win_front_living_casement');
-  if (frontSash) frontSash.blockedBy = interactions.find(d => d.id === 'gf_curtain_front');
+  for (const [opening, curtain] of [
+    ['gf_win_front_living_casement', 'gf_curtain_front'],
+    ['ff_win_front_french', 'ff_curtain_front'],
+    ['ff_win_side_bedroom2_casement', 'ff_curtain_side'],
+    ['ff_win_rear_kantoor', 'ff_curtain_office'],
+  ]) {
+    const sash = interactions.find(d => d.id === opening);
+    if (sash) sash.blockedBy = interactions.find(d => d.id === curtain);
+  }
 
   // ===========================================================================
   // 9. WARM INTERIOR LIGHTS (For Night Mode — balanced 3000K warm-white coverage across all rooms)
