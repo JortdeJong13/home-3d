@@ -179,23 +179,23 @@ export const avaSofa: AssetPrefabDefinition = {
 
     // The seat bows forward on the left and scoops back towards the join.
     const seat = new THREE.Shape();
-    seat.moveTo(.27, -.59);
+    seat.moveTo(.27, -.633);
     seat.lineTo(.27, .045);
     seat.bezierCurveTo(.27, .15, -.06, .015, -.44, .12);
     seat.bezierCurveTo(-.82, .225, -1.19, .185, -1.225, -.04);
-    seat.bezierCurveTo(-1.29, -.46, -1.15, -.62, -.85, -.59);
+    seat.bezierCurveTo(-1.33, -.47, -1.16, -.633, -.85, -.633);
     seat.closePath();
     upholstery(seat);
 
-    // Tapered oval nose where the chaise meets the seat.
+    // Keep the inside edge tangent to the module join. The rounded end
+    // sits slightly inboard so the sides flow into the same arc.
     const chaise = new THREE.Shape();
-    chaise.moveTo(.41, -.59);
+    chaise.moveTo(.41, -.633);
     chaise.lineTo(.41, .12);
-    chaise.bezierCurveTo(.41, .23, .445, .29, .445, .405);
-    chaise.bezierCurveTo(.445, .66, .61, .805, .84, .805);
-    chaise.bezierCurveTo(1.08, .805, 1.235, .66, 1.235, .405);
-    chaise.bezierCurveTo(1.235, .22, 1.215, .11, 1.23, -.08);
-    chaise.bezierCurveTo(1.285, -.46, 1.15, -.62, .84, -.59);
+    chaise.bezierCurveTo(.41, .22, .39, .29, .39, .415);
+    chaise.absellipse(.80, .415, .41, .39, Math.PI, 0, true, 0);
+    chaise.bezierCurveTo(1.21, .22, 1.21, .08, 1.23, -.08);
+    chaise.bezierCurveTo(1.32, -.48, 1.16, -.633, .84, -.633);
     chaise.closePath();
     upholstery(chaise);
 
