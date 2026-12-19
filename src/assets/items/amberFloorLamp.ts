@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { cm } from '../../model/units';
-import type { AssetPrefabDefinition } from '../assetTypes';
+import { doubleOutletGangOffset, wallOutletDoublePrefab } from './wallOutlets';
+import type { AssetPrefabDefinition, PlacedAssetSpec } from '../assetTypes';
 
 export const amberFloorLamp: AssetPrefabDefinition = {
   prefabId: 'amber_floor_lamp',
@@ -72,3 +73,39 @@ export const amberFloorLamp: AssetPrefabDefinition = {
     return lamp;
   },
 };
+
+// Add the lead only in the furnished room, leaving the standalone lamp dimensions intact.
+export function connectAmberLamp(lamp: THREE.Group, outlet: PlacedAssetSpec) {
+  const { height, depth } = wallOutletDoublePrefab.defaultDimensions;
+  const socketY = (outlet.elevationOffsetY ?? 0) + height.metres / 2 - doubleOutletGangOffset(height.metres);
+  const lead = new THREE.Group();
+  lead.name = 'amber_lamp_power_lead';
+  lead.position.set(outlet.positionXZ[0], socketY, outlet.positionXZ[1]);
+  lead.rotation.y = THREE.MathUtils.degToRad(outlet.rotationDeg ?? 0);
+  lead.translateZ(depth.metres / 2);
+  const black = new THREE.MeshStandardMaterial({ color: 0x242123, roughness: 0.9 });
+  const plug = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.019, 0.028, 32), black);
+  plug.rotation.x = Math.PI / 2;
+  plug.position.z = 0.0135;
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.004, 0.026, 16), black);
+  grip.position.set(0, -0.022, 0.018);
+  lead.add(plug, grip);
+
+  // Local +Z points into the room. Bend down to the finished floor, then towards the base.
+  const floor = 0.005 + 0.0025 - socketY;
+  const base = lead.worldToLocal(lamp.position.clone()).setY(floor);
+  const bend = new THREE.Vector3(-0.035, floor, 0.054);
+  const exit = base.clone().lerp(bend, 0.123 / bend.distanceTo(base));
+  const path = new THREE.CurvePath<THREE.Vector3>();
+  path.add(new THREE.CubicBezierCurve3(
+    new THREE.Vector3(0, -0.033, 0.018),
+    new THREE.Vector3(0, -0.13, 0.018),
+    new THREE.Vector3(0, floor, 0.024), bend,
+  ));
+  path.add(new THREE.CubicBezierCurve3(
+    bend, new THREE.Vector3(-0.07, floor, 0.084),
+    exit.clone().lerp(bend, 0.3), exit.clone().setY(0.015 - socketY),
+  ));
+  lead.add(new THREE.Mesh(new THREE.TubeGeometry(path, 64, 0.0025, 10, false), black));
+  lamp.attach(lead);
+}

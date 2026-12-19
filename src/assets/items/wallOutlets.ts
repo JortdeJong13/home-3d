@@ -202,6 +202,8 @@ function addRockerSwitch(
 // =============================================================================
 // 1. VERTICAL DOUBLE WALL OUTLET (Inbouw / Opbouw)
 // =============================================================================
+export const doubleOutletGangOffset = (height: number) => height * 0.232;
+
 export const wallOutletDoublePrefab: AssetPrefabDefinition = {
   prefabId: 'wall_outlet_double',
   defaultLabel: 'Dubbele Wandcontactdoos (WCD · RAL 9010)',
@@ -216,7 +218,7 @@ export const wallOutletDoublePrefab: AssetPrefabDefinition = {
     const faceZ = addBaseHousing(group, width, depth, height, pal);
     const zFront = depth / 2;
 
-    const gangOffset = height * 0.232; // ±3.55 cm (standard 71 mm Dutch center-to-center!)
+    const gangOffset = doubleOutletGangOffset(height); // ±3.55 cm (standard 71 mm Dutch center-to-center!)
     addSchukoSocket(group, height / 2 + gangOffset, faceZ, zFront, pal);
     addSchukoSocket(group, height / 2 - gangOffset, faceZ, zFront, pal);
 

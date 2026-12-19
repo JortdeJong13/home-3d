@@ -41,6 +41,7 @@ import {
   instantiateFirstFloorStairwellBalustrade3D,
   instantiateSecondFloorStairwellBalustrade3D,
 } from './componentCatalog';
+import { connectAmberLamp } from '../assets/items/amberFloorLamp';
 import { ASSET_PREFABS, PLACED_ASSETS } from '../assets/assetRegistry';
 import { InteractiveDoorManager } from '../viewer/interactiveDoors';
 import { buildBushHedgeSegment } from './hedgeStyles';
@@ -5287,6 +5288,11 @@ function buildPlacedAssets(
     assetGroup.position.set(placed.positionXZ[0], baseY, placed.positionXZ[1]);
     if (placed.rotationDeg) {
       assetGroup.rotation.y = THREE.MathUtils.degToRad(placed.rotationDeg);
+    }
+
+    if (placed.id === 'gf_vloerlamp_woonkamer') {
+      const outlet = PLACED_ASSETS.find(spec => spec.id === 'gf_wcd_woonkamer_voor_links');
+      if (outlet) connectAmberLamp(assetGroup, outlet);
     }
 
     const dimsLabel = `${width.toFixed(2)} × ${depth.toFixed(2)} × ${height.toFixed(2)} m`;
