@@ -159,12 +159,12 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: lgOled55G5.prefabId,
     floor: 'ground',
     positionXZ: [
-      3.01 - 0.10 - lgOled55G5.defaultDimensions.width.metres / 2,
+      3.01 - 0.15 - lgOled55G5.defaultDimensions.width.metres / 2,
       -3.84 + lgOled55G5.defaultDimensions.depth.metres / 2,
     ],
     elevationOffsetY: 0.60,
     provenance: 'user_supplied',
-    source: 'Slim Fit tegen de trapwand, onderrand 60 cm boven de vloer en rechterrand 10 cm van de halhoek.',
+    source: 'Slim Fit tegen de trapwand, onderrand 60 cm boven de vloer en rechterrand 15 cm van de halhoek.',
   },
   {
     id: 'gf_berging_warmtepomp_buitenunit',
