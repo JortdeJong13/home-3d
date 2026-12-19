@@ -1502,26 +1502,36 @@ function buildPlotAndEnvironment(
   gateFrameMesh.receiveShadow = true;
   gatePivot.add(gateFrameMesh);
 
-  // Dark metal strap hinges ("hengsels") near the hedge and simple latch ("klink") near the berging
+  // Dark metal strap hinges ("hengsels") near the hedge
   const hardwareGeos: THREE.BufferGeometry[] = [];
   for (const hy of [ledgeY, -ledgeY]) {
     const strap = new THREE.BoxGeometry(0.32, 0.032, 0.008);
     strap.translate(0.17, hy, -ledgeD - 0.004);
     hardwareGeos.push(strap);
   }
-  const latchPlate = new THREE.BoxGeometry(0.035, 0.12, 0.01);
-  latchPlate.translate(gateW - 0.07, 0.06, plankD + 0.005);
-  hardwareGeos.push(latchPlate);
-  const latchHandleFront = new THREE.BoxGeometry(0.09, 0.022, 0.032);
-  latchHandleFront.translate(gateW - 0.10, 0.06, plankD + 0.02);
-  hardwareGeos.push(latchHandleFront);
-  const latchHandleBack = new THREE.BoxGeometry(0.09, 0.022, 0.032);
-  latchHandleBack.translate(gateW - 0.10, 0.06, -0.02);
-  hardwareGeos.push(latchHandleBack);
-
   const gateHardwareMesh = new THREE.Mesh(mergeGeometries(hardwareGeos, false), getMat('roof_tile_anthracite'));
   gateHardwareMesh.castShadow = true;
   gatePivot.add(gateHardwareMesh);
+
+  // Matching zinc levers on round roses, measured from each plank face.
+  const leverParts: THREE.BufferGeometry[] = [];
+  const spindleX = gateW - 0.07;
+  for (const side of [1, -1]) {
+    const faceZ = side > 0 ? plankD : 0;
+    const rose = new THREE.CylinderGeometry(0.027, 0.027, 0.007, 24);
+    rose.rotateX(Math.PI / 2);
+    rose.translate(spindleX, 0.06, faceZ + side * 0.0035);
+    const neck = new THREE.CylinderGeometry(0.011, 0.011, 0.045, 16);
+    neck.rotateX(Math.PI / 2);
+    neck.translate(spindleX, 0.06, faceZ + side * 0.0295);
+    const grip = new THREE.CapsuleGeometry(0.012, 0.105, 4, 16);
+    grip.rotateZ(Math.PI / 2);
+    grip.translate(spindleX - 0.0525, 0.06, faceZ + side * 0.052);
+    leverParts.push(rose, neck, grip);
+  }
+  const levers = new THREE.Mesh(mergeGeometries(leverParts, false), getMat('roof_daktrim_zinc'));
+  levers.castShadow = true;
+  gatePivot.add(levers);
 
   registerMesh(gateMesh, 'plot_gate_timber', {
     id: 'garden_gate',
