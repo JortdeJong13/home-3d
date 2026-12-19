@@ -1,3 +1,4 @@
+import { ellisTaupe } from './items/ellisTaupe';
 import { blanketBasket } from './items/blanketBasket';
 import { livingRoomRug } from './items/livingRoomRug';
 import { amberFloorLamp } from './items/amberFloorLamp';
@@ -87,6 +88,8 @@ import { cm } from '../model/units';
  * 3. Add its placement(s) to `PLACED_ASSETS` below.
  */
 export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
+  ellis_taupe: ellisTaupe(false),
+  ellis_taupe_open: ellisTaupe(true),
   front_entrance_portal: frontDoorArchPrefab,
   standard_interior_door: standardInteriorDoorPrefab,
   heat_pump_outdoor: heatPumpOutdoorPrefab,
@@ -167,7 +170,25 @@ const rugInset = 0.30;
  *
  * Add `PlacedAssetSpec` entries here to place objects into specific rooms/floors.
  */
+const ellisSource = 'Kwantum Ellis Taupe 4323075, 85% polyester en 15% linnen. Kleur, transparantie en railmaat geschat.';
+
 export const PLACED_ASSETS: PlacedAssetSpec[] = [
+  {
+    id: 'gf_ellis_front', prefabId: 'ellis_taupe', floor: 'ground',
+    label: 'Ellis Taupe · voorraam', positionXZ: [2.61, -0.56],
+    elevationOffsetY: 0.01, provenance: 'assumed', source: ellisSource,
+  },
+  {
+    id: 'gf_ellis_side', prefabId: 'ellis_taupe', floor: 'ground',
+    label: 'Ellis Taupe · zijraam', positionXZ: [0.56, -1.96], rotationDeg: 90,
+    dimensionsOverride: { width: m(1.8, 'assumed', 'Zijraam plus 20 cm per kant') },
+    elevationOffsetY: 0.01, provenance: 'assumed', source: ellisSource,
+  },
+  {
+    id: 'gf_ellis_garden', prefabId: 'ellis_taupe_open', floor: 'ground',
+    label: 'Ellis Taupe · tuindeuren', positionXZ: [2.94, -12.30],
+    elevationOffsetY: 0.01, provenance: 'assumed', source: ellisSource,
+  },
   {
     id: 'gf_rug_woonkamer',
     prefabId: livingRoomRug.prefabId,
