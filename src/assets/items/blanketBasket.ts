@@ -54,8 +54,8 @@ export const blanketBasket: AssetPrefabDefinition = {
     }
 
     // Soft folded throws tucked into the opening.
-    const mustard = matte(0xc58c2d);
-    const dustyRose = matte(0xd696a1);
+    const mustard = matte(0xead8a9);
+    const dustyRose = matte(0xefd5d7);
     add(new THREE.CylinderGeometry(0.183, 0.165, 0.24, 64).translate(0, 0.24, 0), dustyRose);
     for (let i = 0; i < 3; i++) {
       add(new ParametricGeometry((u, v, p) => {
