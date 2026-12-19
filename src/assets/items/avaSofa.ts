@@ -19,33 +19,71 @@ export const avaSofa: AssetPrefabDefinition = {
     const fabric = new THREE.MeshStandardMaterial({ color: 0xe0d8cc, roughness: 0.93 });
     const feet = new THREE.MeshStandardMaterial({ color: 0x38322f, roughness: 0.87 });
 
-    // Superellipsoids give the upholstery broad faces and softly bulging edges.
-    // Local +Z faces the viewer. Module proportions estimated from the front photo.
-    function cushion(w: number, h: number, d: number, x: number, y: number, z: number,
-      power: number, tilt = 0, lean = 0) {
-      const geo = new THREE.SphereGeometry(1, 48, 32);
-      const points = geo.attributes.position;
-      const curve = (v: number) => Math.abs(v) < 1e-7 ? 0 : Math.sign(v) * Math.abs(v) ** power;
-      for (let i = 0; i < points.count; i++) {
-        points.setXYZ(i, curve(points.getX(i)) * w / 2, curve(points.getY(i)) * h / 2,
-          curve(points.getZ(i)) * d / 2);
+    // Two fabric panels meet at a pinched seam. Sample more densely near the
+    // perimeter so the inflated faces turn smoothly into the narrow edge.
+    const welt = new THREE.MeshStandardMaterial({ color: 0xd5ccbe, roughness: .93 });
+    function pillow(name: string, w: number, h: number, d: number, x: number,
+      z: number, yaw: number, tilt: number, phase: number) {
+      const n = 36;
+      const vertices: number[] = [];
+      const faces: number[] = [];
+      const seam: THREE.Vector3[] = [];
+      const grid = (i: number) => Math.sin(Math.PI * (i / n - .5));
+      function panel(u: number, v: number, side: number) {
+        const a = 1 - u * u, b = 1 - v * v;
+        const loft = (a * b) ** .48;
+        // Ears at the top corners, compressed bottom edge and shallow gathers
+        // radiating from the stitching. Vary their positions between cushions.
+        const fold = .009 * Math.sin(24 * u + 5 * v + phase) * Math.exp(-7 * b)
+          + .007 * Math.sin(19 * v - 4 * u + phase) * Math.exp(-8 * a);
+        const px = w / 2 * u * (1 - .042 * b - .026 * (1 - v) / 2);
+        const py = h / 2 * v - .019 * a * (v + 1) / 2 + .005 * u * Math.sin(phase);
+        const pz = .009 * Math.sin(3 * u + phase) * v + .013 * b
+          + side * (d / 2 * loft + fold * Math.min(1, loft * 5));
+        return new THREE.Vector3(px, py, pz);
       }
+      for (const side of [1, -1]) {
+        const start = vertices.length / 3;
+        for (let j = 0; j <= n; j++) {
+          for (let i = 0; i <= n; i++) {
+            vertices.push(...panel(grid(i), grid(j), side).toArray());
+            if (!i || !j) continue;
+            const k = start + j * (n + 1) + i;
+            const l = k - n - 1;
+            if (side > 0) faces.push(l - 1, l, k, l - 1, k, k - 1);
+            else faces.push(l - 1, k, l, l - 1, k - 1, k);
+          }
+        }
+      }
+      for (let i = 0; i < 4 * n; i++) {
+        const t = grid(i % n);
+        seam.push(i < n ? panel(t, -1, 0) : i < 2 * n ? panel(1, t, 0)
+          : i < 3 * n ? panel(-t, 1, 0) : panel(-1, -t, 0));
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+      geo.setIndex(faces);
       geo.computeVertexNormals();
       const mesh = new THREE.Mesh(geo, fabric);
-      mesh.position.set(x, y, z);
-      mesh.rotation.set(tilt, 0, lean);
+      mesh.name = name;
+      mesh.add(new THREE.Mesh(new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3(seam, true), 180, .0018, 6, true), welt));
+      mesh.rotation.set(tilt, yaw, 0, 'YXZ');
+      mesh.position.set(x, 0, z);
       mesh.castShadow = mesh.receiveShadow = true;
+      const box = new THREE.Box3().setFromObject(mesh, true);
+      mesh.position.y = Math.min(.83 - box.max.y, .435 - box.min.y);
       group.add(mesh);
     }
 
     // Curves describe the inset contours in XZ. The bevel adds 7 cm around them.
     function upholstery(path: THREE.Shape, shell = false) {
       const raw = new THREE.ExtrudeGeometry(path, {
-        depth: shell ? .49 : .24, steps: 8, curveSegments: 14,
-        bevelSize: .07, bevelThickness: .08, bevelSegments: 8,
+        depth: shell ? .39 : .24, steps: 12, curveSegments: 14,
+        bevelSize: .07, bevelThickness: shell ? .13 : .08, bevelSegments: 8,
       });
       raw.rotateX(Math.PI / 2);
-      raw.translate(0, shell ? .61 : .36, 0);
+      raw.translate(0, shell ? .56 : .36, 0);
       raw.deleteAttribute('normal');
       raw.deleteAttribute('uv');
       const geo = mergeVertices(raw);
@@ -55,8 +93,8 @@ export const avaSofa: AssetPrefabDefinition = {
           const x = points.getX(i), y = points.getY(i), z = points.getZ(i);
           const t = (y - .04) / .65;
           const fullness = 4 * t * (1 - t);
-          points.setX(i, x * (1 + .045 * fullness));
-          points.setZ(i, z - .04 * fullness * THREE.MathUtils.smoothstep(-z, .3, .72));
+          points.setX(i, x * (1 + .078 * fullness));
+          points.setZ(i, z - .078 * fullness * THREE.MathUtils.smoothstep(-z, .3, .72));
           points.setY(i, y - .12 * t * THREE.MathUtils.smoothstep(z, -.65, .12));
         }
         geo.computeBoundingBox();
@@ -72,11 +110,11 @@ export const avaSofa: AssetPrefabDefinition = {
     // One wraparound back with lowered, inward-turning arm ends.
     const shell = new THREE.Shape();
     shell.moveTo(-.87, -.765);
-    shell.lineTo(.87, -.765);
+    shell.quadraticCurveTo(0, -.85, .87, -.765);
     shell.bezierCurveTo(1.43, -.765, 1.43, -.29, 1.29, .035);
     shell.bezierCurveTo(1.25, .12, 1.19, .08, 1.21, -.015);
     shell.bezierCurveTo(1.28, -.41, 1.18, -.65, .84, -.65);
-    shell.lineTo(-.84, -.65);
+    shell.quadraticCurveTo(0, -.735, -.84, -.65);
     shell.bezierCurveTo(-1.18, -.65, -1.28, -.41, -1.21, -.015);
     shell.bezierCurveTo(-1.19, .08, -1.25, .12, -1.29, .035);
     shell.bezierCurveTo(-1.43, -.29, -1.43, -.765, -.87, -.765);
@@ -104,12 +142,13 @@ export const avaSofa: AssetPrefabDefinition = {
     chaise.closePath();
     upholstery(chaise);
 
-    for (const x of [-.72, 0, .72]) {
-      cushion(.726, .42, .25, x, .62, -.55, .35);
-    }
+    pillow('Rug midden', .714, .406, .245, 0, -.532, 0, -.21, 1);
     for (const side of [-1, 1]) {
-      cushion(.22, .39, .58, side * 1.14, .587, -.40, .46, 0, -side * .39);
-      cushion(.37, .37, .155, side * .97, .603, -.241, .43, -.23, -side * .28);
+      pillow('Rug ' + side, .696, .406, .24, side * .695, -.496, -side * .11, -.22, side * 2);
+      // Both side pillows lean against the arm in the same local plane.
+      const yaw = -side * 1.02;
+      pillow('Arm ' + side, .434, .383, .139, side * 1.114, -.211, yaw, -.41, side);
+      pillow('Voor ' + side, .382, .368, .16, side * .973, -.110, yaw, -.41, side * 3);
     }
     for (const [x, z] of [[-1.06, -.62], [-1.10, .03], [.23, .03], [.23, -.74],
       [.58, .63], [1.10, .63], [1.06, -.62]]) {
