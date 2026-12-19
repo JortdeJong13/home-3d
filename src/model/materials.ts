@@ -141,8 +141,8 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
   },
 
   attic_roof_board: {
-    colorDay: '#a29a77',
-    colorNight: '#857e62',
+    colorDay: '#f7f5f1',
+    colorNight: '#ede7dc',
     roughness: 0.94,
     metalness: 0,
   },

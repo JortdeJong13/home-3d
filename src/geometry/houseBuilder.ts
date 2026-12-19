@@ -4084,7 +4084,7 @@ function buildBoxGutterAndKlossen(
 /**
  * Build the pitched intersecting roof system:
  * - Slim 10 cm outer roof tile shell (Dwarskap + Langskap + bnr. 56 context) sitting cleanly atop walls
- * - Unfinished attic roof boards strictly inside exterior walls at the true kapelement underside
+ * - White-painted attic roof boards strictly inside exterior walls at the true kapelement underside
  * - Recessed rear-left Velux dakraam cutting through both shells
  * - Mitered anthracite gevelpannen (verge tiles), half-round nokvorsten (ridge caps), bakgoten + klossen, and roof vents.
  */
@@ -4875,7 +4875,7 @@ function buildPitchedRoofSystem(
 
     const mergedCeil = mergeGeometries(ceilGeos, false);
     ceilGeos.forEach((g) => g.dispose());
-    // Unfinished green-brown sheathing (§11.1). Approximate 1.20 m panel
+    // White paint over the green-brown sheathing (§11.1). Approximate 1.20 m panel
     // courses running up each pitch, with a narrow joint across the repeat.
     const lining = getMat('attic_roof_board');
     const strip = new Uint8Array(512 * 4).fill(255);
