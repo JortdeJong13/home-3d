@@ -2061,18 +2061,9 @@ export function instantiateOpeningPrefab3D(
 }
 
 /**
- * Reusable Prefab: White Dutch Double-Quarter-Turn Staircase (Dubbele Kwartslagtrap, B61.1)
- *
- * Fits strictly inside `[minX, maxX]` and `Z <= frontZ` without clipping into adjacent walls:
- * - Run width = `runWidth` (e.g. 0.85 m ground->1st, 0.825 m 1st->Zolder).
- * - Geometry sequence (15 risers total from `baseY` to `topY`):
- *   1. Step 1 (Entry tread at bottom-left, X: minX..leftCornerPivotX, Z: entryZ..pivotZ, walking +Z toward front wall)
- *   2. Steps 2..5 (First 90° winder turn in front-left corner around [leftCornerPivotX, pivotZ])
- *   3. Steps 6..8 (Middle straight treads along the front wall, X: leftCornerPivotX..rightCornerPivotX, walking +X)
- *   4. Steps 9..12 (Second 90° winder turn in front-right corner around [rightCornerPivotX, pivotZ])
- *   5. Steps 13..14 (Top exit straight treads on right, X: rightCornerPivotX..maxX, Z: pivotZ..exitEndZ)
- * - Rendered in clean white (`window_frame_cream` / `interior_wall_plaster`) with closed risers,
- *   central newel posts (`spillen`), vertical-cut front stringer (`trapboom`), and baluster railings (`spijlenhekwerk`).
+ * White Dutch double-quarter-turn stair. Four winders at each post connect
+ * one entry tread, three middle treads and two exit treads. The landing is
+ * the fifteenth rise. All stringers fit inside the original stairwell.
  */
 export function instantiateWhiteDoubleTurnStaircase3D(
   targetGroup: THREE.Group,
@@ -2088,7 +2079,7 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   maxX = minX + 2.47,
   runWidth = 0.88,
   exitStepDepth = 0.205,
-  riserMode: 'closed' | 'open_first_last' | 'open_entry_only' = 'closed',
+  riserMode: 'closed' | 'open_first_last' = 'closed',
   upperLandingAssetGroup?: THREE.Group
 ): THREE.Group {
   const stairGroup = new THREE.Group();
@@ -2098,9 +2089,8 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   const treadThickness = 0.04;
 
   const totalWidth = maxX - minX;
-  const leftCornerPivotX = minX + runWidth;
-  const rightCornerPivotX = maxX - runWidth;
-  const middleSpanX = rightCornerPivotX - leftCornerPivotX;
+  const lx = minX + runWidth;
+  const rx = maxX - runWidth;
   const pivotZ = frontZ - runWidth;
   const entryZ = pivotZ - 0.34;
   const exitEndZ = pivotZ - 2 * exitStepDepth;
@@ -2109,386 +2099,211 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   const whiteTreadMat = getMat('window_frame_cream');
   const whiteRiserMat = getMat('interior_wall_plaster');
 
-  // Helper to create a 2D polygon tread in world (X, Z) extruded vertically
-  const polygonsXZ: Array<Array<[number, number]>> = [];
+  // Each cross section runs from a post or inner stringer to the inside of the
+  // wall stringer. Consecutive sections bound one tread, including the winders.
+  type XZ = [number, number];
+  const postW = 0.075;
+  const h = postW / 2;
+  const guardWidth = 0.055;
+  const guardOffset = h - guardWidth / 2; // align the tread-side faces of posts and stringers
+  const boardW = 0.040;
+  const lip = 0.025;
+  const boardH = stepRise + treadThickness + 2 * lip;
+  const left = minX + boardW;
+  const right = maxX - boardW;
+  const front = frontZ - boardW;
+  const mid = (rx - lx) / 3;
+  const y = (step: number) => baseY + step * stepRise;
+  const lerp = THREE.MathUtils.lerp;
+  const towards = (a: XZ, b: XZ, distance: number): XZ => {
+    const t = distance / Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+  };
 
-  // 1. Step 1: Bottom entry straight tread on left (X: minX..leftCornerPivotX, Z: entryZ..pivotZ)
-  polygonsXZ.push([
-    [minX, entryZ],
-    [leftCornerPivotX, entryZ],
-    [leftCornerPivotX, pivotZ],
-    [minX, pivotZ],
-  ]);
-
-  // 2. Steps 2..5: First 90° Winder Turn in front-left corner around (leftCornerPivotX, pivotZ)
-  const corner1Rays: Array<[number, number]> = [
-    [minX, pivotZ],
-    [minX, pivotZ + runWidth * 0.42],
-    [minX, frontZ],
-    [minX + runWidth * 0.58, frontZ],
-    [leftCornerPivotX, frontZ],
+  // VK-06: one clipped left corner (lepe hoek), square right corner.
+  // Break the diagonal at the common edge of treads 3 and 4.
+  const cut = 0.22;
+  const bevelStart: XZ = [left, front - cut];
+  const bevelEnd: XZ = [left + cut, front];
+  const sections: { inner: XZ; outer: XZ }[] = [
+    { inner: [lx - h, entryZ], outer: [left, entryZ] },
+    { inner: [lx - h, pivotZ], outer: [left, pivotZ] },
+    { inner: [lx - h, pivotZ + h / 2], outer: [left, pivotZ + (front - pivotZ) * 0.42] },
+    { inner: [lx - h, pivotZ + h], outer: [left + cut / 2, front - cut / 2] },
+    { inner: [lx - h / 2, pivotZ + h], outer: [lx - (lx - left) * 0.42, front] },
+    { inner: [lx, pivotZ + h], outer: [lx, front] },
+    { inner: [lx + mid, pivotZ + h], outer: [lx + mid, front] },
+    { inner: [rx - mid, pivotZ + h], outer: [rx - mid, front] },
+    { inner: [rx, pivotZ + h], outer: [rx, front] },
+    { inner: [rx + h / 2, pivotZ + h], outer: [rx + (right - rx) * 0.42, front] },
+    { inner: [rx + h, pivotZ + h], outer: [right, front] },
+    { inner: [rx + h, pivotZ + h / 2], outer: [right, pivotZ + (front - pivotZ) * 0.42] },
+    { inner: [rx + h, pivotZ], outer: [right, pivotZ] },
+    { inner: [rx + h, pivotZ - exitStepDepth], outer: [right, pivotZ - exitStepDepth] },
+    { inner: [rx + h, exitEndZ], outer: [right, exitEndZ] },
   ];
-  for (let i = 0; i < 4; i++) {
-    const pA = corner1Rays[i];
-    const pB = corner1Rays[i + 1];
-    if (i === 1) {
-      polygonsXZ.push([
-        [leftCornerPivotX, pivotZ],
-        pA,
-        [minX, frontZ - 0.14],
-        [minX + 0.14, frontZ],
-        pB,
-      ]);
-    } else {
-      polygonsXZ.push([[leftCornerPivotX, pivotZ], pA, pB]);
-    }
-  }
 
-  // 3. Steps 6..8: Middle straight treads along the front wall (X: leftCornerPivotX..rightCornerPivotX, Z: pivotZ..frontZ)
-  const midSteps = 3;
-  const midStepW = middleSpanX / midSteps;
-  for (let i = 0; i < midSteps; i++) {
-    const x0 = leftCornerPivotX + i * midStepW;
-    const x1 = x0 + midStepW;
-    polygonsXZ.push([
-      [x0, pivotZ],
-      [x0, frontZ],
-      [x1, frontZ],
-      [x1, pivotZ],
-    ]);
-  }
+  const addPart = (name: string, geo: THREE.BufferGeometry, mat: THREE.Material = whiteTreadMat) => {
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = name;
+    mesh.castShadow = mesh.receiveShadow = true;
+    stairGroup.add(mesh);
+    return mesh;
+  };
 
-  // 4. Steps 9..12: Second 90° Winder Turn in front-right corner around (rightCornerPivotX, pivotZ)
-  const corner2Rays: Array<[number, number]> = [
-    [rightCornerPivotX, frontZ],
-    [rightCornerPivotX + runWidth * 0.42, frontZ],
-    [maxX, frontZ],
-    [maxX, pivotZ + runWidth * 0.58],
-    [maxX, pivotZ],
-  ];
-  for (let i = 0; i < 4; i++) {
-    const pA = corner2Rays[i];
-    const pB = corner2Rays[i + 1];
-    if (i === 1) {
-      polygonsXZ.push([
-        [rightCornerPivotX, pivotZ],
-        pA,
-        [maxX - 0.14, frontZ],
-        [maxX, frontZ - 0.14],
-        pB,
-      ]);
-    } else {
-      polygonsXZ.push([[rightCornerPivotX, pivotZ], pA, pB]);
-    }
-  }
+  const plate = (name: string, footprint: XZ[], bottom: number, top: number, mat: THREE.Material) => {
+    const shape = new THREE.Shape(footprint.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: top - bottom, bevelEnabled: false });
+    geo.rotateX(-Math.PI / 2);
+    const mesh = addPart(name, geo, mat);
+    mesh.position.y = bottom;
+    return mesh;
+  };
 
-  // 5. Steps 13..14: Top exit straight treads on right (X: rightCornerPivotX..maxX, Z: pivotZ..exitEndZ)
-  for (let i = 0; i < 2; i++) {
-    const z0 = pivotZ - i * exitStepDepth;
-    const z1 = z0 - exitStepDepth;
-    polygonsXZ.push([
-      [rightCornerPivotX, z0],
-      [maxX, z0],
-      [maxX, z1],
-      [rightCornerPivotX, z1],
-    ]);
-  }
-
-  // Build each step: overhanging white tread plate + vertical front riser board (stootbord)
-  // kept strictly within [minX, maxX], Z <= frontZ, and Y >= baseY so nothing clips walls or floor.
-  const riserThick = 0.025;
-  for (let i = 0; i < polygonsXZ.length; i++) {
-    const poly = polygonsXZ[i];
-    const stepTopY = baseY + (i + 1) * stepRise;
-    const stepBotY = baseY + i * stepRise;
-
-    const shape = new THREE.Shape();
-    shape.moveTo(poly[0][0], -poly[0][1]);
-    for (let k = 1; k < poly.length; k++) {
-      shape.lineTo(poly[k][0], -poly[k][1]);
-    }
-    shape.closePath();
-
-    // 1. Vertical Front Riser Board (Stootbord, 2.5 cm thick) recessed inward along poly[0] -> poly[1]
-    //    Per Opdrachtbevestiging B61.1 & Technische omschrijving §14.1:
-    //    - Ground -> 1st floor (`closed`): full risers on every step (B61.1).
-    //    - 1st -> 2nd floor (`open_entry_only`): open staircase; keep the entry riser,
-    //      but leave the upper treads open per the user's correction.
-    const includeRiser =
-      riserMode === 'closed' ||
-      i === 0 ||
-      (riserMode === 'open_first_last' && i === polygonsXZ.length - 1);
-    if (includeRiser) {
-      const p0 = poly[0];
-      const p1 = poly[1];
-      const edgeDx = p1[0] - p0[0];
-      const edgeDz = p1[1] - p0[1];
-      const edgeLen = Math.hypot(edgeDx, edgeDz);
-
-      // Compute polygon centroid to orient the riser thickness strictly inward toward the tread
-      let cx = 0;
-      let cz = 0;
-      for (const pt of poly) {
-        cx += pt[0];
-        cz += pt[1];
-      }
-      cx /= poly.length;
-      cz /= poly.length;
-
-      let inX = -edgeDz / edgeLen;
-      let inZ = edgeDx / edgeLen;
-      const midEdgeX = (p0[0] + p1[0]) / 2;
-      const midEdgeZ = (p0[1] + p1[1]) / 2;
-      if ((cx - midEdgeX) * inX + (cz - midEdgeZ) * inZ < 0) {
-        inX = -inX;
-        inZ = -inZ;
-      }
-
-      const clampXZ = (x: number, z: number): [number, number] => [
-        Math.max(minX, Math.min(maxX, x)),
-        Math.min(frontZ, z),
-      ];
-      const r0 = clampXZ(p0[0], p0[1]);
-      const r1 = clampXZ(p1[0], p1[1]);
-      const r2 = clampXZ(p1[0] + inX * riserThick, p1[1] + inZ * riserThick);
-      const r3 = clampXZ(p0[0] + inX * riserThick, p0[1] + inZ * riserThick);
-
-      const riserBot = Math.max(baseY, stepBotY - treadThickness / 2);
-      const riserTop = stepTopY - treadThickness / 2;
-      const riserH = Math.max(0.01, riserTop - riserBot);
-
-      const riserShape = new THREE.Shape();
-      riserShape.moveTo(r0[0], -r0[1]);
-      riserShape.lineTo(r1[0], -r1[1]);
-      riserShape.lineTo(r2[0], -r2[1]);
-      riserShape.lineTo(r3[0], -r3[1]);
-      riserShape.closePath();
-
-      const riserGeo = new THREE.ExtrudeGeometry(riserShape, {
-        depth: riserH,
-        bevelEnabled: false,
-      });
-      riserGeo.rotateX(-Math.PI / 2);
-      const riserMesh = new THREE.Mesh(riserGeo, whiteRiserMat);
-      riserMesh.position.y = riserBot;
-      riserMesh.castShadow = true;
-      riserMesh.receiveShadow = true;
-      stairGroup.add(riserMesh);
-    }
-
-    // 2. White Tread Plate (Trede, 4 cm thick) at top of step
-    const treadGeo = new THREE.ExtrudeGeometry(shape, {
-      depth: treadThickness,
-      bevelEnabled: false,
-    });
-    treadGeo.rotateX(-Math.PI / 2);
-    const treadMesh = new THREE.Mesh(treadGeo, whiteTreadMat);
-    treadMesh.position.y = stepTopY - treadThickness;
-
-    if (i === 6) {
-      registerMesh(treadMesh, 'window_frame_cream', {
+  const riserThickness = 0.012;
+  for (let step = 1; step <= totalSteps; step++) {
+    const a = sections[step - 1];
+    const b = sections[step];
+    const corner = step === 3 ? bevelStart : step === 4 ? bevelEnd : undefined;
+    const footprint = [a.inner, a.outer, ...(corner ? [corner] : []), b.outer, b.inner];
+    const underside = y(step) - treadThickness;
+    const tread = plate(`tread_${step}`, footprint, underside, y(step), whiteTreadMat);
+    if (step === 7) {
+      registerMesh(tread, 'window_frame_cream', {
         id,
         label,
         dimensionsLabel: `${totalWidth.toFixed(2)} × ${totalDepth.toFixed(2)} m (H=${totalRise.toFixed(2)} m · Dubbele kwartslag)`,
         provenance: 'verified_drawing',
-        source: 'Verkooptekening VK-06 & HomeByMe (Witte dubbele kwartslagtrap B61.1)',
+        source: riserMode === 'closed'
+          ? 'Verkooptekening VK-06 & Tekening woonwensen 55.1 (B61.1)'
+          : 'Verkooptekening VK-06, Tekening woonwensen 55.2 & Technische omschrijving §14.1',
         floor,
       });
-    } else {
-      treadMesh.castShadow = true;
-      treadMesh.receiveShadow = true;
     }
-    stairGroup.add(treadMesh);
+
+    if (riserMode === 'closed' || step === 1) {
+      // Follow both sides of the actual tread so even a narrow winder ends
+      // against the post. The lower edge covers the preceding tread's back.
+      plate(`riser_${step}`, [
+        a.inner, a.outer, towards(a.outer, corner ?? b.outer, riserThickness),
+        towards(a.inner, b.inner, riserThickness),
+      ], Math.max(baseY, y(step - 1) - treadThickness), underside, whiteRiserMat);
+    }
   }
 
-  // Outer Wall Stringer along Z = frontZ (vertical-ended parallelogram strictly within [minX, maxX])
-  const stringerMat = whiteTreadMat;
-  const yLeftStr = baseY + stepRise * 3.0 - 0.06;
-  const yRightStr = baseY + stepRise * 11.0 - 0.06;
-  const halfStrH = 0.11;
-  const frontStrShape = new THREE.Shape();
-  frontStrShape.moveTo(minX, Math.max(baseY, yLeftStr - halfStrH));
-  frontStrShape.lineTo(maxX, Math.max(baseY, yRightStr - halfStrH));
-  frontStrShape.lineTo(maxX, yRightStr + halfStrH);
-  frontStrShape.lineTo(minX, yLeftStr + halfStrH);
-  frontStrShape.closePath();
+  // The fifteenth rise is the landing face. Keep the gap between the last
+  // two free treads open on the attic stair (§14.1, first and last risers).
+  const exit = sections[totalSteps];
+  plate('riser_15', [
+    exit.inner, exit.outer, [right, exitEndZ + riserThickness], [rx + h, exitEndZ + riserThickness],
+  ], y(totalSteps), topY, whiteRiserMat);
 
-  const frontStrGeo = new THREE.ExtrudeGeometry(frontStrShape, {
-    depth: 0.04,
-    bevelEnabled: false,
+  // A board is a box with two plumb end cuts. Moving the four corners at
+  // each end also handles mitres and the sloped ends of vertical spindles.
+  type End = { a: XZ; b: XZ; bottom: number; top: number };
+  const board = (name: string, start: End, end: End) => {
+    const geo = new THREE.BoxGeometry();
+    const pos = geo.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const face = pos.getX(i) < 0 ? start : end;
+      const [x, z] = pos.getZ(i) < 0 ? face.a : face.b;
+      pos.setXYZ(i, x, pos.getY(i) < 0 ? face.bottom : face.top, z);
+    }
+    geo.computeVertexNormals();
+    return addPart(name, geo);
+  };
+
+  // Outside stringers share the tread edges. The 45° return and square
+  // corner have common end faces, with no overlapping or exposed box ends.
+  const outerEnd = (a: XZ, b: XZ, step: number): End => {
+    const top = Math.min(topY, y(step) + lip);
+    return { a, b, top, bottom: Math.max(baseY, top - boardH) };
+  };
+  const mitre = boardW * (Math.SQRT2 - 1);
+  const outerEnds = sections.map(({ outer }, i) => {
+    const [x, z] = outer;
+    const wallX = x === left ? minX : x === right ? maxX : x;
+    return outerEnd(outer, [wallX, z === front ? frontZ : z], i + 1);
   });
-  const frontStr = new THREE.Mesh(frontStrGeo, stringerMat);
-  frontStr.position.z = frontZ - 0.04;
-  frontStr.castShadow = true;
-  frontStr.receiveShadow = true;
-  stairGroup.add(frontStr);
-
-  // White Central Newel Posts (Spillen) & Balustrade Railings (matching HomeByMe 3D views!)
-  const postW = 0.075;
-
-  // 1. Entry bottom post at (leftCornerPivotX, entryZ)
-  const entryPostH = stepRise * 2 + 0.92;
-  const entryPost = new THREE.Mesh(
-    new THREE.BoxGeometry(postW, entryPostH, postW),
-    whiteTreadMat
+  // Treads 3 and 4 each wrap around half the return. The stringer crosses
+  // their common edge at the same pitch on both sides of the diagonal.
+  outerEnds.splice(3, 1,
+    outerEnd(bevelStart, [minX, front - cut + mitre], 3.6),
+    outerEnd(bevelEnd, [left + cut - mitre, frontZ], 4.4)
   );
-  entryPost.position.set(leftCornerPivotX, baseY + entryPostH / 2, entryZ);
-  entryPost.castShadow = true;
-  stairGroup.add(entryPost);
-
-  // 2. Left Winder Corner Newel Post at (leftCornerPivotX, pivotZ) rising from floor to mid-stair + railing
-  const leftPostH = stepRise * 7 + 0.95;
-  const leftPost = new THREE.Mesh(
-    new THREE.BoxGeometry(postW, leftPostH, postW),
-    whiteTreadMat
-  );
-  leftPost.position.set(leftCornerPivotX, baseY + leftPostH / 2, pivotZ);
-  leftPost.castShadow = true;
-  stairGroup.add(leftPost);
-
-  // 3. Right winder-corner post stops at this stair's ceiling. Its continuation lives with the
-  // upper-floor balustrade so it is hidden while inspecting this floor on its own.
-  const stairCeilingHeight =
-    floor === 'ground'
-      ? HOUSE_DIMENSIONS.groundFloorCeilingHeight.metres
-      : floor === 'first'
-        ? HOUSE_DIMENSIONS.firstFloorCeilingHeight.metres
-        : totalRise + 0.95;
-  const rightPostH = Math.min(totalRise + 0.95, stairCeilingHeight);
-  const rightPost = new THREE.Mesh(
-    new THREE.BoxGeometry(postW, rightPostH, postW),
-    whiteTreadMat
-  );
-  rightPost.position.set(rightCornerPivotX, baseY + rightPostH / 2, pivotZ);
-  rightPost.castShadow = true;
-  stairGroup.add(rightPost);
-
-  // 4. Lower Balustrade (between entryPost and leftPost)
-  const lowerHandrailLen = Math.abs(pivotZ - entryZ);
-  const lowerHandrail = new THREE.Mesh(
-    new THREE.BoxGeometry(0.055, 0.045, lowerHandrailLen + 0.04),
-    whiteTreadMat
-  );
-  lowerHandrail.position.set(
-    leftCornerPivotX,
-    baseY + stepRise * 2.2 + 0.85,
-    (entryZ + pivotZ) / 2
-  );
-  lowerHandrail.rotation.x = 0.42;
-  stairGroup.add(lowerHandrail);
-
-  // Vertical balusters on lower section
-  for (let b = 1; b <= 3; b++) {
-    const t = b / 4;
-    const bz = THREE.MathUtils.lerp(entryZ, pivotZ, t);
-    const byBot = baseY + stepRise * (1 + t * 1.5);
-    const byTop = baseY + stepRise * 2.2 + 0.85;
-    const bal = new THREE.Mesh(
-      new THREE.BoxGeometry(0.022, byTop - byBot, 0.022),
-      whiteTreadMat
-    );
-    bal.position.set(leftCornerPivotX, (byBot + byTop) / 2, bz);
-    stairGroup.add(bal);
+  for (let i = 1; i < outerEnds.length; i++) {
+    board(`outer_stringer_${i}`, outerEnds[i - 1], outerEnds[i]);
   }
 
-  // 5. Middle Balustrade (between leftPost and rightPost along Z = pivotZ, with vertical balusters as seen in HomeByMe!)
-  const midRailY0 = baseY + stepRise * 5.5 + 0.82;
-  const midRailY1 = baseY + stepRise * 9.0 + 0.82;
-  const midRailRise = midRailY1 - midRailY0;
-  const midRailLen = Math.hypot(middleSpanX, midRailRise);
-  const midRailAngle = Math.atan2(midRailRise, middleSpanX);
+  const post = (name: string, x: number, z: number, height: number) => {
+    const mesh = addPart(name, new THREE.BoxGeometry(postW, height, postW));
+    mesh.position.set(x, baseY + height / 2, z);
+  };
+  const railHeight = 0.855;
+  post('entry_post', lx, entryZ, stepRise + railHeight + 0.06);
+  post('left_post', lx, pivotZ, 6 * stepRise + railHeight + 0.09);
+  post('right_post', rx, pivotZ, floor === 'ground'
+    ? HOUSE_DIMENSIONS.groundFloorCeilingHeight.metres
+    : HOUSE_DIMENSIONS.firstFloorCeilingHeight.metres);
 
-  const midHandrail = new THREE.Mesh(
-    new THREE.BoxGeometry(midRailLen, 0.048, 0.055),
-    whiteTreadMat
-  );
-  midHandrail.position.set(
-    (leftCornerPivotX + rightCornerPivotX) / 2,
-    (midRailY0 + midRailY1) / 2,
-    pivotZ
-  );
-  midHandrail.rotation.z = midRailAngle;
-  stairGroup.add(midHandrail);
+  // Both rails and every spindle use the same pitch as the supporting
+  // inner stringer. Stop at the post faces, not at their centre lines.
+  const addGuard = (name: string, start: XZ, end: XZ, first: number, last: number, count: number) => {
+    const span = Math.hypot(end[0] - start[0], end[1] - start[1]);
+    const dx = (end[0] - start[0]) / span;
+    const dz = (end[1] - start[1]) / span;
+    const section = (s: number, w: number, low: number, high: number): End => {
+      const x = start[0] + s * dx;
+      const z = start[1] + s * dz;
+      const pitchY = y(lerp(first, last, (s + h) / (span + postW)));
+      return {
+        a: [x + dz * w / 2, z - dx * w / 2],
+        b: [x - dz * w / 2, z + dx * w / 2],
+        bottom: pitchY + low, top: pitchY + high,
+      };
+    };
+    const railBottom = railHeight - 0.045;
+    const foot = (s: number) => {
+      const face = section(s, guardWidth, lip - boardH, lip);
+      // A horizontal heel cut leaves the first-floor traphek clear below.
+      face.bottom = Math.max(face.bottom, first === 1 ? baseY : baseY + 1.01);
+      return face;
+    };
+    const rail = (s: number) => section(s, guardWidth, railBottom, railHeight);
+    const heel = foot(0);
+    const toe = foot(span);
+    const slope = (toe.top - heel.top) / span;
+    const cutLength = (heel.bottom + boardH - heel.top) / slope;
+    if (cutLength > 0) board(`${name}_heel`, heel, foot(cutLength));
+    board(`${name}_stringer`, foot(cutLength), toe);
+    board(`${name}_rail`, rail(0), rail(span));
+    const spindle = (s: number) => section(s, 0.022, lip, railBottom);
+    for (let i = 1; i <= count; i++) {
+      const s = span * i / (count + 1);
+      board(`${name}_spindle_${i}`, spindle(s - 0.011), spindle(s + 0.011));
+    }
+  };
+  addGuard('entry', [lx - guardOffset, entryZ + h], [lx - guardOffset, pivotZ - h], 1, 2, 2);
+  addGuard('middle', [lx + h, pivotZ + guardOffset], [rx - h, pivotZ + guardOffset], 6, 9, 7);
 
-  const midBottomStringer = new THREE.Mesh(
-    new THREE.BoxGeometry(midRailLen, 0.16, 0.045),
-    whiteTreadMat
-  );
-  midBottomStringer.position.set(
-    (leftCornerPivotX + rightCornerPivotX) / 2,
-    (midRailY0 + midRailY1) / 2 - 0.78,
-    pivotZ
-  );
-  midBottomStringer.rotation.z = midRailAngle;
-  stairGroup.add(midBottomStringer);
+  // Keep the exit cheek wholly inside the stairwell. Its level end carries
+  // the landing post beside tread 14, without poking through the floor.
+  const cheek = (z: number, top: number): End => ({
+    a: [rx, z], b: [rx + h, z], bottom: top - boardH, top,
+  });
+  const seat = cheek(pivotZ - exitStepDepth, y(14));
+  const topRunStringer = board(`${id}_top_stringer`, cheek(pivotZ - h, y(13) + lip), seat);
+  board('exit_seat', seat, cheek(exitEndZ, y(14)));
+  registerMesh(topRunStringer, 'window_frame_cream', {
+    id: topRunStringer.name,
+    label: 'Binnenboom bovenste trapdeel',
+    dimensionsLabel: `${(2 * exitStepDepth - h).toFixed(3)} m diep · ${(boardH * 100).toFixed(1)} cm hoog`,
+    provenance: 'assumed',
+    source: 'Verkooptekening VK-06 (trapvorm), maatvoering trapboom geschat',
+    floor,
+  });
 
-  // Short structural stringer on the open side of the final stair run (1st -> Zolder).
-  // The final two straight treads sit above the 1st-floor exit balustrade; this cheek ties
-  // their exposed ends together and follows their underside up to the Zolder landing.
-  if (floor === 'first') {
-    const topRunStringerHeight = 0.16;
-    const topRunStringerThickness = 0.045;
-    const topRunStart = new THREE.Vector3(
-      rightCornerPivotX,
-      baseY + stepRise * 13 - treadThickness,
-      pivotZ
-    );
-    const topRunEnd = new THREE.Vector3(
-      rightCornerPivotX,
-      baseY + stepRise * 14 - treadThickness,
-      exitEndZ
-    );
-    const topRunDirection = new THREE.Vector3().subVectors(topRunEnd, topRunStart);
-    const topRunLength = topRunDirection.length();
-    const topRunDownNormal = new THREE.Vector3(
-      0,
-      topRunDirection.z / topRunLength,
-      -topRunDirection.y / topRunLength
-    );
-    const centerStart = topRunStart
-      .clone()
-      .addScaledVector(topRunDownNormal, -topRunStringerHeight / 2)
-      .add(new THREE.Vector3(-topRunStringerThickness / 2, 0, 0));
-    const centerEnd = topRunEnd
-      .clone()
-      .addScaledVector(topRunDownNormal, -topRunStringerHeight / 2)
-      .add(new THREE.Vector3(-topRunStringerThickness / 2, 0, 0));
-    const topRunStringer = new THREE.Mesh(
-      new THREE.BoxGeometry(topRunStringerThickness, topRunStringerHeight, topRunLength),
-      whiteTreadMat
-    );
-    topRunStringer.position.copy(centerStart).add(centerEnd).multiplyScalar(0.5);
-    topRunStringer.quaternion.setFromUnitVectors(
-      new THREE.Vector3(0, 0, 1),
-      topRunDirection.normalize()
-    );
-    topRunStringer.name = 'stair_ff_to_sf_top_stringer';
-    registerMesh(topRunStringer, 'window_frame_cream', {
-      id: 'stair_ff_to_sf_top_stringer',
-      label: 'Trapwang bovenste trapdeel 1e verdieping naar zolder',
-      dimensionsLabel: `${topRunLength.toFixed(2)} m langs de trap · 16 cm hoog · 4.5 cm dik`,
-      provenance: 'assumed',
-      source: 'User description of the missing structural side board; size matched to the modeled stair stringer details',
-      floor,
-      category: 'construction',
-    });
-    stairGroup.add(topRunStringer);
-  }
-
-  for (let b = 1; b <= 4; b++) {
-    const t = b / 5;
-    const bx = THREE.MathUtils.lerp(leftCornerPivotX, rightCornerPivotX, t);
-    const byTop = THREE.MathUtils.lerp(midRailY0, midRailY1, t);
-    const byBot = byTop - 0.78;
-    const bal = new THREE.Mesh(
-      new THREE.BoxGeometry(0.022, byTop - byBot, 0.022),
-      whiteTreadMat
-    );
-    bal.position.set(bx, (byBot + byTop) / 2, pivotZ);
-    stairGroup.add(bal);
-  }
-
-  // 6. Natural-Lacquered Wooden Wall Handrail ("Muurleuning op leuninghouders", §14.1 & §18)
+  // Natural-Lacquered Wooden Wall Handrail ("Muurleuning op leuninghouders", §14.1 & §18)
   //    Stays strictly inside [minX, maxX] and Z <= frontZ so staircase bounds never shift.
   const naturalWoodRailMat = new THREE.MeshStandardMaterial({
     color: '#d4b589', // Naturel grondlak vuren/beuken muurleuning (§18)
@@ -2685,8 +2500,7 @@ function createBalustradeGeometryBuilder(baseY: number) {
     fixedCoord: number,
     startCoord: number,
     endCoord: number,
-    spindleCount: number,
-    spindleRangeOverride?: [number, number]
+    spindleCount: number
   ) => {
     const minC = Math.min(startCoord, endCoord);
     const maxC = Math.max(startCoord, endCoord);
@@ -2707,12 +2521,9 @@ function createBalustradeGeometryBuilder(baseY: number) {
       addBox(span, bottomRailH, bottomRailW, midC, botY, fixedCoord);
     }
 
-    const [sStart, sEnd] = spindleRangeOverride ?? [minC, maxC];
-    const sMin = Math.min(sStart, sEnd);
-    const sMax = Math.max(sStart, sEnd);
     for (let i = 1; i <= spindleCount; i++) {
       const t = i / (spindleCount + 1);
-      const c = THREE.MathUtils.lerp(sMin, sMax, t);
+      const c = THREE.MathUtils.lerp(minC, maxC, t);
       if (axis === 'z') {
         addBox(spindleSize, spindleH, spindleSize, fixedCoord, spindleCenterY, c);
       } else {
@@ -2800,25 +2611,17 @@ export function instantiateFirstFloorStairwellBalustrade3D(
   // ---------------------------------------------------------------------------
   const stairPostHalf = 0.075 / 2; // 0.0375 m
 
-  // Continuation of the Ground -> 1st floor stair's right-corner post. The lower post
-  // ends at the ground-floor ceiling; this upper length belongs to the 1st-floor railing.
-  const stairPostSize = 0.075;
-  addNewelPost(
-    2.090,
-    -4.810,
-    stairPostSize,
-    stairPostSize,
-    baseY - HOUSE_DIMENSIONS.floorSlabThickness.metres,
-    postTopY,
-    true
-  );
+  // The stair above already supplies the full post from floor level.
+  // Bridge only the slab thickness so there are no coincident post faces.
+  addNewelPost(2.090, -4.810, 0.075, 0.075,
+    baseY - HOUSE_DIMENSIONS.floorSlabThickness.metres, baseY, false);
 
   addHorizontalRun('x', -4.810, 1.258 + stairPostHalf, 2.090 - stairPostHalf, 7);
 
   // ---------------------------------------------------------------------------
   // 3. EXIT POCKET CHEEK BALUSTRADE (X = 2.090 m, Z = -4.8475..-5.220 m)
   //    Collinear with rightPost (X = 2.090 m) to rear-middle exit post flush at Z = -5.220 m.
-  //    Post base extends cleanly down to Step 14 top (Y = 2.660 m) so nothing floats over the stair.
+  //    Post base sits on the level end of the inner stringer beside step 14.
   // ---------------------------------------------------------------------------
   const exitPostSize = 0.075; // matches rightPost at (2.090, -4.810)
   const step14TopY = baseY - baseY / 15; // 2.85 - 0.19 = 2.660 m
@@ -2903,28 +2706,20 @@ export function instantiateSecondFloorStairwellBalustrade3D(
     false
   );
 
-  // Continuation of stair_ff_to_sf's right-corner post from the 1st-floor ceiling through
-  // the slab to the top of the Zolder balustrade.
-  addNewelPost(
-    2.090,
-    -4.810,
-    stairPostSize,
-    stairPostSize,
-    baseY - HOUSE_DIMENSIONS.floorSlabThickness.metres,
-    postTopY,
-    true
-  );
-
-  // Full 1.2945 m clear span between left wall cleat (0.758 m) and rightPost (2.0525 m) with 12 spindles (7.8 cm clear gap)
-  addHorizontalRun('x', rearCenterZ, 0.720 + wallCleatW, 2.090, 12, [
-    0.720 + wallCleatW,
-    2.090 - stairPostHalf,
-  ]);
+  // Above the slab widen the post towards the landing to receive the
+  // offset rear handrail. Both rails terminate at its faces.
+  const rearPostZ = rearCenterZ - stairPostHalf;
+  const frontPostZ = -4.810 + stairPostHalf;
+  addNewelPost(2.090, -4.810, stairPostSize, stairPostSize,
+    baseY - HOUSE_DIMENSIONS.floorSlabThickness.metres, baseY, false);
+  addNewelPost(2.090, (frontPostZ + rearPostZ) / 2, stairPostSize, frontPostZ - rearPostZ,
+    baseY, postTopY, true);
+  addHorizontalRun('x', rearCenterZ, 0.720 + wallCleatW, 2.090 - stairPostHalf, 12);
 
   // ---------------------------------------------------------------------------
   // 2. EXIT POCKET CHEEK BALUSTRADE (X = 2.090 m, Z = -4.838..-5.160 m)
   //    Collinear with rightPost (X = 2.090 m) to exit post flush at Zolder stairwell rear edge (Z = -5.160 m).
-  //    Post base rests flush on Step 14 of stair_ff_to_sf (Y = 5.510 m).
+  //    Post base rests on the inner stringer beside step 14 (Y = 5.510 m).
   // ---------------------------------------------------------------------------
   const step14TopY = baseY - 2.85 / 15; // 5.70 - 0.19 = 5.510 m
   addNewelPost(
@@ -2937,11 +2732,7 @@ export function instantiateSecondFloorStairwellBalustrade3D(
     true
   );
 
-  // Short exit cheek span with 2 evenly spaced vertical spindles (5.1 cm clear gap < 10 cm)
-  addHorizontalRun('z', 2.090, rearCenterZ, -5.160 + stairPostSize, 2, [
-    rearCenterZ - 0.028,
-    -5.160 + stairPostSize,
-  ]);
+  addHorizontalRun('z', 2.090, rearPostZ, -5.160 + stairPostSize, 2);
 
   const mesh = new THREE.Mesh(buildMerged(), getMat('window_frame_cream'));
   mesh.name = 'sf_stairwell_balustrade_mesh';

@@ -1581,7 +1581,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   const Y1_BAL = HOUSE_DIMENSIONS.firstFloorElevation.metres; // +2.850 m
 
   assertClose(balBox.max.y, Y1_BAL + 1.000, 0.001, 'Stairwell balustrade newel post tops reach exact +1.000 m above 1st floor (+3.850 m)');
-  assertClose(balBox.min.y, Y1_BAL - 0.190, 0.001, 'Exit newel post base rests flush on Step 14 (+2.660 m) with zero floating edge');
+  assertClose(balBox.min.y, Y1_BAL - HOUSE_DIMENSIONS.floorSlabThickness.metres, 0.001, 'First-floor corner post continues from the ground-floor ceiling');
   assertClose(balBox.max.x, 3.005, 0.001, 'Right balustrade outer face at X = 3.005 m (flush to stairwell edge X = 2.940 m)');
   assertClose(balBox.min.x, 1.2955, 0.001, 'Middle balustrade starts flush at leftPost right face (X = 1.2955 m)');
   assertClose(balBox.max.z, -3.960, 0.001, 'Front-right wall post sits flush against 12 cm stair wall (Z = -3.960 m)');
@@ -1626,7 +1626,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   }
   assertClose(bed2SwitchBox.min.z, -3.840, 0.001, 'Slaapkamer 2 switch n/m back sits flush on flat -3.840 m bedroom wall');
 
-  // Verify middle horizontal handrail clears underside of 1st->2nd floor staircase middle stringer (+3.863 m at leftPost)
+  // Measure the middle horizontal handrail under the upper staircase.
   const balPos = balustradeEntry.mesh.geometry.getAttribute('position');
   const bv = new THREE.Vector3();
   let midRunMaxY = -Infinity;
@@ -1636,7 +1636,10 @@ checkRightXSlant('sf_knieschot_rear_right_x');
       midRunMaxY = Math.max(midRunMaxY, bv.y);
     }
   }
-  assertClose(midRunMaxY, Y1_BAL + 0.975, 0.001, 'Middle balustrade handrail top at +0.975 m (+3.825 m, +3.8 cm clear under 2nd-floor stair stringer)');
+  assertClose(midRunMaxY, Y1_BAL + 0.975, 0.001, 'Middle balustrade handrail top at +0.975 m (+3.825 m)');
+  const upperStair = house.meshRegistry.find(e => e.mesh.userData.id === 'stair_ff_to_sf')!.mesh.parent!;
+  const heel = new THREE.Box3().setFromObject(upperStair.getObjectByName('middle_heel')!);
+  assertClose(heel.min.y - midRunMaxY, 0.035, 0.0001, 'First-floor traphek clears the upper stair stringer');
   console.log(
     `  ✓ Bedroom 2 door frame X=[${bed2DoorLeftX.toFixed(3)}, ${bed2DoorRightX.toFixed(3)}] m clears balustrade (+${((bed2DoorLeftX - balBox.max.x) * 1000).toFixed(1)} mm) & Inloopkast wall (+${((4.000 - bed2DoorRightX) * 1000).toFixed(1)} mm)`
   );
@@ -2591,12 +2594,77 @@ checkRightXSlant('sf_knieschot_rear_right_x');
       `Expected wood rail meshes gf=6, ff=6, sf(Zolder)=3, got gf=${gfWoodRailMeshes}, ff=${ffWoodRailMeshes}, sf=${sfWoodRailMeshes}`
     );
   }
-  const gfStructuralChildren = gfStairParent.children.length - gfWoodRailMeshes - 15; // subtract 2-run brackets (5 × 3)
-  const ffStructuralChildren = ffStairParent.children.length - ffWoodRailMeshes - 15; // subtract 2-run brackets (5 × 3)
-  if (ffStructuralChildren >= gfStructuralChildren - 10) {
-    throw new Error(
-      `Expected open 2nd-floor staircase to omit middle 12 risers (gfStruct=${gfStructuralChildren}, ffStruct=${ffStructuralChildren})`
-    );
+  // Check the actual joints, independent of how many brackets or other details are drawn.
+  for (const [stairs, baseY, exitZ, landingId] of [
+    [gfStairParent, 0, -5.220, 'ff_stairwell_balustrade'],
+    [ffStairParent, HOUSE_DIMENSIONS.firstFloorElevation.metres, -5.160, 'sf_stairwell_balustrade'],
+  ] as const) {
+    const part = (name: string) => {
+      const mesh = stairs.getObjectByName(name);
+      if (!(mesh instanceof THREE.Mesh)) throw new Error(`Missing stair part ${name} at Y=${baseY}`);
+      return mesh;
+    };
+    const bounds = (name: string) => new THREE.Box3().setFromObject(part(name));
+    const outer = stairs.children.filter(c => c.name.startsWith('outer_stringer_'));
+    const open = stairs === ffStairParent;
+    const leftPost = bounds('left_post');
+    const rightPost = bounds('right_post');
+    for (let step = 1; step <= 14; step++) {
+      const tread = bounds(`tread_${step}`);
+      const hasRiser = !!stairs.getObjectByName(`riser_${step}`);
+      if (hasRiser !== (!open || step === 1) || Math.abs(tread.max.y - baseY - step * 0.19) > 0.0001) {
+        throw new Error(`Incorrect rise or stootbord on step ${step} at Y=${baseY}`);
+      }
+      // The four winders in each turn must butt against the two faces of
+      // their square post, without extending into its footprint.
+      if ((step <= 3 && Math.abs(tread.max.x - leftPost.min.x) > 0.0001) ||
+          (step >= 4 && step <= 10 && Math.abs(tread.min.z - leftPost.max.z) > 0.0001) ||
+          (step >= 11 && Math.abs(tread.min.x - rightPost.max.x) > 0.0001)) {
+        throw new Error(`Tread ${step} does not meet the inner post line at Y=${baseY}`);
+      }
+      // Shoot out from the tread edge at mid-thickness. A board on the
+      // wrong wall, above or below the tread will leave the ray unanswered.
+      const direction = step <= 3 ? new THREE.Vector3(-1, 0, 0)
+        : step <= 10 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+      const origin = tread.getCenter(new THREE.Vector3());
+      if (direction.x) origin.x = direction.x < 0 ? tread.min.x : tread.max.x;
+      else origin.z = tread.max.z;
+      origin.addScaledVector(direction, -0.01);
+      const hit = new THREE.Raycaster(origin, direction).intersectObjects(outer)[0];
+      if (!hit || Math.abs(hit.distance - 0.01) > 0.0001) {
+        throw new Error(`Missing outer stringer contact on step ${step} at Y=${baseY}`);
+      }
+    }
+    const last = bounds('riser_15');
+    assertClose(last.min.z, exitZ, 0.0001, 'Last stootbord backs onto the landing edge');
+    assertClose(last.min.y, bounds('tread_14').max.y, 0.0001, 'Landing riser starts on tread 14');
+    assertClose(last.max.y, baseY + 2.85, 0.0001, 'Landing riser ends at floor level');
+    const landing = house.meshRegistry.find(e => e.mesh.userData.id === landingId)!.mesh;
+    const seat = bounds('exit_seat');
+    const probe = new THREE.Vector3(2.110, seat.max.y - 0.05, exitZ + 0.035);
+    const postBase = new THREE.Raycaster(probe, new THREE.Vector3(0, 1, 0)).intersectObject(landing)[0];
+    assertClose(postBase?.point.y ?? NaN, seat.max.y, 0.0001, 'Exit newel rests on the inner stringer');
+
+    for (const run of ['entry', 'middle']) {
+      const support = [part(`${run}_heel`), part(`${run}_stringer`)];
+      const rail = part(`${run}_rail`);
+      const spindles = stairs.children.filter(c => c.name.startsWith(`${run}_spindle_`));
+      if (!spindles.length) throw new Error(`Missing ${run} spindles`);
+      for (const spindle of spindles) {
+        const vertices = part(spindle.name).geometry.getAttribute('position');
+        const center = new THREE.Box3().setFromObject(spindle).getCenter(new THREE.Vector3());
+        // Check all four corners of each cut, including the uphill and downhill edges.
+        for (let i = 0; i < vertices.count; i++) {
+          const point = new THREE.Vector3().fromBufferAttribute(vertices, i).applyMatrix4(spindle.matrixWorld);
+          const origin = new THREE.Vector3(point.x, center.y, point.z);
+          const ray = new THREE.Raycaster(origin, new THREE.Vector3(0, Math.sign(point.y - center.y), 0));
+          const hit = ray.intersectObjects(point.y > center.y ? [rail] : support)[0];
+          if (!hit || Math.abs(hit.point.y - point.y) > 0.0001) {
+            throw new Error(`Misaligned ${spindle.name} at Y=${baseY}`);
+          }
+        }
+      }
+    }
   }
   // Ensure no handrail on stair_gf_to_ff encroaches on 1st-floor right balustrade (X >= 2.87 m)
   for (const child of gfStairParent.children) {

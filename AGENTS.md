@@ -84,7 +84,8 @@ All chains are automatically asserted by `npm run verify` (`src/scripts/verifyDi
 2. **Floor Slabs Inside Outer Walls**:
    - Structural floor slabs (`buildStructuralSlabCollars` in `src/geometry/houseBuilder.ts`) span strictly between the inner faces of the exterior walls (`X: 0.40..5.57 m`), while exterior & shared party walls extend `25 cm` downward (`bottomY = -0.25 m`) so no white slab stripe or stairwell gap is ever visible on the yellow brick exterior.
 3. **White Double-90°-Turn Staircases**:
-   - Both the Ground→1st and 1st→2nd floor stairs use the centralized `instantiateWhiteDoubleTurnStaircase3D` prefab in `src/geometry/componentCatalog.ts` (two `90°` winder turns with 3 kites each, central straight treads, newel posts, and spindled balustrades, all finished in white).
+   - Both the Ground→1st and 1st→2nd floor stairs use the centralized `instantiateWhiteDoubleTurnStaircase3D` prefab in `src/geometry/componentCatalog.ts` (14 treads with four winders per turn, white inner and outer stringers, newel posts and spindled balustrades).
+   - Ground→1st is closed per B61.1 on 55.1. The open 1st→Zolder stair has a *stootbord* at entry and at the landing (§14.1), leaving the gaps between treads open.
 4. **Intersecting Roof System (*Dwarskap* + *Langskap*) & Zolder Layout**:
    - Built via `buildRoofSlopeGeometries` and shared `ROOF_SPEC` in `src/geometry/houseBuilder.ts` so the main front-to-back *dwarskap* (`ridgeX = 2.985 m`) and perpendicular *langskap* (`nbRidgeZ = -5.23 m`) share exact 3D vertices along the diagonal valley lines (*kielkepers*) with zero gap, anthracite roof tiles outside, and white `interior_wall_plaster` undersides inside.
    - Includes mitered anthracite *gevelpannen* (verge tiles) along the front & rear gables, half-round *nokvorsten* (ridge caps) at `+10.90 m`, horizontal *bakgoten* (box gutters) + *klossen* along the eaves, a rear-left Velux *dakraam* cut into the left roof slope, and roof vents.
@@ -131,6 +132,8 @@ All chains are automatically asserted by `npm run verify` (`src/scripts/verifyDi
 
 ## 7. House Reference Documents (`Wonen aan de Hulk` Workspace)
 All house drawings, specifications, kitchen plans, and visual renders live directly in the sibling workspace `/Users/jortdejong/Documents/Wonen aan de Hulk/` (treat this folder as read-only reference material — do not create symlinks or copy files into `home-3d/`, and avoid reading personal legal/financial folders such as `Notaris/`, `Facturen /`, or `Inschrijving/` unless explicitly requested).
+
+Use `Tekeningen/Verkooptekening.pdf` for the standard design and dimensions. For selected *meerwerk*, apply the changes shown in `Tekeningen/Tekening woonwensen 55.x.pdf` for the relevant floor (55.1 ground, 55.2 first, 55.3 attic). Use `Overeenkomsten/Technische omschrijving.pdf` for construction details and finishes.
 
 ### Technical Drawings & Specifications
 | Path (under `/Users/jortdejong/Documents/Wonen aan de Hulk/`) | When to Use | Notes |
