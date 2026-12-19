@@ -2002,7 +2002,12 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose((hatch.min.x + hatch.max.x) / 2, -1.595, 0.001, 'B23 centred between side walls');
   assertClose(bBox.max.z - hatch.max.z, 0.39, 0.001, 'B23 cover inside front of berging');
   assertClose(hatch.max.y, bBox.max.y + 0.003, 0.0005, 'B23 cover at coating level');
-  const roof = bounds('ff_flat_roof_berging', 'plot_driveway_gravel');
+  const roof = bounds('ff_flat_roof_berging', 'roof_gravel');
+  bounds('ff_flat_roof_extension', 'roof_flat_bitumen');
+  const ballast = house.meshRegistry.find(e => e.materialId === 'roof_gravel')!.mesh.material as THREE.MeshStandardMaterial;
+  if (!ballast.map || !ballast.bumpMap || ballast.map === ballast.bumpMap) {
+    throw new Error('Berging roof needs separate pebble colour and relief textures');
+  }
   assertClose(roof.max.z, -7.51, 0.001, 'Gravel terminates at front trim');
   const garage = bounds('gf_door_berging_front', 'door_exterior_sage');
   assertClose(garage.max.y, 2.35, 0.001, 'Garage opening follows VK-06 elevation estimate');

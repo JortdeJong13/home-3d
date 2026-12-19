@@ -15,7 +15,7 @@ import { MATERIAL_SURFACE_WEATHER } from '../model/seasons';
 import { getExteriorBrickTextures, applyWorldBrickUVs } from '../model/brickTexture';
 import { getGroundFloorTileTextures, applyWorldFloorTileUVs } from '../model/floorTileTexture';
 import { getDrivewayPaverTextures } from '../model/drivewayPaverTexture';
-import { getFlatRoofBitumenTextures } from '../model/flatRoofBitumenTexture';
+import { getFlatRoofBitumenTextures, getRoofGravelTextures } from '../model/flatRoofBitumenTexture';
 import { getBathroomWallTileTextures, applyWorldWallTileUVs } from '../model/wallTileTexture';
 import {
   getBathroomFloorTileTextures,
@@ -296,6 +296,7 @@ export function buildHouseScene(): HouseSceneGroups {
             bumpScale: 0.008,
           }
         : {}),
+      ...(id === 'roof_gravel' ? { ...getRoofGravelTextures(), bumpScale: 0.008 } : {}),
       ...(id === 'roof_flat_bitumen'
         ? {
             map: flatRoofBitumenTextures.map,
@@ -3819,7 +3820,7 @@ function buildExtensionAndBergingFlatRoofs(
     const layers = [
       addBox(x1, x2, z1, z2, deckBottom(middle) + 0.011, 0.022, 'stair_wood_oak'),
       addBox(x1, x2, z1, z2, deckBottom(middle) + 0.026, 0.008, 'roof_flat_bitumen'),
-      addBox(x1, x2, z1, z2, deckBottom(middle) + 0.050, 0.040, 'plot_driveway_gravel'),
+      addBox(x1, x2, z1, z2, deckBottom(middle) + 0.050, 0.040, 'roof_gravel'),
     ];
     for (const layer of layers) {
       const { position, uv } = layer.geometry.attributes;
@@ -3839,12 +3840,12 @@ function buildExtensionAndBergingFlatRoofs(
       deckBottom(z) - 0.09, 0.18, 'stair_wood_oak');
     joist.name = `berging_balk_${i}`;
   }
-  registerMesh(bergingRoof, 'plot_driveway_gravel', {
+  registerMesh(bergingRoof, 'roof_gravel', {
     id: 'ff_flat_roof_berging',
     label: 'Plat dak berging met grind en zichtbare houten balklaag',
     dimensionsLabel: 'max. 3.60 × 6.27 m',
     provenance: 'calculated',
-    source: 'VK-06 en technische omschrijving §12. Balkmaten, tussenafstand en afschot indicatief.',
+    source: 'VK-06 en technische omschrijving §12. Balkmaten, tussenafstand, afschot en grindmix (16–32 mm) indicatief.',
     floor: 'first',
   });
 

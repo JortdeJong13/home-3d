@@ -93,3 +93,57 @@ export function getFlatRoofBitumenTextures(): FlatRoofBitumenTextureSet {
   };
   return cachedTextures;
 }
+
+let cachedGravel: { map: THREE.DataTexture; bumpMap: THREE.DataTexture } | undefined;
+
+/** One square metre of rounded ballast. The 16–32 mm grading and warm mix are illustrative. */
+export function getRoofGravelTextures() {
+  if (cachedGravel) return cachedGravel;
+  const albedo = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
+  const relief = new Uint8Array(albedo.length);
+  const tones = [
+    [182, 180, 174], [195, 191, 181], [169, 169, 165],
+    [202, 189, 169], [183, 166, 146], [159, 141, 125],
+  ];
+  for (let i = 0; i < albedo.length; i += 4) {
+    albedo.set([126, 118, 108, 255], i);
+    relief[i + 3] = 255;
+  }
+
+  // Overlapping ellipsoids share a height buffer so each exposed pebble has a rounded crown.
+  const cells = 56;
+  for (let row = 0; row < cells; row++) {
+    for (let col = 0; col < cells; col++) {
+      const random = (seed: number) => hash2D(col, row, seed);
+      const cx = (col + (row % 2) * 0.5 + random(1) * 0.85) * TEX_SIZE / cells;
+      const cy = (row + random(2) * 0.85) * TEX_SIZE / cells;
+      const rx = (0.008 + random(3) * 0.008) * TEX_SIZE;
+      const ry = rx * (0.65 + random(4) * 0.35);
+      const angle = random(5) * Math.PI;
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      const tone = tones[Math.floor(random(6) * tones.length)];
+      const peak = 150 + 100 * random(7);
+      for (let y = Math.floor(cy - rx); y <= cy + rx; y++) {
+        for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+          const u = ((x - cx) * cos + (y - cy) * sin) / rx;
+          const v = ((y - cy) * cos - (x - cx) * sin) / ry;
+          const r2 = u * u + v * v;
+          if (r2 >= 1) continue;
+          const i = 4 * (((y + TEX_SIZE) % TEX_SIZE) * TEX_SIZE + (x + TEX_SIZE) % TEX_SIZE);
+          const crown = Math.sqrt(1 - r2);
+          const height = Math.round(peak * crown);
+          if (height <= relief[i]) continue;
+          for (let c = 0; c < 3; c++) {
+            relief[i + c] = height;
+            albedo[i + c] = Math.round(tone[c] * (0.79 + 0.21 * crown));
+          }
+        }
+      }
+    }
+  }
+  cachedGravel = {
+    map: makeTexture(albedo, THREE.SRGBColorSpace),
+    bumpMap: makeTexture(relief, THREE.NoColorSpace),
+  };
+  return cachedGravel;
+}

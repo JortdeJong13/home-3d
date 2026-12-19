@@ -29,6 +29,7 @@ export type MaterialId =
   | 'slab_structural_edge'
   | 'roof_tile_anthracite'
   | 'roof_tile_ceramic'
+  | 'roof_gravel'
   | 'roof_flat_bitumen'
   | 'roof_daktrim_zinc'
   | 'roof_fascia_white'
@@ -269,6 +270,12 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     colorNight: '#272c32',
     roughness: 0.80,
     metalness: 0.04,
+  },
+  roof_gravel: {
+    colorDay: '#ffffff',
+    colorNight: '#777478',
+    roughness: 0.93,
+    metalness: 0,
   },
   roof_flat_bitumen: {
     colorDay: '#3a3e42',
