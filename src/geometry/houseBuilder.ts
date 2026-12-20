@@ -825,6 +825,31 @@ void main() {`
     registerStaggered('sf_stair_wall_handrail_right', zolderStairWallHandrail, 'second', 0);
   }
 
+  // Garden tap on the latch side of the berging door, clear of its outward swing.
+  const tap = new THREE.Mesh(mergeGeometries([
+    new THREE.CylinderGeometry(0.036, 0.036, 0.009, 24).rotateX(Math.PI / 2).translate(0, 0, -0.004),
+    new THREE.CylinderGeometry(0.014, 0.014, 0.11, 16).rotateX(Math.PI / 2).translate(0, 0, -0.055),
+    new THREE.SphereGeometry(0.023, 16, 12).translate(0, 0, -0.075),
+    new THREE.CylinderGeometry(0.016, 0.016, 0.018, 6).translate(0, 0.024, -0.075),
+    new THREE.CylinderGeometry(0.007, 0.007, 0.03, 12).translate(0, 0.045, -0.075),
+    new THREE.CapsuleGeometry(0.008, 0.074, 4, 12).rotateZ(Math.PI / 2).translate(0, 0.06, -0.075),
+    new THREE.TorusGeometry(0.025, 0.013, 12, 12, Math.PI / 2)
+      .rotateY(Math.PI / 2).translate(0, -0.025, -0.11),
+    new THREE.CylinderGeometry(0.016, 0.016, 0.024, 16).translate(0, -0.037, -0.135),
+  ], false), getMat('roof_daktrim_zinc'));
+  tap.position.set(-0.09, 0.8, -13.72);
+  tap.castShadow = true;
+  groundGroup.add(tap);
+  registerMesh(tap, 'roof_daktrim_zinc', {
+    id: 'gf_berging_garden_tap',
+    label: 'Buitenkraan berging',
+    dimensionsLabel: '80 cm boven peil',
+    provenance: 'assumed',
+    source: 'Buitenkraan op verzoek, hoogte en afstand tot kozijn geschat.',
+    floor: 'ground',
+    category: 'furniture',
+  });
+
   // Staircases are secondary assets: they drop in separately, right behind their floor.
   registerStaggered('stair_gf_to_ff', stairGfGroup, 'ground', 0);
   registerStaggered('stair_ff_to_sf', stairFfGroup, 'first', 0);
