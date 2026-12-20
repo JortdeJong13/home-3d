@@ -151,19 +151,34 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
     const basket = new THREE.Group();
     basket.position.set(1.615, 0.11, 0.445);
     unit.add(basket);
-    const profile = [
-      [0,0], [0.19,0], [0.20,0.01], [0.23,0.54], [0.235,0.55],
-      [0.235,0.57], [0.23,0.575], [0.219,0.575], [0.215,0.57],
-      [0.215,0.54], [0.185,0.02], [0,0.02],
-    ].map(([r,y]) => new THREE.Vector2(r,y));
-    mesh(basket,new THREE.LatheGeometry(profile,64),linen,0,0,0);
+    function squareContour(path: THREE.Path, half: number, radius: number) {
+      const c = half - radius;
+      path.moveTo(-c,-half);
+      path.lineTo(c,-half);
+      path.quadraticCurveTo(half,-half,half,-c);
+      path.lineTo(half,c);
+      path.quadraticCurveTo(half,half,c,half);
+      path.lineTo(-c,half);
+      path.quadraticCurveTo(-half,half,-half,c);
+      path.lineTo(-half,-c);
+      path.quadraticCurveTo(-half,-half,-c,-half);
+    }
+    const walls = new THREE.Shape();
+    squareContour(walls,0.235,0.026);
+    const inside = new THREE.Path();
+    squareContour(inside,0.221,0.012);
+    walls.holes.push(inside);
+    mesh(basket,new THREE.ExtrudeGeometry(walls,{
+      depth:0.569,bevelThickness:0.003,bevelSize:0.003,bevelSegments:3,curveSegments:6,
+    }),linen,0,0.003,0).rotation.x = -Math.PI/2;
+    box(basket,linen,0,0.012,0,0.448,0.02,0.448,0.009);
     for (const side of [-1,1]) {
       const loop = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.067,0.495,side*0.215),
-        new THREE.Vector3(-0.06,0.59,side*0.231),
-        new THREE.Vector3(0,0.621,side*0.235),
-        new THREE.Vector3(0.06,0.59,side*0.231),
-        new THREE.Vector3(0.067,0.495,side*0.215),
+        new THREE.Vector3(-0.067,0.495,side*0.237),
+        new THREE.Vector3(-0.06,0.59,side*0.248),
+        new THREE.Vector3(0,0.621,side*0.25),
+        new THREE.Vector3(0.06,0.59,side*0.248),
+        new THREE.Vector3(0.067,0.495,side*0.237),
       ]);
       mesh(basket,new THREE.TubeGeometry(loop,24,0.009,8,false),cream,0,0,0);
     }
