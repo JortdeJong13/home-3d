@@ -3,6 +3,9 @@ import type { MaterialId } from '../model/materials';
 import type { InteractiveDoor } from '../viewer/interactiveDoors';
 import type { RegisterMeshFn } from './houseBuilder';
 
+// Composite the window before default-order transparent objects such as the garden trees.
+export const SOUTH_GLASS_ORDER = -2;
+
 // Local to the south window, with positive Z facing the street.
 export function buildFrontScreen(
   parent: THREE.Group, width: number, height: number, frameFace: number,
@@ -52,7 +55,7 @@ export function buildFrontScreen(
   const fabric = part('fabric', width - 2 * guide, 1, 0.001, 0, top, z, 'screen_fabric_sage');
   // The panes have different centres. Distance sorting alone can draw either
   // pane over the screen at oblique angles. Composite the cloth after both.
-  fabric.renderOrder = 1;
+  fabric.renderOrder = SOUTH_GLASS_ORDER + 1;
   function lower(y: number) {
     bar.position.y = y;
     const drop = start - y;

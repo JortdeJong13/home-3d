@@ -2112,6 +2112,10 @@ checkRightXSlant('sf_knieschot_rear_right_x');
       !(fabric.material as THREE.Material).depthWrite) {
     throw new Error('South screen must composite after both panes and write depth');
   }
+  const crowns = house.meshRegistry.filter(e => e.materialId === 'plot_tree_foliage_bolboom');
+  if (!crowns.length || crowns.some(({ mesh }) => mesh.renderOrder <= fabric.renderOrder)) {
+    throw new Error('Front garden crowns must composite after the south screen');
+  }
   const clickScreen = (x: number, y: number) => {
     house.root.updateMatrixWorld(true);
     const ray = new THREE.Raycaster(new THREE.Vector3(x, y, 1), new THREE.Vector3(0, 0, -1));

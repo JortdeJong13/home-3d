@@ -1,4 +1,4 @@
-import { buildFrontScreen } from './frontScreen';
+import { buildFrontScreen, SOUTH_GLASS_ORDER } from './frontScreen';
 import { cupboardPullFactory } from './cupboardPull';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -738,6 +738,10 @@ function buildAsymmetricCasementWindow(params: {
   sashPivot.add(casementHandle);
 
   group.add(sashPivot);
+
+  if (op.id === 'gf_win_front_living') {
+    fixedGlass.renderOrder = casementGlass.renderOrder = SOUTH_GLASS_ORDER;
+  }
 
   // Keep the outside face of the hit area behind the south screen.
   const triggerDepth = op.id === 'gf_win_front_living' ? frameDepth : Math.max(0.40, wallThickness + 0.18);
