@@ -4,7 +4,12 @@ import type { AssetPrefabDefinition } from '../assetTypes';
 
 // Dense warp and weft with irregular yarn thickness and longer flecks.
 function curtainWeave() {
-  const size = 256;
+  const size = 512;
+  // Stable grain in short yarn segments that remains visible beyond the fine weave.
+  const grain = (x: number, y: number) => {
+    const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    return 2 * (n - Math.floor(n)) - 1;
+  };
   const pixels = new Uint8Array(size * size * 4);
   const yarn = (i: number) => Math.sin(i * 19.37) * Math.cos(i * 3.17);
   for (let y = 0; y < size; y++) {
@@ -13,7 +18,11 @@ function curtainWeave() {
       const across = (warp + weft) % 2 === 0;
       const ridge = [0, 12, 14, 4][(across ? x : y) % 4];
       const fleck = yarn(warp + 73 * (y >> 5));
-      const tone = Math.round(222 + ridge + 8 * yarn(warp) + 5 * yarn(weft) + 6 * fleck);
+      const fibres = 16 * grain(x >> 2, y >> 3) + 10 * grain(x >> 3, y >> 2);
+      const mottling = 9 * grain(x >> 4, y >> 4);
+      const tone = Math.min(255, Math.round(
+        222 + ridge + 8 * yarn(warp) + 5 * yarn(weft) + 6 * fleck + fibres + mottling
+      ));
       pixels.set([tone, tone, tone, 255], (y * size + x) * 4);
     }
   }
@@ -115,7 +124,7 @@ export function susetteTerra(prefabId = 'susette_terra', rightClearance?: { heig
           // Gathered panels fan out at the hem. Remove the flare as the edges meet.
           const flare = .055 * free + .012 * Math.sin(Math.PI * fall) * Math.sin(seed + fall * 4);
           stacked.setXY(i, x - side * u * flare / stackRatio, y);
-          uv.setXY(i, u * width / 2 / .16, (height - down) / .16);
+          uv.setXY(i, u * width / 2 / .32, (height - down) / .32);
         }
         cloth.morphAttributes.position = [stacked];
         cloth.computeVertexNormals();
