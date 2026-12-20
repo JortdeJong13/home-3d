@@ -376,6 +376,7 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     metalness: 0,
     transparent: true,
     opacity: 0.95,
+    depthWrite: true,
   },
   door_interior_white: {
     colorDay: '#fafaf8',

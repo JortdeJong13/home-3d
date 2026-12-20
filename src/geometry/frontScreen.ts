@@ -50,6 +50,9 @@ export function buildFrontScreen(
   const end = bottom + hem / 2;
   const bar = part('bar', width - 2 * guide - 0.004, hem, 0.022, 0, start, z);
   const fabric = part('fabric', width - 2 * guide, 1, 0.001, 0, top, z, 'screen_fabric_sage');
+  // The panes have different centres. Distance sorting alone can draw either
+  // pane over the screen at oblique angles. Composite the cloth after both.
+  fabric.renderOrder = 1;
   function lower(y: number) {
     bar.position.y = y;
     const drop = start - y;

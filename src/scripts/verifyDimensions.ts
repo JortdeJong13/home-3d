@@ -2102,6 +2102,16 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   if (!housing.expandByScalar(.0001).containsBox(cable)) throw new Error('E04b must terminate inside cassette');
   const screen = doors.find(d => d.id === 'gf_screen_south');
   if (!screen?.clickOnly) throw new Error('Missing click-operated south screen');
+  const fabric = house.meshRegistry.find(e => e.materialId === 'screen_fabric_sage')!.mesh;
+  const glassMaterial = house.meshRegistry.find(e => e.mesh.userData.id === 'gf_win_front_living')!.mesh.material;
+  const panes: THREE.Mesh[] = [];
+  fabric.parent!.traverse(obj => {
+    if (obj instanceof THREE.Mesh && obj.material === glassMaterial) panes.push(obj);
+  });
+  if (panes.length !== 2 || panes.some(pane => pane.renderOrder >= fabric.renderOrder) ||
+      !(fabric.material as THREE.Material).depthWrite) {
+    throw new Error('South screen must composite after both panes and write depth');
+  }
   const clickScreen = (x: number, y: number) => {
     house.root.updateMatrixWorld(true);
     const ray = new THREE.Raycaster(new THREE.Vector3(x, y, 1), new THREE.Vector3(0, 0, -1));
