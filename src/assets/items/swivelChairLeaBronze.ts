@@ -21,8 +21,8 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 }
 
 interface LeaTextureSet {
-  bronzeBoucleMap: THREE.DataTexture;
-  bronzeBoucleBumpMap: THREE.DataTexture;
+  boucleMap: THREE.DataTexture;
+  boucleBumpMap: THREE.DataTexture;
 }
 
 let cachedTextures: LeaTextureSet | null = null;
@@ -46,12 +46,12 @@ function createDataTexture(
 }
 
 /**
- * Generates an authentic, uniform, blotch-free chunky salt-and-pepper melange bouclé texture
- * matching the exact looped fabric of the DÉJA Living Draaifauteuil Léa, recolored to warm bronze ("bronz").
+ * Terracotta bouclé with a target average of #9a6a58 from the supplied swatch.
+ * Retain the original loop pattern and relief.
  * Draws thousands of seamless wrapping micro yarn loops/curls onto a 512×512 tile (~24 cm real-world repeat)
  * so there are ZERO low-frequency camouflage clouds and crisp, even bouclé grain at every distance.
  */
-function getLeaBronzeTextures(): LeaTextureSet {
+function getLeaTextures(): LeaTextureSet {
   if (cachedTextures) return cachedTextures;
 
   const totalPx = TEX_SIZE * TEX_SIZE;
@@ -60,7 +60,7 @@ function getLeaBronzeTextures(): LeaTextureSet {
   const bBuf = new Float32Array(totalPx);
   const hBuf = new Float32Array(totalPx);
 
-  // 1. Tight woven warm-bronze base ground (fine orthogonal basket weave, zero macro blotches)
+  // Woven ground
   for (let py = 0; py < TEX_SIZE; py++) {
     for (let px = 0; px < TEX_SIZE; px++) {
       const idx = py * TEX_SIZE + px;
@@ -69,10 +69,10 @@ function getLeaBronzeTextures(): LeaTextureSet {
       const weave = (((px >> 1) + (py >> 1)) & 1) === 0 ? warp : weft;
       const micro = hash2(px, py, 13);
       const t = weave * 0.55 + micro * 0.45;
-      // Deep warm bronze ground thread (#5e452b -> #7d5e3b)
-      rBuf[idx] = lerp(94, 125, t);
-      gBuf[idx] = lerp(69, 94, t);
-      bBuf[idx] = lerp(43, 59, t);
+      // Muted clay threads
+      rBuf[idx] = lerp(129, 159, t);
+      gBuf[idx] = lerp(83, 112, t);
+      bBuf[idx] = lerp(68, 94, t);
       hBuf[idx] = lerp(85, 128, t);
     }
   }
@@ -132,7 +132,7 @@ function getLeaBronzeTextures(): LeaTextureSet {
   };
 
   // 2. Stratified uniform grid of plump, interlocking bouclé yarn knots & curls (zero blotching!)
-  // Pass A: Deep espresso-bronze shadow crevices & rich antique-bronze base curls (72×72 = 5,184 plump loops)
+  // Pass A: interlocking terracotta loops
   const gridA = 72;
   const cellA = TEX_SIZE / gridA;
   for (let gy = 0; gy < gridA; gy++) {
@@ -145,16 +145,16 @@ function getLeaBronzeTextures(): LeaTextureSet {
       let col: [number, number, number];
       let hVal: number;
       if (pick < 0.34) {
-        // Deep warm bronze-umber shadow yarn (#5a4129)
-        col = [90, 65, 41];
+        // Shadow yarn
+        col = [121, 78, 62];
         hVal = 148;
       } else if (pick < 0.72) {
-        // Rich warm antique bronze mid yarn (#906c43)
-        col = [144, 108, 67];
+        // Rust yarn
+        col = [173, 111, 88];
         hVal = 186;
       } else {
-        // Burnished golden-bronze loop (#b6905c)
-        col = [182, 144, 92];
+        // Light clay yarn
+        col = [194, 134, 112];
         hVal = 212;
       }
       const arcLen = lerp(2.4, 4.4, hash2(gx, gy, 113));
@@ -164,7 +164,7 @@ function getLeaBronzeTextures(): LeaTextureSet {
     }
   }
 
-  // Pass B: Dense, plump interlocking warm champagne-bronze bouclé curls (matching Léa's woven melange)
+  // Pass B: lighter loops
   const gridB = 56;
   const cellB = TEX_SIZE / gridB;
   for (let gy = 0; gy < gridB; gy++) {
@@ -176,11 +176,11 @@ function getLeaBronzeTextures(): LeaTextureSet {
       const cy = (gy + hash2(gx, gy, 227)) * cellB;
       const ang = hash2(gx, gy, 229) * Math.PI * 2;
       const tone = hash2(gx, gy, 233);
-      // Soft warm champagne-bronze to oatmeal-cream nubs (#c4ac86 -> #d8c6a7)
+      // Pale rose and linen highlights
       const col: [number, number, number] = [
-        lerp(194, 216, tone),
-        lerp(170, 198, tone),
-        lerp(132, 166, tone),
+        lerp(199, 221, tone),
+        lerp(156, 182, tone),
+        lerp(134, 159, tone),
       ];
       const arcLen = lerp(2.0, 3.6, hash2(gx, gy, 239));
       const curveR = lerp(1.0, 2.1, hash2(gx, gy, 241)) * (hash2(gx, gy, 251) > 0.5 ? 1 : -1);
@@ -206,8 +206,8 @@ function getLeaBronzeTextures(): LeaTextureSet {
   }
 
   cachedTextures = {
-    bronzeBoucleMap: createDataTexture(colorData, TEX_SIZE, true),
-    bronzeBoucleBumpMap: createDataTexture(bumpData, TEX_SIZE, false),
+    boucleMap: createDataTexture(colorData, TEX_SIZE, true),
+    boucleBumpMap: createDataTexture(bumpData, TEX_SIZE, false),
   };
   return cachedTextures;
 }
@@ -566,15 +566,15 @@ function createLeaBackrestGeometry(
 }
 
 /**
- * DÉJA Living Draaifauteuil Léa — Warm Bronze ("Bronz") Edition
+ * DÉJA Living Draaifauteuil Léa — Terracotta
  * Reference: Leen Bakker SKU 1000218873 (85 × 95 × 71 cm, seat height 41 cm, seat depth 58 cm)
  * - Armless, low-slung, sculptural organic pebble/bean swivel lounge chair
  * - Recessed cylindrical upholstered swivel plinth base
- * - Chunky warm bronze melange bouclé upholstery matching the project's soft matte diorama palette
+ * - Terracotta melange bouclé
  */
 export const swivelChairLeaBronzePrefab: AssetPrefabDefinition = {
   prefabId: 'swivel_chair_lea_bronze',
-  defaultLabel: 'Draaifauteuil Léa Brons (DÉJA Living · 85 × 95 × 71 cm)',
+  defaultLabel: 'Draaifauteuil Léa Terracotta (DÉJA Living · 85 × 95 × 71 cm)',
   defaultDimensions: {
     width: cm(85, 'user_supplied', 'DÉJA Living Draaifauteuil Léa breedte / zitbreedte 85 cm (Leen Bakker)'),
     depth: cm(95, 'user_supplied', 'DÉJA Living Draaifauteuil Léa diepte 95 cm (zitdiepte 58 cm, Leen Bakker)'),
@@ -582,23 +582,23 @@ export const swivelChairLeaBronzePrefab: AssetPrefabDefinition = {
   },
   build3D: ({ width, depth, height }) => {
     const group = new THREE.Group();
-    const { bronzeBoucleMap, bronzeBoucleBumpMap } = getLeaBronzeTextures();
+    const { boucleMap, boucleBumpMap } = getLeaTextures();
 
-    // Primary warm bronze bouclé material (soft powdery matte diorama aesthetic)
-    const bronzeBoucleMat = new THREE.MeshStandardMaterial({
+    // Matte upholstery
+    const boucleMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
-      map: bronzeBoucleMap,
-      bumpMap: bronzeBoucleBumpMap,
+      map: boucleMap,
+      bumpMap: boucleBumpMap,
       bumpScale: 0.0024,
       roughness: 0.92,
       metalness: 0.03,
     });
 
-    // Slightly shaded matching bronze bouclé for the recessed swivel plinth under the overhang
-    const bronzePlinthMat = new THREE.MeshStandardMaterial({
+    // Shaded upholstery under the overhang
+    const plinthMat = new THREE.MeshStandardMaterial({
       color: '#e5ddd3',
-      map: bronzeBoucleMap,
-      bumpMap: bronzeBoucleBumpMap,
+      map: boucleMap,
+      bumpMap: boucleBumpMap,
       bumpScale: 0.0020,
       roughness: 0.93,
       metalness: 0.02,
@@ -635,18 +635,18 @@ export const swivelChairLeaBronzePrefab: AssetPrefabDefinition = {
     const plinthRadialSegs = 60;
     const plinthGeo = new THREE.LatheGeometry(plinthProfile, plinthRadialSegs);
     applyUniformLatheUVs(plinthGeo, plinthProfile, plinthRadialSegs, 0.26);
-    const plinthMesh = new THREE.Mesh(plinthGeo, bronzePlinthMat);
+    const plinthMesh = new THREE.Mesh(plinthGeo, plinthMat);
     plinthMesh.position.set(0, 0, plinthCenterZ);
     group.add(plinthMesh);
 
     // 3. Plump bulbous oval seat body (85 cm width, waterfall front nose at +depth/2, 41 cm seat height)
     const seatGeo = createLeaSeatGeometry(width, depth, seatHeight, plinthVisibleH);
-    const seatMesh = new THREE.Mesh(seatGeo, bronzeBoucleMat);
+    const seatMesh = new THREE.Mesh(seatGeo, boucleMat);
     group.add(seatMesh);
 
     // 4. Seamless reclined dome backrest (rises smoothly from plinth plane to 71 cm, rear at -depth/2)
     const backGeo = createLeaBackrestGeometry(width, depth, height, plinthVisibleH);
-    const backMesh = new THREE.Mesh(backGeo, bronzeBoucleMat);
+    const backMesh = new THREE.Mesh(backGeo, boucleMat);
     group.add(backMesh);
 
     return group;
