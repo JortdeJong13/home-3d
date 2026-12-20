@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { cm } from '../../model/units';
 import { AssetPrefabDefinition } from '../assetTypes';
-import { getLightOakTextures } from './lightOakTextures';
+import { createNaturalOakFinish } from './lightOakTextures';
 
 const source = 'Aangeleverde maattekening vierdeurs dressoir';
 
@@ -16,20 +16,20 @@ export const oakSideboard: AssetPrefabDefinition = {
   },
   build3D({ width, depth, height, registerInteractiveDoor }) {
     const body = new THREE.Group();
-    const { oakHorizMap, oakVertMap } = getLightOakTextures();
-    // Match the median front colour in the reference crop to the shared oak map's midpoint.
-    const tint = 0xbcb8b3; // #dac29e → #a18b6e before scene lighting
-    const oak = (map: THREE.Texture, color = tint) =>
-      new THREE.MeshStandardMaterial({ map, color, roughness: 0.9 });
-    const horizontal = oak(oakHorizMap);
-    const upright = oak(oakVertMap);
-    const recess = oak(oakHorizMap, 0x897864);
+    const horizontal = new THREE.MeshStandardMaterial(createNaturalOakFinish());
+    const upright = horizontal.clone();
+    const recess = horizontal.clone();
+    recess.color.setHex(0xbba38c);
     const steel = new THREE.MeshStandardMaterial({ color: 0xa39e94, roughness: 0.85 });
     const invisible = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
 
     function panel(parent: THREE.Group, mat: THREE.Material, w: number, h: number, d: number,
                    x: number, y: number, z: number) {
       const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 1, 0.0012), mat);
+      if (mat === upright) {
+        const uv = mesh.geometry.getAttribute('uv');
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
+      }
       mesh.position.set(x, y, z);
       parent.add(mesh);
       return mesh;
@@ -87,7 +87,7 @@ export const oakSideboard: AssetPrefabDefinition = {
         // Sample a different part of the shared grain on every front.
         const uv = face.geometry.getAttribute('uv');
         for (let v = 0; v < uv.count; v++) {
-          uv.setXY(v, uv.getX(v) + i * 0.27, uv.getY(v) + sign * 0.16 + i * 0.31);
+          uv.setXY(v, uv.getX(v) * 0.67 + i * 0.27, uv.getY(v) * 0.74 + sign * 0.16 + i * 0.31);
         }
         faces.push(face);
         panel(pivot, steel, 0.025, 0.044, 0.009,

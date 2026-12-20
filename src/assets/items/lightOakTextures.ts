@@ -112,3 +112,31 @@ export function getLightOakTextures(): LightOakTextureSet {
   };
   return cachedTextures;
 }
+
+// Broad, uneven growth rings for the natural oak sideboard. Both maps follow
+// the same curved grain so the finish changes subtly in grazing light.
+export function createNaturalOakFinish() {
+  const colour = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
+  const finish = new Uint8Array(colour.length);
+  const tau = 2 * Math.PI;
+  for (let y = 0; y < TEX_SIZE; y++) {
+    const v = y / TEX_SIZE;
+    for (let x = 0; x < TEX_SIZE; x++) {
+      const u = x / TEX_SIZE;
+      const drift = periodicNoise2D(u * 3, v * 5, 3, 5, 83) - 0.5;
+      const bend = Math.sin(tau * (u + 0.19 * Math.sin(tau * v)));
+      const flow = v + 0.051 * drift + 0.022 * bend * Math.cos(tau * 2 * v);
+      const wash = periodicNoise2D(u * 3, flow * 12, 3, 12, 51) - 0.5;
+      const ring = Math.cos(tau * (13 * flow + 0.33 * wash));
+      const tone = Math.max(-7, Math.min(7, 10 * wash + 3 * ring - 1.5 * (2 * ring * ring - 1)));
+      const k = (y * TEX_SIZE + x) * 4;
+      const shade = Math.round(tone);
+      colour.set([161 + shade, 139 + shade, 110 + shade, 255], k);
+      finish[k + 1] = Math.round(228 - tone * 1.6); // Three.js reads roughness from green.
+      finish[k + 3] = 255;
+    }
+  }
+  const roughnessMap = createOakDataTexture(finish);
+  roughnessMap.colorSpace = THREE.NoColorSpace;
+  return { map: createOakDataTexture(colour), roughnessMap };
+}
