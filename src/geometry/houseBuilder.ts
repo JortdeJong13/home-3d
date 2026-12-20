@@ -4220,7 +4220,12 @@ function buildPitchedRoofSystem(
   const winZ1 = ATTIC_WINDOW.centerZ + ATTIC_WINDOW.width / 2;
   // Splay the lower reveal to the knee wall and keep the upper reveal level.
   const ceilWinX0 = 0.837;
-  const ceilWinX1 = ridgeX + (getZolderRoofTopY(winX1) - tileThickness - innerRidgeY) / innerLeftSlope;
+  // Follow the sash depth perpendicular to the roof. A vertical return at
+  // winX1 would cross the recessed glass on this steep slope.
+  const sashDepth = 0.06;
+  const headX = winX1 + sashDepth * leftRiseY / leftSlopeLen;
+  const yTopInner = getZolderRoofTopY(winX1) - sashDepth * leftRunX / leftSlopeLen;
+  const ceilWinX1 = ridgeX + (yTopInner - innerRidgeY) / innerLeftSlope;
   const yWallOuter = getZolderRoofTopY(leftWallOuterX); // 6.23 m
   const yTileEdge = getZolderRoofTopY(leftTileEdgeX);   // 6.167 m (strictly above bakgoot yTop=6.12 m)
   const yWin0 = getZolderRoofTopY(winX0);
@@ -4256,10 +4261,10 @@ function buildPitchedRoofSystem(
       [leftWallOuterX, yWallOuter, winZ0],
     ],
     [
-      [winX1, yWin1, winZ1],
+      [headX, getZolderRoofTopY(headX), winZ1],
       [ridgeX, yRidge, winZ1],
       [ridgeX, yRidge, winZ0],
-      [winX1, yWin1, winZ0],
+      [headX, getZolderRoofTopY(headX), winZ0],
     ],
   ]);
 
@@ -4338,7 +4343,6 @@ function buildPitchedRoofSystem(
     skGroup.rotation.z = leftAngle;
 
     const frameT = 0.045;
-    const sashDepth = 0.06;
     const flashMat = getMat('roof_tile_anthracite');
     const sashMat = getMat('window_frame_cream');
 
@@ -4388,9 +4392,7 @@ function buildPitchedRoofSystem(
     // World-aligned interior reveal shaft (sloped lower dagkant + horizontal upper dagkant + trapezoidal cheeks)
     // bridging the skylight frame cleanly down to the ceiling cutout [ceilWinX0..ceilWinX1] with zero obstruction.
     const yBotCeil = getZolderRoofUndersideY(ceilWinX0, winZ0);
-    const yTopInner = yWin1 - tileThickness; // Horizontal top dagkant meets ceiling underside at ceilWinX1
     const yWin0Top = yWin0 - 0.025;
-    const yWin1Top = yWin1 - 0.025;
     const shaftPos: number[] = [];
     const pushShaftTri = (a: [number, number, number], b: [number, number, number], c: [number, number, number]) => {
       shaftPos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
@@ -4414,43 +4416,25 @@ function buildPitchedRoofSystem(
     );
     // Upper horizontal soffit (Y = yTopInner, -Y normal)
     pushShaftQuad(
-      [winX1, yTopInner, winZ0],
+      [headX, yTopInner, winZ0],
       [ceilWinX1, yTopInner, winZ0],
       [ceilWinX1, yTopInner, winZ1],
-      [winX1, yTopInner, winZ1]
-    );
-    // Short vertical riser at upper frame edge (X = winX1, -X normal)
-    pushShaftQuad(
-      [winX1, yTopInner, winZ0],
-      [winX1, yTopInner, winZ1],
-      [winX1, yWin1Top, winZ1],
-      [winX1, yWin1Top, winZ0]
+      [headX, yTopInner, winZ1]
     );
     // Front cheek (Z = winZ1, -Z normal)
     pushShaftQuad(
       [ceilWinX0, yBotCeil, winZ1],
       [winX0, yWin0Top, winZ1],
-      [winX1, yTopInner, winZ1],
+      [headX, yTopInner, winZ1],
       [ceilWinX1, yTopInner, winZ1]
-    );
-    pushShaftTri(
-      [winX0, yWin0Top, winZ1],
-      [winX1, yWin1Top, winZ1],
-      [winX1, yTopInner, winZ1]
     );
     // Rear cheek (Z = winZ0, +Z normal)
     pushShaftQuad(
       [ceilWinX0, yBotCeil, winZ0],
       [ceilWinX1, yTopInner, winZ0],
-      [winX1, yTopInner, winZ0],
+      [headX, yTopInner, winZ0],
       [winX0, yWin0Top, winZ0]
     );
-    pushShaftTri(
-      [winX0, yWin0Top, winZ0],
-      [winX1, yTopInner, winZ0],
-      [winX1, yWin1Top, winZ0]
-    );
-
     const shaftGeo = new THREE.BufferGeometry();
     shaftGeo.setAttribute('position', new THREE.Float32BufferAttribute(shaftPos, 3));
     shaftGeo.computeVertexNormals();
