@@ -1,5 +1,6 @@
 import { susetteTerra } from './items/susetteTerra';
 import { blanketBasket } from './items/blanketBasket';
+import { bedroomRug } from './items/bedroomRug';
 import { livingRoomRug } from './items/livingRoomRug';
 import { amberFloorLamp } from './items/amberFloorLamp';
 import { roundCoffeeTable } from './items/roundCoffeeTable';
@@ -110,6 +111,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   [amberFloorLamp.prefabId]: amberFloorLamp,
   [roundCoffeeTable.prefabId]: roundCoffeeTable,
   [avaSofa.prefabId]: avaSofa,
+  [bedroomRug.prefabId]: bedroomRug,
   [livingRoomRug.prefabId]: livingRoomRug,
   [lgOled55G5.prefabId]: lgOled55G5,
   lounge_corner_sofa: loungeCornerSofaPrefab,
@@ -862,6 +864,16 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     provenance: 'user_supplied',
     source:
       'Saqu Nemo ronde handdoekhaak geborsteld koper (Ø 5.5 × 4.0 cm), vlak op rechter tegelwand (X = 2.404 m) naast wastafelmeubel (245 cm uit achterwand, +0.95 m handdoekhoogte)',
+  },
+  {
+    id: 'ff_slaapkamer_vloerkleed',
+    prefabId: bedroomRug.prefabId,
+    label: bedroomRug.defaultLabel,
+    floor: 'first',
+    positionXZ: [2.80, -2.29],
+    rotationDeg: 0,
+    provenance: 'assumed',
+    source: 'Naar referentiefoto’s, 44 cm onder het voeteneind en 32 cm richting deur vanaf de bedas.',
   },
   {
     id: 'ff_slaapkamer_bed_livson_no6',
