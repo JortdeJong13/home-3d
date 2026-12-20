@@ -321,14 +321,14 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     source: 'Slim Fit tegen de trapwand, onderrand 60 cm boven de vloer en rechterrand 15 cm van de halhoek.',
   },
   {
-    id: 'gf_kliko_ombouw',
+    id: 'gf_klikos',
     prefabId: 'garden_bins',
     floor: 'ground',
-    positionXZ: [-3.51, -15.52],
+    positionXZ: [-3.51575, -15.52],
     rotationDeg: 90,
     elevationOffsetY: 0.0325,
     provenance: 'assumed',
-    source: 'Langs de beukenhaag, 1,08 m achter de tuinpoort met de deuren naar het gazon.',
+    source: 'Langs de beukenhaag achter de tuinpoort, met de handgrepen naar het gazon.',
   },
   {
     id: 'gf_berging_warmtepomp_buitenunit',
