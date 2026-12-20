@@ -840,10 +840,10 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     label: 'Rond nachtkastje (Voorzijde · Ø 45 × 55 cm)',
     floor: 'first',
     positionXZ: [5.26, -0.875],
-    rotationDeg: 270,
+    rotationDeg: 230,
     provenance: 'user_supplied',
     source:
-      'Referentiefoto en opgegeven maten, Rivale Shell 196 van de boxspring. Open zijde richting voeteneind, 7 cm naast het matras.',
+      'Referentiefoto en opgegeven maten, Rivale Shell 196 van de boxspring. Open zijde 40° naar het bed gedraaid.',
   },
   {
     id: 'ff_slaapkamer_nachtkast_achter',
@@ -851,10 +851,10 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     label: 'Rond nachtkastje (Kastzijde · Ø 45 × 55 cm)',
     floor: 'first',
     positionXZ: [5.26, -3.065],
-    rotationDeg: 270,
+    rotationDeg: 310,
     provenance: 'user_supplied',
     source:
-      'Referentiefoto en opgegeven maten, Rivale Shell 196 van de boxspring. Open zijde richting voeteneind, 7 cm naast het matras.',
+      'Referentiefoto en opgegeven maten, Rivale Shell 196 van de boxspring. Open zijde 40° naar het bed gedraaid.',
   },
   {
     id: 'ff_slaapkamer_draaifauteuil_lea',

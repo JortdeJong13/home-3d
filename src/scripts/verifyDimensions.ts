@@ -1115,7 +1115,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     const wb = new THREE.Box3();
     for (const m of meshes) {
       m.updateMatrixWorld(true);
-      wb.expandByObject(m);
+      wb.expandByObject(m, true); // Measure rotated curves directly.
     }
     assertClose(wb.min.y, 2.85, 0.002, `${nsId} sits flush on 1st floor (+2.850 m)`);
     assertClose(wb.max.x, 5.485, 0.001, `${nsId} back clears party wall by 8.5 cm`);
@@ -1126,7 +1126,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
       throw new Error(`${nsId} clips bedroom Z walls: [${wb.min.z.toFixed(3)}, ${wb.max.z.toFixed(3)}]`);
     }
     const gap = nsId.endsWith('voor') ? wb.min.z + 1.17 : -2.77 - wb.max.z;
-    assertClose(gap, 0.07, 0.001, `${nsId} mattress clearance`);
+    assertClose(gap, 0.0745, 0.001, `${nsId} mattress clearance`);
     if (wb.max.z > -2.77 && wb.min.z < -1.17) {
       throw new Error(`${nsId} overlaps Livson No. 6 160 cm mattress zone in Z!`);
     }
