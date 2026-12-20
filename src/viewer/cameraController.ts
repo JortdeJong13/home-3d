@@ -23,7 +23,7 @@ export const CAMERA_PRESETS: Record<CameraPreset['id'], CameraPreset> = {
     label: 'Isometrisch (Voorzijde)',
     position: [-24.0, 24.0, 22.0],
     target: [1.1, 4.3, -7.2],
-    zoom: 1.15,
+    zoom: 1.188,
   },
   garden_iso: {
     id: 'garden_iso',
