@@ -21,6 +21,7 @@ export interface BrickArchBuildResult {
 // Clip the merged, non-indexed triangles while preserving UVs, normals and brick colours.
 export function splitArchMesh(mesh: THREE.Mesh, height: number): THREE.Mesh {
   const source = mesh.geometry;
+  source.computeBoundingBox();
   const attributes = Object.entries(source.attributes);
   const clip = (upper: boolean) => {
     const buffers = attributes.map(() => [] as number[]);
@@ -32,6 +33,30 @@ export function splitArchMesh(mesh: THREE.Mesh, height: number): THREE.Mesh {
       });
     };
     const position = source.attributes.position;
+    // Each brick and mortar bed is extruded from z=0. Sweep the cut
+    // edges of their front faces back to the facade to close the lower half.
+    const capEdge = (a: number[], b: number[], inset: number) => {
+      const x = ([i, j, t]: number[]) => THREE.MathUtils.lerp(position.getX(i), position.getX(j), t);
+      if (x(a) > x(b)) [a, b] = [b, a];
+      const vertex = (edge: number[], back: boolean) => {
+        emit(edge);
+        attributes.forEach(([name], k) => {
+          const values = buffers[k];
+          if (name === 'position') {
+            values[values.length - 2] = height - inset;
+            if (back) values[values.length - 1] = 0;
+          }
+          if (name === 'normal') values.splice(-3, 3, 0, 1, 0);
+        });
+      };
+      vertex(a, true);
+      vertex(a, false);
+      vertex(b, false);
+      vertex(a, true);
+      vertex(b, false);
+      vertex(b, true);
+    };
+    const frontDepth = source.boundingBox!.max.z;
     for (let i = 0; i < position.count; i += 3) {
       const polygon: number[][] = [];
       for (let j = 0; j < 3; j++) {
@@ -41,6 +66,13 @@ export function splitArchMesh(mesh: THREE.Mesh, height: number): THREE.Mesh {
         const db = position.getY(b) - height;
         if (upper ? da >= 0 : da <= 0) polygon.push([a, a, 0]);
         if (da * db < 0) polygon.push([a, b, da / (da - db)]);
+      }
+      if (!upper && source.attributes.normal.getZ(i) > 0.999) {
+        const cut = polygon.filter(([a, b]) => a !== b || position.getY(a) === height);
+        if (cut.length === 2) {
+          // Recess mortar slightly to avoid overlapping coplanar brick tops.
+          capEdge(cut[0], cut[1], position.getZ(i) < frontDepth - 0.001 ? 0.0005 : 0);
+        }
       }
       for (let j = 2; j < polygon.length; j++) {
         emit(polygon[0]);
