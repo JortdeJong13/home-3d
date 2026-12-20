@@ -1745,18 +1745,6 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     source: 'Verkooptekening VK-06, 55.2 & §20: draadloze WTW-bediening (mv) op betegelde voorwand badkamer',
   },
   {
-    id: 'ff_badkamer_centraal_aardpunt',
-    prefabId: 'central_earth_point',
-    label: 'Centraal Aardpunt Badkamer (CAP · 135 cm+)',
-    floor: 'first',
-    positionXZ: [2.400, -9.720],
-    elevationOffsetY: 1.309,
-    rotationDeg: 270,
-    partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06 (verzameling aarding) & Badkamer plan.html §4: centraal aardpunt (~135 cm) op rechter tegelwand',
-  },
-  {
     id: 'gf_buitenlamp_voordeur',
     prefabId: 'exterior_wall_lamp_front',
     label: 'Buitenlamp Voordeur (a · Linkerzijgevel · 2,00 m+)',
