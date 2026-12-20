@@ -2244,13 +2244,18 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   const cornerLeg = cut + boardW - mitre - 0.002 * Math.SQRT2;
   const cornerA: XZ = [minX, frontZ - cornerLeg];
   const cornerB: XZ = [minX + cornerLeg, frontZ];
-  plate('stair_corner_casing', [[minX, frontZ], cornerA, cornerB], baseY, topY, whiteTreadMat);
+  // The casing follows the walls. The next storey fills the slab depth inside the stairwell.
+  const slab = HOUSE_DIMENSIONS.floorSlabThickness.metres;
+  const cornerBottom = floor === 'ground' ? baseY : baseY - slab;
+  const cornerTop = topY - slab;
+  targetGroup.add(plate('stair_corner_casing', [[minX, frontZ], cornerA, cornerB], cornerBottom, cornerTop, whiteTreadMat));
   const diagonalNormal = new THREE.Vector3(Math.SQRT1_2, 0, -Math.SQRT1_2);
   for (const [start, end] of [[cornerA, cornerB], [cornerB, cornerA]] as const) {
     const [x, z] = towards(start, end, 0.021);
-    const trim = addPart('stair_corner_trim', new THREE.BoxGeometry(0.038, totalRise, 0.002));
+    const trim = addPart('stair_corner_trim', new THREE.BoxGeometry(0.038, cornerTop - cornerBottom, 0.002));
     trim.rotation.y = -Math.PI / 4;
-    trim.position.set(x, baseY + totalRise / 2, z).addScaledVector(diagonalNormal, 0.001);
+    targetGroup.add(trim);
+    trim.position.set(x, (cornerBottom + cornerTop) / 2, z).addScaledVector(diagonalNormal, 0.001);
   }
   const outerEnds = sections.map(({ outer }, i) => {
     const [x, z] = outer;
