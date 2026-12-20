@@ -2855,13 +2855,13 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     parent.children.filter(
       (c) => c instanceof THREE.Mesh && (c.material as THREE.Material).name === 'stair_wall_handrail_natural'
     ).length;
-  const gfWoodRailMeshes = countWoodRails(gfStairParent); // 2 runs (left + front) × 3 meshes = 6
-  const ffWoodRailMeshes = countWoodRails(ffStairParent); // 2 runs (left + front) × 3 meshes = 6 (right run lives on Zolder secondGroup)
+  const gfWoodRailMeshes = countWoodRails(gfStairParent); // 3 runs (left + diagonal + front) × 3 meshes = 9
+  const ffWoodRailMeshes = countWoodRails(ffStairParent); // 3 runs (left + diagonal + front) × 3 meshes = 9 (right run lives on Zolder secondGroup)
   const sfRightRailGroup = house.secondGroup.getObjectByName('sf_stair_wall_handrail_right');
   const sfWoodRailMeshes = sfRightRailGroup ? countWoodRails(sfRightRailGroup) : 0; // 1 run × 3 = 3
-  if (gfWoodRailMeshes !== 6 || ffWoodRailMeshes !== 6 || sfWoodRailMeshes !== 3) {
+  if (gfWoodRailMeshes !== 9 || ffWoodRailMeshes !== 9 || sfWoodRailMeshes !== 3) {
     throw new Error(
-      `Expected wood rail meshes gf=6, ff=6, sf(Zolder)=3, got gf=${gfWoodRailMeshes}, ff=${ffWoodRailMeshes}, sf=${sfWoodRailMeshes}`
+      `Expected wood rail meshes gf=9, ff=9, sf(Zolder)=3, got gf=${gfWoodRailMeshes}, ff=${ffWoodRailMeshes}, sf=${sfWoodRailMeshes}`
     );
   }
   // Check the actual joints, independent of how many brackets or other details are drawn.

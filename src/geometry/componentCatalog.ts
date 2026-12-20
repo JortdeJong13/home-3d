@@ -2239,6 +2239,19 @@ export function instantiateWhiteDoubleTurnStaircase3D(
     return { a, b, top, bottom: Math.max(baseY, top - boardH) };
   };
   const mitre = boardW * (Math.SQRT2 - 1);
+  // HomeDNA reference: white casing with narrow raised edge strips.
+  // Follow the back face of the mitred stringer, leaving 2 mm for the trim.
+  const cornerLeg = cut + boardW - mitre - 0.002 * Math.SQRT2;
+  const cornerA: XZ = [minX, frontZ - cornerLeg];
+  const cornerB: XZ = [minX + cornerLeg, frontZ];
+  plate('stair_corner_casing', [[minX, frontZ], cornerA, cornerB], baseY, topY, whiteTreadMat);
+  const diagonalNormal = new THREE.Vector3(Math.SQRT1_2, 0, -Math.SQRT1_2);
+  for (const [start, end] of [[cornerA, cornerB], [cornerB, cornerA]] as const) {
+    const [x, z] = towards(start, end, 0.021);
+    const trim = addPart('stair_corner_trim', new THREE.BoxGeometry(0.038, totalRise, 0.002));
+    trim.rotation.y = -Math.PI / 4;
+    trim.position.set(x, baseY + totalRise / 2, z).addScaledVector(diagonalNormal, 0.001);
+  }
   const outerEnds = sections.map(({ outer }, i) => {
     const [x, z] = outer;
     const wallX = x === left ? minX : x === right ? maxX : x;
@@ -2395,7 +2408,7 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   // Natural-Lacquered Wooden Wall Handrail ("Muurleuning op leuninghouders", §14.1 & §18)
   //    Stays strictly inside [minX, maxX] and Z <= frontZ so staircase bounds never shift.
   const naturalWoodRailMat = new THREE.MeshStandardMaterial({
-    color: '#d4b589', // Naturel grondlak vuren/beuken muurleuning (§18)
+    color: '#cda373', // Naturel grondlak vuren/beuken muurleuning (§18)
     roughness: 0.68,
     metalness: 0.0,
     name: 'stair_wall_handrail_natural',
@@ -2457,26 +2470,35 @@ export function instantiateWhiteDoubleTurnStaircase3D(
       horiz.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), horizDir.clone().normalize());
       parentGroup.add(horiz);
 
-      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.006, 12), bracketMetalMat);
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.006, 20), bracketMetalMat);
       plate.position.copy(wallDropPt).addScaledVector(wallNormal, 0.003);
       plate.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), wallNormal);
       parentGroup.add(plate);
     }
   };
 
-  // Left outer wall rail (steps 1 -> 3 along X = minX + wallStandOff)
+  // Leave the rounded ends clear of each other at both changes of direction.
+  const cornerRailEnd = (a: XZ, b: XZ, step: number) => {
+    const [x, z] = towards(a, b, 0.06);
+    return new THREE.Vector3(x, y(step) + railHeightAboveTread, z)
+      .addScaledVector(diagonalNormal, wallStandOff);
+  };
   addWallRailSegment(
-    new THREE.Vector3(minX + wallStandOff, baseY + stepRise * 1.0 + railHeightAboveTread, entryZ + 0.04),
-    new THREE.Vector3(minX + wallStandOff, baseY + stepRise * 3.4 + railHeightAboveTread, frontZ - wallStandOff),
+    new THREE.Vector3(minX + wallStandOff, y(1) + railHeightAboveTread, entryZ + 0.04),
+    new THREE.Vector3(minX + wallStandOff, y(3) + railHeightAboveTread, cornerA[1] - 0.035),
     new THREE.Vector3(1, 0, 0)
   );
-  // Front 12 cm stair wall rail (steps 3 -> 11 along Z = frontZ - wallStandOff)
+  addWallRailSegment(
+    cornerRailEnd(cornerA, cornerB, 3.2),
+    cornerRailEnd(cornerB, cornerA, 3.8),
+    diagonalNormal
+  );
   // On Ground -> 1st floor, stop 10 cm short of maxX (2.94 m) so the rail ends cleanly clear of
   // the open 1st-floor white spindle balustrade wall post ("muurstijl").
   // On 1st -> 2nd floor (Zolder), meet the solid right Overloop wall (sf_int_overloop_right at X = 2.94 m).
   const frontRailEndX = floor === 'ground' ? maxX - 0.100 : maxX - wallStandOff;
   addWallRailSegment(
-    new THREE.Vector3(minX + wallStandOff, baseY + stepRise * 3.4 + railHeightAboveTread, frontZ - wallStandOff),
+    new THREE.Vector3(cornerB[0] + 0.035, y(4) + railHeightAboveTread, frontZ - wallStandOff),
     new THREE.Vector3(frontRailEndX, baseY + stepRise * 11.2 + railHeightAboveTread, frontZ - wallStandOff),
     new THREE.Vector3(0, 0, -1)
   );
