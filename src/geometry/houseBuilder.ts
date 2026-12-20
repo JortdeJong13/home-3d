@@ -1462,6 +1462,17 @@ function buildPlotAndEnvironment(
     buildRoundedPolyStone(insetCell, stoneCounter++);
   }
 
+  // Level apron from the gate to the bins, including a strip for rolling them out.
+  for (let row = 0; row < 6; row++) {
+    for (let col = 0; col < 4; col++) {
+      const x = -3.98 + col * 0.45;
+      const z = -13.72 - row * 0.45;
+      addGroundZone(`bin_tile_${row}_${col}`, 'Tegel bij de kliko’s',
+        x + 0.002, z - 0.448, x + 0.448, z - 0.002, 0.045, 0.012,
+        'plot_patio_limestone', 'assumed', 'Tegelvlak van 1,80 × 2,70 m achter de tuinpoort');
+    }
+  }
+
   // Garden Gate ("Tuinpoort" at Z = -13.72 m between Berging X = -3.27 m and Left Hedge) -> Staggered drop on Ground Floor!
   const gateLeftX = leftBoundaryXAtZ(-13.72) + 0.32;
   const gateW = Math.abs(-3.27 - gateLeftX);
@@ -2492,9 +2503,9 @@ function buildBackGardenFlowerBorders(
     return s / 4294967296;
   };
 
-  // 1. Left hedge border soil bed (Z: -14.85 -> -20.45 m, slim border)
+  // 1. Left hedge border soil bed (Z: -16.42 -> -20.45 m, slim border)
   const leftSteps = 18;
-  const leftZ0 = -14.85;
+  const leftZ0 = -16.42;
   const leftZ1 = -20.45;
   const leftBedShape = new THREE.Shape();
   for (let i = 0; i <= leftSteps; i++) {
@@ -2643,10 +2654,8 @@ function buildBackGardenFlowerBorders(
     }
   };
 
-  // Left border plantings (along Z: -15.20 -> -20.15 m)
+  // Left border plantings (along Z: -16.85 -> -20.15 m)
   const leftPlants: Array<{ z: number; rx: number; ry: number; rz: number; type: 'white' | 'lavender' | 'yellow' | 'grass'; count: number }> = [
-    { z: -15.25, rx: 0.32, ry: 0.48, rz: 0.36, type: 'white', count: 14 },
-    { z: -16.05, rx: 0.34, ry: 0.52, rz: 0.38, type: 'lavender', count: 16 },
     { z: -16.85, rx: 0.30, ry: 0.42, rz: 0.34, type: 'yellow', count: 12 },
     { z: -17.65, rx: 0.35, ry: 0.54, rz: 0.38, type: 'white', count: 15 },
     { z: -18.50, rx: 0.34, ry: 0.50, rz: 0.38, type: 'lavender', count: 16 },

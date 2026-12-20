@@ -13,6 +13,7 @@ import { heatPumpOutdoorPrefab } from './items/heatPumpOutdoor';
 import { rainPipeHwaPrefab, rainPipeHwaCollectorPrefab, rainPipeHwaSectionPrefab } from './items/rainPipeHwa';
 import { loungeCornerSofaPrefab } from './items/loungeCornerSofa';
 import { loungeCoffeeTablePrefab } from './items/loungeCoffeeTable';
+import { gardenBins } from './items/gardenBins';
 import { gardenPlanterClusterPrefab } from './items/gardenPlanterCluster';
 import { gardenPathLightPrefab } from './items/gardenPathLight';
 import { gardenUplightSpotPrefab } from './items/gardenUplightSpot';
@@ -113,6 +114,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   [lgOled55G5.prefabId]: lgOled55G5,
   lounge_corner_sofa: loungeCornerSofaPrefab,
   lounge_coffee_table: loungeCoffeeTablePrefab,
+  garden_bins: gardenBins,
   garden_planter_cluster: gardenPlanterClusterPrefab,
   garden_path_light: gardenPathLightPrefab,
   garden_uplight_spot: gardenUplightSpotPrefab,
@@ -317,6 +319,16 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     elevationOffsetY: 0.60,
     provenance: 'user_supplied',
     source: 'Slim Fit tegen de trapwand, onderrand 60 cm boven de vloer en rechterrand 15 cm van de halhoek.',
+  },
+  {
+    id: 'gf_kliko_ombouw',
+    prefabId: 'garden_bins',
+    floor: 'ground',
+    positionXZ: [-3.40, -15.62],
+    rotationDeg: 90,
+    elevationOffsetY: 0.012,
+    provenance: 'assumed',
+    source: 'Langs de beukenhaag, 1,18 m achter de tuinpoort met de deuren naar het gazon.',
   },
   {
     id: 'gf_berging_warmtepomp_buitenunit',
