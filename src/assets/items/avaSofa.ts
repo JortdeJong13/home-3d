@@ -37,25 +37,9 @@ function createNaturalWeave() {
       }
     }
   }
-  // Blend lighter and darker yarn patches that remain visible beyond close-up.
-  function yarnTones(count: number) {
-    const tones = Float32Array.from({ length: count * count }, noise);
-    const at = (x: number, y: number) => tones[(y % count) * count + x % count];
-    return (u: number, v: number) => {
-      const x = Math.floor(u * count), y = Math.floor(v * count);
-      const tx = THREE.MathUtils.smoothstep(u * count - x, 0, 1);
-      const ty = THREE.MathUtils.smoothstep(v * count - y, 0, 1);
-      return THREE.MathUtils.lerp(
-        THREE.MathUtils.lerp(at(x, y), at(x + 1, y), tx),
-        THREE.MathUtils.lerp(at(x, y + 1), at(x + 1, y + 1), tx), ty);
-    };
-  }
-  const broad = yarnTones(7), fine = yarnTones(23);
   for (let i = 0; i < pile.length; i++) {
     const h = pile[i];
-    const u = (i % size) / size, v = Math.floor(i / size) / size;
-    const variation = 28 * broad(u, v) + 34 * fine(u, v);
-    const tone = Math.min(252, 157 + 87 * Math.sqrt(h) + 24 * noise() + variation);
+    const tone = Math.min(252, 156 + 87 * Math.sqrt(h) + 24 * noise());
     pixels[4 * i] = tone + 3;
     pixels[4 * i + 1] = tone;
     pixels[4 * i + 2] = tone - 3;
