@@ -413,7 +413,7 @@ house.root.traverse(obj => {
 if (solarMeshes !== SOLAR_ARRAY_SPEC.panels.length * 3 + 2) {
   throw new Error(`Unexpected solar mesh count: ${solarMeshes}`);
 }
-const nightCounts = mobileRendering ? [0, 5, 7, 8, 8] : [0, 10, 16, 20, 20];
+const nightCounts = mobileRendering ? [0, 5, 7, 8, 8] : [0, 11, 17, 21, 21];
 for (const stop of FLOOR_STOPS) {
   applyScrollProgressToScene(house, stop.progress);
   let count = 0;

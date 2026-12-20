@@ -20,6 +20,7 @@ import { loungeLanternPrefab } from './items/loungeLantern';
 import { diningTableOakPrefab } from './items/diningTableOak';
 import { diningChairNikiPrefab } from './items/diningChairNiki';
 import { kitchenTallCabinetWallPrefab } from './items/kitchenTallCabinetWall';
+import { muutoLinearPrefab } from './items/muutoLinear';
 import { kitchenIslandSavinoPrefab } from './items/kitchenIslandSavino';
 import { wallHungToiletPrefab } from './items/wallHungToilet';
 import { toiletFonteinRenovaPlanPrefab } from './items/toiletFonteinRenovaPlan';
@@ -120,6 +121,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   dining_chair_niki: diningChairNikiPrefab,
   kitchen_tall_cabinet_wall: kitchenTallCabinetWallPrefab,
   kitchen_island_savino: kitchenIslandSavinoPrefab,
+  muuto_linear_white: muutoLinearPrefab,
   wall_hung_toilet: wallHungToiletPrefab,
   toilet_fontein_renova_plan: toiletFonteinRenovaPlanPrefab,
   ventilation_exhaust_valve: ventilationExhaustValvePrefab,
@@ -678,6 +680,18 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 270,
     provenance: 'verified_drawing',
     source: 'Leidingschema 47359_1_1 & User specification: 252 × 108 × 97 cm island parallel to left wall (100 cm from X=0.40 m) and 960 mm from rear garden doors (Z=-12.46 m)',
+  },
+  {
+    id: 'gf_keuken_hanglamp',
+    prefabId: 'muuto_linear_white',
+    label: 'Muuto Linear L169 · matwit · 85 cm boven werkblad',
+    floor: 'ground',
+    positionXZ: [1.94, -10.24],
+    rotationDeg: 270,
+    elevationOffsetY: 1.82,
+    staggerWith: 'gf_keuken_eiland',
+    provenance: 'assumed',
+    source: 'Muuto Linear 169,2 × 10,7 × 5,4 cm in matwit op verzoek. Ophanging geschat, gecentreerd boven Savino.',
   },
   {
     id: 'gf_toilet_wandcloset',
