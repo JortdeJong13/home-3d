@@ -7,8 +7,8 @@ export const atticDryingRackPrefab: AssetPrefabDefinition = {
   prefabId: 'attic_drying_rack',
   defaultLabel: 'Opklapbaar wanddroogrek • 8 stangen',
   defaultDimensions: {
-    width: cm(72, 'assumed', 'Gecentreerd op de 79 cm brede kop van het knieschot'),
-    height: cm(55, 'assumed', 'Ingeklapt van 82 tot 137 cm boven de vloer'),
+    width: cm(72, 'assumed', 'Wandrek met acht droogstangen'),
+    height: cm(55, 'assumed', 'Ingeklapt van 60 tot 115 cm boven de vloer'),
     depth: cm(7, 'assumed', 'Ingeklapt inclusief scharnierhuizen'),
   },
   build3D({ registerInteractiveDoor }) {

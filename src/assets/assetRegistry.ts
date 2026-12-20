@@ -1622,8 +1622,8 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'sf_zolder_droogrek', prefabId: 'attic_drying_rack', floor: 'second',
-    positionXZ: [5.175, -8.45], elevationOffsetY: 0.82, rotationDeg: 0, provenance: 'assumed',
-    source: 'Opklapbaar droogrek op de korte zijde van het rechter achterknieschot',
+    positionXZ: [5.535, -7.425], elevationOffsetY: 0.60, rotationDeg: -90, provenance: 'assumed',
+    source: 'Opklapbaar droogrek aan de woningscheidende wand, 70 cm vrij tot het achterste knieschot',
   },
   {
     id: 'sf_zolder_waskast', prefabId: 'attic_laundry', floor: 'second',
