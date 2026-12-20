@@ -53,9 +53,30 @@ export const gardenBins: AssetPrefabDefinition = {
       for (let i = 0; i < 13; i++) {
         const y = 0.063 + i * pitch;
         box(wood, 0.014, pitch - gap, 0.78, side * 0.673, y, -0.02);
-        box(wood, 0.664, pitch - gap, 0.018, -side * 0.332, y, 0.005, 0, door);
+        if (i !== 11) {
+          box(wood, 0.664, pitch - gap, 0.018, -side * 0.332, y, 0.005, 0, door);
+          continue;
+        }
+        // Cut a 110 × 30 mm finger slot clear of the vertical brace behind the slat.
+        const slat = new THREE.Shape();
+        const halfH = (pitch - gap) / 2;
+        slat.moveTo(-0.332, -halfH);
+        slat.lineTo(-0.332, halfH);
+        slat.lineTo(0.332, halfH);
+        slat.lineTo(0.332, -halfH);
+        slat.closePath();
+        const slot = new THREE.Path();
+        const cx = -side * (0.53 - 0.332);
+        slot.absarc(cx + 0.04, 0, 0.015, -Math.PI / 2, Math.PI / 2, false);
+        slot.absarc(cx - 0.04, 0, 0.015, Math.PI / 2, 3 * Math.PI / 2, false);
+        slot.closePath();
+        slat.holes.push(slot);
+        const grip = new THREE.Mesh(new THREE.ExtrudeGeometry(slat, {
+          depth: 0.018, bevelEnabled: false, curveSegments: 8,
+        }), wood);
+        grip.position.set(-side * 0.332, y, -0.004);
+        door.add(grip);
       }
-      box(rubber, 0.108, 0.018, 0.016, -side * 0.575, 0.954, 0.022, 0.004, door);
       registerInteractiveDoor?.({
         subId: 'door_' + side,
         pivots: [{ group: door, closedAngle: 0, currentAngle: 0, openAngle: side * Math.PI / 2 }],
