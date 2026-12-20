@@ -267,12 +267,12 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: oakSideboard.prefabId,
     floor: 'ground',
     positionXZ: [
-      5.57 - 0.02 - oakSideboard.defaultDimensions.depth.metres / 2,
+      5.57 - wallOutletDoublePrefab.defaultDimensions.depth.metres - oakSideboard.defaultDimensions.depth.metres / 2,
       -0.40 - 2.70 - oakSideboard.defaultDimensions.width.metres / 2,
     ],
     rotationDeg: 270,
     provenance: 'user_supplied',
-    source: '270 cm vanaf de binnenzijde van de voorgevel tot de zijkant. 2 cm vrij voor de wandcontactdoos achter het dressoir (aanname).',
+    source: '270 cm vanaf de binnenzijde van de voorgevel tot de zijkant. Achterwand tegen de dubbele wandcontactdoos.',
   },
   {
     id: 'gf_tv_woonkamer',

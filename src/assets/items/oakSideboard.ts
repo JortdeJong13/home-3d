@@ -8,7 +8,7 @@ const source = 'Aangeleverde maattekening vierdeurs dressoir';
 
 export const oakSideboard: AssetPrefabDefinition = {
   prefabId: 'oak_sideboard',
-  defaultLabel: 'Dressoir licht eiken · 4 deuren (220,5 × 41,5 × 87,9 cm)',
+  defaultLabel: 'Dressoir naturel eiken · 4 deuren (220,5 × 41,5 × 87,9 cm)',
   defaultDimensions: {
     width: cm(220.5, 'user_supplied', source),
     depth: cm(41.5, 'user_supplied', source),
@@ -17,11 +17,13 @@ export const oakSideboard: AssetPrefabDefinition = {
   build3D({ width, depth, height, registerInteractiveDoor }) {
     const body = new THREE.Group();
     const { oakHorizMap, oakVertMap } = getLightOakTextures();
-    const oak = (map: THREE.Texture, color = 0xfff9f2) =>
+    // Match the median front colour in the reference crop to the shared oak map's midpoint.
+    const tint = 0xbcb8b3; // #dac29e → #a18b6e before scene lighting
+    const oak = (map: THREE.Texture, color = tint) =>
       new THREE.MeshStandardMaterial({ map, color, roughness: 0.9 });
     const horizontal = oak(oakHorizMap);
     const upright = oak(oakVertMap);
-    const recess = oak(oakHorizMap, 0xbba38c);
+    const recess = oak(oakHorizMap, 0x897864);
     const steel = new THREE.MeshStandardMaterial({ color: 0xa39e94, roughness: 0.85 });
     const invisible = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
 
