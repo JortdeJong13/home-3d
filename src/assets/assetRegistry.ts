@@ -29,6 +29,7 @@ import { atticHeatPumpBoilerPrefab } from './items/atticHeatPumpBoiler';
 import { floorHeatingManifoldPrefab } from './items/floorHeatingManifold';
 import { floorHeatingManifoldCoverPrefab } from './items/floorHeatingManifoldCover';
 import { atticWtwUnitPrefab } from './items/atticWtwUnit';
+import { atticLaundryPrefab } from './items/atticLaundry';
 import { atticWashingConnectionPrefab } from './items/atticWashingConnection';
 import {
   solarInverterFroniusPrefab,
@@ -124,6 +125,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   floor_heating_manifold: floorHeatingManifoldPrefab,
   floor_heating_manifold_cover: floorHeatingManifoldCoverPrefab,
   attic_wtw_unit: atticWtwUnitPrefab,
+  attic_laundry: atticLaundryPrefab,
   attic_washing_connection: atticWashingConnectionPrefab,
   solar_inverter_fronius: solarInverterFroniusPrefab,
   pv_conduit_e14: pvConduitE14Prefab,
@@ -1615,6 +1617,11 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 0,
     provenance: 'verified_drawing',
     source: 'Ooms HomeDNA referentiefoto, Verkooptekening VK-06, 55.3 & §20: Brink Renovent Excellent WTW op onderstel met zichtbare luchtkanalen aan achtergevel zolder',
+  },
+  {
+    id: 'sf_zolder_waskast', prefabId: 'attic_laundry', floor: 'second',
+    positionXZ: [3.425, -9.672], rotationDeg: 0, provenance: 'assumed',
+    source: 'Ontwerp op maat met blad op 85 cm en uitklapbare strijkplank in de middelste lade',
   },
   {
     id: 'sf_zolder_wasmachine_aansluiting',
