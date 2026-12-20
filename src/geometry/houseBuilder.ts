@@ -911,7 +911,6 @@ void main() {`
     ['gf_win_front_living_casement', 'gf_curtain_front'],
     ['ff_win_front_french', 'ff_curtain_front'],
     ['ff_win_side_bedroom2_casement', 'ff_curtain_side'],
-    ['ff_win_rear_kantoor', 'ff_curtain_office'],
   ]) {
     const sash = interactions.find(d => d.id === opening);
     if (sash) sash.blockedBy = interactions.find(d => d.id === curtain);

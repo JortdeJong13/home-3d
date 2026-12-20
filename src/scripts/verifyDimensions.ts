@@ -490,7 +490,7 @@ console.log(
 
 for (const [id, type] of [
   ['gf_curtain_front', 'standard'], ['gf_curtain_side', 'standard'],
-  ['gf_curtain_garden', 'sheer'], ['ff_curtain_office', 'sheer'],
+  ['gf_curtain_garden', 'sheer'],
   ['ff_curtain_front', 'blackout'], ['ff_curtain_side', 'blackout'],
 ] as const) {
   const curtain = doors.find(d => d.id === id);
@@ -521,7 +521,6 @@ for (const [windowId, curtainId] of [
   ['gf_win_front_living_casement', 'gf_curtain_front'],
   ['ff_win_front_french', 'ff_curtain_front'],
   ['ff_win_side_bedroom2_casement', 'ff_curtain_side'],
-  ['ff_win_rear_kantoor', 'ff_curtain_office'],
 ]) {
   const sash = doors.find(d => d.id === windowId);
   const curtain = doors.find(d => d.id === curtainId);

@@ -227,12 +227,6 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     elevationOffsetY: 0.01, provenance: 'assumed', source: blackoutSource,
   },
   {
-    id: 'ff_curtain_office', prefabId: 'terra_inbetween', floor: 'first',
-    label: 'Terra inbetween · kantoor', positionXZ: [3.82, -9.97], rotationDeg: 180,
-    dimensionsOverride: { width: m(2, 'assumed', 'Kozijn plus 30 cm per kant') },
-    elevationOffsetY: 0.01, provenance: 'assumed', source: sheerSource,
-  },
-  {
     id: 'gf_rug_woonkamer',
     prefabId: livingRoomRug.prefabId,
     floor: 'ground',
