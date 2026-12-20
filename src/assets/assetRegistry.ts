@@ -58,6 +58,7 @@ import { bedLivsonNo6Prefab } from './items/bedLivsonNo6';
 import { nightstandLivsonNo6Prefab } from './items/nightstandLivsonNo6';
 import { swivelChairLeaBronzePrefab } from './items/swivelChairLeaBronze';
 import { wardrobePaxHasvikPrefab } from './items/wardrobePaxHasvik';
+import { closetShelves } from './items/closetShelves';
 import { sideboardDecor } from './items/sideboardDecor';
 import { oakSideboard } from './items/oakSideboard';
 import { dresserMalagaOakPrefab } from './items/dresserMalagaOak';
@@ -148,6 +149,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   nightstand_livson_no6: nightstandLivsonNo6Prefab,
   swivel_chair_lea_bronze: swivelChairLeaBronzePrefab,
   wardrobe_pax_hasvik_200: wardrobePaxHasvikPrefab,
+  closet_shelves: closetShelves,
   [sideboardDecor.prefabId]: sideboardDecor,
   [oakSideboard.prefabId]: oakSideboard,
   dresser_malaga_oak: dresserMalagaOakPrefab,
@@ -860,6 +862,27 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     provenance: 'user_supplied',
     source:
       'DÉJA Living Draaifauteuil Léa (Leen Bakker art. 1000218873, 85 × 95 × 71 cm, zithoogte 41 cm, zitdiepte 58 cm) uitgevoerd in warm brons bouclé, diagonaal in de linkervoorhoek van Slaapkamer 2 (64 cm uit linker- en voorgevel voor ~11 cm vrije draairuimte)',
+  },
+  {
+    id: 'ff_inloopkast_planken_links',
+    prefabId: 'closet_shelves',
+    label: 'Inloopkast links · zes legplanken in licht eiken',
+    floor: 'first',
+    positionXZ: [4.82, -6.005],
+    elevationOffsetY: 0.22,
+    provenance: 'assumed',
+    source: 'Ontwerp tegen de kantoorwand, plankhoogtes van 25 tot 205 cm',
+  },
+  {
+    id: 'ff_inloopkast_planken_rechts',
+    prefabId: 'closet_shelves',
+    label: 'Inloopkast rechts · zes legplanken in licht eiken',
+    floor: 'first',
+    positionXZ: [4.82, -4.135],
+    rotationDeg: 180,
+    elevationOffsetY: 0.22,
+    provenance: 'assumed',
+    source: 'Ontwerp tegen de slaapkamerwand, plankhoogtes van 25 tot 205 cm',
   },
   {
     id: 'ff_slaapkamer_kledingkast_pax_hasvik',
