@@ -324,7 +324,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_kliko_ombouw',
     prefabId: 'garden_bins',
     floor: 'ground',
-    positionXZ: [-3.40, -15.62],
+    positionXZ: [-3.45, -15.62],
     rotationDeg: 90,
     elevationOffsetY: 0.012,
     provenance: 'assumed',
