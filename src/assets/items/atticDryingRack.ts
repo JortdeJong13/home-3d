@@ -68,8 +68,13 @@ export const atticDryingRackPrefab: AssetPrefabDefinition = {
     trigger.position.set(0, 0.25, 0.005);
     trigger.userData.isInteractiveTrigger = true;
     rack.add(trigger);
+    // Cover the gaps between rods at every opening angle as well.
+    const movingTrigger = trigger.clone();
+    movingTrigger.rotation.x = Math.PI / 2;
+    movingTrigger.position.set(0, 0, 0.25);
+    frame.add(movingTrigger);
     registerInteractiveDoor?.({
-      triggerMeshes: [trigger, ...moving],
+      triggerMeshes: [trigger, movingTrigger, ...moving],
       pivots: [{ group: frame, closedAngle, currentAngle: closedAngle, openAngle: 0,
         onUpdate: angle => { frame.rotation.x = angle; } }],
     });
