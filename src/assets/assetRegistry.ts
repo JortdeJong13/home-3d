@@ -1364,7 +1364,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     },
     partOfFloor: true,
     provenance: 'assumed',
-    source: 'Ontwerp na oplevering: achter de rechter wasmand op een aparte groep',
+    source: 'Ontwerp na oplevering: rechts achter de losse wasmand op een aparte groep',
   },
   {
     id: 'sf_wcd_zolder_wasmachine_wm',
@@ -1379,7 +1379,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     },
     partOfFloor: true,
     provenance: 'assumed',
-    source: 'Ontwerp na oplevering: achter de rechter wasmand op een aparte groep',
+    source: 'Ontwerp na oplevering: rechts achter de losse wasmand op een aparte groep',
   },
 
   // ===========================================================================
@@ -1392,14 +1392,14 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
     id: 'gf_sw_hal_ab',
     prefabId: 'wall_switch_double',
-    label: 'Stopcontact Wasmachine · 30 cm boven vloer (ontwerp)',
+    label: 'Serieschakelaar Hal & Voordeur (a/b · 11 cm uit hoek · 105 cm+)',
     floor: 'ground',
-    positionXZ: [3.78, -10.031],
-    elevationOffsetY: 0.259,
+    positionXZ: [1.48, -6.3725],
+    elevationOffsetY: 1.009,
     rotationDeg: 0,
     partOfFloor: true,
-    provenance: 'assumed',
-    source: 'Ontwerp na oplevering: achter de rechter wasmand op een aparte groep',
+    provenance: 'verified_drawing',
+    source: 'Verkooptekening VK-06 & 55.1: serieschakelaar a/b (buitenlicht voordeur + hal) op voorwand toilet naast i (1050 mm+)',
   },
   {
     id: 'gf_sw_toilet_c',
@@ -1640,7 +1640,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 0,
     partOfFloor: true,
     provenance: 'assumed',
-    source: 'Ontwerp na oplevering: kraan en afvoer achter de linker wasmand',
+    source: 'Ontwerp na oplevering: kraan en afvoer links achter de losse wasmand',
   },
   {
     id: 'sf_zolder_omvormer_fronius',

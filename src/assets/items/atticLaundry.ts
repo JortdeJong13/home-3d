@@ -135,7 +135,7 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
 
     box(unit,oak,1.78,0.045,0.37,0.92,0.09,0.6);
     box(unit,oak,1.78,0.1,0.4,0.92,0.02,0.64);
-    for (const x of [1.62,1.92]) box(unit,panel,x,0.49,0.4,0.02,0.76,0.64);
+    box(unit,panel,1.92,0.49,0.4,0.02,0.76,0.64);
 
     function pullout(x: number, y: number, w: number, h: number, id: string) {
       const tray = new THREE.Group();
@@ -147,13 +147,27 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
         slides:[{group:tray,axis:'z',closedPos:0,currentPos:0,openPos:0.51}]});
       return tray;
     }
-    for (const [i,x] of [1.47,1.77].entries()) {
-      const bin = pullout(x,0.094,0.30,0.77,'wasmand_'+i);
-      for (const side of [-1,1]) {
-        box(bin,linen,side*0.103,0.356,0.42,0.014,0.60,0.51,0.006);
-        box(bin,linen,0,0.356,0.42+side*0.25,0.20,0.60,0.014,0.006);
-      }
+    // Freestanding linen hamper on the open shelf, clear of the service connections.
+    const basket = new THREE.Group();
+    basket.position.set(1.615, 0.11, 0.445);
+    unit.add(basket);
+    const profile = [
+      [0,0], [0.19,0], [0.20,0.01], [0.23,0.54], [0.235,0.55],
+      [0.235,0.57], [0.23,0.575], [0.219,0.575], [0.215,0.57],
+      [0.215,0.54], [0.185,0.02], [0,0.02],
+    ].map(([r,y]) => new THREE.Vector2(r,y));
+    mesh(basket,new THREE.LatheGeometry(profile,64),linen,0,0,0);
+    for (const side of [-1,1]) {
+      const loop = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.067,0.495,side*0.215),
+        new THREE.Vector3(-0.06,0.59,side*0.231),
+        new THREE.Vector3(0,0.621,side*0.235),
+        new THREE.Vector3(0.06,0.59,side*0.231),
+        new THREE.Vector3(0.067,0.495,side*0.215),
+      ]);
+      mesh(basket,new THREE.TubeGeometry(loop,24,0.009,8,false),cream,0,0,0);
     }
+
     for (let i=0;i<3;i++) {
       const tray = pullout(2.08,0.094+i*0.258,0.32,0.254,'lade_'+i);
       for (const side of [-1,1]) box(tray,oak,side*0.113,0.12,0.42,0.014,0.135,0.58);
