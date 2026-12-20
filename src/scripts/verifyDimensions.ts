@@ -2626,6 +2626,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     ['floor_heating_manifold_cover', 0.460, 0.170, 0.700],
     ['attic_wtw_unit', 0.860, 0.580, 1.720],
     ['attic_washing_connection', 0.240, 0.120, 1.160],
+    ['attic_drying_rack', 0.720, 0.070, 0.550],
     ['attic_laundry', 2.710, 0.771, 2.280],
     ['solar_inverter_fronius', 0.620, 0.170, 0.680],
     ['pv_conduit_e14', 0.100, 0.055, 1.080],
