@@ -183,15 +183,34 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
     box(unit,graphite,2.34,0.337,0.044,0.038,0.038,0.042,0.008);
 
     // Two 20 mm cheeks leave 150 mm clear from x=2.54 to 2.69.
-    // Open at the front and top, with no plinth beneath the folded board.
-    for (const x of [2.53,2.70]) box(unit,panel,x,0.745,0.38,0.02,1.49,0.76,0.002);
-    box(unit,cloth,2.587,0.725,0.47,0.045,1.40,0.38,0.022);
-    disc(2.642,0.725,0.47,0.02,0.42,steel);
+    // Right roof underside: 4.54 m at the ridge (X 2.985), 1.50 m at X 4.78.
+    const slope = (4.54 - 1.50) / (4.78 - 2.985);
+    const top = (x: number) => 1.50 - 0.01 + (2.71 - x) * slope;
+    const lidDrop = 0.02 * Math.hypot(1, slope);
+    const underside = (x: number) => top(x) - lidDrop;
+    function slopedPanel(x0: number, x1: number, depth: number, lid = false) {
+      const profile = new THREE.Shape();
+      profile.moveTo(x0, lid ? underside(x0) : 0);
+      profile.lineTo(x1, lid ? underside(x1) : 0);
+      profile.lineTo(x1, lid ? top(x1) : underside(x1));
+      profile.lineTo(x0, lid ? top(x0) : underside(x0));
+      profile.closePath();
+      mesh(unit, new THREE.ExtrudeGeometry(profile, { depth, bevelEnabled: false }),
+        lid ? oak : panel, 0, 0, 0);
+    }
+    slopedPanel(2.52, 2.54, 0.76);
+    slopedPanel(2.69, 2.71, 0.76);
+    slopedPanel(2.54, 2.69, 0.02);
+    slopedPanel(2.52, 2.71, 0.76, true);
+    box(unit,oak,2.615,0.01,0.39,0.15,0.02,0.74);
+
+    box(unit,cloth,2.587,0.745,0.47,0.045,1.40,0.38,0.022);
+    disc(2.642,0.745,0.47,0.02,0.42,steel);
     for (const sign of [-1,1]) {
       const leg = mesh(unit,new THREE.CylinderGeometry(0.012,0.012,1.43,16),
-        steel,2.642+sign*0.015,0.725,0.47);
+        steel,2.642+sign*0.015,0.745,0.47);
       leg.rotation.x = sign*0.135;
-      for (const y of [0.017,1.433]) disc(2.642+sign*0.015,y,0.47,0.017,0.39,graphite);
+      for (const y of [0.037,1.453]) disc(2.642+sign*0.015,y,0.47,0.017,0.39,graphite);
     }
 
     // Store the iron beside the detergent above the dryer.
