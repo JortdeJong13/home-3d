@@ -330,9 +330,6 @@ export function buildHouseScene(): HouseSceneGroups {
       ...(id === 'floor_upper_oak'
         ? {
             map: upperFloorOakTextures.map,
-            normalMap: upperFloorOakTextures.normalMap,
-            normalScale: new THREE.Vector2(0.18, 0.18),
-            roughnessMap: upperFloorOakTextures.roughnessMap,
           }
         : {}),
       ...(id === 'floor_berging_coating'
