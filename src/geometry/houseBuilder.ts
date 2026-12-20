@@ -273,8 +273,8 @@ export function buildHouseScene(): HouseSceneGroups {
       opacity: def.opacity ?? 1.0,
       depthWrite: def.depthWrite ?? !(def.transparent ?? false),
       polygonOffset: true,
-      // Slope bias can pull tiles through thin rugs at low zoom or grazing angles.
-      polygonOffsetFactor: id.includes('floor') && id !== 'floor_ground_tile' ? -1 : 0,
+      // Slope bias can pull floor finishes through thin rugs at grazing angles.
+      polygonOffsetFactor: id.includes('floor') && id !== 'floor_ground_tile' && id !== 'floor_upper_oak' ? -1 : 0,
       polygonOffsetUnits: id.includes('floor') ? -1 : 0,
       ...(id === 'exterior_brick_main'
         ? {

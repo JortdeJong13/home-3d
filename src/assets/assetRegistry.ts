@@ -870,6 +870,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: bedroomRug.prefabId,
     label: bedroomRug.defaultLabel,
     floor: 'first',
+    elevationOffsetY: 0.005, // Top of the oak finish.
     positionXZ: [2.80, -2.29],
     rotationDeg: 0,
     provenance: 'assumed',
