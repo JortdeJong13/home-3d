@@ -207,18 +207,28 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
     const top = (x: number) => 1.50 - 0.01 + (2.71 - x) * slope;
     const lidDrop = 0.02 * Math.hypot(1, slope);
     const underside = (x: number) => top(x) - lidDrop;
-    function slopedPanel(x0: number, x1: number, depth: number, lid = false, z = 0) {
+    function slopedPanel(x0: number, x1: number, depth: number, lid = false, z = 0, bottom = 0) {
       const profile = new THREE.Shape();
-      profile.moveTo(x0, lid ? underside(x0) : 0);
-      profile.lineTo(x1, lid ? underside(x1) : 0);
+      profile.moveTo(x0, lid ? underside(x0) : bottom);
+      profile.lineTo(x1, lid ? underside(x1) : bottom);
       profile.lineTo(x1, lid ? top(x1) : underside(x1));
       profile.lineTo(x0, lid ? top(x0) : underside(x0));
       profile.closePath();
       mesh(unit, new THREE.ExtrudeGeometry(profile, { depth, bevelEnabled: false }),
         lid ? oak : panel, 0, 0, z);
     }
-    // Shallow open cubbies leave space behind their back for outlet E32.
-    slopedPanel(2.24, 2.26, 0.68, false, 0.08);
+    // Full-depth side with a small rear cable notch hidden behind the drawers.
+    slopedPanel(2.24, 2.26, 0.70, false, 0.06);
+    slopedPanel(2.24, 2.26, 0.06, false, 0, 0.52);
+    box(unit,panel,2.25,0.18,0.03,0.02,0.36,0.06);
+
+    // Flush outer back, with an opening for E32 and its plug below shelf level.
+    slopedPanel(2.26, 2.52, 0.02, false, 0, 0.42);
+    box(unit,panel,2.39,0.09,0.01,0.26,0.18,0.02);
+    box(unit,panel,2.27,0.30,0.01,0.02,0.24,0.02);
+    box(unit,panel,2.46,0.30,0.01,0.12,0.24,0.02);
+
+    // Retain the inset back so the open shelves remain 39 cm deep.
     slopedPanel(2.26, 2.52, 0.02, false, 0.35);
     for (const y of [0.01,0.30,0.59,0.88,1.23,1.56]) {
       box(unit,oak,2.39,y,0.565,0.26,0.02,0.39);
