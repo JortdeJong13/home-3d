@@ -2,6 +2,7 @@ import { susetteTerra } from './items/susetteTerra';
 import { blanketBasket } from './items/blanketBasket';
 import { livingRoomRug } from './items/livingRoomRug';
 import { amberFloorLamp } from './items/amberFloorLamp';
+import { roundCoffeeTable } from './items/roundCoffeeTable';
 import { avaSofa } from './items/avaSofa';
 import { lgOled55G5 } from './items/lgOled55G5';
 import { AssetPrefabDefinition, PlacedAssetSpec } from './assetTypes';
@@ -104,6 +105,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   rain_pipe_hwa_section: rainPipeHwaSectionPrefab,
   [blanketBasket.prefabId]: blanketBasket,
   [amberFloorLamp.prefabId]: amberFloorLamp,
+  [roundCoffeeTable.prefabId]: roundCoffeeTable,
   [avaSofa.prefabId]: avaSofa,
   [livingRoomRug.prefabId]: livingRoomRug,
   [lgOled55G5.prefabId]: lgOled55G5,
@@ -245,6 +247,15 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 180,
     provenance: 'assumed',
     source: 'Voor de tv aan de trapwand, 60 cm vrij langs voorgevel en linkerzijgevel.',
+  },
+  {
+    id: 'gf_salontafel_woonkamer',
+    prefabId: roundCoffeeTable.prefabId,
+    floor: 'ground',
+    positionXZ: [2.85, -2.86],
+    elevationOffsetY: 0.005 + livingRoomRug.defaultDimensions.height.metres,
+    provenance: 'assumed',
+    source: 'Op het vloerkleed voor de korte zitplaatsen van de Ava, naast de chaise longue.',
   },
   {
     id: 'gf_vloerlamp_woonkamer',
