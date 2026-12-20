@@ -5,10 +5,10 @@ import type { AssetPrefabDefinition } from '../assetTypes';
 
 export const atticLaundryPrefab: AssetPrefabDefinition = {
   prefabId: 'attic_laundry',
-  defaultLabel: 'Waskast met eiken vouwblad en draaibare strijkplank',
+  defaultLabel: 'Waskast met eiken vouwblad en huishoudkast',
   defaultDimensions: {
     width: cm(271, 'calculated', 'Van X 2,07 naast WTW tot knieschot X 4,78'),
-    height: cm(228, 'assumed', 'Wastoren inclusief voorraadkast'),
+    height: cm(234, 'calculated', 'Onder dakhelling bij X 4,27 met circa 24 mm speling'),
     depth: cm(76, 'assumed', 'Inclusief aansluitruimte achter apparaten'),
   },
   build3D({ registerInteractiveDoor }) {
@@ -96,64 +96,97 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
     }
 
     // Sill underside: 850 + 10 - 12 = 848 mm. Keep 3 mm clear.
-    box(unit,oak,1.705,0.830,0.38,2.01,0.03,0.76,0.003);
+    box(unit,oak,1.45,0.830,0.38,1.50,0.03,0.76,0.003);
     box(unit,oak,1.705,0.045,0.37,2.01,0.09,0.6);
     box(unit,oak,1.705,0.1,0.4,2.01,0.02,0.64);
-    for (const x of [0.71,1.37,2.04,2.70]) box(unit,panel,x,0.4625,0.4,0.02,0.705,0.64);
-    for (const x of [1.035,1.705,2.375]) box(unit,shadow,x,0.801,0.7,0.65,0.027,0.035);
-    for (const [i,x] of [1.035,1.705].entries()) {
-      const bin = new THREE.Group();
-      unit.add(bin);
-      const top = i ? 0.64 : 0.79;
-      const triggerMeshes = front(bin, x, (top+0.094)/2, 0.731, 0.666, top-0.094, 0);
-      box(bin,oak,x,0.135,0.42,0.6,0.025,0.58);
-      const h=top-0.19;
-      for (const side of [-1,1]) {
-        box(bin,linen,x+side*0.268,0.15+h/2,0.42,0.014,h,0.51,0.006);
-        box(bin,linen,x,0.15+h/2,0.42+side*0.25,0.53,h,0.014,0.006);
-      }
-      registerInteractiveDoor?.({subId:'wasmand_'+i,triggerMeshes,
-        slides:[{group:bin,axis:'z',closedPos:0,currentPos:0,openPos:0.51}]});
+    for (const x of [0.71,1.30,1.90,2.19]) box(unit,panel,x,0.4625,0.4,0.02,0.705,0.64);
+
+    function pullout(x: number, y: number, w: number, h: number, id: string) {
+      const tray = new THREE.Group();
+      unit.add(tray);
+      tray.position.set(x,y,0);
+      const triggerMeshes = front(tray,0,h/2,0.731,w-0.004,h,0);
+      box(tray,oak,0,0.041,0.42,w-0.08,0.025,0.58);
+      registerInteractiveDoor?.({subId:id,triggerMeshes,
+        slides:[{group:tray,axis:'z',closedPos:0,currentPos:0,openPos:0.51}]});
+      return tray;
     }
-    door(2.708,0.442,0.731,0.666,0.696,'opslag');
-    box(unit,oak,2.37,0.46,0.44,0.63,0.018,0.54);
-    // Flush socket cover and concealed lead to the existing E32 outlet.
-    mesh(unit,new THREE.CylinderGeometry(0.055,0.055,0.005,48),white,2.34,0.847,0.19);
-    mesh(unit,new THREE.CylinderGeometry(0.048,0.048,0.002,48),white,2.34,0.850,0.19);
-    box(unit,cream,2.34,0.851,0.222,0.032,0.002,0.006);
-    const lead = new THREE.CatmullRomCurve3([[0.815,0.19],[0.69,0.16],[0.54,0.087],[0.34,0.071],[0.337,0.032]]
-      .map(([y,z])=>new THREE.Vector3(2.34,y,z)));
+    for (const [i,x] of [1,1.6].entries()) {
+      const bin = pullout(x,0.094,0.60,0.716,'wasmand_'+i);
+      for (const side of [-1,1]) {
+        box(bin,linen,side*0.244,0.356,0.42,0.014,0.60,0.51,0.006);
+        box(bin,linen,0,0.356,0.42+side*0.25,0.48,0.60,0.014,0.006);
+      }
+    }
+    for (let i=0;i<3;i++) {
+      const tray = pullout(2.05,0.094+i*0.24,0.30,0.236,'lade_'+i);
+      for (const side of [-1,1]) box(tray,oak,side*0.103,0.12,0.42,0.014,0.135,0.58);
+      box(tray,oak,0,0.12,0.137,0.192,0.135,0.014);
+    }
+
+    // Route the white countertop socket lead behind the drawers to E32.
+    mesh(unit,new THREE.CylinderGeometry(0.055,0.055,0.005,48),white,2.05,0.847,0.115);
+    mesh(unit,new THREE.CylinderGeometry(0.048,0.048,0.002,48),white,2.05,0.850,0.115);
+    box(unit,cream,2.05,0.851,0.147,0.032,0.002,0.006);
+    const lead = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(2.05,0.815,0.115), new THREE.Vector3(2.05,0.69,0.047),
+      new THREE.Vector3(2.2,0.48,0.04), new THREE.Vector3(2.34,0.39,0.046),
+      new THREE.Vector3(2.34,0.337,0.044),
+    ]);
     mesh(unit,new THREE.TubeGeometry(lead,24,0.005,8,false),graphite,0,0,0);
     box(unit,graphite,2.34,0.337,0.044,0.038,0.038,0.042,0.008);
 
-    // Slide clear of the counter, lift, unfold the 95 × 30 cm board and swivel left.
-    const drawer = new THREE.Group(), swivel = new THREE.Group(), tip = new THREE.Group();
-    unit.add(drawer);
-    drawer.position.x=1.705;
-    const drawerFront = front(drawer, 0, 0.722, 0.731, 0.666, 0.14, 0);
-    box(drawer,steel,0,0.671,0.43,0.39,0.018,0.56);
-    for (const x of [-0.18,0.18]) box(drawer,steel,x,0.694,0.43,0.02,0.03,0.56);
-    drawer.add(swivel);
-    swivel.position.set(0,0.735,0.196);
-    const post=mesh(drawer,new THREE.CylinderGeometry(0.052,0.052,1,32),steel,0,0,0.196);
-    const basePad = box(swivel,cloth,0,0,0.2375,0.3,0.03,0.475,0.014);
-    swivel.add(tip);
-    tip.position.set(0,0.016,0.475);
-    const endPad = box(tip,cloth,0,-0.016,0.1625,0.3,0.03,0.325,0.012);
-    const nose = mesh(tip,new THREE.CylinderGeometry(0.15,0.15,0.03,48,1,false,-Math.PI/2,Math.PI),
-      cloth,0,-0.016,0.325);
-    function deploy(t:number) {
-      const phase=(a:number,b:number)=>THREE.MathUtils.smoothstep(t,a,b);
-      drawer.position.z=0.61*phase(0,0.4);
-      swivel.position.y=0.735+0.17*phase(0.4,0.58);
-      post.scale.y=swivel.position.y-0.695;
-      post.position.y=0.68+post.scale.y/2;
-      tip.rotation.x=-Math.PI*(1-phase(0.58,0.86));
-      swivel.rotation.y=-Math.PI/6*phase(0.82,1);
+    // Roof underside falls from 2.364 to 1.500 m over this 51 cm bay.
+    const topAt = (x: number) => 2.34 - (x-2.20)*0.864/0.51;
+    function slopedPanel(parent: THREE.Group, x: number, end: number, z: number,
+      depth: number, bottom: number, inset: number, thickness?: number) {
+      const shape = new THREE.Shape();
+      const left = topAt(x)-inset, right = topAt(end)-inset;
+      shape.moveTo(x,thickness ? left-thickness : bottom);
+      shape.lineTo(end,thickness ? right-thickness : bottom);
+      shape.lineTo(end,right);
+      shape.lineTo(x,left);
+      shape.closePath();
+      return mesh(parent,new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false}),panel,0,0,z);
     }
-    deploy(0);
-    registerInteractiveDoor?.({subId:'strijkplank',triggerMeshes:[...drawerFront,basePad,endPad,nose],
-      slides:[{group:drawer,axis:'z',closedPos:0,currentPos:0,openPos:0.61,onUpdate:(_,t)=>deploy(t)}]});
+    slopedPanel(unit,2.2,2.71,0,0.72,0,0,0.038);
+    for (const x of [2.2,2.37,2.69]) slopedPanel(unit,x,x+0.02,0.08,0.64,0.11,0.038);
+    for (const y of [0.60,0.98,1.32]) box(unit,oak,2.54,y,0.405,0.30,0.018,0.61);
+
+    // Hinge on the tall side so the door swings into greater headroom.
+    const pivot = new THREE.Group();
+    unit.add(pivot);
+    pivot.position.set(2.219,0,0.736);
+    const leaf = slopedPanel(pivot,2.204,2.706,-0.012,0.02,0.094,0.048);
+    leaf.position.x = -pivot.position.x;
+    const knob = mesh(pivot,new THREE.CylinderGeometry(0.012,0.009,0.016,16),
+      bronze,0.443,1.05,0.016);
+    knob.rotation.x = Math.PI/2;
+    const trigger = new THREE.Mesh(leaf.geometry,triggerMat);
+    trigger.position.z = 0.724;
+    trigger.userData.isInteractiveTrigger = true;
+    unit.add(trigger);
+    registerInteractiveDoor?.({subId:'huishoudkast',triggerMeshes:[trigger,leaf,knob],
+      pivots:[{group:pivot,closedAngle:0,currentAngle:0,openAngle:-Math.PI/2}]});
+
+    // Folded freestanding board stored edge-on, with tubular legs and rubber feet.
+    box(unit,cloth,2.255,0.91,0.43,0.045,1.50,0.38,0.022);
+    disc(2.31,0.9,0.43,0.02,0.42,steel);
+    for (const sign of [-1,1]) {
+      const leg = mesh(unit,new THREE.CylinderGeometry(0.012,0.012,1.49,16),
+        steel,2.31+sign*0.015,0.895,0.43);
+      leg.rotation.x = sign*0.135;
+      for (const y of [0.127,1.663]) disc(2.31+sign*0.015,y,0.43,0.017,0.39,graphite);
+    }
+    // Iron on the middle shelf, handle open through the centre.
+    box(unit,steel,2.54,1.002,0.54,0.13,0.026,0.28,0.012);
+    box(unit,white,2.54,1.043,0.54,0.12,0.064,0.27,0.03);
+    for (const z of [0.45,0.61]) box(unit,cloth,2.54,1.093,z,0.05,0.075,0.04,0.014);
+    box(unit,cloth,2.54,1.13,0.53,0.05,0.035,0.20,0.016);
+    for (const y of [0.145,0.645]) {
+      box(unit,linen,2.54,y+0.10,0.48,0.26,0.27,0.40,0.016);
+      box(unit,shadow,2.54,y+0.16,0.681,0.085,0.025,0.004,0.002);
+    }
     return root;
   },
 };
