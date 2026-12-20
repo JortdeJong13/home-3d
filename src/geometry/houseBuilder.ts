@@ -1077,41 +1077,6 @@ function buildPlotAndEnvironment(
   );
   plotGroup.add(lawnMesh);
 
-  const addGroundZone = (
-    id: string,
-    label: string,
-    minX: number,
-    minZ: number,
-    maxX: number,
-    maxZ: number,
-    height: number,
-    yTop: number,
-    matId: MaterialId,
-    prov: ProvenanceType,
-    source: string
-  ) => {
-    const w = maxX - minX;
-    const d = maxZ - minZ;
-    const geo = new THREE.BoxGeometry(w, height, d);
-    const mesh = new THREE.Mesh(geo, getMat(matId));
-    mesh.position.set((minX + maxX) / 2, yTop - height / 2, (minZ + maxZ) / 2);
-    registerMesh(
-      mesh,
-      matId,
-      {
-        id,
-        label,
-        dimensionsLabel: `${w.toFixed(2)} × ${d.toFixed(2)} m`,
-        provenance: prov,
-        source,
-        floor: 'plot',
-      },
-      false,
-      true
-    );
-    plotGroup.add(mesh);
-  };
-
   // Driveway & Berging Perimeter Crushed Gravel Bed ("Oprit & Pad Grindbed") in the Kavel layer
   const gravelMat = getMat('plot_driveway_gravel');
   if (typeof document !== 'undefined' && !gravelMat.map) {
@@ -1123,17 +1088,12 @@ function buildPlotAndEnvironment(
   }
 
   const gravelRearZ = -14.70;
-  const gravelCurveEndZ = -7.10;
-  const gravelCurveEndX = leftBoundaryXAtZ(gravelCurveEndZ) + 0.32;
   const gravelShape = new THREE.Shape();
   gravelShape.moveTo(0.00, -frontZ);
   gravelShape.lineTo(-3.45, -frontZ);
-  gravelShape.lineTo(-3.45, 5.80);
-  gravelShape.bezierCurveTo(
-    -3.45, 6.45,
-    gravelCurveEndX, 6.45,
-    gravelCurveEndX, -gravelCurveEndZ
-  );
+  // Widen at the front of the bin enclosure and follow the hedge up to the gate.
+  gravelShape.lineTo(-3.45, 4.71);
+  gravelShape.lineTo(leftBoundaryXAtZ(-4.71) + 0.32, 4.71);
   gravelShape.lineTo(leftBoundaryXAtZ(gravelRearZ) + 0.32, -gravelRearZ);
 
   // Curvy garden path branching perpendicularly from the gravel behind the berging (Z = -14.70)
@@ -1461,10 +1421,6 @@ function buildPlotAndEnvironment(
     });
     buildRoundedPolyStone(insetCell, stoneCounter++);
   }
-
-  // Extend the gravel under the enclosure up to the driveway, flush with the existing bed.
-  addGroundZone('bin_gravel', 'Grind onder de kliko’s', -4.34, -6.07, -3.45, -4.71,
-    0.049, 0.009, 'plot_driveway_gravel', 'assumed', 'Grindstrook tussen beukenhaag en oprit');
 
   // Garden Gate ("Tuinpoort" at Z = -13.72 m between Berging X = -3.27 m and Left Hedge) -> Staggered drop on Ground Floor!
   const gateLeftX = leftBoundaryXAtZ(-13.72) + 0.32;

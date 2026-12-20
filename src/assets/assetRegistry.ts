@@ -326,7 +326,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     floor: 'ground',
     positionXZ: [-3.92, -5.39],
     rotationDeg: 90,
-    elevationOffsetY: 0.009,
+    elevationOffsetY: 0.008,
     provenance: 'assumed',
     source: 'Gemarkeerde strook langs de oprit, met de achterzijde in de beukenhaag.',
   },
