@@ -252,7 +252,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_salontafel_woonkamer',
     prefabId: roundCoffeeTable.prefabId,
     floor: 'ground',
-    positionXZ: [2.85, -2.86],
+    positionXZ: [2.85, -2.78],
     elevationOffsetY: 0.005 + livingRoomRug.defaultDimensions.height.metres,
     provenance: 'assumed',
     source: 'Op het vloerkleed voor de korte zitplaatsen van de Ava, naast de chaise longue.',
