@@ -1,3 +1,4 @@
+import { cupboardPullFactory } from '../../geometry/cupboardPull';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { cm } from '../../model/units';
@@ -9,20 +10,29 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
   defaultDimensions: {
     width: cm(271, 'calculated', 'Van X 2,07 naast WTW tot knieschot X 4,78'),
     height: cm(234, 'calculated', 'Onder dakhelling bij X 4,27 met circa 24 mm speling'),
-    depth: cm(76, 'assumed', 'Inclusief aansluitruimte achter apparaten'),
+    depth: cm(77.1, 'assumed', 'Inclusief grepen en aansluitruimte'),
   },
-  build3D({ registerInteractiveDoor }) {
+  build3D({ registerInteractiveDoor, getMat }) {
     const root = new THREE.Group();
     // Cabinet coordinates from the rear left corner, finished floor level.
     const unit = new THREE.Group();
-    unit.position.set(-1.355, 0, -0.38);
+    unit.position.set(-1.355, 0, -0.3855);
     root.add(unit);
     const matte = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 0.89 });
     const cream = matte('#eee9df'), white = matte('#faf9f5'), shadow = matte('#746e65');
     const graphite = matte('#303337'), steel = matte('#a8acac'), glass = matte('#394652');
     const cloth = matte('#abbabd'), linen = matte('#d1c5ae');
     const oak = matte('#e1c19b'), panel = matte('#d5b18c');
-    const bronze = matte('#66503c'), triggerMat = new THREE.MeshBasicMaterial({ visible: false });
+    const makePull = cupboardPullFactory(getMat('window_frame_cream'));
+    function handle(parent: THREE.Group, x: number, y: number, faceZ: number, horizontal = false) {
+      const pull = makePull();
+      pull.rotation.y = Math.PI;
+      if (horizontal) pull.rotation.z = Math.PI / 2;
+      pull.position.set(x, y, faceZ + 0.027);
+      parent.add(pull);
+      return pull;
+    }
+    const triggerMat = new THREE.MeshBasicMaterial({ visible: false });
 
     function mesh(parent: THREE.Object3D, geometry: THREE.BufferGeometry, mat: THREE.Material,
       x: number, y: number, z: number) {
@@ -42,16 +52,15 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
     }
     // Keep a fixed hit area at the closed front while the oak front moves.
     function front(parent: THREE.Group, x: number, y: number, z: number, w: number, h: number,
-      knobX: number) {
+      pullX: number) {
       const face = box(parent, panel, x, y, z, w, h, 0.02, 0.002);
-      const knob = mesh(parent, new THREE.CylinderGeometry(0.012, 0.009, 0.018, 16),
-        bronze, x + knobX, y + h / 2 - 0.043, z + 0.019);
-      knob.rotation.x = Math.PI / 2;
+      const pull = handle(parent, x + pullX, y + (pullX ? -1 : 1) * (h / 2 - 0.085),
+        z + 0.01, pullX === 0);
       const trigger = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.02), triggerMat);
       trigger.position.set(parent.position.x + x, parent.position.y + y, parent.position.z + z);
       trigger.userData.isInteractiveTrigger = true;
       unit.add(trigger);
-      return [trigger, face, knob];
+      return [trigger, face, pull];
     }
 
     // Full depth cheeks and lid conceal the service void. Leave a notch for the PVC trap.
@@ -83,7 +92,7 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
       const pivot = new THREE.Group();
       unit.add(pivot);
       pivot.position.set(x,y,z);
-      const triggerMeshes = front(pivot, -w/2, 0, 0, w, h, -w/2 + 0.045);
+      const triggerMeshes = front(pivot, -w/2, 0, 0, w, h, -w/2 + 0.055);
       registerInteractiveDoor?.({subId:id, triggerMeshes,
         pivots:[{group:pivot,closedAngle:0,currentAngle:0,openAngle:Math.PI/2}]});
     }
@@ -159,14 +168,12 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
     pivot.position.set(2.219,0,0.736);
     const leaf = slopedPanel(pivot,2.204,2.706,-0.012,0.02,0.094,0.048);
     leaf.position.x = -pivot.position.x;
-    const knob = mesh(pivot,new THREE.CylinderGeometry(0.012,0.009,0.016,16),
-      bronze,0.443,1.05,0.016);
-    knob.rotation.x = Math.PI/2;
+    const pull = handle(pivot, 0.432, 1.05, 0.008);
     const trigger = new THREE.Mesh(leaf.geometry,triggerMat);
     trigger.position.z = 0.724;
     trigger.userData.isInteractiveTrigger = true;
     unit.add(trigger);
-    registerInteractiveDoor?.({subId:'huishoudkast',triggerMeshes:[trigger,leaf,knob],
+    registerInteractiveDoor?.({subId:'huishoudkast',triggerMeshes:[trigger,leaf,pull],
       pivots:[{group:pivot,closedAngle:0,currentAngle:0,openAngle:-Math.PI/2}]});
 
     // Folded freestanding board stored edge-on, with tubular legs and rubber feet.
