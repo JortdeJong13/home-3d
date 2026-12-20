@@ -590,6 +590,21 @@ const skylight = getBoundsById('sf_win_zolder_dakraam');
 assertClose(skylight.getCenter(new THREE.Vector3()).z, -8.49, 0.001, 'Skylight centre estimated from left elevation');
 assertClose(skylight.max.z - skylight.min.z, 0.73, 0.001, 'Estimated 82 cm frame less two 45 mm stiles');
 
+const roofWindow = doors.find(d => d.id === 'sf_win_zolder_dakraam')!;
+const sashPivot = roofWindow.pivots[0];
+roofWindow.isHovered = true;
+house.doorManager.update(0.05);
+if (!(sashPivot.group.rotation.z < 0 && sashPivot.group.rotation.z > sashPivot.openAngle)) {
+  throw new Error('Skylight should gradually tilt its lower edge outwards');
+}
+roofWindow.isHovered = false;
+roofWindow.isPinned = true;
+for (let i = 0; i < 60; i++) house.doorManager.update(0.05);
+assertClose(sashPivot.group.rotation.z, sashPivot.openAngle, 0.0001, 'Pinned skylight stays open');
+roofWindow.isPinned = false;
+for (let i = 0; i < 60; i++) house.doorManager.update(0.05);
+assertClose(sashPivot.group.rotation.z, 0, 0.0001, 'Skylight closes after unpinning');
+
 // Probe the actual top faces just inside both gable joints and beyond the folds.
 const atticPartyMesh = house.meshRegistry.find(e => e.mesh.userData.id === 'sf_wall_party_zolder')!.mesh;
 for (const side of ['front', 'rear']) {

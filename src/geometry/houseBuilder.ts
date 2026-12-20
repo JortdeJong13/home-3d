@@ -882,7 +882,7 @@ void main() {`
   // ===========================================================================
   // 7. PITCHED INTERSECTING ROOF (Dwarskap bnr. 55 + Langskap Context bnr. 56)
   // ===========================================================================
-  buildPitchedRoofSystem(roofGroup, getMat, registerMesh);
+  buildPitchedRoofSystem(roofGroup, doorManager, getMat, registerMesh);
 
   // ===========================================================================
   // 8. PLACED 3D ASSETS (Furniture, Kitchen, Garden Objects & Built-ins from assetRegistry.ts)
@@ -4110,6 +4110,7 @@ function buildBoxGutterAndKlossen(
  */
 function buildPitchedRoofSystem(
   roofGroup: THREE.Group,
+  doorManager: InteractiveDoorManager,
   getMat: (id: MaterialId) => THREE.MeshStandardMaterial,
   registerMesh: RegisterMeshFn
 ) {
@@ -4329,32 +4330,39 @@ function buildPitchedRoofSystem(
     const flashMat = getMat('roof_tile_anthracite');
     const sashMat = getMat('window_frame_cream');
 
-    const addSkPart = (w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material) => {
+    const addSkPart = (parent: THREE.Group, w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
       m.position.set(x, y, z);
       m.castShadow = true;
       m.receiveShadow = true;
-      skGroup.add(m);
+      parent.add(m);
     };
     // Deepened Velux flashing skirt (h: -0.0385 .. +0.0425 m) seals cleanly down to deep tile troughs
     const flashH = 0.081;
     const flashCenterY = 0.002;
-    addSkPart(skSlopeLen + 0.12, flashH, 0.065, 0, flashCenterY, -skWidthZ / 2 - 0.01, flashMat);
-    addSkPart(skSlopeLen + 0.12, flashH, 0.065, 0, flashCenterY, skWidthZ / 2 + 0.01, flashMat);
-    addSkPart(0.065, flashH, skWidthZ + 0.12, -skSlopeLen / 2 - 0.01, flashCenterY, 0, flashMat);
-    addSkPart(0.065, flashH, skWidthZ + 0.12, skSlopeLen / 2 + 0.01, flashCenterY, 0, flashMat);
+    addSkPart(skGroup, skSlopeLen + 0.12, flashH, 0.065, 0, flashCenterY, -skWidthZ / 2 - 0.01, flashMat);
+    addSkPart(skGroup, skSlopeLen + 0.12, flashH, 0.065, 0, flashCenterY, skWidthZ / 2 + 0.01, flashMat);
+    addSkPart(skGroup, 0.065, flashH, skWidthZ + 0.12, -skSlopeLen / 2 - 0.01, flashCenterY, 0, flashMat);
+    addSkPart(skGroup, 0.065, flashH, skWidthZ + 0.12, skSlopeLen / 2 + 0.01, flashCenterY, 0, flashMat);
 
-    // Slim perimeter sash frame around glass pane (does not protrude across ceiling opening)
-    addSkPart(skSlopeLen, sashDepth, frameT, 0, -sashDepth / 2, -skWidthZ / 2 + frameT / 2, sashMat);
-    addSkPart(skSlopeLen, sashDepth, frameT, 0, -sashDepth / 2, skWidthZ / 2 - frameT / 2, sashMat);
-    addSkPart(frameT, sashDepth, skWidthZ - frameT * 2, -skSlopeLen / 2 + frameT / 2, -sashDepth / 2, 0, sashMat);
-    addSkPart(frameT, sashDepth, skWidthZ - frameT * 2, skSlopeLen / 2 - frameT / 2, -sashDepth / 2, 0, sashMat);
+    // Leave 3 mm clearance inside the 22.5 mm flashing overlap on each edge.
+    const sash = new THREE.Group();
+    sash.position.y = -sashDepth / 2;
+    skGroup.add(sash);
+    const inset = 0.0255;
+    const rail = frameT - inset;
+    const length = skSlopeLen - 2 * inset;
+    const glassWidth = skWidthZ - 2 * frameT;
+    for (const side of [-1, 1]) {
+      addSkPart(sash, length, sashDepth, rail, 0, 0, side * (glassWidth + rail) / 2, sashMat);
+      addSkPart(sash, rail, sashDepth, glassWidth, side * (length - rail) / 2, 0, 0, sashMat);
+    }
 
     const glassMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(skSlopeLen - frameT * 2, 0.018, skWidthZ - frameT * 2),
+      new THREE.BoxGeometry(skSlopeLen - frameT * 2, 0.018, glassWidth),
       getMat('window_glass_day')
     );
-    glassMesh.position.set(0, -0.025, 0);
+    glassMesh.position.set(0, sashDepth / 2 - 0.025, 0);
     registerMesh(
       glassMesh,
       'window_glass_day',
@@ -4369,7 +4377,24 @@ function buildPitchedRoofSystem(
       false,
       false
     );
-    skGroup.add(glassMesh);
+    sash.add(glassMesh);
+
+    // Keep the opening pickable while the lower edge swings out of the roof.
+    const trigger = new THREE.Mesh(
+      new THREE.BoxGeometry(skSlopeLen, sashDepth, skWidthZ),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    trigger.position.copy(sash.position);
+    skGroup.add(trigger);
+    doorManager.register({
+      id: 'sf_win_zolder_dakraam', label: 'Dakraam Zolder', floor: 'roof',
+      pivots: [{
+        group: sash, closedAngle: 0, currentAngle: 0, openAngle: -THREE.MathUtils.degToRad(35),
+        onUpdate: angle => { sash.rotation.z = angle; },
+      }],
+      triggerMeshes: [trigger, ...sash.children],
+      isHovered: false, isPinned: false,
+    });
     roofGroup.add(skGroup);
 
     // World-aligned interior reveal shaft (sloped lower dagkant + horizontal upper dagkant + trapezoidal cheeks)
