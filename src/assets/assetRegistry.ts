@@ -1764,18 +1764,6 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     source: 'Opdrachtbevestiging & Tekening 55.2 Optie B33: wandlichtpunt (u) in inloopkast tegen woningscheidende wand',
   },
   {
-    id: 'sf_wandlicht_zolder_voor_p',
-    prefabId: 'interior_wall_lamp',
-    label: 'Wandarmatuur Zolder Voorgevel (p · 223 cm+)',
-    floor: 'second',
-    positionXZ: [2.400, -0.4555],
-    elevationOffsetY: 2.150,
-    rotationDeg: 180,
-    partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06 & 55.3: lichtpunt voorzijde zolder (p) op voorgevel naast topgevelraam',
-  },
-  {
     id: 'gf_voordeur_beldrukker',
     prefabId: 'doorbell_push_button',
     label: 'Beldrukker / Deurbel Voordeur (1,20 m+)',
