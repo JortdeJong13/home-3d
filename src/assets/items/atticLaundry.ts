@@ -123,22 +123,15 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
       } else disc(0.563,0.082,0.72,0.048,0.005,cream,machine);
     }
 
-    // Notch behind the washer for the riser and hoses, and behind the dryer
-    // for the projecting sill. The inward-opening sash starts at 915 mm.
+    // Only the projecting sill interrupts the back edge of the worktop.
     const worktop = new THREE.Shape();
     worktop.moveTo(0,0);
-    for (const [x,z] of [[0.08,0],[0.08,0.14],[0.69,0.14],[0.69,0],
-      [0.70,0],[0.70,0.035],[1.13,0.035],[1.13,0],[2.24,0],[2.24,0.76],[0,0.76]]) {
+    for (const [x,z] of [[0.70,0],[0.70,0.035],[1.13,0.035],[1.13,0],[2.24,0],[2.24,0.76],[0,0.76]]) {
       worktop.lineTo(x,-z);
     }
     worktop.closePath();
     mesh(unit,new THREE.ExtrudeGeometry(worktop,{depth:0.03,bevelEnabled:false}),
       oak,0,0.87,0).rotation.x = -Math.PI/2;
-
-    // Low removable cover for the two outlets and tap, clear of the reveal.
-    for (const x of [0.07,0.70]) box(unit,panel,x,1.04,0.07,0.02,0.28,0.14);
-    box(unit,panel,0.385,1.04,0.15,0.65,0.28,0.02);
-    box(unit,oak,0.385,1.19,0.08,0.65,0.02,0.16,0.002);
 
     box(unit,oak,1.78,0.045,0.37,0.92,0.09,0.6);
     box(unit,oak,1.78,0.1,0.4,0.92,0.02,0.64);

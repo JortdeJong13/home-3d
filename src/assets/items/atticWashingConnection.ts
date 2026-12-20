@@ -87,6 +87,7 @@ export const atticWashingConnectionPrefab: AssetPrefabDefinition = {
 
     // Wall pipe clips along copper riser
     for (const cy of [0.22, 0.58, 0.90]) {
+      if (cy >= tapY) continue;
       const clip = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.014, 0.022), pvcCollarMat);
       clip.position.set(pipeX, cy, backZ + 0.011);
       group.add(clip);
