@@ -95,12 +95,12 @@ export const avaSofa: AssetPrefabDefinition = {
   build3D({ width, depth, height }) {
     const group = new THREE.Group();
     group.scale.set(width / 3, height / 0.83, depth / 1.75);
-    const fabric = new THREE.MeshStandardMaterial({ color: 0xede7dc, roughness: .93, ...weave, bumpScale: .0011 });
+    const fabric = new THREE.MeshStandardMaterial({ color: 0xdecbbb, roughness: .93, ...weave, bumpScale: .0011 });
     const feet = new THREE.MeshStandardMaterial({ color: 0x38322f, roughness: 0.87 });
 
     // Two fabric panels meet at a pinched seam. Sample more densely near the
     // perimeter so the inflated faces turn smoothly into the narrow edge.
-    const welt = new THREE.MeshStandardMaterial({ color: 0xd5ccbe, roughness: .93 });
+    const welt = new THREE.MeshStandardMaterial({ color: 0xc6b2a1, roughness: .93 });
     function pillow(name: string, w: number, h: number, d: number, x: number,
       z: number, yaw: number, tilt: number, phase: number, corner = 0, backEnd = 0) {
       const n = 36;
