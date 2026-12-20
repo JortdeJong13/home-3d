@@ -2096,7 +2096,32 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   const cable = bounds('gf_screen_e04b', 'roof_tile_anthracite');
   assertClose(cable.max.y, 2.275, 0.002, 'E04b under front lintel');
   assertClose(cable.max.x, 3.875, 0.002, 'E04b on right jamb from outside');
-  if (cable.max.z <= 0) throw new Error('E04b cable must emerge outside the front facade');
+  const housing = bounds('gf_screen_housing', 'window_frame_cream');
+  assertClose(housing.max.x - housing.min.x, 2.60, .0001, 'South screen spans both panes');
+  assertClose(housing.max.y - housing.min.y, .085, .0001, 'Screen cassette height');
+  if (!housing.expandByScalar(.0001).containsBox(cable)) throw new Error('E04b must terminate inside cassette');
+  const screen = doors.find(d => d.id === 'gf_screen_south');
+  if (!screen?.clickOnly) throw new Error('Missing click-operated south screen');
+  const clickScreen = (x: number, y: number) => {
+    house.root.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster(new THREE.Vector3(x, y, 1), new THREE.Vector3(0, 0, -1));
+    if (house.doorManager.handleClick(ray) !== screen) throw new Error('South screen not clickable');
+  };
+  const advanceScreen = () => {
+    for (let i = 0; i < 24; i++) house.doorManager.update(.05);
+  };
+  clickScreen(2.61, 2.26);
+  advanceScreen();
+  const cloth = () => bounds('gf_screen_fabric', 'screen_fabric_sage');
+  assertClose(cloth().max.y, 2.215, .0001, 'Fabric anchored at cassette');
+  assertClose(cloth().min.y, 1.3875, .0001, 'Screen half deployed');
+  advanceScreen();
+  assertClose(cloth().min.y, .560, .0001, 'Fabric meets lower bar');
+  assertClose(bounds('gf_screen_bar', 'window_frame_cream').min.y, .524, .0001, 'Screen clears sill');
+  clickScreen(3.55, 1.4); // In front of the inward-opening sash
+  advanceScreen();
+  advanceScreen();
+  assertClose(bounds('gf_screen_bar', 'window_frame_cream').max.y, 2.215, .0001, 'Screen retracts');
 
   const garageInnerThresh = house.root.getObjectByName('gf_door_berging_front_interior_threshold') as THREE.Mesh | undefined;
   const garageOuterSill = house.root.getObjectByName('gf_door_berging_front_anthracite_sill') as THREE.Mesh | undefined;

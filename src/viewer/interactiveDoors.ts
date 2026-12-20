@@ -16,6 +16,8 @@ export interface InteractiveDoorSlide {
   closedPos: number;
   openPos: number;
   currentPos: number;
+  /** Constant travel in metres per second for motorized slides. */
+  speed?: number;
   /** Optional custom transform callback receiving the current axis position and normalized t in [0, 1]. */
   onUpdate?: (currentPos: number, t: number) => void;
 }
@@ -171,7 +173,9 @@ export class InteractiveDoorManager {
           const diff = target - slide.currentPos;
 
           if (Math.abs(diff) > 0.0002) {
-            slide.currentPos += diff * lambda;
+            slide.currentPos = slide.speed === undefined
+              ? slide.currentPos + diff * lambda
+              : slide.currentPos + Math.sign(diff) * Math.min(Math.abs(diff), slide.speed * dt);
             moved = true;
           } else if (slide.currentPos !== target) {
             slide.currentPos = target;

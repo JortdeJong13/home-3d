@@ -43,6 +43,7 @@ export type MaterialId =
   | 'window_glass_day'
   | 'window_glass_unlit'
   | 'door_exterior_sage'
+  | 'screen_fabric_sage'
   | 'door_interior_white'
   | 'door_interior_wood'
   | 'stair_wood_oak'
@@ -108,6 +109,8 @@ const SHARED_TERRACOTTA_BRICK = {
   roughness: 0.91,
   metalness: 0.0,
 };
+
+const exteriorSage = { colorDay: '#8ab393', colorNight: '#49614e' };
 
 /**
  * Soft Architectural Diorama Palette
@@ -363,10 +366,16 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     depthWrite: false,
   },
   door_exterior_sage: {
-    colorDay: '#8ab393',
-    colorNight: '#49614e',
+    ...exteriorSage,
     roughness: 0.85,
     metalness: 0.02,
+  },
+  screen_fabric_sage: {
+    ...exteriorSage,
+    roughness: 0.94,
+    metalness: 0,
+    transparent: true,
+    opacity: 0.95,
   },
   door_interior_white: {
     colorDay: '#fafaf8',

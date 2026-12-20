@@ -1,3 +1,4 @@
+import { buildFrontScreen } from './frontScreen';
 import { cupboardPullFactory } from './cupboardPull';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -738,8 +739,10 @@ function buildAsymmetricCasementWindow(params: {
 
   group.add(sashPivot);
 
+  // Keep the outside face of the hit area behind the south screen.
+  const triggerDepth = op.id === 'gf_win_front_living' ? frameDepth : Math.max(0.40, wallThickness + 0.18);
   const casementTrigger = new THREE.Mesh(
-    new THREE.BoxGeometry(casementW + 0.08, innerH, Math.max(0.40, wallThickness + 0.18)),
+    new THREE.BoxGeometry(casementW + 0.08, innerH, triggerDepth),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
   );
   casementTrigger.position.set(hingeX + sashCenterX, 0, frameCenterZ);
@@ -910,21 +913,8 @@ export function instantiateOpeningPrefab3D(
     }
   }
 
-  // E04b: unpowered cable end under the lintel, upper right as seen from outside.
   if (op.id === 'gf_win_front_living') {
-    const exit = new THREE.Vector3(op.width / 2 - 0.04, op.height / 2 - 0.03, frameCenterZ + frameDepth / 2);
-    const lead = new THREE.CatmullRomCurve3([
-      exit, exit.clone().add(new THREE.Vector3(0, -0.01, 0.045)),
-      exit.clone().add(new THREE.Vector3(0, -0.06, 0.065)),
-      exit.clone().add(new THREE.Vector3(-0.012, -0.145, 0.07)),
-    ]);
-    const cable = new THREE.Mesh(new THREE.TubeGeometry(lead, 16, 0.005, 8), getMat('roof_tile_anthracite'));
-    group.add(cable);
-    registerMesh(cable, 'roof_tile_anthracite', {
-      id: 'gf_screen_e04b', label: 'Voedingskabel toekomstige zonwering (E04b)',
-      dimensionsLabel: 'Rechtsboven, lengte indicatief', floor, provenance: 'assumed',
-      source: '55.1 en opdrachtbevestiging E04b. Spanningsloos kabeluiteinde onder de latei.',
-    });
+    buildFrontScreen(group, op.width, op.height, frameCenterZ + frameDepth / 2, getMat, registerMesh, onRegisterDoor);
   }
 
   // 2. Decorative Red-Brown Brick Surround OR Top-Only Soldier Course ("rollaag")
