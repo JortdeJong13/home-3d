@@ -3641,7 +3641,8 @@ function buildWallWithOpenings(
   if (wall.isExterior && !wall.isNeighbour && wall.interiorMaterial === 'interior_wall_plaster') {
     const startTrim = wall.interiorStartTrim ?? 0;
     const endTrim = wall.interiorEndTrim ?? 0;
-    const innerBottomY = -0.04;
+    // The attic stairwell reaches the left façade, exposing its slab-height band inside.
+    const innerBottomY = wall.id === 'sf_wall_left_outer' ? bottomY : -0.04;
     const innerShape = new THREE.Shape();
     innerShape.moveTo(startTrim, innerBottomY);
     innerShape.lineTo(length - endTrim, innerBottomY);
