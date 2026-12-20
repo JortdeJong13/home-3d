@@ -193,9 +193,9 @@ export function applyScrollProgressToScene(groups: HouseSceneGroups, progress: n
 /**
  * Maximum scroll-progress distance from a floor stop (0.00, 0.25, 0.50, 0.75, 1.00)
  * within which a resting scroll position gently snaps onto that stop.
- * 0.075 = 30% of one floor interval (e.g. 0.70..1.30 around floor 1).
+ * 0.0875 = 35% of one floor interval (e.g. 0.65..1.35 around floor 1).
  */
-export const MAGNETIC_SNAP_RADIUS = 0.075;
+export const MAGNETIC_SNAP_RADIUS = 0.0875;
 
 /**
  * Returns the nearest FloorStop if `progress` is within `radius` of it and not already
