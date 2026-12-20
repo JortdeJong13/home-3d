@@ -95,8 +95,9 @@ import { cm } from '../model/units';
  */
 export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   susette_terra: susetteTerra(),
-  susette_terra_bedside: susetteTerra('susette_terra_bedside', { height: .50, depth: .15 }),
-  susette_terra_chair: susetteTerra('susette_terra_chair', { height: .80, depth: .095 }),
+  terra_inbetween: susetteTerra('terra_inbetween', 'sheer'),
+  susette_terra_bedside: susetteTerra('susette_terra_bedside', 'blackout', { height: .50, depth: .15 }),
+  susette_terra_chair: susetteTerra('susette_terra_chair', 'blackout', { height: .80, depth: .095 }),
   front_entrance_portal: frontDoorArchPrefab,
   standard_interior_door: standardInteriorDoorPrefab,
   heat_pump_outdoor: heatPumpOutdoorPrefab,
@@ -186,6 +187,8 @@ const sideboardZ = -0.40 - 2.70 - oakSideboard.defaultDimensions.width.metres / 
  * Add `PlacedAssetSpec` entries here to place objects into specific rooms/floors.
  */
 const susetteSource = 'Kwantum Susette Terra · overgordijn met dubbele plooi. Kleur en weefstructuur benaderd op basis van de referentiefoto. Railmaat geschat.';
+const sheerSource = 'Inbetween met dubbele plooi in de kleur van Susette Terra. Transparantie en railmaat geschat.';
+const blackoutSource = susetteSource + ' Verduisterende voering met overlappende sluiting gemodelleerd.';
 
 export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
@@ -200,28 +203,28 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     elevationOffsetY: 0.01, provenance: 'assumed', source: susetteSource,
   },
   {
-    id: 'gf_curtain_garden', prefabId: 'susette_terra', floor: 'ground',
+    id: 'gf_curtain_garden', prefabId: 'terra_inbetween', floor: 'ground',
     dimensionsOverride: { width: m(4, 'assumed', 'Tuindeuren plus 30 cm per kant') },
-    label: 'Susette Terra · tuindeuren', positionXZ: [2.94, -12.37], rotationDeg: 180,
-    elevationOffsetY: 0.01, provenance: 'assumed', source: susetteSource,
+    label: 'Terra inbetween · tuindeuren', positionXZ: [2.94, -12.37], rotationDeg: 180,
+    elevationOffsetY: 0.01, provenance: 'assumed', source: sheerSource,
   },
   {
     id: 'ff_curtain_front', prefabId: 'susette_terra_bedside', floor: 'first',
-    label: 'Susette Terra · slaapkamer voorzijde', positionXZ: [4.23, -0.49], rotationDeg: 0,
+    label: 'Susette Terra verduisterend · slaapkamer voorzijde', positionXZ: [4.23, -0.49], rotationDeg: 0,
     dimensionsOverride: { width: m(2, 'assumed', 'Kozijn plus 30 cm per kant') },
-    elevationOffsetY: 0.01, provenance: 'assumed', source: susetteSource,
+    elevationOffsetY: 0.01, provenance: 'assumed', source: blackoutSource,
   },
   {
     id: 'ff_curtain_side', prefabId: 'susette_terra_chair', floor: 'first',
-    label: 'Susette Terra · slaapkamer zijraam', positionXZ: [0.49, -1.96], rotationDeg: -90,
+    label: 'Susette Terra verduisterend · slaapkamer zijraam', positionXZ: [0.49, -1.96], rotationDeg: -90,
     dimensionsOverride: { width: m(2, 'assumed', 'Kozijn plus 30 cm per kant') },
-    elevationOffsetY: 0.01, provenance: 'assumed', source: susetteSource,
+    elevationOffsetY: 0.01, provenance: 'assumed', source: blackoutSource,
   },
   {
-    id: 'ff_curtain_office', prefabId: 'susette_terra', floor: 'first',
-    label: 'Susette Terra · kantoor', positionXZ: [3.82, -9.97], rotationDeg: 180,
+    id: 'ff_curtain_office', prefabId: 'terra_inbetween', floor: 'first',
+    label: 'Terra inbetween · kantoor', positionXZ: [3.82, -9.97], rotationDeg: 180,
     dimensionsOverride: { width: m(2, 'assumed', 'Kozijn plus 30 cm per kant') },
-    elevationOffsetY: 0.01, provenance: 'assumed', source: susetteSource,
+    elevationOffsetY: 0.01, provenance: 'assumed', source: sheerSource,
   },
   {
     id: 'gf_rug_woonkamer',

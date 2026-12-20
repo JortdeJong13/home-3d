@@ -488,6 +488,35 @@ console.log(
   `  ✓ All ${doors.length} interactive doors & gate verified (pivots, triggers, open/close animation)`
 );
 
+for (const [id, type] of [
+  ['gf_curtain_front', 'standard'], ['gf_curtain_side', 'standard'],
+  ['gf_curtain_garden', 'sheer'], ['ff_curtain_office', 'sheer'],
+  ['ff_curtain_front', 'blackout'], ['ff_curtain_side', 'blackout'],
+] as const) {
+  const curtain = doors.find(d => d.id === id);
+  const slide = curtain?.slides?.[0];
+  const panels = curtain?.triggerMeshes.slice(1);
+  if (!slide?.onUpdate || !panels || panels.length !== 2) throw new Error(`Missing panels for ${id}`);
+  slide.onUpdate(slide.openPos, 1); // Fully extended across the window.
+  let overlap = 0;
+  for (const panel of panels) {
+    if (!(panel instanceof THREE.Mesh)) throw new Error(`Missing fabric for ${id}`);
+    const fabric = panel.material;
+    const sheer = type === 'sheer';
+    if (fabric.transparent !== sheer || fabric.depthWrite === sheer ||
+        (sheer ? !(fabric.opacity > 0 && fabric.opacity < 1) : fabric.opacity !== 1)) {
+      throw new Error(`Unexpected ${type} opacity for ${id}`);
+    }
+    const edge = panel.geometry.parameters.widthSegments;
+    overlap += Math.abs(panel.geometry.attributes.position.getX(edge) * panel.scale.x) - Math.abs(panel.position.x);
+  }
+  assertClose(overlap, type === 'blackout' ? .03 : 0, .0001, `Centre overlap for ${id}`);
+  const fabric = (panels[0] as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>).material;
+  const extendedOpacity = fabric.opacity;
+  slide.onUpdate(slide.closedPos, 0);
+  if (type === 'sheer' && fabric.opacity <= extendedOpacity) throw new Error(`Gathered folds too transparent for ${id}`);
+}
+
 for (const [windowId, curtainId] of [
   ['gf_win_front_living_casement', 'gf_curtain_front'],
   ['ff_win_front_french', 'ff_curtain_front'],

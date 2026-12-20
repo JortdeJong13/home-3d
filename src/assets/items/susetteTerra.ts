@@ -35,10 +35,16 @@ function curtainWeave() {
   return map;
 }
 
-export function susetteTerra(prefabId = 'susette_terra', rightClearance?: { height: number; depth: number }): AssetPrefabDefinition {
+export function susetteTerra(
+  prefabId = 'susette_terra',
+  fabricType: 'standard' | 'sheer' | 'blackout' = 'standard',
+  rightClearance?: { height: number; depth: number },
+): AssetPrefabDefinition {
+  const sheer = fabricType === 'sheer';
+  const blackout = fabricType === 'blackout';
   return {
     prefabId,
-    defaultLabel: 'Kwantum Susette Terra · dubbele plooi',
+    defaultLabel: sheer ? 'Terra · inbetween' : blackout ? 'Terra · verduisterend gevoerd' : 'Kwantum Susette Terra · dubbele plooi',
     defaultDimensions: {
       width: cm(320, 'assumed', 'Kozijn plus 30 cm per kant'),
       height: cm(259, 'calculated', 'Plafondhoogte min 1 cm vloerspeling'),
@@ -64,7 +70,9 @@ export function susetteTerra(prefabId = 'susette_terra', rightClearance?: { heig
         group.add(plate, arm);
       }
       const weave = curtainWeave();
+      const sheerOpacity = .56;
       const fabric = new THREE.MeshStandardMaterial({
+        transparent: sheer, depthWrite: !sheer, opacity: sheer ? .88 : 1,
         color: 0xd6a580, roughness: .93, map: weave,
         bumpMap: weave, bumpScale: .001, side: THREE.DoubleSide,
       });
@@ -104,7 +112,9 @@ export function susetteTerra(prefabId = 'susette_terra', rightClearance?: { heig
           const lift = .006 * ridge * Math.max(0, 1 - down / .04);
           const hem = fall ** 5 * (.004 * (1 + Math.cos(phase)) + .005 * (1 + bias));
           const y = (height - .006) * (1 - fall) + lift + hem;
-          const x = -side * span * u;
+          // Overlap the lined panels by 3 cm, guiding the leading edges past each other.
+          const overlap = blackout ? THREE.MathUtils.smoothstep(u, .92, .96) : 0;
+          const x = -side * (span * u + .015 * overlap);
           // Ease the lower right folds behind nearby furniture, retaining the wall gap.
           let z = railZ - projection;
           if (side === 1 && rightClearance) {
@@ -119,6 +129,7 @@ export function susetteTerra(prefabId = 'susette_terra', rightClearance?: { heig
           } else {
             stacked.setZ(i, z);
           }
+          if (overlap) z = THREE.MathUtils.lerp(z, railZ + side * .009, overlap);
           position.setXYZ(i, x, y, z);
 
           // Gathered panels fan out at the hem. Remove the flare as the edges meet.
@@ -129,6 +140,7 @@ export function susetteTerra(prefabId = 'susette_terra', rightClearance?: { heig
         cloth.morphAttributes.position = [stacked];
         cloth.computeVertexNormals();
         const panel = new THREE.Mesh(cloth, fabric);
+        panel.castShadow = blackout;
         panel.receiveShadow = true;
         // Scale along the rail around the fixed outside edge, keeping fold depth.
         panel.position.x = side * span;
@@ -144,6 +156,8 @@ export function susetteTerra(prefabId = 'susette_terra', rightClearance?: { heig
           group: panels[0], axis: 'x', closedPos: -span, openPos: -span * stackRatio, currentPos: -span,
           onUpdate: (_, t) => {
             const scale = THREE.MathUtils.lerp(stackRatio, 1, t);
+            // More layers of fabric are visible through the gathered folds.
+            if (sheer) fabric.opacity = THREE.MathUtils.lerp(.88, sheerOpacity, t);
             for (const panel of panels) {
               panel.scale.x = scale;
               panel.morphTargetInfluences![0] = (1 - t) * stackRatio / scale;
