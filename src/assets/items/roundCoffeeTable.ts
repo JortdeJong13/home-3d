@@ -11,9 +11,19 @@ function surfaceMap(fabric: boolean) {
     for (let x = 0; x < size; x++) {
       const u = tau * x / size, v = tau * y / size;
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      const weave = Math.cos(64 * u + Math.sin(3 * v)) + Math.cos(56 * v + Math.sin(5 * u));
-      const grain = 4 * Math.sin(8 * v + Math.sin(u)) + 2 * Math.sin(15 * v + 2 * Math.sin(u));
-      const tone = fabric ? 7 * weave + 30 * (seed / 4294967296 - .5) : grain;
+      let tone: number;
+      if (fabric) {
+        // Alternate raised warp and weft. Larger yarn variations survive mipmapping.
+        const warp = 20 * u + .55 * Math.sin(3 * v) + .3 * Math.sin(7 * u + v);
+        const weft = 18 * v + .45 * Math.sin(4 * u) + .35 * Math.sin(5 * v - u);
+        const crossing = Math.cos(warp) * Math.cos(weft);
+        const yarn = (1 + crossing) * Math.cos(2 * warp) + (1 - crossing) * Math.cos(2 * weft);
+        const flecks = Math.sin(9 * u + 2 * Math.sin(3 * v)) * Math.cos(7 * v + Math.sin(5 * u))
+          + Math.sin(13 * v - 4 * u) * Math.cos(6 * u + 3 * v);
+        tone = Math.min(35, 14 * yarn + 15 * flecks + 36 * (seed / 4294967296 - .5));
+      } else {
+        tone = 4 * Math.sin(8 * v + Math.sin(u)) + 2 * Math.sin(15 * v + 2 * Math.sin(u));
+      }
       const i = (y * size + x) * 4;
       pixels[i] = (fabric ? 220 : 213) + tone;
       pixels[i + 1] = (fabric ? 212 : 177) + tone;
@@ -57,7 +67,11 @@ export const roundCoffeeTable: AssetPrefabDefinition = {
           uv.setXY(i, uv.getX(i) * 3, y / .18);
         }
       }
-      const material = new THREE.MeshStandardMaterial({ map: surfaceMap(fabric), roughness: fabric ? .94 : .86 });
+      const map = surfaceMap(fabric);
+      const material = new THREE.MeshStandardMaterial({
+        map, roughness: fabric ? .94 : .86,
+        ...(fabric && { bumpMap: map, bumpScale: .004 }),
+      });
       const mesh = new THREE.Mesh(geometry, material);
       mesh.castShadow = mesh.receiveShadow = true;
       group.add(mesh);
