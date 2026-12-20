@@ -512,14 +512,15 @@ void main() {`
     object: THREE.Object3D,
     floor: FloorLayerId,
     baseY: number,
-    instancedTarget?: { mesh: THREE.InstancedMesh; index: number }
+    instancedTarget?: { mesh: THREE.InstancedMesh; index: number },
+    staggerWith?: string
   ) => {
     staggeredAssets.push({
       id,
       object,
       floor,
       baseY,
-      staggerRatio: deterministicStaggerRatio(id),
+      staggerRatio: deterministicStaggerRatio(staggerWith ?? id),
       instancedMesh: instancedTarget?.mesh,
       instanceIndex: instancedTarget?.index,
     });
@@ -5264,7 +5265,8 @@ function buildPlacedAssets(
     object: THREE.Object3D,
     floor: FloorLayerId,
     baseY: number,
-    instancedTarget?: { mesh: THREE.InstancedMesh; index: number }
+    instancedTarget?: { mesh: THREE.InstancedMesh; index: number },
+    staggerWith?: string
   ) => void,
   doorManager?: InteractiveDoorManager,
   exteriorSpotLights?: THREE.SpotLight[],
@@ -5367,7 +5369,7 @@ function buildPlacedAssets(
       floorGroups[placed.floor].add(assetGroup);
     } else {
       furnitureGroups[placed.floor].add(assetGroup);
-      registerStaggered(placed.id, assetGroup, placed.floor, baseY);
+      registerStaggered(placed.id, assetGroup, placed.floor, baseY, undefined, placed.staggerWith);
     }
   }
 }

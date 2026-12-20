@@ -81,6 +81,8 @@ export interface PlacedAssetSpec {
    * with its floor rather than dropping in as a staggered secondary/furniture asset.
    */
   partOfFloor?: boolean;
+  /** Share the drop timing of the supporting furniture. */
+  staggerWith?: string;
   provenance?: ProvenanceType;
   source?: string;
 }

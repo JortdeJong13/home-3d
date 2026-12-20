@@ -58,6 +58,7 @@ import { bedLivsonNo6Prefab } from './items/bedLivsonNo6';
 import { nightstandLivsonNo6Prefab } from './items/nightstandLivsonNo6';
 import { swivelChairLeaBronzePrefab } from './items/swivelChairLeaBronze';
 import { wardrobePaxHasvikPrefab } from './items/wardrobePaxHasvik';
+import { sideboardDecor } from './items/sideboardDecor';
 import { oakSideboard } from './items/oakSideboard';
 import { dresserMalagaOakPrefab } from './items/dresserMalagaOak';
 import { floorLampAllanGreyPrefab } from './items/floorLampAllanGrey';
@@ -147,6 +148,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   nightstand_livson_no6: nightstandLivsonNo6Prefab,
   swivel_chair_lea_bronze: swivelChairLeaBronzePrefab,
   wardrobe_pax_hasvik_200: wardrobePaxHasvikPrefab,
+  [sideboardDecor.prefabId]: sideboardDecor,
   [oakSideboard.prefabId]: oakSideboard,
   dresser_malaga_oak: dresserMalagaOakPrefab,
   floor_lamp_allan_grey: floorLampAllanGreyPrefab,
@@ -167,6 +169,8 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
 const sofaLeftX = 0.40 + 0.60;
 const sofaBackZ = -0.40 - 0.60;
 const rugInset = 0.30;
+const sideboardX = 5.57 - wallOutletDoublePrefab.defaultDimensions.depth.metres - oakSideboard.defaultDimensions.depth.metres / 2;
+const sideboardZ = -0.40 - 2.70 - oakSideboard.defaultDimensions.width.metres / 2;
 
 /**
  * PLACED ASSETS IN BOUWNUMMER 55
@@ -266,13 +270,19 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_dressoir_woonkamer',
     prefabId: oakSideboard.prefabId,
     floor: 'ground',
-    positionXZ: [
-      5.57 - wallOutletDoublePrefab.defaultDimensions.depth.metres - oakSideboard.defaultDimensions.depth.metres / 2,
-      -0.40 - 2.70 - oakSideboard.defaultDimensions.width.metres / 2,
-    ],
+    positionXZ: [sideboardX, sideboardZ],
     rotationDeg: 270,
     provenance: 'user_supplied',
     source: '270 cm vanaf de binnenzijde van de voorgevel tot de zijkant. Achterwand tegen de dubbele wandcontactdoos.',
+  },
+  {
+    id: 'gf_dressoir_decor',
+    prefabId: sideboardDecor.prefabId,
+    floor: 'ground',
+    positionXZ: [sideboardX, sideboardZ + 0.08],
+    rotationDeg: 270,
+    elevationOffsetY: oakSideboard.defaultDimensions.height.metres,
+    staggerWith: 'gf_dressoir_woonkamer',
   },
   {
     id: 'gf_tv_woonkamer',
