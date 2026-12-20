@@ -56,7 +56,7 @@ export function susetteTerra(prefabId = 'susette_terra', rightClearance?: { heig
       }
       const weave = curtainWeave();
       const fabric = new THREE.MeshStandardMaterial({
-        color: 0xbd7950, roughness: .93, map: weave,
+        color: 0xd6a580, roughness: .93, map: weave,
         bumpMap: weave, bumpScale: .001, side: THREE.DoubleSide,
       });
       const span = width / 2;
