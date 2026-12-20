@@ -6,10 +6,10 @@ import type { AssetPrefabDefinition } from '../assetTypes';
 
 export const atticLaundryPrefab: AssetPrefabDefinition = {
   prefabId: 'attic_laundry',
-  defaultLabel: 'Waskast met eiken vouwblad en huishoudkast',
+  defaultLabel: 'Waskast met eiken vouwblad en open strijkplankvak',
   defaultDimensions: {
     width: cm(271, 'calculated', 'Van X 2,07 naast WTW tot knieschot X 4,78'),
-    height: cm(234, 'calculated', 'Onder dakhelling bij X 4,27 met circa 24 mm speling'),
+    height: cm(228, 'assumed', 'Wastoren inclusief voorraadkast'),
     depth: cm(77.1, 'assumed', 'Inclusief grepen en aansluitruimte'),
   },
   build3D({ registerInteractiveDoor, getMat }) {
@@ -105,10 +105,10 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
     }
 
     // Sill underside: 850 + 10 - 12 = 848 mm. Keep 3 mm clear.
-    box(unit,oak,1.45,0.830,0.38,1.50,0.03,0.76,0.003);
-    box(unit,oak,1.705,0.045,0.37,2.01,0.09,0.6);
-    box(unit,oak,1.705,0.1,0.4,2.01,0.02,0.64);
-    for (const x of [0.71,1.30,1.90,2.19]) box(unit,panel,x,0.4625,0.4,0.02,0.705,0.64);
+    box(unit,oak,1.61,0.830,0.38,1.82,0.03,0.76,0.003);
+    box(unit,oak,1.61,0.045,0.37,1.82,0.09,0.6);
+    box(unit,oak,1.61,0.1,0.4,1.82,0.02,0.64);
+    for (const x of [0.71,1.30,1.90]) box(unit,panel,x,0.4625,0.4,0.02,0.705,0.64);
 
     function pullout(x: number, y: number, w: number, h: number, id: string) {
       const tray = new THREE.Group();
@@ -128,72 +128,40 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
       }
     }
     for (let i=0;i<3;i++) {
-      const tray = pullout(2.05,0.094+i*0.24,0.30,0.236,'lade_'+i);
-      for (const side of [-1,1]) box(tray,oak,side*0.103,0.12,0.42,0.014,0.135,0.58);
-      box(tray,oak,0,0.12,0.137,0.192,0.135,0.014);
+      const tray = pullout(2.21,0.094+i*0.24,0.62,0.236,'lade_'+i);
+      for (const side of [-1,1]) box(tray,oak,side*0.263,0.12,0.42,0.014,0.135,0.58);
+      box(tray,oak,0,0.12,0.137,0.512,0.135,0.014);
     }
 
     // Route the white countertop socket lead behind the drawers to E32.
-    mesh(unit,new THREE.CylinderGeometry(0.055,0.055,0.005,48),white,2.05,0.847,0.115);
-    mesh(unit,new THREE.CylinderGeometry(0.048,0.048,0.002,48),white,2.05,0.850,0.115);
-    box(unit,cream,2.05,0.851,0.147,0.032,0.002,0.006);
+    mesh(unit,new THREE.CylinderGeometry(0.055,0.055,0.005,48),white,2.34,0.847,0.115);
+    mesh(unit,new THREE.CylinderGeometry(0.048,0.048,0.002,48),white,2.34,0.850,0.115);
+    box(unit,cream,2.34,0.851,0.147,0.032,0.002,0.006);
     const lead = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(2.05,0.815,0.115), new THREE.Vector3(2.05,0.69,0.047),
-      new THREE.Vector3(2.2,0.48,0.04), new THREE.Vector3(2.34,0.39,0.046),
+      new THREE.Vector3(2.34,0.815,0.115), new THREE.Vector3(2.34,0.69,0.047),
+      new THREE.Vector3(2.34,0.48,0.04), new THREE.Vector3(2.34,0.39,0.046),
       new THREE.Vector3(2.34,0.337,0.044),
     ]);
     mesh(unit,new THREE.TubeGeometry(lead,24,0.005,8,false),graphite,0,0,0);
     box(unit,graphite,2.34,0.337,0.044,0.038,0.038,0.042,0.008);
 
-    // Roof underside falls from 2.364 to 1.500 m over this 51 cm bay.
-    const topAt = (x: number) => 2.34 - (x-2.20)*0.864/0.51;
-    function slopedPanel(parent: THREE.Group, x: number, end: number, z: number,
-      depth: number, bottom: number, inset: number, thickness?: number) {
-      const shape = new THREE.Shape();
-      const left = topAt(x)-inset, right = topAt(end)-inset;
-      shape.moveTo(x,thickness ? left-thickness : bottom);
-      shape.lineTo(end,thickness ? right-thickness : bottom);
-      shape.lineTo(end,right);
-      shape.lineTo(x,left);
-      shape.closePath();
-      return mesh(parent,new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false}),panel,0,0,z);
-    }
-    slopedPanel(unit,2.2,2.71,0,0.72,0,0,0.038);
-    for (const x of [2.2,2.37,2.69]) slopedPanel(unit,x,x+0.02,0.08,0.64,0.11,0.038);
-    for (const y of [0.60,0.98,1.32]) box(unit,oak,2.54,y,0.405,0.30,0.018,0.61);
-
-    // Hinge on the tall side so the door swings into greater headroom.
-    const pivot = new THREE.Group();
-    unit.add(pivot);
-    pivot.position.set(2.219,0,0.736);
-    const leaf = slopedPanel(pivot,2.204,2.706,-0.012,0.02,0.094,0.048);
-    leaf.position.x = -pivot.position.x;
-    const pull = handle(pivot, 0.432, 1.05, 0.008);
-    const trigger = new THREE.Mesh(leaf.geometry,triggerMat);
-    trigger.position.z = 0.724;
-    trigger.userData.isInteractiveTrigger = true;
-    unit.add(trigger);
-    registerInteractiveDoor?.({subId:'huishoudkast',triggerMeshes:[trigger,leaf,pull],
-      pivots:[{group:pivot,closedAngle:0,currentAngle:0,openAngle:-Math.PI/2}]});
-
-    // Folded freestanding board stored edge-on, with tubular legs and rubber feet.
-    box(unit,cloth,2.255,0.91,0.43,0.045,1.50,0.38,0.022);
-    disc(2.31,0.9,0.43,0.02,0.42,steel);
+    // Two 20 mm cheeks leave 150 mm clear from x=2.54 to 2.69.
+    // Open at the front and top, with no plinth beneath the folded board.
+    for (const x of [2.53,2.70]) box(unit,panel,x,0.745,0.38,0.02,1.49,0.76,0.002);
+    box(unit,cloth,2.587,0.725,0.47,0.045,1.40,0.38,0.022);
+    disc(2.642,0.725,0.47,0.02,0.42,steel);
     for (const sign of [-1,1]) {
-      const leg = mesh(unit,new THREE.CylinderGeometry(0.012,0.012,1.49,16),
-        steel,2.31+sign*0.015,0.895,0.43);
+      const leg = mesh(unit,new THREE.CylinderGeometry(0.012,0.012,1.43,16),
+        steel,2.642+sign*0.015,0.725,0.47);
       leg.rotation.x = sign*0.135;
-      for (const y of [0.127,1.663]) disc(2.31+sign*0.015,y,0.43,0.017,0.39,graphite);
+      for (const y of [0.017,1.433]) disc(2.642+sign*0.015,y,0.47,0.017,0.39,graphite);
     }
-    // Iron on the middle shelf, handle open through the centre.
-    box(unit,steel,2.54,1.002,0.54,0.13,0.026,0.28,0.012);
-    box(unit,white,2.54,1.043,0.54,0.12,0.064,0.27,0.03);
-    for (const z of [0.45,0.61]) box(unit,cloth,2.54,1.093,z,0.05,0.075,0.04,0.014);
-    box(unit,cloth,2.54,1.13,0.53,0.05,0.035,0.20,0.016);
-    for (const y of [0.145,0.645]) {
-      box(unit,linen,2.54,y+0.10,0.48,0.26,0.27,0.40,0.016);
-      box(unit,shadow,2.54,y+0.16,0.681,0.085,0.025,0.004,0.002);
-    }
+
+    // Store the iron beside the detergent above the dryer.
+    box(unit,steel,0.57,1.768,0.54,0.13,0.026,0.28,0.012);
+    box(unit,white,0.57,1.809,0.54,0.12,0.064,0.27,0.03);
+    for (const z of [0.45,0.61]) box(unit,cloth,0.57,1.859,z,0.05,0.075,0.04,0.014);
+    box(unit,cloth,0.57,1.896,0.53,0.05,0.035,0.20,0.016);
     return root;
   },
 };

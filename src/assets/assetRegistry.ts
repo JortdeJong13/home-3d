@@ -1621,7 +1621,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
     id: 'sf_zolder_waskast', prefabId: 'attic_laundry', floor: 'second',
     positionXZ: [3.425, -9.6665], rotationDeg: 0, provenance: 'assumed',
-    source: 'Ontwerp op maat met blad op 84,5 cm en huishoudkast onder de dakhelling',
+    source: 'Ontwerp op maat met blad op 84,5 cm en open strijkplankvak van 15 cm naast het knieschot',
   },
   {
     id: 'sf_zolder_wasmachine_aansluiting',
