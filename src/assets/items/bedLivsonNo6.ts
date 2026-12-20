@@ -86,7 +86,11 @@ function createDataTexture(
  * - Warm stone-greige matte cotton duvet & chunky oatmeal knit throw
  * - Cognac leather "livson | no6" brand badge
  */
-function getLivsonTextures(): LivsonTextureSet {
+export function createLivsonBoucle() {
+  return new THREE.MeshStandardMaterial({ map: getLivsonTextures().boucleMap, roughness: 0.93 });
+}
+
+export function getLivsonTextures(): LivsonTextureSet {
   if (cachedTextures) return cachedTextures;
 
   // 1. Rivale Shell 196 warm cream-oatmeal bouclé-chenille upholstery
@@ -112,7 +116,7 @@ function getLivsonTextures(): LivsonTextureSet {
     }
   }
 
-  // 2. Silky smooth, ultra-low-contrast pale natural oak matching nightstandLivsonNo6.ts
+  // 2. Silky smooth, ultra-low-contrast pale natural oak
   const oakData = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
   for (let py = 0; py < TEX_SIZE; py++) {
     const v = py / TEX_SIZE;
@@ -738,7 +742,6 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
   build3D: ({ width, depth, height }) => {
     const group = new THREE.Group();
     const {
-      boucleMap,
       oakMap,
       hoeslakenMap,
       duvetMap,
@@ -749,12 +752,7 @@ export const bedLivsonNo6Prefab: AssetPrefabDefinition = {
     } = getLivsonTextures();
 
     // Soft matte diorama materials
-    const boucleMat = new THREE.MeshStandardMaterial({
-      color: '#ffffff',
-      map: boucleMap,
-      roughness: 0.93,
-      metalness: 0.0,
-    });
+    const boucleMat = createLivsonBoucle();
     const pipingMat = new THREE.MeshStandardMaterial({
       color: '#d4cdc0',
       roughness: 0.94,

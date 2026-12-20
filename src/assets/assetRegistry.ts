@@ -57,7 +57,7 @@ import { maxaroModuloPlatoVanityPrefab } from './items/maxaroModuloPlatoVanity';
 import { saniclassOrganicMirrorPrefab } from './items/saniclassOrganicMirror';
 import { saquNemoTowelHookPrefab } from './items/saquNemoTowelHook';
 import { bedLivsonNo6Prefab } from './items/bedLivsonNo6';
-import { nightstandLivsonNo6Prefab } from './items/nightstandLivsonNo6';
+import { roundNightstandPrefab } from './items/roundNightstand';
 import { swivelChairLeaBronzePrefab } from './items/swivelChairLeaBronze';
 import { wardrobePaxHasvikPrefab } from './items/wardrobePaxHasvik';
 import { closetShelves } from './items/closetShelves';
@@ -150,7 +150,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   saniclass_organic_mirror_140x93: saniclassOrganicMirrorPrefab,
   saqu_nemo_towel_hook_copper: saquNemoTowelHookPrefab,
   bed_livson_no6_160x220: bedLivsonNo6Prefab,
-  nightstand_livson_no6: nightstandLivsonNo6Prefab,
+  round_nightstand: roundNightstandPrefab,
   swivel_chair_lea_bronze: swivelChairLeaBronzePrefab,
   wardrobe_pax_hasvik_200: wardrobePaxHasvikPrefab,
   closet_shelves: closetShelves,
@@ -836,25 +836,25 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'ff_slaapkamer_nachtkast_voor',
-    prefabId: 'nightstand_livson_no6',
-    label: 'Nachtkast Swiss Sense LIVSON No. 6 (Voorzijde · 53 × 42 × 44.5 cm)',
+    prefabId: 'round_nightstand',
+    label: 'Rond nachtkastje (Voorzijde · Ø 45 × 55 cm)',
     floor: 'first',
-    positionXZ: [5.247, -0.835],
+    positionXZ: [5.26, -0.875],
     rotationDeg: 270,
     provenance: 'user_supplied',
     source:
-      'Swiss Sense Nachtkast LIVSON No. 6 (53×42×44.5 cm, Rivale Shell & Natural Oak) met achterkant tegen voorzijde hoofdbord (X=5.46 m), 7 cm naast matras (17 cm vrij van voorgevel, 10.7 cm vrij van Frans balkon)',
+      'Referentiefoto en opgegeven maten, Rivale Shell 196 van de boxspring. Open zijde richting voeteneind, 7 cm naast het matras.',
   },
   {
     id: 'ff_slaapkamer_nachtkast_achter',
-    prefabId: 'nightstand_livson_no6',
-    label: 'Nachtkast Swiss Sense LIVSON No. 6 (Kastzijde · 53 × 42 × 44.5 cm)',
+    prefabId: 'round_nightstand',
+    label: 'Rond nachtkastje (Kastzijde · Ø 45 × 55 cm)',
     floor: 'first',
-    positionXZ: [5.247, -3.105],
+    positionXZ: [5.26, -3.065],
     rotationDeg: 270,
     provenance: 'user_supplied',
     source:
-      'Swiss Sense Nachtkast LIVSON No. 6 (53×42×44.5 cm, Rivale Shell & Natural Oak) met achterkant tegen voorzijde hoofdbord (X=5.46 m), 7 cm naast matras (47 cm vrij van kastwand)',
+      'Referentiefoto en opgegeven maten, Rivale Shell 196 van de boxspring. Open zijde richting voeteneind, 7 cm naast het matras.',
   },
   {
     id: 'ff_slaapkamer_draaifauteuil_lea',

@@ -1083,10 +1083,10 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     `  ✓ Placed Livson No. 6 world bounds: X=[${worldBedBox.min.x.toFixed(3)}, ${worldBedBox.max.x.toFixed(3)}], Z=[${worldBedBox.min.z.toFixed(3)}, ${worldBedBox.max.z.toFixed(3)}], Y=[${worldBedBox.min.y.toFixed(3)}, ${worldBedBox.max.y.toFixed(3)}]`
   );
 
-  // 7. Verify Swiss Sense Nachtkast LIVSON No. 6 (53×42×44.5 cm) & Symmetrical Bedroom Placement
-  const nsPrefab = ASSET_PREFABS['nightstand_livson_no6'];
+  // 7. Verify round nightstand (Ø 45 × 55 cm) & Symmetrical Bedroom Placement
+  const nsPrefab = ASSET_PREFABS['round_nightstand'];
   if (!nsPrefab) {
-    throw new Error('Missing nightstand_livson_no6 prefab in ASSET_PREFABS');
+    throw new Error('Missing round_nightstand prefab in ASSET_PREFABS');
   }
   const isolatedNs = nsPrefab.build3D({
     width: nsPrefab.defaultDimensions.width.metres,
@@ -1099,13 +1099,13 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   const isoNsSize = isoNsBox.getSize(new THREE.Vector3());
   const isoNsCenter = isoNsBox.getCenter(new THREE.Vector3());
 
-  console.log('\nVerifying Swiss Sense Nachtkast LIVSON No. 6 (53×42×44.5 cm):');
-  assertClose(isoNsSize.x, 0.53, 0.005, 'Isolated Nachtkast width (53 cm)');
-  assertClose(isoNsSize.z, 0.42, 0.005, 'Isolated Nachtkast depth (42 cm)');
-  assertClose(isoNsSize.y, 0.445, 0.005, 'Isolated Nachtkast height (44.5 cm)');
-  assertClose(isoNsBox.min.y, 0.0, 0.001, 'Isolated Nachtkast oak sleds rest flush on Y = 0.000 m');
-  assertClose(isoNsCenter.x, 0.0, 0.005, 'Isolated Nachtkast centered in X');
-  assertClose(isoNsCenter.z, 0.0, 0.005, 'Isolated Nachtkast centered in Z');
+  console.log('\nVerifying round nightstand (Ø 45 × 55 cm):');
+  assertClose(isoNsSize.x, 0.45, 0.0001, 'Nightstand width');
+  assertClose(isoNsSize.z, 0.45, 0.0001, 'Nightstand depth');
+  assertClose(isoNsSize.y, 0.55, 0.0001, 'Nightstand height');
+  assertClose(isoNsBox.min.y, 0, 0.0001, 'Nightstand plinth rests on floor');
+  assertClose(isoNsCenter.x, 0, 0.0001, 'Nightstand centered in X');
+  assertClose(isoNsCenter.z, 0, 0.0001, 'Nightstand centered in Z');
 
   for (const nsId of ['ff_slaapkamer_nachtkast_voor', 'ff_slaapkamer_nachtkast_achter']) {
     const meshes = house.meshRegistry.filter((e) => e.mesh.userData.id === nsId).map((e) => e.mesh);
@@ -1118,14 +1118,15 @@ checkRightXSlant('sf_knieschot_rear_right_x');
       wb.expandByObject(m);
     }
     assertClose(wb.min.y, 2.85, 0.002, `${nsId} sits flush on 1st floor (+2.850 m)`);
-    assertClose(wb.max.x, 5.457, 0.005, `${nsId} back sits flush against headboard front (X = 5.461 m)`);
+    assertClose(wb.max.x, 5.485, 0.001, `${nsId} back clears party wall by 8.5 cm`);
     if (wb.min.x < 4.93 + 0.10) {
       throw new Error(`${nsId} encroaches on French balcony zone (minX=${wb.min.x.toFixed(3)} m)`);
     }
     if (wb.min.z < -3.84 || wb.max.z > -0.40) {
       throw new Error(`${nsId} clips bedroom Z walls: [${wb.min.z.toFixed(3)}, ${wb.max.z.toFixed(3)}]`);
     }
-    // Must stay clear of the 160 cm mattress/box zone (Z: -2.77..-1.17 m) while resting against the headboard
+    const gap = nsId.endsWith('voor') ? wb.min.z + 1.17 : -2.77 - wb.max.z;
+    assertClose(gap, 0.07, 0.001, `${nsId} mattress clearance`);
     if (wb.max.z > -2.77 && wb.min.z < -1.17) {
       throw new Error(`${nsId} overlaps Livson No. 6 160 cm mattress zone in Z!`);
     }
