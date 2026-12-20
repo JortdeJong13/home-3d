@@ -47,8 +47,10 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
       return mesh(parent, radius ? new RoundedBoxGeometry(w,h,d,2,radius) : new THREE.BoxGeometry(w,h,d),
         mat,x,y,z);
     }
-    function disc(x: number, y: number, z: number, r: number, d: number, mat: THREE.Material) {
-      mesh(unit, new THREE.CylinderGeometry(r,r,d,48),mat,x,y,z).rotation.x = Math.PI / 2;
+    function disc(x: number, y: number, z: number, r: number, d: number, mat: THREE.Material, parent = unit) {
+      const part = mesh(parent, new THREE.CylinderGeometry(r,r,d,48),mat,x,y,z);
+      part.rotation.x = Math.PI / 2;
+      return part;
     }
     // Keep a fixed hit area at the closed front while the oak front moves.
     function front(parent: THREE.Group, x: number, y: number, z: number, w: number, h: number,
@@ -69,7 +71,30 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
     box(unit,panel,0.69,1.5475,0.065,0.02,1.465,0.13);
     box(unit,oak,0.35,2.27,0.38,0.66,0.02,0.76);
     for (const y of [0, 0.87]) {
-      box(unit,white,0.35,y+0.425,0.428,0.6,0.85,0.58,0.012);
+      const centerY = y + 0.415;
+      // Hollow front with a fixed rubber seal and recessed drum behind the porthole.
+      const casing = new THREE.Shape();
+      casing.moveTo(-0.295,-0.41);
+      casing.lineTo(0.295,-0.41);
+      casing.lineTo(0.295,0.43);
+      casing.lineTo(-0.295,0.43);
+      casing.closePath();
+      const opening = new THREE.Path();
+      opening.absarc(0,0,0.18,0,2*Math.PI,true);
+      casing.holes.push(opening);
+      mesh(unit,new THREE.ExtrudeGeometry(casing,{
+        depth:0.57,bevelSize:0.005,bevelThickness:0.005,bevelSegments:3,curveSegments:32,
+      }),white,0.35,centerY,0.143);
+      disc(0.35,centerY,0.229,0.182,0.18,graphite);
+      disc(0.35,centerY,0.321,0.15,0.005,steel);
+      disc(0.35,centerY,0.325,0.118,0.004,shadow);
+      mesh(unit,new THREE.TorusGeometry(0.183,0.012,12,64),graphite,0.35,centerY,0.714);
+      for (let i=0;i<3;i++) {
+        const angle = i * 2*Math.PI/3;
+        const rib = box(unit,steel,0.35+0.172*Math.sin(angle),centerY+0.172*Math.cos(angle),
+          0.515,0.042,0.026,0.34,0.009);
+        rib.rotation.z = -angle;
+      }
       box(unit,cream,0.35,y+0.785,0.721,0.594,0.118,0.008,0.003);
       box(unit,graphite,0.519,y+0.786,0.728,0.205,0.078,0.008,0.004);
       for (let i=0;i<4;i++) box(unit,steel,0.46+i*0.037,y+0.766,0.733,0.019,0.003,0.002);
@@ -77,10 +102,22 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
       disc(0.35,y+0.785,0.748,0.036,0.004,white);
       box(unit,graphite,0.35,y+0.81,0.751,0.003,0.014,0.002);
       box(unit,shadow,0.16,y+0.757,0.726,0.143,0.009,0.002);
-      disc(0.35,y+0.415,0.726,0.235,0.018,steel);
-      disc(0.35,y+0.415,0.74,0.227,0.018,graphite);
-      disc(0.35,y+0.415,0.75,0.178,0.004,glass);
-      mesh(unit,new THREE.TorusGeometry(0.167,0.005,8,48,2.1),steel,0.35,y+0.415,0.753).rotation.z=0.85;
+      const pivot = new THREE.Group();
+      pivot.position.set(0.115,centerY,0.74);
+      unit.add(pivot);
+      box(unit,steel,0.115,centerY,0.729,0.019,0.08,0.024,0.004);
+      const rim = disc(0.235,0,-0.01,0.235,0.008,steel,pivot);
+      const surround = disc(0.235,0,0.001,0.227,0.014,graphite,pivot);
+      const pane = disc(0.235,0,0.01,0.178,0.004,glass,pivot);
+      disc(0.235,0,-0.016,0.165,0.005,glass,pivot);
+      mesh(pivot,new THREE.TorusGeometry(0.167,0.005,8,48,2.1),steel,0.235,0,0.013).rotation.z=0.85;
+      const trigger = disc(0.35,centerY,0.74,0.235,0.024,triggerMat);
+      trigger.userData.isInteractiveTrigger = true;
+      registerInteractiveDoor?.({
+        subId: y ? 'droger' : 'wasmachine',
+        triggerMeshes: [trigger,rim,surround,pane],
+        pivots: [{group:pivot,closedAngle:0,currentAngle:0,openAngle:THREE.MathUtils.degToRad(-108)}],
+      });
       if (y) {
         for (let i=0;i<5;i++) box(unit,steel,0.185,y+0.046+i*0.012,0.719,0.2,0.005,0.003);
       } else disc(0.563,0.082,0.72,0.048,0.005,cream);
