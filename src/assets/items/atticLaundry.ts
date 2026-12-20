@@ -21,19 +21,7 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
     const cream = matte('#eee9df'), white = matte('#faf9f5'), shadow = matte('#746e65');
     const graphite = matte('#303337'), steel = matte('#a8acac'), glass = matte('#394652');
     const cloth = matte('#abbabd'), linen = matte('#d1c5ae');
-    function lightOak(vertical: boolean) {
-      const material = matte(vertical ? '#d5b18c' : '#e1c19b');
-      const grain = new Uint8Array(128 * 4);
-      for (let i = 0; i < 128; i++) {
-        const v = 248 + Math.round(4 * Math.sin(i * Math.PI / 16) + 2 * Math.sin(i * Math.PI / 8));
-        grain.set([v, v, v, 255], i * 4);
-      }
-      material.map = new THREE.DataTexture(grain, vertical ? 128 : 1, vertical ? 1 : 128);
-      material.map.magFilter = THREE.LinearFilter;
-      material.map.needsUpdate = true;
-      return material;
-    }
-    const oak = lightOak(false), panel = lightOak(true);
+    const oak = matte('#e1c19b'), panel = matte('#d5b18c');
     const bronze = matte('#66503c'), triggerMat = new THREE.MeshBasicMaterial({ visible: false });
 
     function mesh(parent: THREE.Object3D, geometry: THREE.BufferGeometry, mat: THREE.Material,
@@ -52,14 +40,10 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
     function disc(x: number, y: number, z: number, r: number, d: number, mat: THREE.Material) {
       mesh(unit, new THREE.CylinderGeometry(r,r,d,48),mat,x,y,z).rotation.x = Math.PI / 2;
     }
-    // Keep a fixed hit area at the closed front while the oak boards move.
+    // Keep a fixed hit area at the closed front while the oak front moves.
     function front(parent: THREE.Group, x: number, y: number, z: number, w: number, h: number,
       knobX: number) {
-      const boards = [];
-      const pitch = w / 7;
-      for (let i = -3; i <= 3; i++) {
-        boards.push(box(parent, panel, x + pitch * i, y, z, pitch - 0.0015, h, 0.02, 0.0015));
-      }
+      const face = box(parent, panel, x, y, z, w, h, 0.02, 0.002);
       const knob = mesh(parent, new THREE.CylinderGeometry(0.012, 0.009, 0.018, 16),
         bronze, x + knobX, y + h / 2 - 0.043, z + 0.019);
       knob.rotation.x = Math.PI / 2;
@@ -67,7 +51,7 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
       trigger.position.set(parent.position.x + x, parent.position.y + y, parent.position.z + z);
       trigger.userData.isInteractiveTrigger = true;
       unit.add(trigger);
-      return [trigger, ...boards, knob];
+      return [trigger, face, knob];
     }
 
     // Full depth cheeks and lid conceal the service void. Leave a notch for the PVC trap.
@@ -134,9 +118,9 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
     door(2.708,0.442,0.731,0.666,0.696,'opslag');
     box(unit,oak,2.37,0.46,0.44,0.63,0.018,0.54);
     // Flush socket cover and concealed lead to the existing E32 outlet.
-    mesh(unit,new THREE.CylinderGeometry(0.055,0.055,0.005,48),graphite,2.34,0.847,0.19);
-    mesh(unit,new THREE.CylinderGeometry(0.048,0.048,0.002,48),shadow,2.34,0.850,0.19);
-    box(unit,graphite,2.34,0.851,0.222,0.032,0.002,0.006);
+    mesh(unit,new THREE.CylinderGeometry(0.055,0.055,0.005,48),white,2.34,0.847,0.19);
+    mesh(unit,new THREE.CylinderGeometry(0.048,0.048,0.002,48),white,2.34,0.850,0.19);
+    box(unit,cream,2.34,0.851,0.222,0.032,0.002,0.006);
     const lead = new THREE.CatmullRomCurve3([[0.815,0.19],[0.69,0.16],[0.54,0.087],[0.34,0.071],[0.337,0.032]]
       .map(([y,z])=>new THREE.Vector3(2.34,y,z)));
     mesh(unit,new THREE.TubeGeometry(lead,24,0.005,8,false),graphite,0,0,0);
