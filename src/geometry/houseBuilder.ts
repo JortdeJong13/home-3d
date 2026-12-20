@@ -1112,7 +1112,7 @@ function buildPlotAndEnvironment(
     plotGroup.add(mesh);
   };
 
-  // Driveway & Berging Perimeter Crushed Gravel Bed ("Oprit & Pad Grindbed") in the Kavel layer
+  // Driveway and garden path gravel ("Oprit & Pad Grindbed") in the Kavel layer
   const gravelMat = getMat('plot_driveway_gravel');
   if (typeof document !== 'undefined' && !gravelMat.map) {
     const { map, bumpMap } = createGravelTextures(1.15, 1.15);
@@ -1122,8 +1122,14 @@ function buildPlotAndEnvironment(
     gravelMat.needsUpdate = true;
   }
 
-  const gravelRearZ = -14.70;
-  const gravelCurveEndZ = -7.10;
+  const PATIO_TILE_X = 0.77;
+  const KITCHEN_PATIO_TILE_Z = 0.43;
+  const PATIO_JOINT = 0.015;
+  const PATIO_X0 = 0.33;
+  const PATIO_Z0 = -12.86;
+  const gateZ = PATIO_Z0 - 2 * KITCHEN_PATIO_TILE_Z;
+  const pathStartZ = gateZ - 2 * KITCHEN_PATIO_TILE_Z;
+  const gravelCurveEndZ = -6.975;
   const gravelCurveEndX = leftBoundaryXAtZ(gravelCurveEndZ) + 0.32;
   const gravelShape = new THREE.Shape();
   gravelShape.moveTo(0.00, -frontZ);
@@ -1134,13 +1140,12 @@ function buildPlotAndEnvironment(
     gravelCurveEndX, 6.45,
     gravelCurveEndX, -gravelCurveEndZ
   );
-  gravelShape.lineTo(leftBoundaryXAtZ(gravelRearZ) + 0.32, -gravelRearZ);
+  gravelShape.lineTo(0, -gravelCurveEndZ);
 
-  // Curvy garden path branching perpendicularly from the gravel behind the berging (Z = -14.70)
-  // to the front edge of the rear lounge terrace (Z = -17.7375), aligned flush with the lounge
-  // terrace left edge (X = 1.8775 -> center X = 2.3175 for pathHalfW = 0.44).
+  // The curved stepping-stone path starts at the edge of the new paving.
+  const pathShape = new THREE.Shape();
   const pathHalfW = 0.44;
-  const pathP0 = { x: -0.11, y: -gravelRearZ };
+  const pathP0 = { x: -0.11, y: -pathStartZ };
   const pathP1 = { x: -0.11, y: 15.70 };
   const pathP2 = { x: 1.8775 + pathHalfW, y: 16.75 };
   const pathP3 = { x: 1.8775 + pathHalfW, y: 17.7375 };
@@ -1155,45 +1160,17 @@ function buildPlotAndEnvironment(
     return { x, y, nx: dy / len, ny: -dx / len, angle: Math.atan2(dx, dy) };
   };
   const pathSteps = 20;
-  const filletStartIdx = 3; // t = 0.15: blend smoothly into the berging gravel path & patio edge
-  const leftFilletPt = evalPath(filletStartIdx / pathSteps);
-  gravelShape.lineTo(-1.05, -gravelRearZ);
-  gravelShape.quadraticCurveTo(
-    pathP0.x - pathHalfW,
-    -gravelRearZ,
-    leftFilletPt.x - leftFilletPt.nx * pathHalfW,
-    leftFilletPt.y - leftFilletPt.ny * pathHalfW
-  );
-  for (let i = filletStartIdx + 1; i <= pathSteps; i++) {
-    const t = i / pathSteps;
-    const pt = evalPath(t);
-    const ex = i === pathSteps ? pathP3.x - pathHalfW : pt.x - pt.nx * pathHalfW;
-    const ey = i === pathSteps ? pathP3.y : pt.y - pt.ny * pathHalfW;
-    gravelShape.lineTo(ex, ey);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i <= pathSteps; i++) {
+      const pt = evalPath(side < 0 ? i / pathSteps : 1 - i / pathSteps);
+      const x = pt.x + side * pt.nx * pathHalfW;
+      const y = pt.y + side * pt.ny * pathHalfW;
+      if (side < 0 && i === 0) pathShape.moveTo(x, y);
+      else pathShape.lineTo(x, y);
+    }
   }
-  gravelShape.lineTo(pathP3.x + pathHalfW, pathP3.y);
-  for (let i = pathSteps - 1; i >= filletStartIdx; i--) {
-    const t = i / pathSteps;
-    const pt = evalPath(t);
-    gravelShape.lineTo(pt.x + pt.nx * pathHalfW, pt.y + pt.ny * pathHalfW);
-  }
-  // Quarter-circle of gravel connecting the berging rear gravel path (Z = -14.70) to the kitchen patio (Z = -13.72, flush with berging rear)
-  const patioCornerX = 0.33;
-  const patioRearY = 13.72; // -(-13.72)
-  const quarterR = -gravelRearZ - patioRearY; // 0.98 m
-  const arcStartAngle = Math.PI / 2 - 0.28;
-  gravelShape.quadraticCurveTo(
-    0.36,
-    -gravelRearZ + 0.02,
-    patioCornerX + quarterR * Math.cos(arcStartAngle),
-    patioRearY + quarterR * Math.sin(arcStartAngle)
-  );
-  gravelShape.absarc(patioCornerX, patioRearY, quarterR, arcStartAngle, 0, true);
-  // Trace around the Berging footprint (X: -3.27..0.33 at Z: -12.86..-13.72, X: -3.27..0.00 at Z: -7.45..-12.86) so gravel never clips inside it
-  gravelShape.lineTo(0.33, 13.72);
-  gravelShape.lineTo(-3.27, 13.72);
-  gravelShape.lineTo(-3.27, 7.45);
-  gravelShape.lineTo(0.00, 7.45);
+  pathShape.closePath();
+
   // Branch across the front garden between the flower border (Z: 0..1.05 m) and lawn (Z: 1.95..4.82 m)
   // Tuck slightly under the 0.20 m rounded corner of the soil bed at (0.00, 1.05) so gravel shows cleanly
   gravelShape.lineTo(0.00, -0.83);
@@ -1205,7 +1182,7 @@ function buildPlotAndEnvironment(
   gravelShape.quadraticCurveTo(0.00, -1.95, 0.00, -2.15);
   gravelShape.closePath();
 
-  const gravelGeo = new THREE.ExtrudeGeometry(gravelShape, {
+  const gravelGeo = new THREE.ExtrudeGeometry([gravelShape, pathShape], {
     depth: 0.048,
     bevelEnabled: false,
   });
@@ -1217,10 +1194,10 @@ function buildPlotAndEnvironment(
     'plot_driveway_gravel',
     {
       id: 'driveway_gravel_bed',
-      label: 'Oprit & Pad Grindbed (rondom Berging naar Terras)',
-      dimensionsLabel: '3.45 m oprit + 0.98 m pad',
+      label: 'Grindbed oprit, voortuin en stapstenenpad',
+      dimensionsLabel: '3.45 m oprit + 0.88 m tuinpad',
       provenance: 'user_supplied',
-      source: 'Reference photo & Garden layout: crushed grey gravel bed under oprit, through garden gate, and behind berging',
+      source: 'Grind op de oprit, in de voortuin en onder de stapstenen naar het loungeterras',
       floor: 'plot',
     },
     false,
@@ -1230,12 +1207,7 @@ function buildPlotAndEnvironment(
 
   // Stone Patio directly behind Kitchen Double Doors B13: 14 individual tiles (staggered secondary assets).
   // Area 5.39 x 0.86 m = 7 tiles of 77 cm (X: 0.33 -> 5.72 m) x 2 tiles of 43 cm (Z: -12.86 -> -13.72 m, flush with berging rear).
-  const PATIO_TILE_X = 0.77;
   const PATIO_TILE_Z = 0.47;
-  const KITCHEN_PATIO_TILE_Z = 0.43;
-  const PATIO_JOINT = 0.015;
-  const PATIO_X0 = 0.33;
-  const PATIO_Z0 = -12.86;
   for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 7; col++) {
       const id = `patio_tile_${row}_${col}`;
@@ -1351,7 +1323,7 @@ function buildPlotAndEnvironment(
         label: 'Stapsteen Tuinpad naar Loungehoek',
         dimensionsLabel: 'Natuursteen stapsteen',
         provenance: 'user_supplied',
-        source: 'Garden layout: natural-shaped stepping-stone mosaic connecting berging gravel path to lounge terrace',
+        source: 'Garden layout: natural-shaped stepping-stone mosaic connecting berging paving to lounge terrace',
         floor: 'ground',
         category: 'furniture',
       },
@@ -1462,15 +1434,29 @@ function buildPlotAndEnvironment(
     buildRoundedPolyStone(insetCell, stoneCounter++);
   }
 
-  // Level apron from the gate to the bins, including a strip for rolling them out.
+  // Continue the kitchen terrace grid around the shed, cutting the edge tiles to fit.
+  const joint = PATIO_JOINT / 2;
+  const pave = (id: string, left: number, right: number, rear: number, front: number) =>
+    addGroundZone(id, 'Terrastegel bij de berging', left + joint, rear + joint,
+      right - joint, front - joint, 0.045, 0.0325, 'plot_patio_limestone', 'user_supplied',
+      'Zelfde tegel en voeg als achter de uitbouw, op maat langs de randen');
   for (let row = 0; row < 6; row++) {
-    for (let col = 0; col < 4; col++) {
-      const x = -3.98 + col * 0.45;
-      const z = -13.72 - row * 0.45;
-      addGroundZone(`bin_tile_${row}_${col}`, 'Tegel bij de kliko’s',
-        x + 0.002, z - 0.448, x + 0.448, z - 0.002, 0.045, 0.012,
-        'plot_patio_limestone', 'assumed', 'Tegelvlak van 1,80 × 2,70 m achter de tuinpoort');
+    const front = gateZ - row * KITCHEN_PATIO_TILE_Z;
+    for (let col = row < 2 ? 0 : 3; col < 6; col++) {
+      const right = PATIO_X0 - col * PATIO_TILE_X;
+      pave(`berging_rear_${row}_${col}`, Math.max(-4.04, right - PATIO_TILE_X), right,
+        front - KITCHEN_PATIO_TILE_Z, front);
     }
+  }
+  const shedFront = -7.45;
+  for (let row = 0; row < 15; row++) {
+    const rear = gateZ + row * KITCHEN_PATIO_TILE_Z;
+    pave(`berging_side_${row}`, -4.04, -3.27, rear, Math.min(shedFront, rear + KITCHEN_PATIO_TILE_Z));
+  }
+  // Turn the tiles across the entrance and cut them to meet the first driveway slabs.
+  for (let col = 0; col < 10; col++) {
+    const right = -col * KITCHEN_PATIO_TILE_Z;
+    pave(`berging_front_${col}`, Math.max(-4.04, right - KITCHEN_PATIO_TILE_Z), right, shedFront, gravelCurveEndZ);
   }
 
   // Garden Gate ("Tuinpoort" at Z = -13.72 m between Berging X = -3.27 m and Left Hedge) -> Staggered drop on Ground Floor!
@@ -1489,13 +1475,13 @@ function buildPlotAndEnvironment(
   const plankCount = Math.max(6, Math.round(gateW / 0.13));
   const plankPitch = gateW / plankCount;
   const plankW = plankPitch - 0.006;
-  const plankH = gateH;
+  const plankH = gateH - 0.05; // Clear the paving while keeping the top at 1.90 m.
   const plankD = 0.024;
 
   const plankGeos: THREE.BufferGeometry[] = [];
   for (let i = 0; i < plankCount; i++) {
     const pGeo = new THREE.BoxGeometry(plankW, plankH, plankD);
-    pGeo.translate((i + 0.5) * plankPitch, 0, plankD / 2);
+    pGeo.translate((i + 0.5) * plankPitch, 0.025, plankD / 2);
     plankGeos.push(pGeo);
   }
   const gateGeo = mergeGeometries(plankGeos, false);
@@ -1637,7 +1623,7 @@ function buildPlotAndEnvironment(
   // Left boundary splits at the Garden Gate ("Tuinpoort", Z = -13.72 m):
   // - Front/side section (Z: +4.92 -> -13.72 m): 90 cm (0.90 m) tall
   // - Rear/garden section (Z: -13.72 -> -20.55 m): 210 cm (2.10 m) tall
-  const gateZ = -13.72;
+
   const gateBoundaryX = leftBoundaryXAtZ(gateZ) + 0.18;
 
   buildBushHedgeSegment(plotGroup, getMat, registerMesh, {
@@ -1662,6 +1648,7 @@ function buildPlotAndEnvironment(
     matId: 'plot_hedge_beech',
     soilMatId: 'plot_soil_border',
     x0: gateBoundaryX,
+    trimAtStart: { length: 2.95, innerDepth: 0.25 },
     z0: gateZ,
     x1: rearLeftX + 0.18,
     z1: rearZ + 0.08,
@@ -2503,9 +2490,9 @@ function buildBackGardenFlowerBorders(
     return s / 4294967296;
   };
 
-  // 1. Left hedge border soil bed (Z: -16.42 -> -20.45 m, slim border)
+  // 1. Left hedge border soil bed (Z: -16.30 -> -20.45 m, slim border)
   const leftSteps = 18;
-  const leftZ0 = -16.42;
+  const leftZ0 = -16.30;
   const leftZ1 = -20.45;
   const leftBedShape = new THREE.Shape();
   for (let i = 0; i <= leftSteps; i++) {

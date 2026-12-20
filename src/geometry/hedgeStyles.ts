@@ -14,6 +14,7 @@ export interface BushHedgeSegmentOptions {
   x1: number;
   z1: number;
   width: number;
+  trimAtStart?: { length: number; innerDepth: number };
   height: number;
   seed: number;
   provenance: ProvenanceType;
@@ -63,8 +64,23 @@ export function buildBushHedgeSegment(
   segmentGroup.position.set(centerX, 0, centerZ);
   segmentGroup.rotation.y = angle;
 
+  // Local -X faces the garden on the left boundary. Leave the far face intact.
+  const trim = opts.trimAtStart;
+  const trimInnerFace = (geometry: THREE.BufferGeometry) => {
+    if (!trim) return;
+    const positions = geometry.getAttribute('position');
+    for (let i = 0; i < positions.count; i++) {
+      if (positions.getZ(i) + length / 2 <= trim.length) {
+        positions.setX(i, Math.max(-trim.innerDepth, positions.getX(i)));
+      }
+    }
+    geometry.computeVertexNormals();
+  };
+
   if (soilMatId) {
-    const soilGeo = new THREE.BoxGeometry(width * 1.25 + 0.06, 0.045, length + 0.04);
+    const soilGeo = new THREE.BoxGeometry(width * 1.25 + 0.06, 0.045, length + 0.04,
+      1, 1, trim ? Math.ceil(length / 0.2) : 1);
+    trimInnerFace(soilGeo);
     const soilMesh = new THREE.Mesh(soilGeo, getMat(soilMatId));
     soilMesh.position.y = 0.0225;
     soilMesh.receiveShadow = true;
@@ -106,6 +122,7 @@ export function buildBushHedgeSegment(
   }
 
   const mainMesh = new THREE.Mesh(mergeSafe(mainGeos), getMat(matId));
+  trimInnerFace(mainMesh.geometry);
   registerMesh(
     mainMesh,
     matId,
