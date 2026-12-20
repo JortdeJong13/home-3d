@@ -95,14 +95,14 @@ export const avaSofa: AssetPrefabDefinition = {
   build3D({ width, depth, height }) {
     const group = new THREE.Group();
     group.scale.set(width / 3, height / 0.83, depth / 1.75);
-    const fabric = new THREE.MeshStandardMaterial({ color: 0xdecbbb, roughness: .93, ...weave, bumpScale: .0011 });
+    const fabric = new THREE.MeshStandardMaterial({ color: 0xe5d4c5, roughness: .93, ...weave, bumpScale: .0011 });
     const feet = new THREE.MeshStandardMaterial({ color: 0x38322f, roughness: 0.87 });
 
     // Two fabric panels meet at a pinched seam. Sample more densely near the
     // perimeter so the inflated faces turn smoothly into the narrow edge.
-    const welt = new THREE.MeshStandardMaterial({ color: 0xc6b2a1, roughness: .93 });
+    const welt = new THREE.MeshStandardMaterial({ color: 0xcdbbab, roughness: .93 });
     function pillow(name: string, w: number, h: number, d: number, x: number,
-      z: number, yaw: number, tilt: number, phase: number, corner = 0, backEnd = 0) {
+      z: number, yaw: number, tilt: number, phase: number, corner = 0, backEnd = 0, tint?: number) {
       const n = 36;
       const vertices: number[] = [];
       const faces: number[] = [];
@@ -147,10 +147,16 @@ export const avaSofa: AssetPrefabDefinition = {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
       geo.setIndex(faces);
-      const mesh = new THREE.Mesh(fabricGeometry(geo), fabric);
+      const cloth = tint === undefined ? fabric : fabric.clone();
+      const piping = tint === undefined ? welt : welt.clone();
+      if (tint !== undefined) {
+        cloth.color.setHex(tint);
+        piping.color.copy(cloth.color).multiplyScalar(.78);
+      }
+      const mesh = new THREE.Mesh(fabricGeometry(geo), cloth);
       mesh.name = name;
       mesh.add(new THREE.Mesh(new THREE.TubeGeometry(
-        new THREE.CatmullRomCurve3(seam, true), 180, .0018, 6, true), welt));
+        new THREE.CatmullRomCurve3(seam, true), 180, .0018, 6, true), piping));
       mesh.rotation.set(tilt, yaw, 0, 'YXZ');
       mesh.position.set(x, 0, z);
       mesh.castShadow = mesh.receiveShadow = true;
@@ -233,8 +239,10 @@ export const avaSofa: AssetPrefabDefinition = {
       pillow('Rug ' + side, .679, .406, .24, side * .695, -.514, -side * .085, -.22, side * 2, 0, side);
       // Both side pillows lean against the arm in the same local plane.
       const yaw = -side * 1.08;
-      pillow('Arm ' + side, .434, .383, .139, side * 1.144, -.249, yaw, -.41, side, side);
-      pillow('Voor ' + side, .382, .368, .16, side * 1.003, -.148, yaw, -.41, side * 3);
+      pillow('Arm ' + side, .434, .383, .139, side * 1.144, -.249, yaw, -.41, side, side, 0,
+        side < 0 ? 0xb68570 : 0xb99f88);
+      pillow('Voor ' + side, .382, .368, .16, side * 1.003, -.148, yaw, -.41, side * 3, 0, 0,
+        side < 0 ? 0x68423a : 0xb67542);
     }
     for (const [x, z] of [[-1.06, -.62], [-1.10, .03], [.23, .03], [.23, -.74],
       [.58, .63], [1.10, .63], [1.06, -.62]]) {
