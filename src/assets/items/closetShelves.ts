@@ -13,7 +13,7 @@ export const closetShelves: AssetPrefabDefinition = {
   defaultLabel: 'Inloopkast · zes legplanken in licht eiken',
   defaultDimensions: {
     width: cm(149, 'assumed', source),
-    depth: cm(45, 'assumed', source),
+    depth: cm(40, 'user_supplied', 'Door gebruiker gekozen plankdiepte'),
     height: cm(183, 'assumed', source),
   },
   build3D({ width, depth, height }) {
