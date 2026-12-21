@@ -33,9 +33,12 @@ import {
 import { getSolarCellTexture } from '../model/solarCellTexture';
 import { ProvenanceType } from '../model/units';
 import {
+  EXTERIOR_PLASTER_INSET,
+  OPENING_REVEAL_EDGE_INSET,
   OPENING_PREFABS,
   OpeningBrickTrimStyle,
   ResolvedOpeningInstance,
+  getExteriorOpeningFrame,
   instantiateOpeningPrefab3D,
   instantiateWhiteDoubleTurnStaircase3D,
   instantiateFirstFloorStairwellBalustrade3D,
@@ -3680,16 +3683,15 @@ function buildWallWithOpenings(
       depth: 0.015,
       bevelEnabled: false,
     });
-    innerGeo.translate(0, 0, -wall.thickness / 2 - 0.008);
+    innerGeo.translate(0, 0, -wall.thickness / 2 - EXTERIOR_PLASTER_INSET);
     const innerMesh = new THREE.Mesh(innerGeo, getMat('interior_wall_plaster'));
     innerMesh.castShadow = false;
     innerMesh.receiveShadow = true;
     wallContainer.add(innerMesh);
 
     if (openingRects.length > 0) {
-      const frameDepth = Math.min(wall.thickness, 0.11);
-      const frameCenterZ = wall.thickness / 2 - 0.11;
-      const zInner = -wall.thickness / 2 - 0.008;
+      const { frameDepth, frameCenterZ } = getExteriorOpeningFrame(wall.thickness);
+      const zInner = -wall.thickness / 2 - EXTERIOR_PLASTER_INSET;
       const zOuter = frameCenterZ - frameDepth / 2 + 0.005;
       const revealDepth = zOuter - zInner;
       const revealCenterZ = (zInner + zOuter) / 2;
@@ -3709,8 +3711,9 @@ function buildWallWithOpenings(
           const centerU = (u0 + u1) / 2;
           const centerV = (v0 + v1) / 2;
 
-          addRevealBox(revealThick, openH, revealDepth, u0 + revealThick / 2 - 0.002, centerV, revealCenterZ);
-          addRevealBox(revealThick, openH, revealDepth, u1 - revealThick / 2 + 0.002, centerV, revealCenterZ);
+          const centerInset = OPENING_REVEAL_EDGE_INSET - revealThick / 2;
+          addRevealBox(revealThick, openH, revealDepth, u0 + centerInset, centerV, revealCenterZ);
+          addRevealBox(revealThick, openH, revealDepth, u1 - centerInset, centerV, revealCenterZ);
           addRevealBox(openW, revealThick, revealDepth, centerU, v1 - revealThick / 2 + 0.002, revealCenterZ);
           if (v0 > 0.02) {
             addRevealBox(openW, revealThick, revealDepth, centerU, v0 + revealThick / 2 - 0.002, revealCenterZ);

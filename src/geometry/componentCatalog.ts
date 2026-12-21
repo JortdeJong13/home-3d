@@ -48,6 +48,20 @@ export type OpeningPrefabId =
 
 export type OpeningBrickTrimStyle = 'none' | 'surround' | 'top_rollaag';
 
+export const EXTERIOR_PLASTER_INSET = 0.008;
+export const OPENING_REVEAL_EDGE_INSET = 0.006;
+
+export function getExteriorOpeningFrame(wallThickness: number) {
+  // Thin berging walls center the frame instead of recessing it from the exterior face.
+  if (wallThickness <= 0.11) {
+    return { frameDepth: Math.max(0.04, wallThickness - 0.002), frameCenterZ: 0 };
+  }
+  return {
+    frameDepth: 0.11,
+    frameCenterZ: Math.max(-wallThickness / 2 + 0.055, wallThickness / 2 - 0.11),
+  };
+}
+
 export interface OpeningPrefabSpec {
   prefabId: OpeningPrefabId;
   defaultLabel: string;
@@ -798,16 +812,9 @@ export function instantiateOpeningPrefab3D(
   // thin exterior walls (e.g. 8 cm halfsteens Berging rear wall) center their frame cleanly inside the wall
   // so the frame and threshold never protrude into the interior floor!
   const isThinExteriorWall = !isInteriorDoor && wallThickness <= 0.11;
-  const frameDepth = isInteriorDoor
-    ? wallThickness + 0.025
-    : isThinExteriorWall
-      ? Math.max(0.04, wallThickness - 0.002)
-      : 0.11;
-  const frameCenterZ = isInteriorDoor
-    ? 0.0
-    : isThinExteriorWall
-      ? 0.0
-      : Math.max(-wallThickness / 2 + frameDepth / 2, wallThickness / 2 - 0.11);
+  const { frameDepth, frameCenterZ } = isInteriorDoor
+    ? { frameDepth: wallThickness + 0.025, frameCenterZ: 0 }
+    : getExteriorOpeningFrame(wallThickness);
   const frameThick = 0.065;
   const rearDoorSillTopY = op.prefabId === 'door_berging_garden_rear' ? 0.035 : 0.0;
 

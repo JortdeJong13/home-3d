@@ -2,16 +2,20 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ASSET_PREFABS, PLACED_ASSETS } from '../assets/assetRegistry';
 import { HOUSE_DIMENSIONS, type WallSpec } from '../model/houseData';
-import { OPENING_PREFABS } from './componentCatalog';
+import {
+  EXTERIOR_PLASTER_INSET,
+  OPENING_PREFABS,
+  OPENING_REVEAL_EDGE_INSET,
+  getExteriorOpeningFrame,
+} from './componentCatalog';
 import type { RegisterMeshFn } from './houseBuilder';
 
 type Point = [x: number, z: number];
-type Span = [start: number, end: number];
+type Gap = { start: number; end: number; revealDepth?: number };
 type Storey = 'ground' | 'first' | 'second';
 type Path = { points: Point[]; closed?: boolean };
 
 const HEIGHT = 0.035;
-const DEPTH = 0.009;
 const FLOOR_FINISH_TOP = 0.005;
 const TOLERANCE = 0.0001;
 const MATERIAL = 'interior_skirting_white';
@@ -63,6 +67,7 @@ export function buildSkirtingBoards(
   material: THREE.MeshStandardMaterial,
   registerMesh: RegisterMeshFn,
 ) {
+  const depth = floor === 'ground' ? 0.009 : 0.012;
   const floorWalls = walls.filter(wall => wall.floor === floor && !wall.isNeighbour);
   const floorY = {
     ground: 0,
@@ -84,6 +89,13 @@ export function buildSkirtingBoards(
     });
 
   const boards: THREE.BufferGeometry[] = [];
+  const addBoardGeometry = (points: THREE.Vector2[]) => {
+    const shape = new THREE.Shape(points.map(p => new THREE.Vector2(p.x, -p.y)));
+    const board = new THREE.ExtrudeGeometry(shape, { depth: HEIGHT, bevelEnabled: false });
+    board.rotateX(-Math.PI / 2);
+    boards.push(board);
+  };
+
   for (const { points, closed } of paths[floor]) {
     const vertices = points.map(([x, z]) => new THREE.Vector2(x, z));
     const segments = vertices.slice(0, closed ? vertices.length : -1).map((start, index) => {
@@ -100,13 +112,12 @@ export function buildSkirtingBoards(
       const cross = 1 - axis;
       const wallEdge = start.getComponent(cross);
       const project = (coordinate: number) => (coordinate - start.getComponent(axis)) * along.getComponent(axis);
-      const gaps: Span[] = [];
+      const gaps: Gap[] = [];
 
       for (const wall of floorWalls) {
         const wallSpan = wall.end[axis] - wall.start[axis];
         if (wallSpan === 0 || wall.start[cross] !== wall.end[cross]) continue;
-        // The interior plaster lining of an exterior wall sits 8 mm into the room.
-        const faceOffset = wall.thickness / 2 + (wall.isExterior ? 0.008 : 0);
+        const faceOffset = wall.thickness / 2 + (wall.isExterior ? EXTERIOR_PLASTER_INSET : 0);
         const face = wall.start[cross] + inward.getComponent(cross) * faceOffset;
         if (Math.abs(wallEdge - face) > TOLERANCE) continue;
 
@@ -114,43 +125,62 @@ export function buildSkirtingBoards(
           const prefab = OPENING_PREFABS[opening.prefabId];
           if ((opening.sillHeightOverride ?? prefab.sillHeight) > FLOOR_FINISH_TOP + HEIGHT) continue;
           const center = wall.start[axis] + Math.sign(wallSpan) * opening.offsetAlongWall;
-          const halfWidth = (opening.widthOverride ?? prefab.width) / 2;
-          gaps.push([project(center) - halfWidth, project(center) + halfWidth]);
+          const withReturns = wall.isExterior && (
+            opening.prefabId === 'window_french_balcony_1st' || opening.prefabId === 'door_garden_double_b13'
+          );
+          const halfWidth = (opening.widthOverride ?? prefab.width) / 2 -
+            (withReturns ? OPENING_REVEAL_EDGE_INSET : 0);
+          const gap: Gap = { start: project(center) - halfWidth, end: project(center) + halfWidth };
+          if (withReturns) {
+            const { frameDepth, frameCenterZ } = getExteriorOpeningFrame(wall.thickness);
+            gap.revealDepth = faceOffset + frameCenterZ - frameDepth / 2;
+          }
+          gaps.push(gap);
         }
       }
 
       for (const { center, halfSize } of fittings) {
         const distance = (center[cross] - wallEdge) * inward.getComponent(cross);
-        if (distance + halfSize[cross] < 0 || distance - halfSize[cross] >= DEPTH) continue;
-        gaps.push([project(center[axis]) - halfSize[axis], project(center[axis]) + halfSize[axis]]);
+        if (distance + halfSize[cross] < 0 || distance - halfSize[cross] >= depth) continue;
+        const alongCenter = project(center[axis]);
+        gaps.push({ start: alongCenter - halfSize[axis], end: alongCenter + halfSize[axis] });
       }
 
       const previous = segments[index - 1] ?? (closed ? segments.at(-1) : undefined);
       const next = segments[index + 1] ?? (closed ? segments[0] : undefined);
-      const addBoard = (from: number, to: number) => {
-        // Square cuts at openings and mitres where two runs meet.
+      const addBoard = (from: number, to: number, startReveal = 0, endReveal = 0) => {
         const a = start.clone().addScaledVector(along, from);
         const b = start.clone().addScaledVector(along, to);
-        const innerA = a.clone().addScaledVector(inward, DEPTH);
-        const innerB = b.clone().addScaledVector(inward, DEPTH);
-        if (from === 0 && previous && previous.along.dot(along) === 0) innerA.addScaledVector(previous.inward, DEPTH);
-        if (to === length && next && next.along.dot(along) === 0) innerB.addScaledVector(next.inward, DEPTH);
+        const innerA = a.clone().addScaledVector(inward, depth);
+        const innerB = b.clone().addScaledVector(inward, depth);
+        if (from === 0 && previous && previous.along.dot(along) === 0) innerA.addScaledVector(previous.inward, depth);
+        if (to === length && next && next.along.dot(along) === 0) innerB.addScaledVector(next.inward, depth);
         if (innerB.clone().sub(innerA).dot(along) <= TOLERANCE) return;
 
-        const shape = new THREE.Shape([a, b, innerB, innerA].map(p => new THREE.Vector2(p.x, -p.y)));
-        const board = new THREE.ExtrudeGeometry(shape, { depth: HEIGHT, bevelEnabled: false });
-        board.rotateX(-Math.PI / 2);
-        boards.push(board);
+        // Mitre around the reveal corner and end square against the frame.
+        if (startReveal > 0) {
+          innerA.addScaledVector(along, -depth);
+          const frame = a.clone().addScaledVector(inward, -startReveal);
+          addBoardGeometry([frame, a, innerA, frame.clone().addScaledVector(along, -depth)]);
+        }
+        if (endReveal > 0) {
+          innerB.addScaledVector(along, depth);
+          const frame = b.clone().addScaledVector(inward, -endReveal);
+          addBoardGeometry([b, frame, frame.clone().addScaledVector(along, depth), innerB]);
+        }
+        addBoardGeometry([a, b, innerB, innerA]);
       };
 
       let startOfBoard = 0;
-      for (const [gapStart, gapEnd] of gaps.sort(([a], [b]) => a - b)) {
+      let startReveal: number | undefined;
+      for (const { start: gapStart, end: gapEnd, revealDepth } of gaps.sort((a, b) => a.start - b.start)) {
         if (gapEnd <= startOfBoard || gapStart >= length) continue;
-        if (gapStart - startOfBoard >= DEPTH) addBoard(startOfBoard, gapStart);
+        if (gapStart - startOfBoard >= depth) addBoard(startOfBoard, gapStart, startReveal, revealDepth);
         startOfBoard = Math.min(length, gapEnd);
+        startReveal = revealDepth;
       }
-      if (startOfBoard === 0 || length - startOfBoard >= DEPTH) {
-        addBoard(startOfBoard, length);
+      if (startOfBoard === 0 || length - startOfBoard >= depth) {
+        addBoard(startOfBoard, length, startReveal);
       }
     });
   }
@@ -162,7 +192,7 @@ export function buildSkirtingBoards(
   targetGroup.add(registerMesh(mesh, MATERIAL, {
     id: `${floor}_skirting_boards`,
     label: 'Gladde witte muurplinten',
-    dimensionsLabel: `${HEIGHT * 1000} × ${DEPTH * 1000} mm (hoogte × dikte)`,
+    dimensionsLabel: `${HEIGHT * 1000} × ${depth * 1000} mm (hoogte × dikte)`,
     provenance: 'assumed',
     source: 'Afwerkingskeuze: rechte, matwitte plinten',
     floor,
