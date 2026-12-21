@@ -14,6 +14,7 @@ export type MaterialId =
   | 'exterior_arch_brick_infill'
   | 'attic_roof_board'
   | 'interior_wall_plaster'
+  | 'interior_skirting_white'
   | 'wall_tile_bathroom'
   | 'floor_living_oak'
   | 'floor_hall_warm'
@@ -157,6 +158,14 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     metalness: 0.0,
     emissiveNight: '#fff2cf',
     emissiveIntensityNight: 0.16,
+  },
+  interior_skirting_white: {
+    colorDay: '#fcfbf8',
+    colorNight: '#f1ebe2',
+    roughness: 0.88,
+    metalness: 0,
+    emissiveNight: '#fff2cf',
+    emissiveIntensityNight: 0.15,
   },
   // Bathroom & Toilet Wall Tiles (T21c Motto Lake 450×225 White Mat, silver-grey grout)
   wall_tile_bathroom: {

@@ -45,6 +45,7 @@ import { connectAmberLamp } from '../assets/items/amberFloorLamp';
 import { ASSET_PREFABS, PLACED_ASSETS } from '../assets/assetRegistry';
 import { InteractiveDoorManager } from '../viewer/interactiveDoors';
 import { buildBushHedgeSegment } from './hedgeStyles';
+import { buildSkirtingBoards } from './skirtingBoards';
 import {
   ROOF_TILE_SPEC,
   SlopeFrame,
@@ -768,6 +769,11 @@ void main() {`
 
     buildWallWithOpenings(wall, targetGroup, firstGroup, getMat, registerMesh, doorManager);
   }
+
+  const skirtingMaterial = getMat('interior_skirting_white');
+  buildSkirtingBoards('ground', walls, groundGroup, skirtingMaterial, registerMesh);
+  buildSkirtingBoards('first', walls, firstGroup, skirtingMaterial, registerMesh);
+  buildSkirtingBoards('second', walls, secondGroup, skirtingMaterial, registerMesh);
 
   // Stepped brick corbels ("uitgemetselde gootklossen") at front-left & rear-left gable corners supporting the bakgoot
   buildGutterBrickCorbels(secondGroup, getMat, registerMesh);
