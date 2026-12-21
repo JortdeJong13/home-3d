@@ -10,8 +10,8 @@ type Span = [start: number, end: number];
 type Storey = 'ground' | 'first' | 'second';
 type Path = { points: Point[]; closed?: boolean };
 
-const HEIGHT = 0.06;
-const DEPTH = 0.012;
+const HEIGHT = 0.035;
+const DEPTH = 0.009;
 const FLOOR_FINISH_TOP = 0.005;
 const TOLERANCE = 0.0001;
 const MATERIAL = 'interior_skirting_white';
@@ -162,7 +162,7 @@ export function buildSkirtingBoards(
   targetGroup.add(registerMesh(mesh, MATERIAL, {
     id: `${floor}_skirting_boards`,
     label: 'Gladde witte muurplinten',
-    dimensionsLabel: '60 × 12 mm (hoogte × dikte)',
+    dimensionsLabel: `${HEIGHT * 1000} × ${DEPTH * 1000} mm (hoogte × dikte)`,
     provenance: 'assumed',
     source: 'Afwerkingskeuze: rechte, matwitte plinten',
     floor,
