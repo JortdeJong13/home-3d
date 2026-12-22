@@ -123,15 +123,46 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
       } else disc(0.563,0.082,0.72,0.048,0.005,cream,machine);
     }
 
-    // Only the projecting sill interrupts the back edge of the worktop.
+    // The lift-out section rests on both washer cheeks and ends before the sill.
     const worktop = new THREE.Shape();
-    worktop.moveTo(0,0);
+    worktop.moveTo(0,-0.18);
+    worktop.lineTo(0.67,-0.18);
+    worktop.lineTo(0.67,0);
     for (const [x,z] of [[0.70,0],[0.70,0.035],[1.13,0.035],[1.13,0],[2.24,0],[2.24,0.76],[0,0.76]]) {
       worktop.lineTo(x,-z);
     }
     worktop.closePath();
     mesh(unit,new THREE.ExtrudeGeometry(worktop,{depth:0.03,bevelEnabled:false}),
       oak,0,0.87,0).rotation.x = -Math.PI/2;
+
+    // Leave a finger notch at the wall and a 2 mm seam along the fixed top.
+    const lid = new THREE.Group();
+    unit.add(lid);
+    const outline = new THREE.Shape();
+    outline.moveTo(0,0);
+    outline.lineTo(0.304,0);
+    outline.absarc(0.334,0,0.030,Math.PI,2*Math.PI,false);
+    outline.lineTo(0.668,0);
+    outline.lineTo(0.668,-0.178);
+    outline.lineTo(0,-0.178);
+    outline.closePath();
+    const panelMesh = mesh(lid,new THREE.ExtrudeGeometry(outline,{depth:0.03,bevelEnabled:false}),
+      oak,0,0.87,0);
+    panelMesh.rotation.x = -Math.PI/2;
+    const target = box(unit,triggerMat,0.334,0.885,0.089,0.668,0.03,0.178);
+    target.userData.isInteractiveTrigger = true;
+    registerInteractiveDoor?.({
+      subId: 'serviceluik', clickOnly: true, triggerMeshes: [target,panelMesh],
+      slides: [{
+        group: lid, axis: 'z', closedPos: 0, currentPos: 0, openPos: 0.32,
+        onUpdate: (_, t) => {
+          // Lift clear first, then set the loose piece down on the fixed worktop.
+          lid.position.z = THREE.MathUtils.smoothstep(t,0.22,0.82) * 0.32;
+          lid.position.y = 0.065 * THREE.MathUtils.smoothstep(t,0,0.22)
+            - 0.035 * THREE.MathUtils.smoothstep(t,0.82,1);
+        },
+      }],
+    });
 
     box(unit,oak,1.78,0.045,0.37,0.92,0.09,0.6);
     box(unit,oak,1.78,0.1,0.4,0.92,0.02,0.64);
@@ -147,7 +178,7 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
         slides:[{group:tray,axis:'z',closedPos:0,currentPos:0,openPos:0.51}]});
       return tray;
     }
-    // Freestanding linen hamper on the open shelf, clear of the service connections.
+    // Freestanding linen hamper on the open shelf.
     const basket = new THREE.Group();
     basket.position.set(1.615, 0.11, 0.445);
     unit.add(basket);

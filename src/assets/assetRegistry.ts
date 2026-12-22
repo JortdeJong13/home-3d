@@ -1403,7 +1403,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: 'wall_outlet_single',
     label: 'Stopcontact Droger E20 · 30 cm boven vloer (ontwerp)',
     floor: 'second',
-    positionXZ: [3.90, -10.031],
+    positionXZ: [2.13, -10.031],
     elevationOffsetY: 0.259,
     rotationDeg: 0,
     dimensionsOverride: {
@@ -1411,14 +1411,14 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     },
     partOfFloor: true,
     provenance: 'assumed',
-    source: 'Ontwerp na oplevering: opbouwgoot vanaf geschatte oorspronkelijke E20-positie naar de wasmand, op aparte groep',
+    source: 'E20 op aparte groep, geschat 20 cm links van wm volgens de symbolen op 55.3',
   },
   {
     id: 'sf_wcd_zolder_wasmachine_wm',
     prefabId: 'wall_outlet_single',
     label: 'Stopcontact Wasmachine · 30 cm boven vloer (ontwerp)',
     floor: 'second',
-    positionXZ: [3.78, -10.031],
+    positionXZ: [2.33, -10.031],
     elevationOffsetY: 0.259,
     rotationDeg: 0,
     dimensionsOverride: {
@@ -1426,7 +1426,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     },
     partOfFloor: true,
     provenance: 'assumed',
-    source: 'Ontwerp na oplevering: opbouwgoot vanaf het wm-punt op VK-06 naar de wasmand',
+    source: 'VK-06: wm circa 65 cm links van het midden van het achterraam, hoogte geschat volgens §22.1',
   },
 
   // ===========================================================================
@@ -1680,13 +1680,13 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
     id: 'sf_zolder_wasmachine_aansluiting',
     prefabId: 'attic_washing_connection',
-    label: 'Zolder · geschatte vloer- en wanddoorvoeren met opbouwtracés naar waskast',
+    label: 'Zolder · muurkraan en afvoer achter de wasmachine',
     floor: 'second',
     positionXZ: atticWashingConnectionCenter,
     rotationDeg: 0,
     partOfFloor: true,
     provenance: 'assumed',
-    source: 'VK-06 geeft de wm-zone. Geschat: water en afvoer uit de vloer bij wm, elektra uit achtergevel; opbouw door vrije strook achter machines tot mandvak',
+    source: 'Geschatte vloerdoorvoeren bij wm op VK-06. Muurkraan op 70 cm en afvoermond op 75 cm onder het uitneembare blad',
   },
   {
     id: 'sf_zolder_omvormer_fronius',
