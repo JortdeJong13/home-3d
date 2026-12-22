@@ -79,8 +79,9 @@ export function susetteTerra(
       const span = width / 2;
       const panels: THREE.Mesh[] = [];
       const stackRatio = .22;
-      const springFrequency = blackout ? 10 : sheer ? 15 : 12;
-      const dampingRatio = blackout ? .79 : sheer ? .60 : .72;
+      const springFrequency = blackout ? 6.5 : sheer ? 9 : 7.5;
+      const dampingRatio = blackout ? .72 : sheer ? .49 : .60;
+      const swayDistance = .24;
       const decayRate = springFrequency * dampingRatio;
       const oscillationRate = springFrequency * Math.sqrt(1 - dampingRatio ** 2);
       let headingTravel = 0;
@@ -143,9 +144,14 @@ export function susetteTerra(
           const furnitureClearance = side === 1 && rightClearance
             ? THREE.MathUtils.smoothstep(y, rightClearance.height, rightClearance.height + .45)
             : 1;
-          const swing = free ** 1.3 * u ** .8 * furnitureClearance;
-          const flutter = .007 * Math.sin(cycle * .82 + seed);
-          sway.setXYZ(i, x - side * .11 * swing, y, z + flutter * swing);
+          const swing = free ** 1.15 * u ** .8;
+          const flutter = .009 * Math.sin(cycle * .82 + seed);
+          sway.setXYZ(
+            i,
+            x - side * swayDistance * swing * THREE.MathUtils.lerp(.35, 1, furnitureClearance),
+            y,
+            z + flutter * swing * furnitureClearance,
+          );
 
           // Gathered panels fan out at the hem. Remove the flare as the edges meet.
           const flare = .055 * free + .012 * Math.sin(Math.PI * fall) * Math.sin(seed + fall * 4);
@@ -156,7 +162,9 @@ export function susetteTerra(
         cloth.computeVertexNormals();
         // Signed sway weights can move vertices outside the union of the target bounds.
         cloth.computeBoundingBox();
-        cloth.boundingBox!.expandByScalar(.11 * .65 / stackRatio);
+        const swayBounds = new THREE.Vector3(swayDistance / stackRatio, 0, .009 / stackRatio);
+        cloth.boundingBox!.min.sub(swayBounds);
+        cloth.boundingBox!.max.add(swayBounds);
         cloth.boundingSphere = cloth.boundingBox!.getBoundingSphere(new THREE.Sphere());
         const panel = new THREE.Mesh(cloth, fabric);
         panel.castShadow = blackout;
@@ -205,9 +213,10 @@ export function susetteTerra(
             if (settled) hemVelocity = 0;
 
             // Limit inward follow-through near the meeting point to keep the panels from crossing.
-            const swayWeight = THREE.MathUtils.clamp(2.6 * (hemTravel - headingTravel), -.65, .65);
+            const swayWeight = THREE.MathUtils.clamp(3.3 * (hemTravel - headingTravel), -1, 1);
+            const meetingLimit = (span * (1 - stackRatio) - .055) * (1 - headingTravel) / swayDistance;
             for (const panel of panels) {
-              panel.morphTargetInfluences![1] = Math.min(swayWeight, 7 * (1 - headingTravel)) / panel.scale.x;
+              panel.morphTargetInfluences![1] = Math.min(swayWeight, meetingLimit) / panel.scale.x;
             }
             return true;
           },

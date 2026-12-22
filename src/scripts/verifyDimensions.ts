@@ -496,7 +496,7 @@ for (const [id, type] of [
   const curtain = doors.find(d => d.id === id);
   const slide = curtain?.slides?.[0];
   const panels = curtain?.triggerMeshes.slice(1);
-  if (!slide?.onUpdate || !panels || panels.length !== 2) throw new Error(`Missing panels for ${id}`);
+  if (!curtain || !slide?.onUpdate || !panels || panels.length !== 2) throw new Error(`Missing panels for ${id}`);
   slide.onUpdate(slide.openPos, 1); // Fully extended across the window.
   let overlap = 0;
   for (const panel of panels) {
@@ -515,6 +515,24 @@ for (const [id, type] of [
   const extendedOpacity = fabric.opacity;
   slide.onUpdate(slide.closedPos, 0);
   if (type === 'sheer' && fabric.opacity <= extendedOpacity) throw new Error(`Gathered folds too transparent for ${id}`);
+
+  const panel = panels[0] as THREE.Mesh<THREE.PlaneGeometry>;
+  const hem = panel.geometry.attributes.position.count - 1;
+  const heading = panel.geometry.parameters.widthSegments;
+  const vertex = new THREE.Vector3();
+  curtain.isPinned = true;
+  for (let frame = 0; frame < 12; frame++) house.doorManager.update(1 / 60);
+  const animatedHemX = panel.getVertexPosition(hem, vertex).x;
+  const animatedHeadingX = panel.getVertexPosition(heading, vertex).x;
+  const swayWeight = panel.morphTargetInfluences![1];
+  panel.morphTargetInfluences![1] = 0;
+  const hemLag = (panel.getVertexPosition(hem, vertex).x - animatedHemX) * panel.scale.x;
+  if (hemLag < .15) throw new Error(`Expected at least 15 cm of visible hem lag for ${id}, got ${hemLag} m`);
+  assertClose(animatedHeadingX, panel.getVertexPosition(heading, vertex).x, .0001, `Fixed heading during sway for ${id}`);
+  panel.morphTargetInfluences![1] = swayWeight;
+  curtain.isPinned = false;
+  for (let frame = 0; frame < 180; frame++) house.doorManager.update(1 / 60);
+  assertClose(panel.morphTargetInfluences![1], 0, .0001, `Hem settles after reversing ${id}`);
 }
 
 for (const [windowId, curtainId] of [
