@@ -2404,8 +2404,8 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(placedMalagaBox.max.y, Y1_FLOOR + 0.720, 0.001, 'Placed MALAGA top lid at +3.570 m');
   assertClose(placedMalagaBox.max.z, -0.425, 0.001, 'Placed MALAGA rear edge clears front wall plaster (-0.408 m) & WCD (-0.420 m)');
   assertClose(placedMalagaBox.min.z, -0.825, 0.001, 'Placed MALAGA front face at Z = -0.825 m');
-  assertClose(placedMalagaBox.min.x, 1.750, 0.001, 'Placed MALAGA left edge at X = 1.750 m');
-  assertClose(placedMalagaBox.max.x, 2.950, 0.001, 'Placed MALAGA right edge at X = 2.950 m (+58.0 cm clear of French balcony)');
+  assertClose(placedMalagaBox.min.x, 1.900, 0.001, 'Placed MALAGA left edge at X = 1.900 m');
+  assertClose(placedMalagaBox.max.x, 3.100, 0.001, 'Placed MALAGA right edge at X = 3.100 m (+43.0 cm clear of French balcony)');
 
   // Verify zero overlap with Draaifauteuil Léa and bed
   const placedChairBox = new THREE.Box3();
@@ -2510,6 +2510,9 @@ checkRightXSlant('sf_knieschot_rear_right_x');
 
   // Collect Draaifauteuil Léa vertices (within Y < 0.72 m) for exact 3D surface clearance check against lamp base/pole
   const chairVerts: Array<[number, number]> = [];
+  const dresserPlacement = PLACED_ASSETS.find((asset) => asset.id === 'ff_slaapkamer_dressoir_malaga')!;
+  const [dresserX, dresserZ] = dresserPlacement.positionXZ;
+  const dresserLeftCapX = dresserX - .40;
   for (const e of house.meshRegistry.filter((m) => m.mesh.userData.id === 'ff_slaapkamer_draaifauteuil_lea')) {
     e.mesh.updateMatrixWorld(true);
     const pos = e.mesh.geometry.getAttribute('position');
@@ -2529,7 +2532,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
       minWallClearZ = Math.min(minWallClearZ, -0.408 - av.z);
       // Check lower lamp (Y below dresser & chair tops: < Y1_FLOOR + 0.75 m) against MALAGA left semicircle & Léa chair
       if (av.y < Y1_FLOOR + 0.75) {
-        const dMalaga = Math.hypot(av.x - 1.950, av.z - -0.625) - 0.200;
+        const dMalaga = Math.hypot(av.x - dresserLeftCapX, av.z - dresserZ) - 0.200;
         minDresserClear = Math.min(minDresserClear, dMalaga);
         for (let k = 0; k < chairVerts.length; k++) {
           const dChair = Math.hypot(av.x - chairVerts[k][0], av.z - chairVerts[k][1]);

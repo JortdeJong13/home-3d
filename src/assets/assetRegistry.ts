@@ -855,11 +855,11 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: 'swivel_chair_lea_bronze',
     label: 'Draaifauteuil Léa Terracotta (DÉJA Living · 85 × 95 × 71 cm)',
     floor: 'first',
-    positionXZ: [1.19, -1.59],
+    positionXZ: [1.19, -1.04],
     rotationDeg: 138,
     provenance: 'assumed',
     source:
-      'DÉJA Living Draaifauteuil Léa (Leen Bakker art. 1000218873, 85 × 95 × 71 cm, zithoogte 41 cm, zitdiepte 58 cm) uitgevoerd in terracottakleurige bouclé volgens aangeleverd stofstaal, diagonaal aan de linkerzijde van Slaapkamer 2 (79 cm uit de linkerwand en 119 cm uit de voorwand, met ruimte voor het zijgordijn en het dressoir).',
+      'DÉJA Living Draaifauteuil Léa (Leen Bakker art. 1000218873, 85 × 95 × 71 cm, zithoogte 41 cm, zitdiepte 58 cm) uitgevoerd in terracottakleurige bouclé volgens aangeleverd stofstaal, diagonaal naast de leeslamp in Slaapkamer 2 (79 cm uit de linkerwand en 64 cm uit de voorwand).',
   },
   {
     id: 'ff_inloopkast_planken_links',
@@ -898,22 +898,22 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: 'dresser_malaga_oak',
     label: 'Dressoir Calicosy MALAGA Licht Hout (120 × 40 × 72 cm)',
     floor: 'first',
-    positionXZ: [2.35, -0.625],
+    positionXZ: [2.50, -0.625],
     rotationDeg: 180,
-    provenance: 'user_supplied',
+    provenance: 'assumed',
     source:
-      'Calicosy MALAGA dressoir licht hout (Leen Bakker, EAN 3456850148831, 120 × 40 × 72 cm: 58 cm kast + 14 cm zwarte metalen poten, afgeronde lamellen-zijkanten, zwart dubbel blad, 2 push-to-open deuren), geplaatst tegen de voorgevel (X = 1.75..2.95 m, Z = -0.425 m), 58 cm links van het Frans balkon',
+      'Calicosy MALAGA dressoir licht hout (Leen Bakker, EAN 3456850148831, 120 × 40 × 72 cm: 58 cm kast + 14 cm zwarte metalen poten, afgeronde lamellen-zijkanten, zwart dubbel blad, 2 push-to-open deuren), geplaatst tegen de voorgevel (X = 1.90..3.10 m, Z = -0.425 m), 43 cm links van het Frans balkon',
   },
   {
     id: 'ff_slaapkamer_vloerlamp_allan',
     prefabId: 'floor_lamp_allan_grey',
     label: 'Vloerlamp Allan Grijs Stof met Schakelaar (Lampgigant Q51932 · 30 × 50.5 × 170 cm)',
     floor: 'first',
-    positionXZ: [1.498, -0.679],
+    positionXZ: [1.648, -0.679],
     rotationDeg: 204,
-    provenance: 'user_supplied',
+    provenance: 'assumed',
     source:
-      'Lampgigant grijze vloerlamp stof Allan met schakelaar (SKU Q51932, H 170 × L 50.5 cm, kap Ø 21 cm, voet Ø 30 cm, schakelaar op snoer), geplaatst in Slaapkamer 2 tussen Draaifauteuil Léa en Dressoir MALAGA (voet op X=1.54, Z=-0.585 m, kap licht richting leesfauteuil gedraaid)',
+      'Lampgigant grijze vloerlamp stof Allan met schakelaar (SKU Q51932, H 170 × L 50.5 cm, kap Ø 21 cm, voet Ø 30 cm, schakelaar op snoer), naast Draaifauteuil Léa tussen de fauteuil en het dressoir, met de kap richting de fauteuil gedraaid',
   },
   {
     id: 'gf_hal_meterkast',
