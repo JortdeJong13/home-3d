@@ -40,7 +40,7 @@ export interface AssetBuilderContext {
    */
   registerInteractiveDoor?: (registration: InteractiveDoorRegistration) => void;
   /**
-   * Optional hook to register a Night-mode exterior SpotLight owned by an asset (e.g. garden uplight).
+   * Optional hook to register a Night-mode SpotLight owned by an asset.
    * Intensity is driven automatically by `applyDayNightState` via `light.userData.maxNightIntensity`.
    */
   registerNightLight?: (light: THREE.SpotLight) => void;

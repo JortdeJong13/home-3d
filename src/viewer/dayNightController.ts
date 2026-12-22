@@ -186,7 +186,7 @@ export function applyDayNightState(
   rig.rimLight.color.lerpColors(dayRim, nightRim, t);
   rig.rimLight.intensity = THREE.MathUtils.lerp(rimIntDay, rimIntNight, t);
 
-  // 4. Interior Warm Point Lights & Exterior Garden Uplight Spotlights (turn on smoothly at dusk/night)
+  // 4. Fade in local lights and night effects at dusk
   const interiorFactor = THREE.MathUtils.smoothstep(t, 0.25, 0.85);
   for (const pt of groups.interiorLights) {
     const maxI = (pt.userData.maxNightIntensity as number) ?? 4.0;

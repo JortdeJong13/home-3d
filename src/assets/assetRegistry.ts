@@ -17,7 +17,7 @@ import { loungeCoffeeTablePrefab } from './items/loungeCoffeeTable';
 import { gardenBins } from './items/gardenBins';
 import { gardenPlanterClusterPrefab } from './items/gardenPlanterCluster';
 import { gardenPathLightPrefab } from './items/gardenPathLight';
-import { gardenUplightSpotPrefab } from './items/gardenUplightSpot';
+import { gardenSolarLightPrefab } from './items/gardenSolarLight';
 import { loungeLanternPrefab } from './items/loungeLantern';
 import { diningTableOakPrefab } from './items/diningTableOak';
 import { diningChairNikiPrefab } from './items/diningChairNiki';
@@ -119,7 +119,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   garden_bins: gardenBins,
   garden_planter_cluster: gardenPlanterClusterPrefab,
   garden_path_light: gardenPathLightPrefab,
-  garden_uplight_spot: gardenUplightSpotPrefab,
+  garden_solar_light: gardenSolarLightPrefab,
   lounge_lantern: loungeLanternPrefab,
   dining_table_oak: diningTableOakPrefab,
   dining_chair_niki: diningChairNikiPrefab,
@@ -528,56 +528,51 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     provenance: 'user_supplied',
     source: 'Low-profile 360° garden light near patio & right flower border',
   },
-  // Decorative upward-shining garden spotlights along the house (Voorgevel & Linkerzijgevel)
+  // Solar stake lights in the front border and along the gravel strip to the entrance
   {
-    id: 'front_garden_spot_facade_left',
-    prefabId: 'garden_uplight_spot',
-    label: 'Tuinspot Voortuin (Voorgevel Links & Siergras)',
+    id: 'front_garden_solar_light_left',
+    prefabId: 'garden_solar_light',
+    label: 'Solar Priklamp Voortuin Links',
     floor: 'ground',
     positionXZ: [0.65, 0.82],
-    rotationDeg: 180,
     provenance: 'user_supplied',
-    source: 'Decorative upward garden spotlight in front flower border illuminating left brick pier & ornamental grasses',
+    source: 'Retained left lamp position in the front flower border',
   },
   {
-    id: 'front_garden_spot_facade_right',
-    prefabId: 'garden_uplight_spot',
-    label: 'Tuinspot Voortuin (Voorgevel Rechts & Border)',
+    id: 'front_garden_solar_light_right',
+    prefabId: 'garden_solar_light',
+    label: 'Solar Priklamp Voortuin Rechts',
     floor: 'ground',
     positionXZ: [4.82, 0.82],
-    rotationDeg: 180,
     provenance: 'user_supplied',
-    source: 'Decorative upward garden spotlight in front flower border illuminating right brick pier & flowering shrubs',
+    source: 'Retained right lamp position in the front flower border',
   },
   {
-    id: 'side_house_spot_facade_front',
-    prefabId: 'garden_uplight_spot',
-    label: 'Tuinspot Linkerzijgevel (Voorhoek)',
+    id: 'side_house_solar_light_front',
+    prefabId: 'garden_solar_light',
+    label: 'Solar Priklamp Linkerzijgevel (Voorhoek)',
     floor: 'ground',
     positionXZ: [-0.15, -0.78],
-    rotationDeg: 90,
     provenance: 'user_supplied',
-    source: 'Decorative upward garden spotlight in gravel strip washing front brick pier of left side facade',
+    source: 'Retained front lamp position in the side gravel strip',
   },
   {
-    id: 'side_house_spot_facade_mid',
-    prefabId: 'garden_uplight_spot',
-    label: 'Tuinspot Linkerzijgevel (Midden bij Oprit)',
+    id: 'side_house_solar_light_mid',
+    prefabId: 'garden_solar_light',
+    label: 'Solar Priklamp Linkerzijgevel (Midden bij Oprit)',
     floor: 'ground',
     positionXZ: [-0.15, -3.95],
-    rotationDeg: 90,
     provenance: 'user_supplied',
-    source: 'Decorative upward garden spotlight in gravel strip washing solid brick wall between side window & front door',
+    source: 'Retained middle lamp position in the side gravel strip',
   },
   {
-    id: 'side_house_spot_facade_rear',
-    prefabId: 'garden_uplight_spot',
-    label: 'Tuinspot Linkerzijgevel (Bij Voordeur / Berging)',
+    id: 'side_house_solar_light_entrance',
+    prefabId: 'garden_solar_light',
+    label: 'Solar Priklamp bij Voordeur',
     floor: 'ground',
     positionXZ: [-0.15, -7.15],
-    rotationDeg: 90,
     provenance: 'user_supplied',
-    source: 'Decorative upward garden spotlight in gravel strip beside front entrance arch & berging corner',
+    source: 'Retained lamp position in the gravel strip near the entrance',
   },
   // Low-profile 360° path lights along the left driveway border (matching back garden lights)
   {

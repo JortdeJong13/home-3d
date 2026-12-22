@@ -5297,10 +5297,6 @@ function buildPlacedAssets(
     const height = hDim.metres;
 
     const label = placed.label ?? prefab.defaultLabel;
-    // Retain both front facade washes. Other lamps keep their glow and beam
-    // shaders without adding a spotlight calculation to every lit surface.
-    const useSpotlight = !mobileRendering || placed.id === 'front_garden_spot_facade_left' ||
-      placed.id === 'front_garden_spot_facade_right';
     const assetGroup = prefab.build3D({
       width,
       depth,
@@ -5321,7 +5317,7 @@ function buildPlacedAssets(
             });
           }
         : undefined,
-      registerNightLight: exteriorSpotLights && useSpotlight ? (light) => exteriorSpotLights.push(light) : undefined,
+      registerNightLight: exteriorSpotLights && !mobileRendering ? (light) => exteriorSpotLights.push(light) : undefined,
       registerNightShader: nightEffectShaders ? (mat) => nightEffectShaders.push(mat) : undefined,
     });
     const baseY = floorBaseY[placed.floor] + (placed.elevationOffsetY ?? 0.0);
