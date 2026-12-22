@@ -79,9 +79,11 @@ export function susetteTerra(
       const span = width / 2;
       const panels: THREE.Mesh[] = [];
       const stackRatio = .22;
-      const springFrequency = blackout ? 6.5 : sheer ? 9 : 7.5;
+      // Short rails move less fabric per frame, so their hems swing less and catch up sooner.
+      const travelScale = Math.min(1, span / 1.60);
+      const springFrequency = (blackout ? 6.5 : sheer ? 9 : 7.5) / Math.sqrt(travelScale);
       const dampingRatio = blackout ? .72 : sheer ? .49 : .60;
-      const swayDistance = blackout ? .14 : .24;
+      const swayDistance = (blackout ? .14 : .24) * travelScale;
       const decayRate = springFrequency * dampingRatio;
       const oscillationRate = springFrequency * Math.sqrt(1 - dampingRatio ** 2);
       let headingTravel = 0;

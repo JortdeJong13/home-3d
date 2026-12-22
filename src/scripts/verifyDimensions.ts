@@ -527,8 +527,13 @@ for (const [id, type] of [
   const swayWeight = panel.morphTargetInfluences![1];
   panel.morphTargetInfluences![1] = 0;
   const hemLag = (panel.getVertexPosition(hem, vertex).x - animatedHemX) * panel.scale.x;
-  const minimumHemLag = type === 'blackout' ? .10 : .15;
-  if (hemLag < minimumHemLag) throw new Error(`Expected at least ${minimumHemLag} m of hem lag for ${id}, got ${hemLag} m`);
+  const narrow = panel.geometry.parameters.width < 1.6;
+  const [minimumHemLag, maximumHemLag] = narrow
+    ? (type === 'blackout' ? [.05, .09] : [.08, .15])
+    : [.15, .24];
+  if (hemLag < minimumHemLag || hemLag > maximumHemLag + .0001) {
+    throw new Error(`Expected ${minimumHemLag}–${maximumHemLag} m of hem lag for ${id}, got ${hemLag} m`);
+  }
   assertClose(animatedHeadingX, panel.getVertexPosition(heading, vertex).x, .0001, `Fixed heading during sway for ${id}`);
   panel.morphTargetInfluences![1] = swayWeight;
   curtain.isPinned = false;
