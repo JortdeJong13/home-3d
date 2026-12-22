@@ -38,7 +38,7 @@ function curtainWeave() {
 export function susetteTerra(
   prefabId = 'susette_terra',
   fabricType: 'standard' | 'sheer' | 'blackout' = 'standard',
-  rightClearance?: { height: number; depth: number; endZone?: [fullDepthThrough: number, fadeOutThrough: number] },
+  rightClearance?: { height: number; depth: number },
 ): AssetPrefabDefinition {
   const sheer = fabricType === 'sheer';
   const blackout = fabricType === 'blackout';
@@ -131,10 +131,7 @@ export function susetteTerra(
           if (side === 1 && rightClearance) {
             const contact = 1 - THREE.MathUtils.smoothstep(y, rightClearance.height, rightClearance.height + .45);
             const tuck = (offset: number) => {
-              const alongRail = rightClearance.endZone
-                ? 1 - THREE.MathUtils.smoothstep(offset, ...rightClearance.endZone)
-                : THREE.MathUtils.smoothstep(offset, .04, .30);
-              const weight = contact * alongRail;
+              const weight = contact * THREE.MathUtils.smoothstep(offset, .04, .30);
               const compressed = wallZ - .04 - (projection + .07) * (rightClearance.depth - .04) / .14;
               return THREE.MathUtils.lerp(railZ - projection, compressed, weight);
             };

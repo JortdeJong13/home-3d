@@ -99,10 +99,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   susette_terra: susetteTerra(),
   terra_inbetween: susetteTerra('terra_inbetween', 'sheer'),
   susette_terra_bedside: susetteTerra('susette_terra_bedside', 'blackout', { height: .50, depth: .15 }),
-  // The Léa chair backs up to the rail end nearest the front corner.
-  susette_terra_chair: susetteTerra('susette_terra_chair', 'blackout', {
-    height: .71, depth: .095, endZone: [.42, .64],
-  }),
+  susette_terra_chair: susetteTerra('susette_terra_chair', 'blackout'),
   front_entrance_portal: frontDoorArchPrefab,
   standard_interior_door: standardInteriorDoorPrefab,
   heat_pump_outdoor: heatPumpOutdoorPrefab,
@@ -858,11 +855,11 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: 'swivel_chair_lea_bronze',
     label: 'Draaifauteuil Léa Terracotta (DÉJA Living · 85 × 95 × 71 cm)',
     floor: 'first',
-    positionXZ: [1.04, -1.04],
+    positionXZ: [1.19, -1.59],
     rotationDeg: 138,
-    provenance: 'user_supplied',
+    provenance: 'assumed',
     source:
-      'DÉJA Living Draaifauteuil Léa (Leen Bakker art. 1000218873, 85 × 95 × 71 cm, zithoogte 41 cm, zitdiepte 58 cm) uitgevoerd in terracottakleurige bouclé volgens aangeleverd stofstaal, diagonaal in de linkervoorhoek van Slaapkamer 2 (64 cm uit linker- en voorgevel voor ~11 cm vrije draairuimte)',
+      'DÉJA Living Draaifauteuil Léa (Leen Bakker art. 1000218873, 85 × 95 × 71 cm, zithoogte 41 cm, zitdiepte 58 cm) uitgevoerd in terracottakleurige bouclé volgens aangeleverd stofstaal, diagonaal aan de linkerzijde van Slaapkamer 2 (79 cm uit de linkerwand en 119 cm uit de voorwand, met ruimte voor het zijgordijn en het dressoir).',
   },
   {
     id: 'ff_inloopkast_planken_links',
@@ -905,7 +902,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 180,
     provenance: 'user_supplied',
     source:
-      'Calicosy MALAGA dressoir licht hout (Leen Bakker, EAN 3456850148831, 120 × 40 × 72 cm: 58 cm kast + 14 cm zwarte metalen poten, afgeronde lamellen-zijkanten, zwart dubbel blad, 2 push-to-open deuren), geplaatst tegen de voorgevel (X = 1.75..2.95 m, Z = -0.425 m) tussen Draaifauteuil Léa (+7.6 cm) en het Frans balkon (+58.0 cm)',
+      'Calicosy MALAGA dressoir licht hout (Leen Bakker, EAN 3456850148831, 120 × 40 × 72 cm: 58 cm kast + 14 cm zwarte metalen poten, afgeronde lamellen-zijkanten, zwart dubbel blad, 2 push-to-open deuren), geplaatst tegen de voorgevel (X = 1.75..2.95 m, Z = -0.425 m), 58 cm links van het Frans balkon',
   },
   {
     id: 'ff_slaapkamer_vloerlamp_allan',
