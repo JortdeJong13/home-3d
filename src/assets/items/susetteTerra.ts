@@ -79,6 +79,13 @@ export function susetteTerra(
       const span = width / 2;
       const panels: THREE.Mesh[] = [];
       const stackRatio = .22;
+      const springFrequency = blackout ? 10 : sheer ? 15 : 12;
+      const dampingRatio = blackout ? .79 : sheer ? .60 : .72;
+      const decayRate = springFrequency * dampingRatio;
+      const oscillationRate = springFrequency * Math.sqrt(1 - dampingRatio ** 2);
+      let headingTravel = 0;
+      let hemTravel = 0;
+      let hemVelocity = 0;
       const pleats = Math.round(width / 2 / .125);
       // Dense rows at the heading capture the turned edge and the pinch 10 cm down.
       const rows = [0, .003, .008, .015, .04, .075, .094, .10, .106, .12, .15, .20, .28, .40, .58, .80, 1.05, 1.30, 1.55, 1.80, 2.02, 2.20, 2.34, 2.45, 2.53, height];
@@ -87,6 +94,7 @@ export function susetteTerra(
         const cloth = new THREE.PlaneGeometry(span, height, segments, rows.length - 1);
         const { position, uv } = cloth.attributes;
         const stacked = position.clone();
+        const sway = position.clone();
         const seed = width * 3.7 + side * 2.1;
         for (let i = 0; i < position.count; i++) {
           const u = (i % (segments + 1)) / segments;
@@ -131,14 +139,25 @@ export function susetteTerra(
           }
           if (overlap) z = THREE.MathUtils.lerp(z, railZ + side * .009, overlap);
           position.setXYZ(i, x, y, z);
+          // Keep the stitched heading attached and let the leading hem carry the motion.
+          const furnitureClearance = side === 1 && rightClearance
+            ? THREE.MathUtils.smoothstep(y, rightClearance.height, rightClearance.height + .45)
+            : 1;
+          const swing = free ** 1.3 * u ** .8 * furnitureClearance;
+          const flutter = .007 * Math.sin(cycle * .82 + seed);
+          sway.setXYZ(i, x - side * .11 * swing, y, z + flutter * swing);
 
           // Gathered panels fan out at the hem. Remove the flare as the edges meet.
           const flare = .055 * free + .012 * Math.sin(Math.PI * fall) * Math.sin(seed + fall * 4);
           stacked.setXY(i, x - side * u * flare / stackRatio, y);
           uv.setXY(i, u * width / 2 / .32, (height - down) / .32);
         }
-        cloth.morphAttributes.position = [stacked];
+        cloth.morphAttributes.position = [stacked, sway];
         cloth.computeVertexNormals();
+        // Signed sway weights can move vertices outside the union of the target bounds.
+        cloth.computeBoundingBox();
+        cloth.boundingBox!.expandByScalar(.11 * .65 / stackRatio);
+        cloth.boundingSphere = cloth.boundingBox!.getBoundingSphere(new THREE.Sphere());
         const panel = new THREE.Mesh(cloth, fabric);
         panel.castShadow = blackout;
         panel.receiveShadow = true;
@@ -155,6 +174,7 @@ export function susetteTerra(
         slides: [{
           group: panels[0], axis: 'x', closedPos: -span, openPos: -span * stackRatio, currentPos: -span,
           onUpdate: (_, t) => {
+            headingTravel = t;
             const scale = THREE.MathUtils.lerp(stackRatio, 1, t);
             // More layers of fabric are visible through the gathered folds.
             if (sheer) fabric.opacity = THREE.MathUtils.lerp(.88, sheerOpacity, t);
@@ -162,6 +182,34 @@ export function susetteTerra(
               panel.scale.x = scale;
               panel.morphTargetInfluences![0] = (1 - t) * stackRatio / scale;
             }
+          },
+          onAnimate: (dt) => {
+            const displacement = hemTravel - headingTravel;
+            if (displacement === 0 && hemVelocity === 0) return false;
+
+            // Integrate the damped spring in closed form so the response is stable
+            // even when a frame is delayed.
+            const phase = oscillationRate * dt;
+            const decay = Math.exp(-decayRate * dt);
+            const cosine = Math.cos(phase);
+            const sine = Math.sin(phase);
+            const nextDisplacement = decay * (
+              displacement * cosine + (hemVelocity + decayRate * displacement) * sine / oscillationRate
+            );
+            hemVelocity = decay * (
+              hemVelocity * cosine - (decayRate * hemVelocity + springFrequency ** 2 * displacement)
+                * sine / oscillationRate
+            );
+            const settled = Math.abs(nextDisplacement) < .001 && Math.abs(hemVelocity) < .01;
+            hemTravel = settled ? headingTravel : headingTravel + nextDisplacement;
+            if (settled) hemVelocity = 0;
+
+            // Limit inward follow-through near the meeting point to keep the panels from crossing.
+            const swayWeight = THREE.MathUtils.clamp(2.6 * (hemTravel - headingTravel), -.65, .65);
+            for (const panel of panels) {
+              panel.morphTargetInfluences![1] = Math.min(swayWeight, 7 * (1 - headingTravel)) / panel.scale.x;
+            }
+            return true;
           },
         }],
       });

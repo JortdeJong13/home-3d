@@ -20,6 +20,8 @@ export interface InteractiveDoorSlide {
   speed?: number;
   /** Optional custom transform callback receiving the current axis position and normalized t in [0, 1]. */
   onUpdate?: (currentPos: number, t: number) => void;
+  /** Follow-through after the slide stops. Return true when the attached mesh changes. */
+  onAnimate?: (dt: number) => boolean;
 }
 
 export interface InteractiveDoor {
@@ -181,6 +183,7 @@ export class InteractiveDoorManager {
             slide.currentPos = target;
             moved = true;
           } else {
+            if (slide.onAnimate?.(dt)) moved = true;
             continue;
           }
 
@@ -191,6 +194,7 @@ export class InteractiveDoorManager {
           } else {
             slide.group.position[slide.axis] = slide.currentPos;
           }
+          slide.onAnimate?.(dt);
         }
       }
     }
