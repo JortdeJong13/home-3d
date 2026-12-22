@@ -2708,7 +2708,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     ['floor_heating_manifold', 0.420, 0.140, 0.660],
     ['floor_heating_manifold_cover', 0.460, 0.170, 0.700],
     ['attic_wtw_unit', 0.860, 0.580, 1.720],
-    ['attic_washing_connection', 0.240, 0.120, 1.160],
+    ['attic_washing_connection', 1.820, 0.120, 0.800],
     ['attic_drying_rack', 0.720, 0.070, 0.550],
     ['attic_laundry', 2.710, 0.768, 2.286],
     ['solar_inverter_fronius', 0.620, 0.170, 0.680],
@@ -2798,16 +2798,22 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     `  ✓ Verified Fronius inverter sits +${((sfInverterBox.min.y - sfManifoldBox.max.y) * 100).toFixed(1)} cm directly above attic manifold`
   );
 
-  // Check the installation meshes against the socket housings.
-  for (const [outlet, appliance] of [
+  // Check the installation meshes against socket housings and individual cabinet parts.
+  for (const [fixture, appliance] of [
     ['sf_wcd_zolder_wp', 'sf_zolder_warmtepomp_boiler'],
     ['sf_wcd_zolder_wtw', 'sf_zolder_wtw_unit'],
     ['sf_wcd_zolder_wasmachine_wm', 'sf_zolder_wasmachine_aansluiting'],
+    ['sf_wcd_zolder_droger_e20', 'sf_zolder_wasmachine_aansluiting'],
+    ['sf_zolder_waskast', 'sf_zolder_wasmachine_aansluiting'],
   ]) {
-    const box = getCombinedBox(outlet);
+    const fixtureBoxes = house.meshRegistry
+      .filter(({ mesh }) => mesh.userData.id === fixture)
+      .map(({ mesh }) => new THREE.Box3().setFromObject(mesh));
     for (const { mesh } of house.meshRegistry) {
       if (mesh.userData.id !== appliance) continue;
-      if (!box.intersectsBox(new THREE.Box3().setFromObject(mesh))) continue;
+      const bounds = new THREE.Box3().setFromObject(mesh);
+      const candidates = fixtureBoxes.filter((box) => box.intersectsBox(bounds));
+      if (candidates.length === 0) continue;
       const pos = mesh.geometry.getAttribute('position');
       const index = mesh.geometry.index;
       const triangle = new THREE.Triangle();
@@ -2817,7 +2823,9 @@ checkRightXSlant('sf_knieschot_rear_right_x');
         triangle.a.applyMatrix4(mesh.matrixWorld);
         triangle.b.applyMatrix4(mesh.matrixWorld);
         triangle.c.applyMatrix4(mesh.matrixWorld);
-        if (box.intersectsTriangle(triangle)) throw new Error(`${appliance} intersects ${outlet}`);
+        if (candidates.some((box) => box.intersectsTriangle(triangle))) {
+          throw new Error(`${mesh.name || appliance} intersects ${fixture}`);
+        }
       }
     }
   }

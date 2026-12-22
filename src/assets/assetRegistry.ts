@@ -35,7 +35,7 @@ import { floorHeatingManifoldCoverPrefab } from './items/floorHeatingManifoldCov
 import { atticWtwUnitPrefab } from './items/atticWtwUnit';
 import { atticDryingRackPrefab } from './items/atticDryingRack';
 import { atticLaundryPrefab } from './items/atticLaundry';
-import { atticWashingConnectionPrefab } from './items/atticWashingConnection';
+import { atticWashingConnectionCenter, atticWashingConnectionPrefab } from './items/atticWashingConnection';
 import {
   solarInverterFroniusPrefab,
   pvConduitE14Prefab,
@@ -1411,7 +1411,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     },
     partOfFloor: true,
     provenance: 'assumed',
-    source: 'Ontwerp na oplevering: rechts achter de losse wasmand op een aparte groep',
+    source: 'Ontwerp na oplevering: opbouwgoot vanaf geschatte oorspronkelijke E20-positie naar de wasmand, op aparte groep',
   },
   {
     id: 'sf_wcd_zolder_wasmachine_wm',
@@ -1426,7 +1426,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     },
     partOfFloor: true,
     provenance: 'assumed',
-    source: 'Ontwerp na oplevering: rechts achter de losse wasmand op een aparte groep',
+    source: 'Ontwerp na oplevering: opbouwgoot vanaf het wm-punt op VK-06 naar de wasmand',
   },
 
   // ===========================================================================
@@ -1680,14 +1680,13 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
     id: 'sf_zolder_wasmachine_aansluiting',
     prefabId: 'attic_washing_connection',
-    label: 'Wasmachine-aansluiting Zolder (wm · Kraan met Beluchter & PVC Afvoer)',
+    label: 'Zolder · geschatte vloer- en wanddoorvoeren met opbouwtracés naar waskast',
     floor: 'second',
-    positionXZ: [3.54, -9.992],
-    dimensionsOverride: { height: cm(80, 'assumed', 'Kraan en afvoer onder het werkblad') },
+    positionXZ: atticWashingConnectionCenter,
     rotationDeg: 0,
     partOfFloor: true,
     provenance: 'assumed',
-    source: 'Ontwerp na oplevering: kraan en afvoer links achter de losse wasmand',
+    source: 'VK-06 geeft de wm-zone. Geschat: water en afvoer uit de vloer bij wm, elektra uit achtergevel; opbouw door vrije strook achter machines tot mandvak',
   },
   {
     id: 'sf_zolder_omvormer_fronius',

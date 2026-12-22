@@ -2,47 +2,43 @@ import * as THREE from 'three';
 import { AssetPrefabDefinition } from '../assetTypes';
 import { cm } from '../../model/units';
 
-/**
- * Attic Washing Machine Plumbing Connection (Wasmachinekraan + Afvoer met Sifon — `wm`)
- *
- * Modeled faithfully after the Ooms Wonen / HomeDNA reference photo
- * and Technische omschrijving §21.1 & §23:
- * - Surface-mounted vertical copper supply pipe with wall clips rising to a
- *   chrome-plated brass washing-machine tap (`wasmachinekraan met beluchter`)
- *   with a dark blue/charcoal triangular-lobed handwheel
- * - Surface-mounted matte-white Ø 40 mm PVC drain standpipe (~78 cm tall)
- *   with wall bracket clip and curved PVC U-trap siphon entering the floor
- *
- * Local coordinate convention (exact bounding box, Y = 0 on floor):
- * - X spans [-width/2, +width/2]  (24 cm)
- * - Y spans [0, height]           (116 cm)
- * - Z spans [-depth/2, +depth/2]  (12 cm; back flush on wall at -depth/2, front faces +Z)
- */
+// VK-06 locates wm left of the rear window. The actual penetrations are unmeasured.
+export const atticWashingConnectionCenter: [number, number] = [3.000, -9.992];
+
 export const atticWashingConnectionPrefab: AssetPrefabDefinition = {
   prefabId: 'attic_washing_connection',
-  defaultLabel: 'Wasmachine-aansluiting (Kraan met Beluchter & PVC Afvoer met Sifon)',
+  defaultLabel: 'Wasmachine en droger · geschatte doorvoeren en opbouwtracés',
   defaultDimensions: {
-    width: cm(
-      24,
-      'verified_drawing',
-      'Ooms HomeDNA referentiefoto & VK-06/55.3: koperen aanvoer + wasmachinekraan links naast PVC afvoer (24 cm)'
-    ),
-    depth: cm(
-      12,
-      'verified_drawing',
-      'Ooms HomeDNA referentiefoto: uitsteek kraan + beluchter & sifon vanaf wand (12 cm)'
-    ),
-    height: cm(
-      116,
-      'verified_drawing',
-      'Ooms HomeDNA referentiefoto & Technische omschrijving §21.1/§23: wasmachinekraan op ~112 cm boven vloer'
-    ),
+    width: cm(182, 'assumed', 'Van lasdoos op oorspronkelijke E20-positie tot kabelgoot achter wasmand'),
+    depth: cm(12, 'assumed', 'Uitsteek kraan en beluchter vanaf wand'),
+    height: cm(80, 'assumed', 'Kraan en afvoer onder het werkblad'),
   },
 
   build3D: ({ width, depth, height }) => {
     const group = new THREE.Group();
-    const backZ = -depth / 2; // -0.06 m (flush on wall)
-    const frontZ = depth / 2; // +0.06 m
+    const backZ = -depth / 2;
+    const frontZ = depth / 2;
+    const fromLeft = (offset: number) => -width / 2 + offset;
+    const elbowedPipe = (
+      name: string, coordinates: [number, number, number][], radius: number,
+      bend: number, material: THREE.MeshStandardMaterial,
+    ) => {
+      const points = coordinates.map(([x, y, z]) => new THREE.Vector3(fromLeft(x), y, backZ + z));
+      const path = new THREE.CurvePath<THREE.Vector3>();
+      let previous = points[0];
+      for (let i = 1; i < points.length - 1; i++) {
+        const corner = points[i];
+        const before = corner.clone().addScaledVector(points[i - 1].clone().sub(corner).normalize(), bend);
+        const after = corner.clone().addScaledVector(points[i + 1].clone().sub(corner).normalize(), bend);
+        path.add(new THREE.LineCurve3(previous, before));
+        path.add(new THREE.QuadraticBezierCurve3(before, corner, after));
+        previous = after;
+      }
+      path.add(new THREE.LineCurve3(previous, points[points.length - 1]));
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(path, 144, radius, 12, false), material);
+      mesh.name = name;
+      group.add(mesh);
+    };
 
     const copperMat = new THREE.MeshStandardMaterial({
       color: '#b87654', // Soft matte architectural copper
@@ -70,28 +66,13 @@ export const atticWashingConnectionPrefab: AssetPrefabDefinition = {
       metalness: 0.05,
     });
 
-    // =========================================================================
-    // 1. LEFT SIDE: COPPER COLD-WATER RISER + CHROME WASHING MACHINE TAP
-    // =========================================================================
-    const pipeX = -width / 2 + 0.042; // -0.078 m
-    const pipeZ = backZ + 0.018;
-    const tapY = height - 0.055; // ~1.105 m
-
-    // Vertical copper supply pipe (flush at Y = 0 up to wall elbow)
-    const copperRiser = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0075, 0.0075, tapY, 12),
-      copperMat
-    );
-    copperRiser.position.set(pipeX, tapY / 2, pipeZ);
-    group.add(copperRiser);
-
-    // Wall pipe clips along copper riser
-    for (const cy of [0.22, 0.58, 0.90]) {
-      if (cy >= tapY) continue;
-      const clip = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.014, 0.022), pvcCollarMat);
-      clip.position.set(pipeX, cy, backZ + 0.011);
-      group.add(clip);
-    }
+    // Cold water rises from the slab behind the washer, then follows the rear wall.
+    const pipeX = fromLeft(1.372);
+    const tapY = height - 0.055;
+    elbowedPipe('Koudwater · vloerdoorvoer naar kraan', [
+      [0.19, 0, 0.018], [0.19, 0.47, 0.018],
+      [1.372, 0.47, 0.018], [1.372, tapY, 0.018],
+    ], 0.0075, 0.025, copperMat);
 
     // Wall plate elbow (muurplaat) flush on wall
     const wallPlate = new THREE.Mesh(
@@ -137,74 +118,33 @@ export const atticWashingConnectionPrefab: AssetPrefabDefinition = {
     handwheel.position.set(pipeX, wheelY, frontZ - 0.024);
     group.add(handwheel);
 
-    // Tiny left edge bracket ensuring exact -width/2 bound
-    const leftStop = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.020, 0.010), pvcCollarMat);
-    leftStop.position.set(-width / 2 + 0.004, tapY, backZ + 0.005);
-    group.add(leftStop);
-
-    // =========================================================================
-    // 2. RIGHT SIDE: WHITE Ø 40 MM PVC DRAIN STANDPIPE + U-TRAP SIPHON
-    // =========================================================================
-    const pvcX = width / 2 - 0.046; // +0.074 m
-    const pvcZ = backZ + 0.036;
-    const pvcR = 0.020; // Ø 40 mm standard Dutch drain pipe
-    const standTopY = 0.80;
-    const siphonBotY = 0.14;
-
-    // Upper straight white PVC standpipe (Y = 0.24 .. 0.80 m)
-    const standH = standTopY - 0.24;
-    const standPipe = new THREE.Mesh(
-      new THREE.CylinderGeometry(pvcR, pvcR, standH, 16),
-      pvcWhiteMat
+    // Run the outlet downstream from the trap with fall toward the slab connection.
+    const drainZ = 0.039;
+    elbowedPipe('PVC · standpijp en sifon naar vloerdoorvoer', [
+      [0.35, 0, drainZ], [0.35, 0.171, drainZ], [1.32, 0.195, drainZ],
+      [1.37, 0.23, drainZ], [1.37, 0.30, drainZ],
+      [1.435, 0.30, drainZ], [1.435, 0.166, drainZ],
+      [1.524, 0.166, drainZ], [1.524, 0.80, drainZ],
+    ], 0.020, 0.024, pvcWhiteMat);
+    const drainCollar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.024, 0.022, 0.022, 16, 1, true), pvcCollarMat,
     );
-    standPipe.position.set(pvcX, 0.24 + standH / 2, pvcZ);
-    group.add(standPipe);
+    drainCollar.position.set(fromLeft(1.524), 0.789, backZ + drainZ);
+    group.add(drainCollar);
 
-    // Slight top flare collar on open drain mouth
-    const topFlare = new THREE.Mesh(
-      new THREE.CylinderGeometry(pvcR + 0.004, pvcR + 0.002, 0.022, 16),
-      pvcWhiteMat
-    );
-    topFlare.position.set(pvcX, standTopY - 0.011, pvcZ);
-    group.add(topFlare);
-
-    // White wall clamp bracket holding the PVC standpipe (matching HomeDNA Photo 3)
-    const pvcClampY = 0.62;
-    const clampRing = new THREE.Mesh(
-      new THREE.CylinderGeometry(pvcR + 0.005, pvcR + 0.005, 0.022, 16),
-      pvcWhiteMat
-    );
-    clampRing.position.set(pvcX, pvcClampY, pvcZ);
-    group.add(clampRing);
-    const clampStem = new THREE.Mesh(
-      new THREE.BoxGeometry(0.028, 0.022, pvcZ - backZ),
-      pvcWhiteMat
-    );
-    clampStem.position.set(pvcX, pvcClampY, backZ + (pvcZ - backZ) / 2);
-    group.add(clampStem);
-
-    // Curved S/U-trap siphon at bottom (protruding gently to +X = +width/2)
-    const siphonCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(pvcX, 0.24, pvcZ),
-      new THREE.Vector3(pvcX, siphonBotY, pvcZ),
-      new THREE.Vector3(width / 2 - pvcR, siphonBotY - 0.012, pvcZ + 0.014),
-      new THREE.Vector3(width / 2 - pvcR, 0.21, pvcZ + 0.014),
-      new THREE.Vector3(pvcX + 0.012, 0.21, pvcZ - 0.006),
-      new THREE.Vector3(pvcX + 0.012, 0.001, pvcZ - 0.006),
-    ]);
-    const siphonMesh = new THREE.Mesh(
-      new THREE.TubeGeometry(siphonCurve, 24, pvcR, 14, false),
-      pvcWhiteMat
-    );
-    group.add(siphonMesh);
-
-    // Grey floor entry sleeve flush at Y = 0.000
-    const floorStub = new THREE.Mesh(
-      new THREE.CylinderGeometry(pvcR + 0.004, pvcR + 0.005, 0.044, 16),
-      pvcCollarMat
-    );
-    floorStub.position.set(pvcX + 0.012, 0.022, pvcZ - 0.006);
-    group.add(floorStub);
+    // Independent wall feeds, brought forward into surface boxes on the original positions.
+    const wallBox = (name: string, x: number, y: number, w: number, h: number, d: number) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), pvcCollarMat);
+      mesh.name = name;
+      mesh.position.set(fromLeft(x), y, backZ + d / 2);
+      group.add(mesh);
+    };
+    wallBox('E20 · geschatte uittrede achtergevel', 0.040, 0.30, 0.08, 0.08, 0.03);
+    wallBox('Wasmachine · geschatte uittrede achtergevel', 0.240, 0.30, 0.08, 0.08, 0.03);
+    wallBox('Wasmachine · horizontale kabelgoot', 0.964, 0.30, 1.368, 0.02, 0.018);
+    wallBox('E20 · kabelgoot vanaf lasdoos', 0.040, 0.375, 0.02, 0.07, 0.018);
+    wallBox('E20 · horizontale kabelgoot', 0.925, 0.410, 1.79, 0.02, 0.018);
+    wallBox('E20 · kabelgoot naar stopcontact', 1.810, 0.376, 0.02, 0.068, 0.018);
 
     return group;
   },
