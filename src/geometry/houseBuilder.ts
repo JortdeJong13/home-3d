@@ -5301,6 +5301,7 @@ function buildPlacedAssets(
       width,
       depth,
       height,
+      hoverTurnDeg: placed.hoverTurnDeg,
       getMat,
       registerInteractiveDoor: doorManager
         ? (reg) => {

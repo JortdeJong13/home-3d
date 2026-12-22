@@ -32,6 +32,7 @@ export interface AssetBuilderContext {
   width: number;
   depth: number;
   height: number;
+  hoverTurnDeg?: number;
   /** Retrieve a shared scene material by semantic MaterialId (or create a custom diorama material) */
   getMat: (id: MaterialId) => THREE.MeshStandardMaterial;
   /**
@@ -74,6 +75,8 @@ export interface PlacedAssetSpec {
   elevationOffsetY?: number;
   /** Rotation around the vertical Y axis in degrees (counter-clockwise from +Z) */
   rotationDeg?: number;
+  /** Signed turn around Y while the asset is hovered. */
+  hoverTurnDeg?: number;
   /** Optional instance-specific dimension overrides */
   dimensionsOverride?: Partial<AssetDimensions>;
   /**
