@@ -123,46 +123,28 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
       } else disc(0.563,0.082,0.72,0.048,0.005,cream,machine);
     }
 
-    // The lift-out section rests on both washer cheeks and ends before the sill.
+    // One removable top, relieved at the rear only for the projecting sill.
     const worktop = new THREE.Shape();
-    worktop.moveTo(0,-0.18);
-    worktop.lineTo(0.67,-0.18);
-    worktop.lineTo(0.67,0);
+    worktop.moveTo(0,0);
     for (const [x,z] of [[0.70,0],[0.70,0.035],[1.13,0.035],[1.13,0],[2.24,0],[2.24,0.76],[0,0.76]]) {
       worktop.lineTo(x,-z);
     }
     worktop.closePath();
-    mesh(unit,new THREE.ExtrudeGeometry(worktop,{depth:0.03,bevelEnabled:false}),
+    const removableTop = new THREE.Group();
+    removableTop.name = 'Demontabel vouwblad met stopcontact';
+    unit.add(removableTop);
+    mesh(removableTop,new THREE.ExtrudeGeometry(worktop,{depth:0.03,bevelEnabled:false}),
       oak,0,0.87,0).rotation.x = -Math.PI/2;
 
-    // Leave a finger notch at the wall and a 2 mm seam along the fixed top.
-    const lid = new THREE.Group();
-    unit.add(lid);
-    const outline = new THREE.Shape();
-    outline.moveTo(0,0);
-    outline.lineTo(0.304,0);
-    outline.absarc(0.334,0,0.030,Math.PI,2*Math.PI,false);
-    outline.lineTo(0.668,0);
-    outline.lineTo(0.668,-0.178);
-    outline.lineTo(0,-0.178);
-    outline.closePath();
-    const panelMesh = mesh(lid,new THREE.ExtrudeGeometry(outline,{depth:0.03,bevelEnabled:false}),
-      oak,0,0.87,0);
-    panelMesh.rotation.x = -Math.PI/2;
-    const target = box(unit,triggerMat,0.334,0.885,0.089,0.668,0.03,0.178);
-    target.userData.isInteractiveTrigger = true;
-    registerInteractiveDoor?.({
-      subId: 'serviceluik', clickOnly: true, triggerMeshes: [target,panelMesh],
-      slides: [{
-        group: lid, axis: 'z', closedPos: 0, currentPos: 0, openPos: 0.32,
-        onUpdate: (_, t) => {
-          // Lift clear first, then set the loose piece down on the fixed worktop.
-          lid.position.z = THREE.MathUtils.smoothstep(t,0.22,0.82) * 0.32;
-          lid.position.y = 0.065 * THREE.MathUtils.smoothstep(t,0,0.22)
-            - 0.035 * THREE.MathUtils.smoothstep(t,0.82,1);
-        },
-      }],
-    });
+    // Low-profile brackets screwed from below, clear of the appliance tops.
+    for (const [edge, direction] of [[0.02,1],[0.65,-1],[1.30,-1],[1.32,1],[1.91,-1]]) {
+      for (const z of [0.20,0.64]) {
+        box(unit,steel,edge + direction * 0.001,0.862,z,0.002,0.016,0.03);
+        box(unit,steel,edge + direction * 0.012,0.869,z,0.024,0.002,0.03);
+        mesh(unit,new THREE.CylinderGeometry(0.004,0.004,0.002,12),
+          steel,edge + direction * 0.016,0.867,z);
+      }
+    }
 
     box(unit,oak,1.78,0.045,0.37,0.92,0.09,0.6);
     box(unit,oak,1.78,0.1,0.4,0.92,0.02,0.64);
@@ -221,11 +203,14 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
     }
 
     // Route the white countertop socket lead behind the drawers to E32.
-    mesh(unit,new THREE.CylinderGeometry(0.055,0.055,0.005,48),white,2.08,0.902,0.115);
-    mesh(unit,new THREE.CylinderGeometry(0.048,0.048,0.002,48),white,2.08,0.905,0.115);
-    box(unit,cream,2.08,0.906,0.147,0.032,0.002,0.006);
+    mesh(removableTop,new THREE.CylinderGeometry(0.055,0.055,0.005,48),white,2.08,0.902,0.115);
+    mesh(removableTop,new THREE.CylinderGeometry(0.048,0.048,0.002,48),white,2.08,0.905,0.115);
+    box(removableTop,cream,2.08,0.906,0.147,0.032,0.002,0.006);
+    // Disconnect behind the top drawer before lifting the worktop.
+    box(removableTop,graphite,2.08,0.852,0.115,0.036,0.036,0.024,0.003);
+    box(unit,graphite,2.08,0.817,0.115,0.032,0.034,0.022,0.003);
     const lead = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(2.08,0.87,0.115), new THREE.Vector3(2.08,0.69,0.047),
+      new THREE.Vector3(2.08,0.80,0.115), new THREE.Vector3(2.08,0.69,0.047),
       new THREE.Vector3(2.34,0.48,0.04), new THREE.Vector3(2.34,0.39,0.046),
       new THREE.Vector3(2.34,0.337,0.044),
     ]);
