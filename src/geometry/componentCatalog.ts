@@ -2227,7 +2227,7 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   // A board is a box with two plumb end cuts. Moving the four corners at
   // each end also handles mitres and the sloped ends of vertical spindles.
   type End = { a: XZ; b: XZ; bottom: number; top: number };
-  const board = (name: string, start: End, end: End) => {
+  const board = (name: string, start: End, end: End, material = whiteTreadMat) => {
     const geo = new THREE.BoxGeometry();
     const pos = geo.getAttribute('position');
     for (let i = 0; i < pos.count; i++) {
@@ -2236,7 +2236,7 @@ export function instantiateWhiteDoubleTurnStaircase3D(
       pos.setXYZ(i, x, pos.getY(i) < 0 ? face.bottom : face.top, z);
     }
     geo.computeVertexNormals();
-    return addPart(name, geo);
+    return addPart(name, geo, material);
   };
 
   // Outside stringers share the tread edges. The 45° return and square
@@ -2342,6 +2342,9 @@ export function instantiateWhiteDoubleTurnStaircase3D(
     // The last two treads project into the hall beyond the full-height post.
     const thickness = 0.020;
     const z = pivotZ - 0.015;
+    const leafRecess = 0.006;
+    const stopZ = z + leafRecess + thickness + 0.002;
+    const stopMaterial = new THREE.MeshStandardMaterial({ color: '#b2ada5', roughness: 0.92 });
     const makePull = cupboardPullFactory(whiteTreadMat);
 
     const door = (name: string, label: string, x0: number, x1: number,
@@ -2365,6 +2368,21 @@ export function instantiateWhiteDoubleTurnStaircase3D(
       const width = rightEdge - leftEdge;
       const height = headAt(leftEdge) - baseY - 0.014;
       const rightHeight = headAt(rightEdge) - baseY - 0.014;
+      // Recessed stops give the narrow head and side gaps a shaded backing.
+      const stop = (x: number, bottom: number, top: number): End => ({
+        a: [x, stopZ], b: [x, stopZ + 0.006], bottom, top,
+      });
+      board(name + '_head_stop',
+        stop(x0, headAt(x0) - 0.009, headAt(x0)),
+        stop(rightEdge + 0.004, headAt(rightEdge + 0.004) - 0.009, headAt(rightEdge + 0.004)),
+        stopMaterial);
+      for (const [outer, inner] of [[x0, leftEdge + 0.004], [rightEdge + 0.004, rightEdge - 0.004]]) {
+        const [start, end] = outer < inner ? [outer, inner] : [inner, outer];
+        board(name + '_side_stop',
+          stop(start, baseY + 0.010, headAt(start) - 0.009),
+          stop(end, baseY + 0.010, headAt(end) - 0.009),
+          stopMaterial);
+      }
       const profile = new THREE.Shape();
       profile.moveTo(-width / 2, 0);
       profile.lineTo(width / 2, 0);
@@ -2376,7 +2394,7 @@ export function instantiateWhiteDoubleTurnStaircase3D(
         : `${Math.round(height * 1000)}–${Math.round(rightHeight * 1000)}`;
       const sign = hingeRight ? -1 : 1;
       const pivot = new THREE.Group();
-      pivot.position.set(hingeRight ? rightEdge : leftEdge, baseY + 0.010, z);
+      pivot.position.set(hingeRight ? rightEdge : leftEdge, baseY + 0.010, z + leafRecess);
       stairGroup.add(pivot);
       const leaf = new THREE.Mesh(geometry, whiteTreadMat);
       leaf.name = name;
