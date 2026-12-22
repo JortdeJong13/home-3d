@@ -101,11 +101,12 @@ export interface MaterialStyleDef {
  * every matching element across the house and isolated 3D assets:
  * - SHARED_TERRACOTTA_BRICK: Front entrance arch + all exterior window/door brick surrounds & rollagen.
  *   Uses per-brick multi-tone Dutch "Brons" & warm beige mortar vertex colors (`accentBrickPalette.ts`),
- *   so colorDay is neutral white (#ffffff) and colorNight dims the masonry harmoniously.
+ *   with a neutral daylight tint shared by the sand and terracotta masonry.
  * - door_exterior_sage: Front door + Berging garage door + 1st-floor French balcony railings
  */
+const masonryDayTint = '#f6f6f6';
 const SHARED_TERRACOTTA_BRICK = {
-  colorDay: '#ffffff',
+  colorDay: masonryDayTint,
   colorNight: '#786e67',
   roughness: 0.91,
   metalness: 0.0,
@@ -120,10 +121,9 @@ const exteriorSage = { colorDay: '#8ab393', colorNight: '#49614e' };
  */
 export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
   // Owned House Exterior (Warm sand-ochre brick & soft plaster)
-  // Note: exterior_brick_main uses a procedural running-bond DataTexture map,
-  // so colorDay is neutral white (#ffffff) and colorNight dims the texture.
+  // Note: exterior_brick_main uses a procedural running-bond DataTexture map.
   exterior_brick_main: {
-    colorDay: '#ffffff',
+    colorDay: masonryDayTint,
     colorNight: '#706a61',
     roughness: 0.92,
     metalness: 0.0,
@@ -138,7 +138,7 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     ...SHARED_TERRACOTTA_BRICK,
   },
   exterior_arch_brick_infill: {
-    colorDay: '#ebe4de',
+    colorDay: '#e3dcd6',
     colorNight: '#6b625b',
     roughness: SHARED_TERRACOTTA_BRICK.roughness,
     metalness: SHARED_TERRACOTTA_BRICK.metalness,
