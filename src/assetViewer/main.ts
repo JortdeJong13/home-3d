@@ -1,3 +1,4 @@
+import { getAccentBrickMap } from '../model/brickTexture';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { ASSET_PREFABS, PLACED_ASSETS } from '../assets/assetRegistry';
@@ -43,15 +44,13 @@ const getMat = (id: MaterialId) => {
   let mat = matCache.get(id);
   if (!mat) {
     const def = MATERIAL_PALETTE[id];
+    const accentBrick = id === 'window_trim_terracotta' || id === 'exterior_arch_brick' || id === 'exterior_arch_brick_infill';
     mat = new THREE.MeshStandardMaterial({
       color: def.colorDay, roughness: def.roughness, metalness: def.metalness,
       transparent: def.transparent ?? false, opacity: def.opacity ?? 1,
       depthWrite: def.depthWrite ?? !(def.transparent ?? false),
-      vertexColors:
-        id === 'roof_tile_ceramic' ||
-        id === 'window_trim_terracotta' ||
-        id === 'exterior_arch_brick' ||
-        id === 'exterior_arch_brick_infill',
+      vertexColors: id === 'roof_tile_ceramic' || accentBrick,
+      map: accentBrick ? getAccentBrickMap() : null,
     });
     mat.name = id;
     matCache.set(id, mat);

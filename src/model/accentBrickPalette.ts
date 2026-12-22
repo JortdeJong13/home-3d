@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // Warm, matte Brons masonry (§25). Keep the low contrast of the reference render.
-export const ACCENT_BRICK_MORTAR_HEX = '#a57861';
+export const ACCENT_BRICK_MORTAR_HEX = '#b18170';
 
 interface AccentBrickTone {
   hex: string;
@@ -10,11 +10,11 @@ interface AccentBrickTone {
 }
 
 const ACCENT_BRICK_TONES: readonly AccentBrickTone[] = [
-  { hex: '#a5755b', weight: 25 },
-  { hex: '#a37359', weight: 38 },
-  { hex: '#a17157', weight: 22 },
-  { hex: '#9c6c54', weight: 10, isDarkAccent: true },
-  { hex: '#986950', weight: 5, isDarkAccent: true },
+  { hex: '#b97a63', weight: 25 },
+  { hex: '#b77761', weight: 38 },
+  { hex: '#b37461', weight: 22 },
+  { hex: '#ae7362', weight: 10, isDarkAccent: true },
+  { hex: '#aa7261', weight: 5, isDarkAccent: true },
 ];
 
 /** Deterministic FNV-1a string hash for stable per-opening brick seeds. */
@@ -55,7 +55,7 @@ export function pickAccentBrickColor(
 
   const rTone = hashInt(seed, brickIndex, 17) * totalWeight;
   let acc = 0;
-  let chosenSlot = 1; // default to core #a37359
+  let chosenSlot = 1; // default to core #b77761
   for (let i = 0; i < ACCENT_BRICK_TONES.length; i++) {
     if (prevWasDark && ACCENT_BRICK_TONES[i].isDarkAccent) continue;
     acc += ACCENT_BRICK_TONES[i].weight;
@@ -87,6 +87,7 @@ export function applyAccentBrickVertexColors(
 ): THREE.BufferGeometry {
   const posAttr = geo.getAttribute('position');
   const normAttr = geo.getAttribute('normal');
+  const uv = geo.getAttribute('uv');
   const count = posAttr.count;
   const colors = new Float32Array(count * 3);
 
@@ -96,6 +97,13 @@ export function applyAccentBrickVertexColors(
       const nx = normAttr.getX(i);
       const ny = normAttr.getY(i);
       const nz = normAttr.getZ(i);
+      // Project in opening-local metres after placing each brick. The
+      // arch and soldier courses then share the same 40 cm texture scale.
+      if (uv) {
+        const u = Math.abs(nx) > Math.max(Math.abs(ny), Math.abs(nz)) ? posAttr.getZ(i) : posAttr.getX(i);
+        const v = Math.abs(ny) >= Math.abs(nx) && Math.abs(ny) > Math.abs(nz) ? posAttr.getZ(i) : posAttr.getY(i);
+        uv.setXY(i, u / 0.4, v / 0.4);
+      }
       if (isMortar) {
         if (nz > 0.5) shade = 0.97;
         else if (ny > 0.5) shade = 0.98;

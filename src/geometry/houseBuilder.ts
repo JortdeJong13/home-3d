@@ -12,7 +12,7 @@ import {
 } from '../model/houseData';
 import { MaterialId, MATERIAL_PALETTE } from '../model/materials';
 import { MATERIAL_SURFACE_WEATHER } from '../model/seasons';
-import { getExteriorBrickTextures, applyWorldBrickUVs } from '../model/brickTexture';
+import { getAccentBrickMap, getExteriorBrickTextures, applyWorldBrickUVs } from '../model/brickTexture';
 import { getGroundFloorTileTextures, applyWorldFloorTileUVs } from '../model/floorTileTexture';
 import { getDrivewayPaverTextures } from '../model/drivewayPaverTexture';
 import { getFlatRoofBitumenTextures, getRoofGravelTextures } from '../model/flatRoofBitumenTexture';
@@ -349,12 +349,13 @@ export function buildHouseScene(): HouseSceneGroups {
             map: solarCellTexture,
           }
         : {}),
-      ...(id === 'roof_tile_ceramic' ||
-      id === 'window_trim_terracotta' ||
+      ...(id === 'roof_tile_ceramic' ? { vertexColors: true } : {}),
+      ...(id === 'window_trim_terracotta' ||
       id === 'exterior_arch_brick' ||
       id === 'exterior_arch_brick_infill'
         ? {
             vertexColors: true,
+            map: getAccentBrickMap(),
           }
         : {}),
     });
