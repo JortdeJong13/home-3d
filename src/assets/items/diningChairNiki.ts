@@ -402,7 +402,7 @@ export const diningChairNikiPrefab: AssetPrefabDefinition = {
     depth: cm(54, 'user_supplied', 'Xenos Eetkamerstoel Niki (623478) diepte 54 cm'),
     height: cm(78, 'user_supplied', 'Xenos Eetkamerstoel Niki (623478) hoogte 78 cm'),
   },
-  build3D: ({ width, depth, height }) => {
+  build3D: ({ width, depth, height, registerInteractiveDoor }) => {
     const group = new THREE.Group();
     const { fabricMap, woodMap } = getNikiTextures();
 
@@ -544,6 +544,36 @@ export const diningChairNikiPrefab: AssetPrefabDefinition = {
       group.position.y -= bb.min.y;
     }
 
-    return group;
+    if (!registerInteractiveDoor) return group;
+
+    const root = new THREE.Group();
+    const pullBack = 0.15;
+    // Cover both positions so the chair does not slide out from under the pointer.
+    const trigger = new THREE.Mesh(
+      new THREE.BoxGeometry(width, height, depth + pullBack),
+      new THREE.MeshBasicMaterial(),
+    );
+    trigger.position.set(0, height / 2, -pullBack / 2);
+    trigger.visible = false;
+    trigger.userData.isInteractiveTrigger = true;
+    root.add(group, trigger);
+
+    registerInteractiveDoor({
+      hoverOnly: true,
+      triggerMeshes: [trigger],
+      slides: [{
+        group,
+        axis: 'z',
+        closedPos: 0,
+        openPos: -pullBack,
+        currentPos: 0,
+        onUpdate: (z, t) => {
+          group.position.z = z;
+          group.position.x = 0.03 * t * t;
+          group.rotation.y = -THREE.MathUtils.degToRad(5) * t;
+        },
+      }],
+    });
+    return root;
   },
 };

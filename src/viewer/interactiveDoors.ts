@@ -26,6 +26,7 @@ export interface InteractiveDoorSlide {
 
 export interface InteractiveDoor {
   clickOnly?: boolean;
+  hoverOnly?: boolean;
   blockedBy?: InteractiveDoor;
   id: string;
   label: string;
@@ -123,7 +124,7 @@ export class InteractiveDoorManager {
    */
   public handleClick(raycaster: THREE.Raycaster): InteractiveDoor | null {
     const hitDoor = this.findHitDoor(raycaster);
-    if (hitDoor) {
+    if (hitDoor && !hitDoor.hoverOnly) {
       hitDoor.isPinned = !hitDoor.isPinned;
       return hitDoor;
     }

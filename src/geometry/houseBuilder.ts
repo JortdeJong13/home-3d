@@ -5311,6 +5311,7 @@ function buildPlacedAssets(
               pivots: reg.pivots ?? [],
               slides: reg.slides,
               clickOnly: reg.clickOnly,
+              hoverOnly: reg.hoverOnly,
               triggerMeshes: reg.triggerMeshes,
               isHovered: false,
               isPinned: false,
