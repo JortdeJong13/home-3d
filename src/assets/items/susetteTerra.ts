@@ -38,7 +38,7 @@ function curtainWeave() {
 export function susetteTerra(
   prefabId = 'susette_terra',
   fabricType: 'standard' | 'sheer' | 'blackout' = 'standard',
-  rightClearance?: { height: number; depth: number },
+  rightClearance?: { height: number; depth: number; endZone?: [fullDepthThrough: number, fadeOutThrough: number] },
 ): AssetPrefabDefinition {
   const sheer = fabricType === 'sheer';
   const blackout = fabricType === 'blackout';
@@ -81,7 +81,7 @@ export function susetteTerra(
       const stackRatio = .22;
       const springFrequency = blackout ? 6.5 : sheer ? 9 : 7.5;
       const dampingRatio = blackout ? .72 : sheer ? .49 : .60;
-      const swayDistance = .24;
+      const swayDistance = blackout ? .14 : .24;
       const decayRate = springFrequency * dampingRatio;
       const oscillationRate = springFrequency * Math.sqrt(1 - dampingRatio ** 2);
       let headingTravel = 0;
@@ -124,17 +124,22 @@ export function susetteTerra(
           // Overlap the lined panels by 3 cm, guiding the leading edges past each other.
           const overlap = blackout ? THREE.MathUtils.smoothstep(u, .92, .96) : 0;
           const x = -side * (span * u + .015 * overlap);
+          const flare = .055 * free + .012 * Math.sin(Math.PI * fall) * Math.sin(seed + fall * 4);
+          const stackedX = x - side * u * flare / stackRatio;
           // Ease the lower right folds behind nearby furniture, retaining the wall gap.
           let z = railZ - projection;
           if (side === 1 && rightClearance) {
             const contact = 1 - THREE.MathUtils.smoothstep(y, rightClearance.height, rightClearance.height + .45);
             const tuck = (offset: number) => {
-              const weight = contact * THREE.MathUtils.smoothstep(offset, .04, .30);
+              const alongRail = rightClearance.endZone
+                ? 1 - THREE.MathUtils.smoothstep(offset, ...rightClearance.endZone)
+                : THREE.MathUtils.smoothstep(offset, .04, .30);
+              const weight = contact * alongRail;
               const compressed = wallZ - .04 - (projection + .07) * (rightClearance.depth - .04) / .14;
               return THREE.MathUtils.lerp(railZ - projection, compressed, weight);
             };
             z = tuck(span + x);
-            stacked.setZ(i, tuck(span + x * stackRatio));
+            stacked.setZ(i, tuck(span + stackedX * stackRatio));
           } else {
             stacked.setZ(i, z);
           }
@@ -154,8 +159,7 @@ export function susetteTerra(
           );
 
           // Gathered panels fan out at the hem. Remove the flare as the edges meet.
-          const flare = .055 * free + .012 * Math.sin(Math.PI * fall) * Math.sin(seed + fall * 4);
-          stacked.setXY(i, x - side * u * flare / stackRatio, y);
+          stacked.setXY(i, stackedX, y);
           uv.setXY(i, u * width / 2 / .32, (height - down) / .32);
         }
         cloth.morphAttributes.position = [stacked, sway];

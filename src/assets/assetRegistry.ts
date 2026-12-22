@@ -99,7 +99,10 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   susette_terra: susetteTerra(),
   terra_inbetween: susetteTerra('terra_inbetween', 'sheer'),
   susette_terra_bedside: susetteTerra('susette_terra_bedside', 'blackout', { height: .50, depth: .15 }),
-  susette_terra_chair: susetteTerra('susette_terra_chair', 'blackout', { height: .80, depth: .095 }),
+  // The Léa chair backs up to the rail end nearest the front corner.
+  susette_terra_chair: susetteTerra('susette_terra_chair', 'blackout', {
+    height: .71, depth: .095, endZone: [.42, .64],
+  }),
   front_entrance_portal: frontDoorArchPrefab,
   standard_interior_door: standardInteriorDoorPrefab,
   heat_pump_outdoor: heatPumpOutdoorPrefab,
