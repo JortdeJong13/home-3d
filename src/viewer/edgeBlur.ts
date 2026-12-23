@@ -7,7 +7,7 @@ import * as THREE from 'three';
  * The scene is rendered into an off-screen target (colour + depth). A full-screen pass then
  * reconstructs each pixel's world position from the depth buffer, measures how far it lies
  * outside the owned plot, then progressively blurs it and fades it into the sky.
- * The right-hand gradient stretches across the full width of the neighbouring house.
+ * The right-hand blur starts at the plot boundary and the fade starts at the neighbour's outer wall.
  */
 
 const PLOT = {
@@ -23,7 +23,6 @@ export const EDGE_BLUR_FULL = 4.0; // metres beyond the plot where blur is at it
 export const EDGE_FADE_START = 0.0; // metres beyond the plot where the fade-out begins
 
 const RIGHT_EDGE_DISTANCE_SCALE = 4.18 / (NEIGHBOUR_CONTEXT.maxX - PLOT.rightX);
-const RIGHT_GROUND_FADE_WIDTH = 1.80;
 
 export class EdgeBlurPass {
   public enabled = true;
@@ -77,12 +76,7 @@ export class EdgeBlurPass {
         uMaxBlurPx: { value: 14 },
         uPlot: { value: new THREE.Vector4(PLOT.rearZ, PLOT.frontZ, PLOT.rightX, RIGHT_EDGE_DISTANCE_SCALE) },
         uPlotLeft: { value: new THREE.Vector2(PLOT.rearLeftX, PLOT.frontLeftX) },
-        uRightGroundFade: {
-          value: new THREE.Vector2(
-            NEIGHBOUR_CONTEXT.groundEdgeX - RIGHT_GROUND_FADE_WIDTH,
-            EDGE_BLUR_FULL / RIGHT_GROUND_FADE_WIDTH
-          ),
-        },
+        uRightFadeStartX: { value: NEIGHBOUR_CONTEXT.maxX },
         uRanges: { value: new THREE.Vector3(EDGE_BLUR_START, EDGE_BLUR_FULL, EDGE_FADE_START) },
       },
       vertexShader: /* glsl */ `
@@ -102,7 +96,7 @@ export class EdgeBlurPass {
         uniform float uMaxBlurPx;
         uniform vec4 uPlot;       // rearZ, frontZ, rightX, rightDistanceScale
         uniform vec2 uPlotLeft;   // rearLeftX, frontLeftX
-        uniform vec2 uRightGroundFade; // fade start X, distance scale
+        uniform float uRightFadeStartX;
         uniform vec3 uRanges;     // blurStart, blurFull, fadeStart
         varying vec2 vUv;
 
@@ -113,10 +107,6 @@ export class EdgeBlurPass {
           vec2 dMax = vec2(rightDistance, p.y - uPlot.y);
           vec2 d = max(max(dMin, dMax), vec2(0.0));
           return length(d);
-        }
-
-        float rightGroundFade(float x) {
-          return (x - uRightGroundFade.x) * uRightGroundFade.y;
         }
 
         float sampleMinDepth(vec2 uv) {
@@ -150,9 +140,9 @@ export class EdgeBlurPass {
             vec3 world = (uCamWorld * view).xyz;
             float rightBlur = (world.x - uPlot.z) * uPlot.w;
             blurDist = outsideDistance(world.xz, rightBlur);
-            // The context plinth top is at -0.04 m. Keep the house and hedges above it opaque on the right.
-            rightForeground = step(uPlot.z, world.x) * smoothstep(-0.035, -0.005, world.y);
-            fadeDist = outsideDistance(world.xz, mix(rightGroundFade(world.x), 0.0, rightForeground));
+            // Paving and kerbs rise to +0.03 m. Only details above them keep sharp alpha coverage.
+            rightForeground = step(uPlot.z, world.x) * smoothstep(0.035, 0.12, world.y);
+            fadeDist = outsideDistance(world.xz, world.x - uRightFadeStartX);
           } else {
             // Silhouette edge where MSAA resolved depth to clear depth (1.0).
             // Reconstruct the world ray and find where it hits the ground plinth level (Y = -0.15).
@@ -163,7 +153,7 @@ export class EdgeBlurPass {
             float tG = abs(rayDir.y) > 0.0001 ? (-0.15 - rayOrigin.y) / rayDir.y : 0.0;
             vec3 hitPos = rayOrigin + rayDir * tG;
             blurDist = outsideDistance(hitPos.xz, (hitPos.x - uPlot.z) * uPlot.w);
-            fadeDist = outsideDistance(hitPos.xz, rightGroundFade(hitPos.x));
+            fadeDist = outsideDistance(hitPos.xz, hitPos.x - uRightFadeStartX);
           }
 
           float blurAmt = smoothstep(uRanges.x, uRanges.y, blurDist);

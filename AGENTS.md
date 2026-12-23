@@ -6,7 +6,7 @@ This file is the canonical context & operating manual for AI agents working in `
 
 ## 1. Project Overview & Build Target
 - **Subject**: Interactive, dimensionally accurate 3D architectural diorama visualiser for **Bouwnummer 55** (*Wonen aan de Hulk, Scharwoude* — two-under-one-roof house with attached *Berging* and `2.40 m` rear extension `B11a`).
-- **Attached Context**: Neighbour 56 shows the full width of the main dwelling and B11b in neutral grey. The neighbour's berging is omitted. The context ground extends 1.00 m past the neighbour's outer wall, with a 4.18 m margin on the other sides. The right edge fades the ground while preserving opacity on the house and hedge. See `NEIGHBOUR_CONTEXT` in `houseData.ts` and `CONTEXT_MARGIN` in `houseBuilder.ts`.
+- **Attached Context**: Neighbour 56 shows the full width of the main dwelling and B11b in neutral grey. The neighbour's berging is omitted. The context ground extends 4.18 m past the neighbour's outer wall, matching the margin on the other sides. The right-hand blur builds from the plot boundary and the fade starts at the neighbour's outer wall. See `NEIGHBOUR_CONTEXT` in `houseData.ts` and `CONTEXT_MARGIN` in `houseBuilder.ts`.
 - **Standalone Build Output**: Compiles via Vite + `vite-plugin-singlefile` into a self-contained, offline-ready HTML file at `/Users/jortdejong/GitHub/home-3d/house-visualiser.html` (and `dist/index.html`).
 - **Always Verify & Build + Commit Checkpoints**:
   After any code change, always run:

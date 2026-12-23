@@ -394,8 +394,15 @@ scene.updateMatrixWorld(true);
 const rightFenceBounds = new THREE.Box3().setFromObject(rightFence);
 const contextGround = house.meshRegistry.find(entry => entry.mesh.userData.id === 'plot_plinth_neighbour')!.mesh;
 const contextBounds = new THREE.Box3().setFromObject(contextGround);
-assertClose(contextBounds.max.x - neighbourGroundRear.start[0], 1.00, 0.001,
-  'The light context base extends 1.00 m beyond the outside wall of bnr. 56');
+const ownedPlinth = house.meshRegistry.find(entry => entry.mesh.userData.id === 'plot_plinth_owned')!.mesh;
+const leftContextMargin = new THREE.Box3().setFromObject(ownedPlinth).min.x - contextBounds.min.x;
+assertClose(contextBounds.max.x - neighbourGroundRear.start[0], leftContextMargin, 0.001,
+  'The light base beside bnr. 56 has the same margin as the opposite side');
+for (const id of ['ctx_pavement', 'ctx_kerb']) {
+  const edge = house.meshRegistry.find(entry => entry.mesh.userData.id === id)!.mesh;
+  assertClose(new THREE.Box3().setFromObject(edge).max.x, contextBounds.max.x, 0.001,
+    `${id} ends at the right edge of the context base`);
+}
 assertClose(rightFenceBounds.min.x, new THREE.Box3().setFromObject(neighbourSideWall).min.x,
   0.001, 'Garden-side fence posts align with the neighbour wall');
 assertClose(rightFenceBounds.max.z, new THREE.Box3().setFromObject(neighbourRearWall).min.z,

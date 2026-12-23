@@ -1076,7 +1076,7 @@ function buildPlotAndEnvironment(
 
   // Surrounding context ground in neutral grey: a ring around the owned plot.
   const CONTEXT_MARGIN = 4.18;
-  const ctxRightX = NEIGHBOUR_CONTEXT.groundEdgeX;
+  const ctxRightX = NEIGHBOUR_CONTEXT.maxX + CONTEXT_MARGIN;
   const ctx = new THREE.Shape();
   // Outer boundary is a true rectangle (90 degree corners), even though the owned plot is a trapezoid.
   const outerLeftX = Math.min(rearLeftX, frontLeftX) - CONTEXT_MARGIN;
@@ -1100,7 +1100,7 @@ function buildPlotAndEnvironment(
   registerMesh(ctxMesh, 'neighbour_ground_grey', {
     id: 'plot_plinth_neighbour',
     label: 'Omgeving buiten kavel (neutraal grijs)',
-    dimensionsLabel: `${CONTEXT_MARGIN.toFixed(2)} m marge, rechts ${(ctxRightX - NEIGHBOUR_CONTEXT.maxX).toFixed(2)} m voorbij bnr. 56`,
+    dimensionsLabel: `${CONTEXT_MARGIN.toFixed(2)} m marge rondom kavel en buurwoning`,
     provenance: 'assumed',
     source: 'Rechthoekige contextgrond rondom kavel 55 en de volledige buitenzijde van bnr. 56',
     floor: 'plot',
