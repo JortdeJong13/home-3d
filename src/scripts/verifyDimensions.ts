@@ -236,6 +236,13 @@ if (neighbourGardenOpening.offsetAlongWall - neighbourGardenHalfWidth < 0.004) {
 }
 const neighbourPartyExtension = walls.find(wall => wall.id === 'nb_gf_extension_side')!;
 const groundPartyWall = walls.find(wall => wall.id === 'gf_wall_party')!;
+const ownedGroundRear = walls.find(wall => wall.id === 'gf_wall_rear')!;
+assertClose(ownedGroundRear.start[0], groundPartyWall.start[0] - groundPartyWall.thickness / 2, 0.001,
+  'B11a rear brickwork stops at the party wall');
+assertClose(groundPartyWall.start[1], neighbourPartyExtension.end[1], 0.001,
+  'Ground-floor party wall continues without a brick end face into B11b');
+assertClose(ownedGroundRear.start[0] - ownedGroundRear.openings![0].offsetAlongWall, 2.94, 0.001,
+  'B11a garden doors retain their position after correcting the wall junction');
 assertClose(neighbourPartyExtension.start[0], groundPartyWall.start[0], 0.001,
   'B11b continues on the existing party-wall centreline');
 assertClose(neighbourPartyExtension.thickness, groundPartyWall.thickness, 0.001,
@@ -266,8 +273,10 @@ for (const pw of partyWalls) {
   if (zMax > -0.399) {
     throw new Error(`Party wall ${pw.id} clips into front exterior wall (zMax=${zMax})`);
   }
-  const rearInnerZ = pw.floor === 'ground' ? -12.461 : -10.061;
-  if (zMin < rearInnerZ) {
+  const rearLimitZ = pw.floor === 'ground'
+    ? -HOUSE_DIMENSIONS.groundExteriorLengthExtended.metres
+    : -10.06;
+  if (zMin < rearLimitZ - 0.001) {
     throw new Error(`Party wall ${pw.id} clips into rear exterior wall (zMin=${zMin})`);
   }
 }
@@ -383,6 +392,10 @@ const neighbourRearWall = house.meshRegistry.find(entry => entry.mesh.userData.i
 const rightFence = house.meshRegistry.find(entry => entry.mesh.userData.id === 'schutting_right_plot')!.mesh.parent!;
 scene.updateMatrixWorld(true);
 const rightFenceBounds = new THREE.Box3().setFromObject(rightFence);
+const contextGround = house.meshRegistry.find(entry => entry.mesh.userData.id === 'plot_plinth_neighbour')!.mesh;
+const contextBounds = new THREE.Box3().setFromObject(contextGround);
+assertClose(contextBounds.max.x - neighbourGroundRear.start[0], 0.65, 0.001,
+  'The light context base extends 65 cm beyond the outside wall of bnr. 56');
 assertClose(rightFenceBounds.min.x, new THREE.Box3().setFromObject(neighbourSideWall).min.x,
   0.001, 'Garden-side fence posts align with the neighbour wall');
 assertClose(rightFenceBounds.max.z, new THREE.Box3().setFromObject(neighbourRearWall).min.z,

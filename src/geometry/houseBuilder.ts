@@ -1076,7 +1076,7 @@ function buildPlotAndEnvironment(
 
   // Surrounding context ground in neutral grey: a ring around the owned plot.
   const CONTEXT_MARGIN = 4.18;
-  const ctxRightX = NEIGHBOUR_CONTEXT.maxX;
+  const ctxRightX = NEIGHBOUR_CONTEXT.groundEdgeX;
   const ctx = new THREE.Shape();
   // Outer boundary is a true rectangle (90 degree corners), even though the owned plot is a trapezoid.
   const outerLeftX = Math.min(rearLeftX, frontLeftX) - CONTEXT_MARGIN;
@@ -1100,7 +1100,7 @@ function buildPlotAndEnvironment(
   registerMesh(ctxMesh, 'neighbour_ground_grey', {
     id: 'plot_plinth_neighbour',
     label: 'Omgeving buiten kavel (neutraal grijs)',
-    dimensionsLabel: `${CONTEXT_MARGIN.toFixed(2)} m marge, rechts tot buitengevel bnr. 56`,
+    dimensionsLabel: `${CONTEXT_MARGIN.toFixed(2)} m marge, rechts ${(ctxRightX - NEIGHBOUR_CONTEXT.maxX).toFixed(2)} m voorbij bnr. 56`,
     provenance: 'assumed',
     source: 'Rechthoekige contextgrond rondom kavel 55 en de volledige buitenzijde van bnr. 56',
     floor: 'plot',
@@ -1826,7 +1826,7 @@ function buildPlotAndEnvironment(
     postMatId: 'neighbour_roof_grey',
     x0: rightFenceX,
     z0: rearFenceZ,
-    x1: ctxRightX - 0.3,
+    x1: NEIGHBOUR_CONTEXT.maxX - 0.3,
     z1: rearFenceZ,
     sharesStartPost: true,
     height: 2.00,
@@ -3958,6 +3958,8 @@ function buildExtensionAndBergingFlatRoofs(
   addBox(partyWallGardenX, maxX, extendedRearZ, neighbourTrimInsideZ, brickY, brickH, 'neighbour_wall_grey');
   addBox(partyWallGardenX, roofReturnX, neighbourTrimInsideZ, ownedRearZ,
     brickY, brickH, 'neighbour_wall_grey');
+  addBox(partyWallGardenX, roofReturnX, ownedRearZ, ownedTrimInsideZ,
+    brickY, brickH, 'neighbour_wall_grey');
   addBox(maxX - trimInset, maxX, neighbourTrimInsideZ, baseRearZ, brickY, brickH, 'neighbour_wall_grey');
 
   addBox(partyWallGardenX - trimOverhang, maxX + trimOverhang,
@@ -4008,7 +4010,7 @@ function buildExtensionAndBergingFlatRoofs(
   addBox(-3.27, -3.19, -13.64, -7.65, brickY, brickH, 'exterior_brick_main');   // Berging left
   addBox(-3.27, 0.33, -13.72, -13.64, brickY, brickH, 'exterior_brick_main');   // Berging rear
   addBox(0.25, 0.33, -13.64, -12.86, brickY, brickH, 'exterior_brick_main');    // Berging rear widening right
-  addBox(0.33, roofReturnX, ownedRearZ, ownedTrimInsideZ, brickY, brickH, 'exterior_brick_main'); // Extension rear
+  addBox(0.33, partyWallGardenX, ownedRearZ, ownedTrimInsideZ, brickY, brickH, 'exterior_brick_main'); // Extension rear
 
   // 3. Thin light-grey perimeter daktrim (+2.80 -> +2.87 m, 2 cm drip overhang)
   addBox(-3.29, 0.00, -7.51, -7.43, trimY, trimH, 'roof_daktrim_zinc');         // Berging front

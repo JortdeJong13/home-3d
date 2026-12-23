@@ -147,6 +147,7 @@ const neighbourMaxX = 5.87 + HOUSE_DIMENSIONS.mainInteriorWidth.metres + neighbo
 export const NEIGHBOUR_CONTEXT = {
   minX: 5.87,
   maxX: neighbourMaxX,
+  groundEdgeX: neighbourMaxX + 0.65,
   partyWallGardenX: 5.87 - HOUSE_DIMENSIONS.partyWallThickness.metres,
   frontZ: -HOUSE_DIMENSIONS.neighbourFrontStepBack.metres,
   baseRearZ: neighbourBaseRearZ,
@@ -331,19 +332,18 @@ export function getHouseWalls(): WallSpec[] {
       ],
     },
 
-    // 3. Rear Exterior Wall (Achtergevel Uitbouw B11a, thickness = 0.40 m, Z: -12.46..-12.86 m, centerline Z = -12.66 m, X: 0.00 -> 5.87 m)
+    // 3. Rear façade of B11a, ending at the garden-facing plane of the party wall.
     {
       id: 'gf_wall_rear',
       label: 'Achtergevel Uitbouw B11a (Begane Grond — 40 cm dik)',
       floor: 'ground',
-      start: [5.87, -12.66],
+      start: [NEIGHBOUR_CONTEXT.partyWallGardenX, -12.66],
       end: [0.00, -12.66],
       thickness: 0.40,
       baseY: 0.00,
       height: H0,
       exteriorMaterial: 'exterior_brick_main',
       interiorMaterial: 'interior_wall_plaster',
-      interiorStartTrim: 0.30,
       interiorEndTrim: 0.40,
       isExterior: true,
       provenance: 'user_supplied',
@@ -352,18 +352,18 @@ export function getHouseWalls(): WallSpec[] {
         {
           id: 'gf_door_rear_garden',
           prefabId: 'door_garden_double_b13',
-          offsetAlongWall: 2.93,
+          offsetAlongWall: 2.93 - HOUSE_DIMENSIONS.partyWallThickness.metres,
         },
       ],
     },
 
     // 4. Shared Party Wall with Neighbour bnr. 56 (thickness = 0.30 m, X: 5.57..5.87 m, centerline X = 5.72 m)
-    // Both extensions share this wall up to the inside of the rear façade of bnr. 55.
+    // Continue through the depth of the rear façade of bnr. 55 so its brick end face stays out of bnr. 56.
     {
       id: 'gf_wall_party',
       label: 'Woningscheidende Wand met Buren (Begane Grond — 30 cm dik)',
       floor: 'ground',
-      start: [5.72, -12.46],
+      start: [5.72, -HOUSE_DIMENSIONS.groundExteriorLengthExtended.metres],
       end: [5.72, -0.40],
       thickness: 0.30,
       baseY: 0.00,
