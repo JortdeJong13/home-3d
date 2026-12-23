@@ -6,7 +6,7 @@ This file is the canonical context & operating manual for AI agents working in `
 
 ## 1. Project Overview & Build Target
 - **Subject**: Interactive, dimensionally accurate 3D architectural diorama visualiser for **Bouwnummer 55** (*Wonen aan de Hulk, Scharwoude* — two-under-one-roof house with attached *Berging* and `2.40 m` rear extension `B11a`).
-- **Attached Context**: Neighbour 56 occupies a neutral grey 4.18 m cutaway. The rectangular ground extends 4.18 m beyond the plot bounding box. These are presentation choices. For the rendered margin use `CONTEXT_MARGIN` in `houseBuilder.ts`. The unused `HOUSE_DIMENSIONS.surroundingContextMargin` still says 1.85 m and the neighbour width source text also predates the wider cutaway.
+- **Attached Context**: Neighbour 56 has a complete neutral grey exterior with its berging and B11b rear extension. The model includes plain floor slabs and leaves the interior layout open. The context ground leaves a 4.18 m margin beyond the owned plot and the neighbour’s exterior. See `NEIGHBOUR_CONTEXT` in `houseData.ts` and `CONTEXT_MARGIN` in `houseBuilder.ts`.
 - **Standalone Build Output**: Compiles via Vite + `vite-plugin-singlefile` into a self-contained, offline-ready HTML file at `/Users/jortdejong/GitHub/home-3d/house-visualiser.html` (and `dist/index.html`).
 - **Always Verify & Build + Commit Checkpoints**:
   After any code change, always run:
@@ -31,7 +31,7 @@ All internal geometry uses **metres** (`1.0 = 1.00 m`). Helper functions `m(...)
   - `X = 0.40 m`: Inner face of main house left wall.
   - `X = 0.40 m` to `X = 5.57 m`: Main house interior width (**`5.17 m` / `517 cm`** across all floors).
   - `X = 5.57 m` to `X = 5.87 m`: Shared neighbour wall (*woningscheidende wand*, **`30 cm` thick**, centerline `X = 5.72 m`).
-  - `X = 5.87 m`: Straight right plot boundary (`25.63 m` total length) and start of neighbour `bnr. 56` cutaway (`X = 5.87..10.05 m`).
+  - `X = 5.87 m`: Straight right plot boundary (`25.63 m` total length). The main volume of bnr. 56 extends to `X = 11.44 m` and its berging to `X = 14.71 m`. The B11b extension continues the 30 cm party wall at `X = 5.57..5.87 m`.
 - **`Z` axis (Rear → Front)**:
   - `Z = +5.00 m`: Front plot boundary (`5.00 m` front garden depth in front of `Z = 0.00 m`).
   - `Z = 0.00 m`: Outer face of main house front façade (`Voorgevel`).
@@ -41,6 +41,7 @@ All internal geometry uses **metres** (`1.0 = 1.00 m`). Helper functions `m(...)
   - `Z = -12.46 m`: Inner face of `40 cm` extended ground-floor rear wall (`9.66 m + 2.40 m B11a extension = 12.06 m` interior depth).
   - `Z = -12.86 m`: Outer face of extended ground-floor rear wall (`12.86 m` exterior depth).
   - `Z = -13.72 m`: Outer face of *Berging* rear wall (`0.86 m` protrusion behind extended house; *Berging* spans `Z = -7.45..-13.72 m`, inside length `5.99 m`, total length `6.27 m`).
+  - `Z = -13.84 m`: Outer rear wall of bnr. 56 with the 3.60 m B11b extension.
   - `Z = -20.63 m`: Rear plot boundary (`7.77 m` back garden depth behind `Z = -12.86 m`).
 - **`Y` axis (Vertical Elevation)**:
   - `Y = 0.00 m`: Ground floor finished floor level (*Peil*), `2.60 m` ceiling height.

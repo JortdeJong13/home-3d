@@ -227,12 +227,24 @@ assertClose(
 const neighbourGardenOpening = neighbourGroundRear.openings![0];
 const neighbourGardenHalfWidth = OPENING_PREFABS[neighbourGardenOpening.prefabId].width / 2;
 assertClose(
-  neighbourGroundRear.start[0] - neighbourGroundRear.end[0] -
+  neighbourGroundRear.start[0] - neighbourUpperRear.end[0] -
     (neighbourGardenOpening.offsetAlongWall + neighbourGardenHalfWidth),
   0.75, 0.001, 'Bnr. 56 garden door frame starts 75 cm from the inside face of the party wall'
 );
 if (neighbourGardenOpening.offsetAlongWall - neighbourGardenHalfWidth < 0.004) {
-  throw new Error('Bnr. 56 garden door frame is clipped by the cutaway');
+  throw new Error('Bnr. 56 garden door frame is clipped by the exterior wall end');
+}
+const neighbourPartyExtension = walls.find(wall => wall.id === 'nb_gf_extension_side')!;
+const groundPartyWall = walls.find(wall => wall.id === 'gf_wall_party')!;
+assertClose(neighbourPartyExtension.start[0], groundPartyWall.start[0], 0.001,
+  'B11b continues on the existing party-wall centreline');
+assertClose(neighbourPartyExtension.thickness, groundPartyWall.thickness, 0.001,
+  'B11b continues with the existing party-wall thickness');
+const neighbourGable = walls.find(wall => wall.id === 'nb_sf_gable')!;
+assertClose(neighbourGable.start[0] + neighbourGable.thickness / 2, neighbourGroundRear.start[0], 0.001,
+  'Bnr. 56 full-width side gable lines up with the B11b rear façade');
+if (!neighbourGable.gablePeak || !neighbourGable.openings?.length) {
+  throw new Error('Bnr. 56 needs a closed gable with an attic window');
 }
 const prefabUsageCount: Record<string, number> = {};
 for (const w of walls) {

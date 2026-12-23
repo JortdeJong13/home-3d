@@ -162,7 +162,7 @@ export const ROOF_SPEC = {
   roofFrontZ: 0.005,
   roofRearZ: -10.465,
   nbRidgeZ: -5.23,
-  nbFrontEavesZ: -0.22,
+  nbFrontEavesZ: NEIGHBOUR_CONTEXT.frontZ,
   nbRearEavesZ: NEIGHBOUR_CONTEXT.baseRearZ,
 } as const;
 
@@ -1075,14 +1075,14 @@ function buildPlotAndEnvironment(
   plotGroup.add(plinthMesh);
 
   // Surrounding context ground in neutral grey: a ring around the owned plot.
-  // Right side (bnr. 56): 2.18 m strip + 2.00 m extra = 4.18 m; same width on the front, rear and left sides.
   const CONTEXT_MARGIN = 4.18;
+  const ctxRightX = NEIGHBOUR_CONTEXT.bergingMaxX + CONTEXT_MARGIN;
   const ctx = new THREE.Shape();
   // Outer boundary is a true rectangle (90 degree corners), even though the owned plot is a trapezoid.
   const outerLeftX = Math.min(rearLeftX, frontLeftX) - CONTEXT_MARGIN;
   ctx.moveTo(outerLeftX, -(rearZ - CONTEXT_MARGIN));
-  ctx.lineTo(rightX + CONTEXT_MARGIN, -(rearZ - CONTEXT_MARGIN));
-  ctx.lineTo(rightX + CONTEXT_MARGIN, -(frontZ + CONTEXT_MARGIN));
+  ctx.lineTo(ctxRightX, -(rearZ - CONTEXT_MARGIN));
+  ctx.lineTo(ctxRightX, -(frontZ + CONTEXT_MARGIN));
   ctx.lineTo(outerLeftX, -(frontZ + CONTEXT_MARGIN));
   ctx.closePath();
   const ctxHole = new THREE.Path();
@@ -1099,10 +1099,10 @@ function buildPlotAndEnvironment(
   ctxMesh.position.y = -0.26;
   registerMesh(ctxMesh, 'neighbour_ground_grey', {
     id: 'plot_plinth_neighbour',
-    label: 'Omgeving buiten kavel (neutraal grijs, 4.18 m rondom, rechthoekig)',
-    dimensionsLabel: `${CONTEXT_MARGIN.toFixed(2)} m rondom de kavel`,
+    label: 'Omgeving buiten kavel (neutraal grijs)',
+    dimensionsLabel: `${CONTEXT_MARGIN.toFixed(2)} m marge rondom kavel en buurwoning`,
     provenance: 'assumed',
-    source: 'Context beyond the owned plot in neutral grey (neighbour strip 2.18 m + 2.00 m extension, all sides)',
+    source: 'Rechthoekige contextgrond rondom kavel 55 en de volledige buitenzijde van bnr. 56',
     floor: 'plot',
   });
   plotGroup.add(ctxMesh);
@@ -1250,7 +1250,7 @@ function buildPlotAndEnvironment(
   plotGroup.add(gravelMesh);
 
   // Stone Patio directly behind Kitchen Double Doors B13: 14 individual tiles (staggered secondary assets).
-  // Area 5.39 x 0.86 m = 7 tiles of 77 cm (X: 0.33 -> 5.72 m) x 2 tiles of 43 cm (Z: -12.86 -> -13.72 m, flush with berging rear).
+  // Two rows of 43 cm, with the last column cut along the extended party wall.
   const PATIO_TILE_X = 0.77;
   const PATIO_TILE_Z = 0.47;
   const KITCHEN_PATIO_TILE_Z = 0.43;
@@ -1260,10 +1260,12 @@ function buildPlotAndEnvironment(
   for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 7; col++) {
       const id = `patio_tile_${row}_${col}`;
-      const tileGeo = new THREE.BoxGeometry(PATIO_TILE_X - PATIO_JOINT, 0.045, KITCHEN_PATIO_TILE_Z - PATIO_JOINT);
+      const tileX = PATIO_X0 + col * PATIO_TILE_X;
+      const tileWidth = Math.min(PATIO_TILE_X, NEIGHBOUR_CONTEXT.partyWallGardenX - tileX);
+      const tileGeo = new THREE.BoxGeometry(tileWidth - PATIO_JOINT, 0.045, KITCHEN_PATIO_TILE_Z - PATIO_JOINT);
       const tile = new THREE.Mesh(tileGeo, getMat('plot_patio_limestone'));
       tile.position.set(
-        PATIO_X0 + (col + 0.5) * PATIO_TILE_X,
+        tileX + tileWidth / 2,
         0.01,
         PATIO_Z0 - (row + 0.5) * KITCHEN_PATIO_TILE_Z
       );
@@ -1273,7 +1275,7 @@ function buildPlotAndEnvironment(
         {
           id,
           label: 'Terrastegel achter Dubbele Tuindeuren (77 × 43 cm)',
-          dimensionsLabel: '0.77 × 0.43 m',
+          dimensionsLabel: `${tileWidth.toFixed(2)} × 0.43 m`,
           provenance: 'user_supplied',
           source: 'Garden layout.png & User: terras 539 × 86 cm = 7 × 77 cm bij 2 × 43 cm (gelijk met achtergevel berging)',
           floor: 'ground',
@@ -1287,16 +1289,18 @@ function buildPlotAndEnvironment(
     }
   }
 
-  // Lounge Corner Terrace (5 × 6 tiles of 77 × 47 cm = 3.85 × 2.82 m in rear-right corner: X: 1.87..5.72, Z: -17.73..-20.55)
+  // Lounge terrace: five columns and six rows, with the last column ending at the fence.
   const LOUNGE_X0 = 1.87;
   const LOUNGE_Z0 = -17.73;
   for (let row = 0; row < 6; row++) {
     for (let col = 0; col < 5; col++) {
       const id = `lounge_terrace_tile_${row}_${col}`;
-      const tileGeo = new THREE.BoxGeometry(PATIO_TILE_X - PATIO_JOINT, 0.045, PATIO_TILE_Z - PATIO_JOINT);
+      const tileX = LOUNGE_X0 + col * PATIO_TILE_X;
+      const tileWidth = Math.min(PATIO_TILE_X, NEIGHBOUR_CONTEXT.partyWallGardenX - tileX);
+      const tileGeo = new THREE.BoxGeometry(tileWidth - PATIO_JOINT, 0.045, PATIO_TILE_Z - PATIO_JOINT);
       const tile = new THREE.Mesh(tileGeo, getMat('plot_patio_limestone'));
       tile.position.set(
-        LOUNGE_X0 + (col + 0.5) * PATIO_TILE_X,
+        tileX + tileWidth / 2,
         0.01,
         LOUNGE_Z0 - (row + 0.5) * PATIO_TILE_Z
       );
@@ -1306,7 +1310,7 @@ function buildPlotAndEnvironment(
         {
           id,
           label: 'Terrastegel Loungehoek Achtertuin (77 × 47 cm)',
-          dimensionsLabel: '0.77 × 0.47 m',
+          dimensionsLabel: `${tileWidth.toFixed(2)} × 0.47 m`,
           provenance: 'user_supplied',
           source: 'Garden layout: lounge corner terrace using matching limestone patio tiles',
           floor: 'ground',
@@ -1753,7 +1757,6 @@ function buildPlotAndEnvironment(
   buildBackGardenFlowerBorders(plotGroup, getMat, registerMesh, leftBoundaryXAtZ);
 
   // 6. SURROUNDINGS (outside the owned plot, neutral grey): pavement strip & garden fences (schuttingen)
-  const ctxRightX = rightX + CONTEXT_MARGIN;
   const ctxLeftX = Math.min(rearLeftX, frontLeftX) - CONTEXT_MARGIN;
   const addCtxBox = (
     id: string,
@@ -1787,7 +1790,7 @@ function buildPlotAndEnvironment(
 
   // Align the garden-side face of the right-hand posts with the neighbour's wall.
   const rearFenceZ = rearZ + 0.08;
-  const rightFenceX = NEIGHBOUR_CONTEXT.minX + SCHUTTING_POST_SIZE / 2;
+  const rightFenceX = NEIGHBOUR_CONTEXT.partyWallGardenX + SCHUTTING_POST_SIZE / 2;
   buildSchuttingSegment(plotGroup, getMat, registerMesh, {
     id: 'schutting_rear_plot',
     label: 'Schutting Achterzijde Kavel (2.00 m hoog)',
@@ -1823,7 +1826,7 @@ function buildPlotAndEnvironment(
     postMatId: 'neighbour_roof_grey',
     x0: rightFenceX,
     z0: rearFenceZ,
-    x1: ctxRightX - 0.3,
+    x1: NEIGHBOUR_CONTEXT.bergingMaxX,
     z1: rearFenceZ,
     sharesStartPost: true,
     height: 2.00,
@@ -2559,14 +2562,15 @@ function buildBackGardenFlowerBorders(
   const rightSteps = 18;
   const rightZ0 = -14.00;
   const rightZ1 = -17.55;
-  rightBedShape.moveTo(5.80, -rightZ0);
-  rightBedShape.lineTo(5.80, -rightZ1);
+  const rightBorderX = NEIGHBOUR_CONTEXT.partyWallGardenX - 0.07;
+  rightBedShape.moveTo(rightBorderX, -rightZ0);
+  rightBedShape.lineTo(rightBorderX, -rightZ1);
   for (let i = rightSteps; i >= 0; i--) {
     const t = i / rightSteps;
     const z = rightZ0 + (rightZ1 - rightZ0) * t;
     const endTaper = Math.pow(Math.sin(t * Math.PI), 0.35);
     const wave = 0.46 + 0.18 * Math.abs(Math.sin(t * Math.PI * 2.0));
-    const x = 5.80 - (0.14 + wave * endTaper);
+    const x = rightBorderX - (0.14 + wave * endTaper);
     rightBedShape.lineTo(x, -z);
   }
   rightBedShape.closePath();
@@ -2689,11 +2693,11 @@ function buildBackGardenFlowerBorders(
   addPlantCluster(0.85, -20.18, 0.28, 0.42, 0.28, 'yellow', 11);
 
   // Right fence wavy border plantings (Z: -14.35 -> -17.20 m)
-  addPlantCluster(5.48, -14.40, 0.30, 0.48, 0.34, 'white', 14);
-  addPlantCluster(5.42, -15.05, 0.30, 0.48, 0.32, 'grass', 0);
-  addPlantCluster(5.50, -15.75, 0.30, 0.46, 0.32, 'lavender', 14);
-  addPlantCluster(5.44, -16.45, 0.32, 0.52, 0.34, 'white', 15);
-  addPlantCluster(5.50, -17.12, 0.28, 0.44, 0.30, 'grass', 0);
+  addPlantCluster(rightBorderX - 0.32, -14.40, 0.30, 0.48, 0.34, 'white', 14);
+  addPlantCluster(rightBorderX - 0.38, -15.05, 0.30, 0.48, 0.32, 'grass', 0);
+  addPlantCluster(rightBorderX - 0.30, -15.75, 0.30, 0.46, 0.32, 'lavender', 14);
+  addPlantCluster(rightBorderX - 0.36, -16.45, 0.32, 0.52, 0.34, 'white', 15);
+  addPlantCluster(rightBorderX - 0.30, -17.12, 0.28, 0.44, 0.30, 'grass', 0);
 
   const shrubMesh = new THREE.Mesh(mergeGeometries(shrubGeos, false), getMat('plot_hedge_beech'));
   registerMesh(
@@ -3627,10 +3631,6 @@ function buildWallWithOpenings(
   let baseWallGeo: THREE.BufferGeometry;
   if (wall.id === 'sf_wall_party_zolder') {
     baseWallGeo = buildAtticPartyWall(wall, length, bottomY);
-  } else if (wall.oneSidedExteriorOnly) {
-    const faceGeo = new THREE.ShapeGeometry(shape);
-    faceGeo.translate(0, 0, wall.thickness / 2);
-    baseWallGeo = faceGeo;
   } else if (wall.clipToRoof) {
     baseWallGeo = buildClippedWallPrismGeometry(
       wall,
@@ -3678,7 +3678,7 @@ function buildWallWithOpenings(
       source: wall.source,
       floor: wall.floor,
     },
-    !wall.oneSidedExteriorOnly,
+    true,
     true
   );
   wallContainer.add(wallMesh);
@@ -3929,12 +3929,14 @@ function buildExtensionAndBergingFlatRoofs(
     floor: 'first',
   });
 
-  const { minX, maxX, baseRearZ, extendedRearZ } = NEIGHBOUR_CONTEXT;
+  const { minX, maxX, partyWallGardenX, baseRearZ, extendedRearZ, bergingMaxX, bergingFrontZ, bergingRearZ } = NEIGHBOUR_CONTEXT;
+  const ownedRearZ = -HOUSE_DIMENSIONS.groundExteriorLengthExtended.metres;
   const neighbourRoof = addBox(minX, maxX, extendedRearZ, baseRearZ, bitumenY, bitumenH, 'neighbour_roof_grey');
+  addBox(partyWallGardenX, minX, extendedRearZ, ownedRearZ, bitumenY, bitumenH, 'neighbour_roof_grey');
   registerMesh(neighbourRoof, 'neighbour_roof_grey', {
     id: 'nb_ff_flat_roof_extension',
     label: 'Plat dak Uitbouw B11b (bnr. 56)',
-    dimensionsLabel: `${(maxX - minX).toFixed(2)} × ${(baseRearZ - extendedRearZ).toFixed(2)} m`,
+    dimensionsLabel: `${(maxX - partyWallGardenX).toFixed(2)} × ${(baseRearZ - extendedRearZ).toFixed(2)} m maximaal`,
     provenance: 'assumed',
     source: 'Opgegeven optie B11b (3,60 m), dakhoogte en dakrand gemodelleerd naar B11a',
     floor: 'first',
@@ -3942,9 +3944,29 @@ function buildExtensionAndBergingFlatRoofs(
   const rearTrimDepth = 0.08;
   const neighbourTrimH = brickH + trimH - bitumenH;
   const neighbourTrimY = Y_WALL_TOP + bitumenH + neighbourTrimH / 2;
-  addBox(minX, maxX, extendedRearZ, extendedRearZ + rearTrimDepth, neighbourTrimY, neighbourTrimH, 'neighbour_trim_grey');
-  addBox(minX, minX + rearTrimDepth, extendedRearZ + rearTrimDepth,
-    -HOUSE_DIMENSIONS.groundExteriorLengthExtended.metres - 0.02, neighbourTrimY, neighbourTrimH, 'neighbour_trim_grey');
+  addBox(partyWallGardenX, maxX, extendedRearZ, extendedRearZ + rearTrimDepth,
+    neighbourTrimY, neighbourTrimH, 'neighbour_trim_grey');
+  addBox(partyWallGardenX, partyWallGardenX + rearTrimDepth, extendedRearZ + rearTrimDepth, ownedRearZ - 0.02,
+    neighbourTrimY, neighbourTrimH, 'neighbour_trim_grey');
+  addBox(maxX - rearTrimDepth, maxX, extendedRearZ + rearTrimDepth, baseRearZ,
+    neighbourTrimY, neighbourTrimH, 'neighbour_trim_grey');
+
+  const neighbourBergingRoof = addBox(maxX, bergingMaxX, bergingRearZ, bergingFrontZ,
+    bitumenY, bitumenH, 'neighbour_roof_grey');
+  registerMesh(neighbourBergingRoof, 'neighbour_roof_grey', {
+    id: 'nb_ff_flat_roof_berging',
+    label: 'Plat dak berging bnr. 56',
+    dimensionsLabel: `${(bergingMaxX - maxX).toFixed(2)} × ${(bergingFrontZ - bergingRearZ).toFixed(2)} m`,
+    provenance: 'assumed',
+    source: 'Verkooptekening VK-06. Dakhoogte en dakrand gemodelleerd zoals de standaardberging van bnr. 55.',
+    floor: 'first',
+  });
+  addBox(maxX, bergingMaxX, bergingRearZ, bergingRearZ + rearTrimDepth,
+    neighbourTrimY, neighbourTrimH, 'neighbour_trim_grey');
+  addBox(maxX, bergingMaxX, bergingFrontZ - rearTrimDepth, bergingFrontZ,
+    neighbourTrimY, neighbourTrimH, 'neighbour_trim_grey');
+  addBox(bergingMaxX - rearTrimDepth, bergingMaxX, bergingRearZ + rearTrimDepth, bergingFrontZ - rearTrimDepth,
+    neighbourTrimY, neighbourTrimH, 'neighbour_trim_grey');
 
   // §12. Keep the exposed timber soffit with its roof when the first floor lifts.
   // Illustrative joist spacing and fall towards the rear HWA, not construction dimensions.
@@ -4995,19 +5017,22 @@ function buildPitchedRoofSystem(
     roofGroup.add(ceilMesh);
   }
 
-  // 5. Attached Neighbour bnr. 56 Slim Pitched Roof (Langskap X: 5.87 -> 10.05 m in Neutral Grey)
+  // 5. Attached neighbour bnr. 56: full-width langskap and verge over the outer gable.
   const nbStartX = rightPartyX + 0.002;
+  const nbRoofEdgeX = neighbourMaxX + 0.045;
+  const nbSlopeLength = Math.hypot(nbFrontEavesZ - nbRidgeZ, yRidge - yEavesTop);
+  const nbRoofDimensions = `${(neighbourMaxX - rightPartyX).toFixed(2)} × ${nbSlopeLength.toFixed(2)} m`;
   addTileSlope(
     'roof_nb56_front_slope',
     'Buurwoning bnr. 56 Langskap (Voorzijde Context)',
-    '4.18 × 6.89 m',
+    nbRoofDimensions,
     'Verkooptekening VK-06 voorgevel & doorsnede AA bnr. 56',
     [
       [
         [nbStartX, yRidge, nbRidgeZ],
         [nbStartX, yEavesTop, nbFrontEavesZ],
-        [neighbourMaxX, yEavesTop, nbFrontEavesZ],
-        [neighbourMaxX, yRidge, nbRidgeZ],
+        [nbRoofEdgeX, yEavesTop, nbFrontEavesZ],
+        [nbRoofEdgeX, yRidge, nbRidgeZ],
       ],
     ],
     'neighbour_roof_grey'
@@ -5016,13 +5041,13 @@ function buildPitchedRoofSystem(
   addTileSlope(
     'roof_nb56_rear_slope',
     'Buurwoning bnr. 56 Langskap (Achterzijde Context)',
-    '4.18 × 6.89 m',
+    nbRoofDimensions,
     'Verkooptekening VK-06 achtergevel & doorsnede AA bnr. 56',
     [
       [
         [nbStartX, yRidge, nbRidgeZ],
-        [neighbourMaxX, yRidge, nbRidgeZ],
-        [neighbourMaxX, yEavesTop, nbRearEavesZ],
+        [nbRoofEdgeX, yRidge, nbRidgeZ],
+        [nbRoofEdgeX, yEavesTop, nbRearEavesZ],
         [nbStartX, yEavesTop, nbRearEavesZ],
       ],
     ],
@@ -5091,12 +5116,6 @@ function buildPitchedRoofSystem(
       [nbStartX, nbEavesBotY, nbInRearZ]
     );
 
-    // Right cutaway face (X = neighbourMaxX, +X outward) & Left party face (X = nbStartX, -X outward)
-    pushNbVert(neighbourMaxX, nbEavesFrontZ, nbEavesBotY, neighbourMaxX, nbInFrontZ, nbEavesBotY);
-    pushNbVert(neighbourMaxX, nbInFrontZ, nbUnderY(nbInFrontZ), neighbourMaxX, nbRidgeZ, nbUnderY(nbRidgeZ));
-    pushNbVert(neighbourMaxX, nbRidgeZ, nbUnderY(nbRidgeZ), neighbourMaxX, nbInRearZ, nbUnderY(nbInRearZ));
-    pushNbVert(neighbourMaxX, nbInRearZ, nbEavesBotY, neighbourMaxX, nbEavesRearZ, nbEavesBotY);
-
     pushNbVert(nbStartX, nbEavesRearZ, nbEavesBotY, nbStartX, nbInRearZ, nbEavesBotY);
     pushNbVert(nbStartX, nbInRearZ, nbUnderY(nbInRearZ), nbStartX, nbRidgeZ, nbUnderY(nbRidgeZ));
     pushNbVert(nbStartX, nbRidgeZ, nbUnderY(nbRidgeZ), nbStartX, nbInFrontZ, nbUnderY(nbInFrontZ));
@@ -5115,16 +5134,37 @@ function buildPitchedRoofSystem(
     roofGroup.add(nbCeilMesh);
   }
 
-  // Neighbour bnr. 56 front-slope skylight (neutral greyscale context, visible in Render)
-  const nbLangsAngle = Math.atan2(yRidge - yEavesTop, nbFrontEavesZ - nbRidgeZ);
-  const nbSkZ = -2.25;
-  const nbSkY = yEavesTop + ((nbFrontEavesZ - nbSkZ) / (nbFrontEavesZ - nbRidgeZ)) * (yRidge - yEavesTop);
-  const nbSk = new THREE.Group();
-  nbSk.position.set(7.35, nbSkY + 0.02, nbSkZ);
-  nbSk.rotation.x = nbLangsAngle;
-  nbSk.add(new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.055, 1.18), getMat('neighbour_trim_grey')));
-  nbSk.add(new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.065, 1.06), getMat('neighbour_glass_grey')));
-  roofGroup.add(nbSk);
+  // Two fixed grey roof windows and a raking verge along the outside gable, per VK-06.
+  for (const [side, eavesZ, windowZ] of [
+    ['front', nbFrontEavesZ, -2.25],
+    ['rear', nbRearEavesZ, -8.21],
+  ] as const) {
+    const pitch = Math.atan2(yRidge - yEavesTop, eavesZ - nbRidgeZ);
+    const roofAngle = side === 'front' ? pitch : pitch - Math.PI;
+    const verge = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.09, nbSlopeLength), getMat('neighbour_roof_grey'));
+    verge.position.set(nbRoofEdgeX, (yRidge + yEavesTop) / 2 - 0.035, (eavesZ + nbRidgeZ) / 2);
+    verge.rotation.x = roofAngle;
+    verge.castShadow = true;
+    roofGroup.add(verge);
+
+    const windowY = getZolderRoofTopY(7.46, windowZ);
+    const roofWindow = new THREE.Group();
+    roofWindow.position.set(7.46, windowY + 0.025, windowZ);
+    roofWindow.rotation.x = roofAngle;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.055, 1.18), getMat('neighbour_trim_grey'));
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.024, 1.04), getMat('neighbour_glass_grey'));
+    glass.position.y = 0.034;
+    registerMesh(glass, 'neighbour_glass_grey', {
+      id: `nb_roof_window_${side}`,
+      label: side === 'front' ? 'Dakraam voorzijde bnr. 56' : 'Dakraam achterzijde bnr. 56',
+      dimensionsLabel: 'ca. 0.96 × 1.18 m inclusief kader',
+      provenance: 'assumed',
+      source: 'Dakramen volgens voor- en achtergevel VK-06. Posities en kadermaat afgelezen uit de tekening.',
+      floor: 'roof',
+    }, false, false);
+    roofWindow.add(frame, glass);
+    roofGroup.add(roofWindow);
+  }
 
   // 6. Stepped Overlapping 3D Ceramic Verge Tiles (Gevelpannen) along Front & Rear Gables
   //    Aligned to the 16 Dwarskap tile courses, wrapping cleanly outside brick gable faces and mitered at ridgeX.
@@ -5193,7 +5233,7 @@ function buildPitchedRoofSystem(
     });
     roofGroup.add(nokMesh);
   }
-  roofGroup.add(buildHalfRoundRidgeCap('x', rightPartyX, neighbourMaxX, nbRidgeZ, ridgeCapY, ridgeRadius, getMat('neighbour_roof_grey')));
+  roofGroup.add(buildHalfRoundRidgeCap('x', rightPartyX, nbRoofEdgeX, nbRidgeZ, ridgeCapY, ridgeRadius, getMat('neighbour_roof_grey')));
 
   // 8. Horizontal Box Gutters (Bakgoten) & Rafter Tails (Klossen) along Eaves
   //    yTop = 6.120 m keeps all gutters strictly below the roof tile underside (6.125–6.130 m) with zero clipping!

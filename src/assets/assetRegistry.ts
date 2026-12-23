@@ -433,7 +433,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: 'lounge_corner_sofa',
     label: 'Loungeset Hoekbank (Achtertuin Terras)',
     floor: 'ground',
-    positionXZ: [4.275, -19.355],
+    positionXZ: [4.175, -19.355],
     elevationOffsetY: 0.0325,
     rotationDeg: 0,
     provenance: 'user_supplied',

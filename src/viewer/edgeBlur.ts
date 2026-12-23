@@ -1,18 +1,19 @@
 import { mobileRendering } from '../model/renderProfile';
+import { NEIGHBOUR_CONTEXT } from '../model/houseData';
 import * as THREE from 'three';
 
 /**
  * Screen-space edge diffusion overlay (no 3D asset is modified).
  * The scene is rendered into an off-screen target (colour + depth). A full-screen pass then
  * reconstructs each pixel's world position from the depth buffer, measures how far it lies
- * outside the owned plot (XZ trapezoid) and, over the 4 m beyond the plot,
+ * outside the owned plot and the neighbouring building and, over the 4 m beyond them,
  * blurs it progressively and fades it into the transparent background (sky).
  */
 
 const PLOT = {
   rearZ: -20.63,
   frontZ: 5.0,
-  rightX: 5.87,
+  rightX: NEIGHBOUR_CONTEXT.bergingMaxX,
   rearLeftX: -4.28,
   frontLeftX: -5.0,
 };
@@ -95,11 +96,11 @@ export class EdgeBlurPass {
         uniform vec3 uRanges;     // blurStart, blurFull, fadeStart
         varying vec2 vUv;
 
-        float outsideDistance(vec2 p, float rightEdgeX) {
+        float outsideDistance(vec2 p) {
           float tZ = clamp((p.y - uPlot.x) / (uPlot.y - uPlot.x), 0.0, 1.0);
           float leftX = mix(uPlotLeft.x, uPlotLeft.y, tZ);
           vec2 dMin = vec2(leftX - p.x, uPlot.x - p.y);
-          vec2 dMax = vec2(p.x - rightEdgeX, p.y - uPlot.y);
+          vec2 dMax = vec2(p.x - uPlot.z, p.y - uPlot.y);
           vec2 d = max(max(dMin, dMax), vec2(0.0));
           return length(d);
         }
@@ -132,11 +133,8 @@ export class EdgeBlurPass {
             vec4 view = uProjInv * ndc;
             view /= view.w;
             vec3 world = (uCamWorld * view).xyz;
-            blurDist = outsideDistance(world.xz, uPlot.z);
-            // Keep ground fade unchanged (0% at X=9.87m), but extend above-ground building fade
-            // by +2.0m so the white section-cut wall at X=10.05m stays softly visible instead of invisible.
-            float buildingMask = smoothstep(0.02, 0.35, world.y);
-            fadeDist = outsideDistance(world.xz, uPlot.z + buildingMask * 2.0);
+            blurDist = outsideDistance(world.xz);
+            fadeDist = blurDist;
           } else {
             // Silhouette edge where MSAA resolved depth to clear depth (1.0).
             // Reconstruct the world ray and find where it hits the ground plinth level (Y = -0.15).
@@ -146,7 +144,7 @@ export class EdgeBlurPass {
             vec3 rayDir = normalize((uCamWorld * vec4(0.0, 0.0, -1.0, 0.0)).xyz);
             float tG = abs(rayDir.y) > 0.0001 ? (-0.15 - rayOrigin.y) / rayDir.y : 0.0;
             vec3 hitPos = rayOrigin + rayDir * tG;
-            blurDist = outsideDistance(hitPos.xz, uPlot.z);
+            blurDist = outsideDistance(hitPos.xz);
             fadeDist = blurDist;
           }
 

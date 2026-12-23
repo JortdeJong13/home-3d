@@ -43,6 +43,9 @@ export type OpeningPrefabId =
   | 'door_berging_garage_double' // Berging front double garage doors
   | 'door_berging_garden_rear'   // Berging rear single garden door
   | 'neighbour_window_ground'    // Neighbour bnr. 56 ground floor front window (grey context)
+  | 'neighbour_window_side'
+  | 'neighbour_entrance_door'
+  | 'neighbour_garage_door'
   | 'neighbour_door_garden_double' // Neighbour bnr. 56 rear garden doors (grey context)
   | 'neighbour_french_balcony';  // Neighbour bnr. 56 1st floor French balcony (grey context)
 
@@ -262,7 +265,43 @@ export const OPENING_PREFABS: Record<OpeningPrefabId, OpeningPrefabSpec> = {
     source: 'Verkooptekening VK-06 voorgevel bnr. 56 & user specification (260 × 180 cm, sill 50 cm)',
   },
 
-  // 14. Neighbour Context Garden Doors with Sidelights
+  neighbour_window_side: {
+    prefabId: 'neighbour_window_side',
+    defaultLabel: 'Buurwoning Gevelraam',
+    width: 1.40,
+    height: 1.80,
+    sillHeight: 0.50,
+    frameMaterial: 'neighbour_window_grey',
+    panelMaterial: 'neighbour_glass_grey',
+    hasTerracottaSurround: true,
+    provenance: 'assumed',
+    source: 'Verkooptekening VK-06. Kozijnmaten en borstwering afgelezen uit gevelaanzicht.',
+  },
+  neighbour_entrance_door: {
+    prefabId: 'neighbour_entrance_door',
+    defaultLabel: 'Buurwoning Entree met gemetselde boog',
+    width: 0.98,
+    height: ENTRANCE_HEIGHT,
+    sillHeight: 0,
+    frameMaterial: 'neighbour_window_grey',
+    panelMaterial: 'neighbour_roof_grey',
+    hasArchTrim: true,
+    provenance: 'assumed',
+    source: 'Verkooptekening VK-06 zijgevel. Kozijnmaat aansluitend op bnr. 55.',
+  },
+  neighbour_garage_door: {
+    prefabId: 'neighbour_garage_door',
+    defaultLabel: 'Garagedeur Berging bnr. 56',
+    width: 2.35,
+    height: 2.35,
+    sillHeight: 0,
+    frameMaterial: 'neighbour_window_grey',
+    panelMaterial: 'neighbour_roof_grey',
+    provenance: 'assumed',
+    source: 'Verkooptekening VK-06 voorgevel bnr. 56. Kozijnmaat aansluitend op de standaardberging van bnr. 55.',
+  },
+
+  // Neighbour Context Garden Doors with Sidelights
   neighbour_door_garden_double: {
     prefabId: 'neighbour_door_garden_double',
     defaultLabel: 'Buurwoning Dubbele Tuindeuren met Zijlichten (B11b)',
@@ -1051,14 +1090,22 @@ export function instantiateOpeningPrefab3D(
   if (op.hasArchTrim) {
     // Door opening (0.98 m) sits asymmetrically on the left of the 1.50 m portal:
     // Portal center is +13.0 cm to the right of the door center.
-    const archResult = buildDecorativeBrickArchMeshes(getMat, 0.076, 0.044);
-    archResult.group.position.set(0.13, -op.height / 2, wallThickness / 2 - 0.002);
+    const isNeighbourEntrance = op.prefabId === 'neighbour_entrance_door';
+    const archMatId = isNeighbourEntrance ? 'neighbour_trim_grey' : 'exterior_arch_brick';
+    const getArchMat = isNeighbourEntrance ? () => getMat(archMatId) : getMat;
+    const archResult = buildDecorativeBrickArchMeshes(getArchMat, 0.076, 0.044);
+    if (isNeighbourEntrance) archResult.group.scale.x = -1;
+    const archCenterX = isNeighbourEntrance ? -0.13 : 0.13;
+    archResult.group.position.set(archCenterX, -op.height / 2, wallThickness / 2 - 0.002);
 
     const upper = wallContainer.clone(false);
     upper.translateX(group.position.x + archResult.group.position.x);
     upper.translateY(op.sillHeight);
     upper.translateZ(archResult.group.position.z);
-    if (upperArch) upperArch.group.add(upper);
+    if (upperArch) {
+      upper.scale.x = archResult.group.scale.x;
+      upperArch.group.add(upper);
+    }
 
     for (const [mesh, part, label, dimensionsLabel] of [
       [archResult.outerBorderMesh, 'border', 'Decoratieve Gemetselde Boog (Rollaag)', '1.50 × 3.15 m (Asymmetrisch Portaal)'],
@@ -1069,9 +1116,9 @@ export function instantiateOpeningPrefab3D(
       if (upperArch) {
         const top = splitArchMesh(mesh, upperArch.height);
         upper.add(top);
-        registerMesh(top, 'exterior_arch_brick', { ...meta, id: `${id}_upper`, floor: 'first' });
+        registerMesh(top, archMatId, { ...meta, id: `${id}_upper`, floor: 'first' });
       }
-      registerMesh(mesh, 'exterior_arch_brick', { ...meta, id, floor });
+      registerMesh(mesh, archMatId, { ...meta, id, floor });
     }
     group.add(archResult.group);
   }
@@ -2076,6 +2123,27 @@ export function instantiateOpeningPrefab3D(
         !isGlassWindow
       );
       group.add(panel);
+
+      if (op.prefabId === 'neighbour_entrance_door') {
+        const glazing = new THREE.Mesh(
+          new THREE.BoxGeometry(0.35, 1.36, 0.025),
+          getMat('neighbour_glass_grey')
+        );
+        glazing.position.set(0.09, 0.19, frameCenterZ + thickness / 2);
+        group.add(glazing);
+      }
+
+      if (op.prefabId === 'neighbour_garage_door') {
+        const ribs: THREE.BoxGeometry[] = [];
+        const slatPitch = innerW / 20;
+        for (let i = 0; i < 20; i++) {
+          const rib = new THREE.BoxGeometry(slatPitch - 0.012, innerH - 0.02, 0.018);
+          rib.translate((i + 0.5) * slatPitch - innerW / 2, 0, frameCenterZ + thickness / 2);
+          ribs.push(rib);
+        }
+        group.add(new THREE.Mesh(mergeGeometries(ribs, false), getMat(op.panelMaterial)));
+        ribs.forEach(rib => rib.dispose());
+      }
       break;
     }
   }

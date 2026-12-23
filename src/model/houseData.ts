@@ -134,21 +134,28 @@ export const HOUSE_DIMENSIONS = {
   plotRightBoundaryLength: m(25.63, 'calculated', 'Exact chain: 5.00 m (front garden) + 12.86 m (extended house) + 7.77 m (back garden) = 25.63 m'),
   beechHedgeHeight: m(1.50, 'user_supplied', 'Garden layout.png "Beech hedge · 1.5 m"'),
   sideAccessPathWidth: cm(96, 'user_supplied', 'Garden layout.png "Access around berging" & Garden gate width'),
-  neighbourContextSectionWidth: m(4.18, 'assumed', 'Project requirement: ~2.0 m cutaway section of attached neighbour bnr. 56'),
   surroundingContextMargin: m(1.85, 'assumed', 'Project requirement: 1–2 m surrounding environment margin on all sides with soft fade'),
   neighbourFrontStepBack: cm(22, 'verified_drawing', 'Verkooptekening VK-06 bnr. 56 front/rear facade recession (3.44 m - 3.22 m = 22 cm)'),
   neighbourRearExtensionDepth: m(3.60, 'user_supplied', 'Bnr. 56: optie B11b, achtergevel begane grond 3,60 m naar achter'),
 } as const;
 
-const neighbourBaseRearZ = -10.24;
 const neighbourWallThickness = HOUSE_DIMENSIONS.exteriorWallThickness.metres;
+const neighbourBaseRearZ = -10.24;
 const neighbourExtendedRearZ = neighbourBaseRearZ - HOUSE_DIMENSIONS.neighbourRearExtensionDepth.metres;
+const neighbourMaxX = 5.87 + HOUSE_DIMENSIONS.mainInteriorWidth.metres + neighbourWallThickness;
+const neighbourBergingRearZ = -HOUSE_DIMENSIONS.groundExteriorLengthWithBerging.metres;
+
 export const NEIGHBOUR_CONTEXT = {
   minX: 5.87,
-  maxX: 5.87 + HOUSE_DIMENSIONS.neighbourContextSectionWidth.metres,
+  maxX: neighbourMaxX,
+  partyWallGardenX: 5.87 - HOUSE_DIMENSIONS.partyWallThickness.metres,
+  frontZ: -HOUSE_DIMENSIONS.neighbourFrontStepBack.metres,
   baseRearZ: neighbourBaseRearZ,
   extendedRearZ: neighbourExtendedRearZ,
   extendedRearInnerZ: neighbourExtendedRearZ + neighbourWallThickness,
+  bergingMaxX: neighbourMaxX + HOUSE_DIMENSIONS.bergingInteriorWidth.metres + HOUSE_DIMENSIONS.bergingOtherWallThickness.metres,
+  bergingFrontZ: neighbourBergingRearZ + HOUSE_DIMENSIONS.bergingExteriorLength.metres,
+  bergingRearZ: neighbourBergingRearZ,
 } as const;
 
 export type FloorLayerId = 'plot' | 'ground' | 'first' | 'second' | 'roof';
@@ -201,8 +208,6 @@ export interface WallSpec {
   interiorEndTrim?: number;
   isExterior?: boolean;
   isNeighbour?: boolean;
-  /** Render only the outward-facing (+Z) exterior face so the wall is invisible/see-through from the inside */
-  oneSidedExteriorOnly?: boolean;
   openings?: WallOpeningPlacement[];
   provenance: ProvenanceType;
   source: string;
@@ -252,6 +257,10 @@ export function getHouseWalls(): WallSpec[] {
   const H1 = HOUSE_DIMENSIONS.firstFloorCeilingHeight.metres;  // 2.60 m
   const Y2 = HOUSE_DIMENSIONS.secondFloorElevation.metres;     // 5.70 m
   const H_GABLE = HOUSE_DIMENSIONS.roofRidgeHeight.metres - Y2; // 5.20 m
+
+  const nb = NEIGHBOUR_CONTEXT;
+  const nbFrontCenterZ = nb.frontZ - neighbourWallThickness / 2;
+  const nbRearCenterZ = nb.baseRearZ + neighbourWallThickness / 2;
 
   const walls: WallSpec[] = [
     // =========================================================================
@@ -1226,14 +1235,14 @@ export function getHouseWalls(): WallSpec[] {
     },
 
     // =========================================================================
-    // ATTACHED NEIGHBOUR CONTEXT (Bouwnummer 56 — 4.18 m section in Neutral Grey)
+    // ATTACHED NEIGHBOUR CONTEXT (Bouwnummer 56 — Full exterior in neutral grey)
     // =========================================================================
     {
       id: 'nb_gf_front',
       label: 'Buurwoning bnr. 56 Voorgevel (Begane Grond — 22 cm terugliggend)',
       floor: 'ground',
-      start: [5.87, -0.42],
-      end: [10.05, -0.42],
+      start: [nb.minX, nbFrontCenterZ],
+      end: [nb.maxX, nbFrontCenterZ],
       thickness: 0.40,
       baseY: 0.00,
       height: H0,
@@ -1256,7 +1265,7 @@ export function getHouseWalls(): WallSpec[] {
       label: 'Buurwoning bnr. 56 Achtergevel Uitbouw B11b (Begane Grond)',
       floor: 'ground',
       start: [NEIGHBOUR_CONTEXT.maxX, NEIGHBOUR_CONTEXT.extendedRearZ + neighbourWallThickness / 2],
-      end: [NEIGHBOUR_CONTEXT.minX, NEIGHBOUR_CONTEXT.extendedRearZ + neighbourWallThickness / 2],
+      end: [nb.partyWallGardenX, nb.extendedRearZ + neighbourWallThickness / 2],
       thickness: neighbourWallThickness,
       baseY: 0.00,
       height: H0,
@@ -1271,33 +1280,33 @@ export function getHouseWalls(): WallSpec[] {
           id: 'nb_gf_door_rear_garden',
           prefabId: 'neighbour_door_garden_double',
           // VK-24: de dichtstbijzijnde kozijnrand ligt ca. 75 cm uit het binnenvlak van de woningscheidende wand.
-          // De achtergevel loopt van de vrije doorsnede naar de woningscheidende wand.
-          offsetAlongWall: HOUSE_DIMENSIONS.neighbourContextSectionWidth.metres - (0.75 + 3.40 / 2),
+          // Afstand gemeten vanaf het binnenvlak aan de kant van bnr. 56.
+          offsetAlongWall: nb.maxX - nb.minX - (0.75 + 3.40 / 2),
         },
       ],
     },
     {
       id: 'nb_gf_extension_side',
-      label: 'Buurwoning bnr. 56 Zijgevel Uitbouw B11b langs de tuin van bnr. 55',
+      label: 'Doorlopende woningscheidende muur (uitbouw B11b)',
       floor: 'ground',
-      start: [NEIGHBOUR_CONTEXT.minX + neighbourWallThickness / 2, NEIGHBOUR_CONTEXT.extendedRearInnerZ],
-      end: [NEIGHBOUR_CONTEXT.minX + neighbourWallThickness / 2, -HOUSE_DIMENSIONS.groundExteriorLengthExtended.metres],
-      thickness: neighbourWallThickness,
+      start: [(nb.minX + nb.partyWallGardenX) / 2, NEIGHBOUR_CONTEXT.extendedRearInnerZ],
+      end: [(nb.minX + nb.partyWallGardenX) / 2, -HOUSE_DIMENSIONS.groundExteriorLengthExtended.metres],
+      thickness: HOUSE_DIMENSIONS.partyWallThickness.metres,
       baseY: 0.00,
       height: H0,
       exteriorMaterial: 'neighbour_wall_grey',
       interiorMaterial: 'neighbour_wall_grey',
       isExterior: true,
       isNeighbour: true,
-      provenance: 'assumed',
-      source: 'B11b, wanddikte gelijk aan de achtergevel van bnr. 56 gemodelleerd',
+      provenance: 'user_supplied',
+      source: 'B11b: bestaande woningscheidende muur van 30 cm doorgetrokken tot de nieuwe achtergevel',
     },
     {
       id: 'nb_ff_front',
       label: 'Buurwoning bnr. 56 Voorgevel (1e Verdieping)',
       floor: 'first',
-      start: [5.87, -0.42],
-      end: [10.05, -0.42],
+      start: [nb.minX, nbFrontCenterZ],
+      end: [nb.maxX, nbFrontCenterZ],
       thickness: 0.40,
       baseY: Y1,
       height: H1,
@@ -1319,8 +1328,8 @@ export function getHouseWalls(): WallSpec[] {
       id: 'nb_ff_rear',
       label: 'Buurwoning bnr. 56 Achtergevel (1e Verdieping)',
       floor: 'first',
-      start: [10.05, -10.04],
-      end: [5.87, -10.04],
+      start: [nb.maxX, nbRearCenterZ],
+      end: [nb.minX, nbRearCenterZ],
       thickness: 0.40,
       baseY: Y1,
       height: H1,
@@ -1334,7 +1343,15 @@ export function getHouseWalls(): WallSpec[] {
         {
           id: 'nb_ff_win_rear',
           prefabId: 'neighbour_french_balcony',
-          offsetAlongWall: 2.43, // X = 7.62 m
+          offsetAlongWall: nb.maxX - 7.62,
+        },
+        {
+          id: 'nb_ff_win_bathroom',
+          prefabId: 'neighbour_window_side',
+          offsetAlongWall: nb.maxX - 9.95,
+          widthOverride: 0.35,
+          heightOverride: 1.60,
+          sillHeightOverride: 0.70,
         },
       ],
     },
@@ -1342,11 +1359,11 @@ export function getHouseWalls(): WallSpec[] {
       id: 'nb_sf_front',
       label: 'Buurwoning bnr. 56 Voorgevel (Zolder)',
       floor: 'second',
-      start: [5.87, -0.42],
-      end: [10.05, -0.42],
+      start: [nb.minX, nbFrontCenterZ],
+      end: [nb.maxX - neighbourWallThickness, nbFrontCenterZ],
       thickness: 0.40,
       baseY: Y2,
-      height: 0.42,
+      height: HOUSE_DIMENSIONS.eavesGutterHeight.metres - Y2,
       exteriorMaterial: 'neighbour_wall_grey',
       interiorMaterial: 'neighbour_wall_grey',
       isExterior: true,
@@ -1358,11 +1375,11 @@ export function getHouseWalls(): WallSpec[] {
       id: 'nb_sf_rear',
       label: 'Buurwoning bnr. 56 Achtergevel (Zolder)',
       floor: 'second',
-      start: [10.05, -10.04],
-      end: [5.87, -10.04],
+      start: [nb.maxX - neighbourWallThickness, nbRearCenterZ],
+      end: [nb.minX, nbRearCenterZ],
       thickness: 0.40,
       baseY: Y2,
-      height: 0.42,
+      height: HOUSE_DIMENSIONS.eavesGutterHeight.metres - Y2,
       exteriorMaterial: 'neighbour_wall_grey',
       interiorMaterial: 'neighbour_wall_grey',
       isExterior: true,
@@ -1370,87 +1387,146 @@ export function getHouseWalls(): WallSpec[] {
       provenance: 'verified_drawing',
       source: 'Verkooptekening VK-06 bnr. 56 achtergevel borstwering zolder',
     },
-    // Solid white architectural section-cut cap closing the open cutaway side of bnr. 56 at X = 10.05 m
-    // One-sided (outward +X only): solid white from the outside, see-through from inside / bnr. 55 side.
-    {
-      id: 'nb_gf_cut_cap',
-      label: 'Buurwoning bnr. 56 Doorsnedewand (Begane Grond)',
-      floor: 'ground',
-      start: [10.015, -0.22],
-      end: [10.015, NEIGHBOUR_CONTEXT.extendedRearZ],
-      thickness: 0.08,
-      baseY: 0.00,
-      height: H0,
-      exteriorMaterial: 'plinth_base_white',
-      interiorMaterial: 'plinth_base_white',
-      isExterior: true,
-      isNeighbour: true,
-      oneSidedExteriorOnly: true,
-      provenance: 'assumed',
-      source: 'Architectural maquette section-cut cap closing bnr. 56 cutaway (one-sided outward)',
-    },
-    {
-      id: 'nb_ff_cut_cap',
-      label: 'Buurwoning bnr. 56 Doorsnedewand (1e Verdieping)',
-      floor: 'first',
-      start: [10.015, -0.22],
-      end: [10.015, -10.24],
-      thickness: 0.08,
-      baseY: Y1,
-      height: H1,
-      exteriorMaterial: 'plinth_base_white',
-      interiorMaterial: 'plinth_base_white',
-      isExterior: true,
-      isNeighbour: true,
-      oneSidedExteriorOnly: true,
-      provenance: 'assumed',
-      source: 'Architectural maquette section-cut cap closing bnr. 56 cutaway (one-sided outward)',
-    },
-    {
-      id: 'nb_sf_cut_cap',
-      label: 'Buurwoning bnr. 56 Doorsnedewand (Zolder)',
-      floor: 'second',
-      start: [10.015, -0.22],
-      end: [10.015, -10.24],
-      thickness: 0.08,
-      baseY: Y2,
-      height: 0.42,
-      gablePeak: {
-        offsetAlongWall: 5.01,
-        peakHeight: 5.08, // Rises cleanly to 10.78 m under the grey roof tile shell
-      },
-      exteriorMaterial: 'plinth_base_white',
-      interiorMaterial: 'plinth_base_white',
-      isExterior: true,
-      isNeighbour: true,
-      oneSidedExteriorOnly: true,
-      provenance: 'assumed',
-      source: 'Architectural maquette section-cut cap closing bnr. 56 cutaway under Langskap (one-sided outward)',
-    },
+    ...getNeighbourSideAndBergingWalls(H0, H1, Y1, Y2),
   ];
 
   return walls;
 }
 
+function getNeighbourSideAndBergingWalls(H0: number, H1: number, Y1: number, Y2: number): WallSpec[] {
+  const { maxX, frontZ, baseRearZ, extendedRearInnerZ, bergingMaxX, bergingFrontZ, bergingRearZ } = NEIGHBOUR_CONTEXT;
+  const thickness = neighbourWallThickness;
+  const sideX = maxX - thickness / 2;
+  const sideFrontZ = frontZ - thickness;
+  const sideRearZ = baseRearZ + thickness;
+  const gableRun = (frontZ - baseRearZ) / 2;
+  const bergingWall = HOUSE_DIMENSIONS.bergingOtherWallThickness.metres;
+  const bergingFrontWall = HOUSE_DIMENSIONS.bergingFrontWallThickness.metres;
+  const bergingDoorCenter = (bergingMaxX - maxX) / 2;
+  const specs: Omit<WallSpec, 'isExterior' | 'isNeighbour' | 'exteriorMaterial' | 'interiorMaterial'>[] = [
+    {
+      id: 'nb_gf_side', label: 'Vrije zijgevel bnr. 56 (begane grond)', floor: 'ground',
+      start: [sideX, sideFrontZ], end: [sideX, extendedRearInnerZ],
+      thickness, baseY: 0, height: H0,
+      provenance: 'verified_drawing', source: 'VK-06 zijgevel bnr. 56, verlengd met optie B11b',
+      openings: [
+        { id: 'nb_gf_win_side', prefabId: 'neighbour_window_side', offsetAlongWall: sideFrontZ + 2.18 },
+        { id: 'nb_gf_door_side', prefabId: 'neighbour_entrance_door', offsetAlongWall: sideFrontZ + 5.88 },
+      ],
+    },
+    {
+      id: 'nb_ff_side', label: 'Vrije zijgevel bnr. 56 (eerste verdieping)', floor: 'first',
+      start: [sideX, sideFrontZ], end: [sideX, sideRearZ],
+      thickness, baseY: Y1, height: H1,
+      provenance: 'verified_drawing', source: 'Verkooptekening VK-06 zijgevel bnr. 56',
+      openings: [
+        { id: 'nb_ff_win_side', prefabId: 'neighbour_window_side', offsetAlongWall: sideFrontZ + 2.12,
+          sillHeightOverride: 0.65 },
+        { id: 'nb_ff_win_landing', prefabId: 'neighbour_window_side', offsetAlongWall: sideFrontZ + 5.82,
+          widthOverride: 0.35, heightOverride: 1.40, sillHeightOverride: 1.00 },
+      ],
+    },
+    {
+      id: 'nb_sf_gable', label: 'Kopgevel bnr. 56 met zolderraam', floor: 'second',
+      start: [sideX, frontZ], end: [sideX, baseRearZ],
+      thickness, baseY: Y2, height: HOUSE_DIMENSIONS.eavesGutterHeight.metres - Y2,
+      gablePeak: { offsetAlongWall: gableRun, peakHeight: HOUSE_DIMENSIONS.roofRidgeHeight.metres - 0.10 - Y2 },
+      provenance: 'verified_drawing', source: 'Verkooptekening VK-06 zijgevel en doorsnede AA bnr. 56',
+      openings: [{ id: 'nb_sf_win_gable', prefabId: 'neighbour_window_side', offsetAlongWall: gableRun,
+        widthOverride: 0.35, heightOverride: 1.50, sillHeightOverride: 0.80 }],
+    },
+    {
+      id: 'nb_berging_front', label: 'Voorgevel berging bnr. 56 met garagedeur', floor: 'ground',
+      start: [maxX, bergingFrontZ - bergingFrontWall / 2], end: [bergingMaxX, bergingFrontZ - bergingFrontWall / 2],
+      thickness: bergingFrontWall, baseY: 0, height: H0,
+      provenance: 'assumed', source: 'VK-06 voorgevel bnr. 56, maten gemodelleerd zoals de standaardberging van bnr. 55',
+      openings: [{ id: 'nb_berging_garage_door', prefabId: 'neighbour_garage_door', offsetAlongWall: bergingDoorCenter }],
+    },
+    {
+      id: 'nb_berging_rear', label: 'Achtergevel berging bnr. 56 met loopdeur', floor: 'ground',
+      start: [bergingMaxX, bergingRearZ + bergingWall / 2], end: [maxX, bergingRearZ + bergingWall / 2],
+      thickness: bergingWall, baseY: 0, height: H0,
+      provenance: 'assumed', source: 'VK-06 achtergevel bnr. 56, ligging gemodelleerd zoals de standaardberging van bnr. 55',
+      openings: [{ id: 'nb_berging_garden_door', prefabId: 'neighbour_window_side',
+        label: 'Loopdeur berging bnr. 56', offsetAlongWall: bergingDoorCenter + 0.30,
+        widthOverride: 1.00, heightOverride: 2.35, sillHeightOverride: 0, brickTrimOverride: 'top_rollaag' }],
+    },
+    {
+      id: 'nb_berging_side', label: 'Vrije zijgevel berging bnr. 56', floor: 'ground',
+      start: [bergingMaxX - bergingWall / 2, bergingFrontZ - bergingFrontWall],
+      end: [bergingMaxX - bergingWall / 2, bergingRearZ + bergingWall],
+      thickness: bergingWall, baseY: 0, height: H0,
+      provenance: 'assumed', source: 'Verkooptekening VK-06 zijgevel en plattegrond bnr. 56',
+    },
+  ];
+  return specs.map(wall => ({
+    ...wall,
+    isExterior: true,
+    isNeighbour: true,
+    exteriorMaterial: 'neighbour_wall_grey',
+    interiorMaterial: 'neighbour_wall_grey',
+  }));
+}
+
 export function getRoomFloors(): RoomFloorSpec[] {
   const Y1 = HOUSE_DIMENSIONS.firstFloorElevation.metres;  // 2.85 m
   const Y2 = HOUSE_DIMENSIONS.secondFloorElevation.metres; // 5.70 m
+  const nb = NEIGHBOUR_CONTEXT;
+  const neighbourFrontInnerZ = nb.frontZ - neighbourWallThickness;
+  const neighbourRearInnerZ = nb.baseRearZ + neighbourWallThickness;
+  const neutralSlabs: RoomFloorSpec[] = ([
+    ['first', Y1], ['second', Y2],
+  ] as const).map(([floor, elevationY]) => ({
+    id: `room_nb_${floor}`,
+    label: `Buurwoning bnr. 56 ${floor === 'first' ? 'Eerste Verdieping' : 'Zolder'}`,
+    floor,
+    bounds: [nb.minX, neighbourRearInnerZ, nb.maxX - neighbourWallThickness, neighbourFrontInnerZ],
+    elevationY,
+    thickness: 0.25,
+    topMaterial: 'neighbour_wall_grey',
+    edgeMaterial: 'neighbour_wall_grey',
+    isNeighbour: true,
+    areaSqm: HOUSE_DIMENSIONS.mainInteriorWidth.metres * (neighbourFrontInnerZ - neighbourRearInnerZ),
+    dimensionsLabel: 'Neutrale vloerplaat',
+    provenance: 'assumed',
+    source: 'Verkooptekening VK-06. Vloerplaat zonder binnenindeling voor de maquette.',
+  }));
+  const bergingWall = HOUSE_DIMENSIONS.bergingOtherWallThickness.metres;
 
   return [
+    ...neutralSlabs,
     {
       id: 'room_nb_gf',
       label: 'Buurwoning bnr. 56 Begane Grond met Uitbouw B11b',
       floor: 'ground',
-      bounds: [NEIGHBOUR_CONTEXT.minX, NEIGHBOUR_CONTEXT.extendedRearInnerZ, NEIGHBOUR_CONTEXT.maxX, -0.62],
+      bounds: [NEIGHBOUR_CONTEXT.minX, NEIGHBOUR_CONTEXT.extendedRearInnerZ,
+        NEIGHBOUR_CONTEXT.maxX - neighbourWallThickness, NEIGHBOUR_CONTEXT.frontZ - neighbourWallThickness],
       elevationY: 0.00,
       thickness: 0.25,
       topMaterial: 'neighbour_wall_grey',
       edgeMaterial: 'neighbour_wall_grey',
       isNeighbour: true,
-      areaSqm: HOUSE_DIMENSIONS.neighbourContextSectionWidth.metres * (-0.62 - NEIGHBOUR_CONTEXT.extendedRearInnerZ),
-      dimensionsLabel: 'Uitsnede van de begane grond',
+      areaSqm: HOUSE_DIMENSIONS.mainInteriorWidth.metres *
+        (NEIGHBOUR_CONTEXT.frontZ - neighbourWallThickness - NEIGHBOUR_CONTEXT.extendedRearInnerZ),
+      dimensionsLabel: 'Begane grond met uitbouw',
       provenance: 'assumed',
       source: 'Neutrale vloer voor de maquette van bnr. 56, inclusief B11b',
+    },
+    {
+      id: 'room_nb_berging',
+      label: 'Vloer berging bnr. 56',
+      floor: 'ground',
+      bounds: [nb.maxX, nb.bergingRearZ + bergingWall,
+        nb.bergingMaxX - bergingWall, nb.bergingFrontZ - HOUSE_DIMENSIONS.bergingFrontWallThickness.metres],
+      elevationY: 0,
+      thickness: 0.25,
+      topMaterial: 'neighbour_wall_grey',
+      edgeMaterial: 'neighbour_wall_grey',
+      isNeighbour: true,
+      areaSqm: HOUSE_DIMENSIONS.bergingInteriorWidth.metres * HOUSE_DIMENSIONS.bergingInteriorLength.metres,
+      dimensionsLabel: 'Neutrale bergingvloer',
+      provenance: 'assumed',
+      source: 'Verkooptekening VK-06. Vloer gemodelleerd zoals de standaardberging van bnr. 55.',
     },
     // =========================================================================
     // GROUND FLOOR ROOMS (Y = 0.00 m)
