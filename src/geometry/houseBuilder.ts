@@ -3909,6 +3909,8 @@ function buildExtensionAndBergingFlatRoofs(
       new THREE.BoxGeometry(x2 - x1, height, z2 - z1),
       getMat(matId)
     );
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
     mesh.position.set((x1 + x2) / 2, yCenter, (z1 + z2) / 2);
     if (matId === 'exterior_brick_main') {
       applyWorldBrickUVs(mesh.geometry, mesh.position.x, mesh.position.y, mesh.position.z);
