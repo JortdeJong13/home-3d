@@ -142,6 +142,7 @@ export class EdgeBlurPass {
 
           float blurDist = 0.0;
           float fadeDist = 0.0;
+          float rightForeground = 0.0;
           if (depth < 0.99999) {
             vec4 ndc = vec4(vUv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
             vec4 view = uProjInv * ndc;
@@ -149,9 +150,9 @@ export class EdgeBlurPass {
             vec3 world = (uCamWorld * view).xyz;
             float rightBlur = (world.x - uPlot.z) * uPlot.w;
             blurDist = outsideDistance(world.xz, rightBlur);
-            // Fade the ground at its wider edge while keeping the existing building gradient.
-            float buildingMask = smoothstep(0.02, 0.35, world.y);
-            fadeDist = outsideDistance(world.xz, mix(rightGroundFade(world.x), rightBlur - 2.0, buildingMask));
+            // The context plinth top is at -0.04 m. Keep the house and hedges above it opaque on the right.
+            rightForeground = step(uPlot.z, world.x) * smoothstep(-0.035, -0.005, world.y);
+            fadeDist = outsideDistance(world.xz, mix(rightGroundFade(world.x), 0.0, rightForeground));
           } else {
             // Silhouette edge where MSAA resolved depth to clear depth (1.0).
             // Reconstruct the world ray and find where it hits the ground plinth level (Y = -0.15).
@@ -194,7 +195,8 @@ export class EdgeBlurPass {
           }
 
           vec3 straight = acc.a > 0.0001 ? acc.rgb / acc.a : acc.rgb;
-          float alpha = acc.a * fade;
+          // A soft colour sample may include sky at an edge. Preserve foreground coverage there.
+          float alpha = mix(acc.a, base.a, rightForeground) * fade;
           gl_FragColor = vec4(straight, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

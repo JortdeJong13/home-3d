@@ -3930,31 +3930,43 @@ function buildExtensionAndBergingFlatRoofs(
   const neighbourTrimInsideZ = extendedRearZ + trimInset;
   const roofReturnX = partyWallGardenX + trimInset;
 
-  // One continuous bitumen surface, inset only around the outside perimeter of both extensions.
-  const extensionShape = new THREE.Shape();
-  extensionShape.moveTo(0, -ownedTrimInsideZ);
-  extensionShape.lineTo(0, -ownedUpperRearZ);
-  extensionShape.lineTo(minX, -ownedUpperRearZ);
-  extensionShape.lineTo(minX, -baseRearZ);
-  extensionShape.lineTo(maxX - trimInset, -baseRearZ);
-  extensionShape.lineTo(maxX - trimInset, -neighbourTrimInsideZ);
-  extensionShape.lineTo(roofReturnX, -neighbourTrimInsideZ);
-  extensionShape.lineTo(roofReturnX, -ownedTrimInsideZ);
-  extensionShape.closePath();
+  // Two flush membranes share the outside trim. Their colour changes at the plot boundary.
+  const ownedShape = new THREE.Shape();
+  ownedShape.moveTo(0, -ownedTrimInsideZ);
+  ownedShape.lineTo(0, -ownedUpperRearZ);
+  ownedShape.lineTo(minX, -ownedUpperRearZ);
+  ownedShape.lineTo(minX, -ownedTrimInsideZ);
+  ownedShape.closePath();
 
-  const extensionGeometry = new THREE.ExtrudeGeometry(extensionShape, { depth: bitumenH, bevelEnabled: false });
-  extensionGeometry.rotateX(-Math.PI / 2);
-  const extensionRoof = new THREE.Mesh(extensionGeometry, getMat('roof_flat_bitumen'));
-  extensionRoof.position.y = Y_WALL_TOP;
-  firstGroup.add(extensionRoof);
-  registerMesh(extensionRoof, 'roof_flat_bitumen', {
-    id: 'ff_flat_roof_extension',
-    label: 'Doorlopend plat dak B11a en B11b (bnr. 55 en 56)',
-    dimensionsLabel: 'Uitbouwdieptes 2.40 en 3.60 m',
-    provenance: 'assumed',
-    source: 'Uitbouw B11a volgens Tekening 55.1 en opgegeven optie B11b. De dakbedekking is doorlopend gemodelleerd.',
-    floor: 'first',
-  });
+  const neighbourShape = new THREE.Shape();
+  neighbourShape.moveTo(minX, -ownedTrimInsideZ);
+  neighbourShape.lineTo(minX, -baseRearZ);
+  neighbourShape.lineTo(maxX - trimInset, -baseRearZ);
+  neighbourShape.lineTo(maxX - trimInset, -neighbourTrimInsideZ);
+  neighbourShape.lineTo(roofReturnX, -neighbourTrimInsideZ);
+  neighbourShape.lineTo(roofReturnX, -ownedTrimInsideZ);
+  neighbourShape.closePath();
+
+  for (const { shape, materialId, id, label, depth } of [
+    { shape: ownedShape, materialId: 'roof_flat_bitumen', id: 'ff_flat_roof_extension',
+      label: 'Zwart plat dak B11a (bnr. 55)', depth: '2.40 m' },
+    { shape: neighbourShape, materialId: 'neighbour_roof_grey', id: 'nb_ff_flat_roof_extension',
+      label: 'Grijs plat dak B11b (bnr. 56)', depth: '3.60 m' },
+  ] as const) {
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth: bitumenH, bevelEnabled: false });
+    geometry.rotateX(-Math.PI / 2);
+    const roof = new THREE.Mesh(geometry, getMat(materialId));
+    roof.position.y = Y_WALL_TOP;
+    firstGroup.add(roof);
+    registerMesh(roof, materialId, {
+      id,
+      label,
+      dimensionsLabel: depth + ' uitbouwdiepte',
+      provenance: 'assumed',
+      source: 'Uitbouw B11a volgens Tekening 55.1 en opgegeven optie B11b. Dakvlakken op gelijke hoogte gemodelleerd.',
+      floor: 'first',
+    });
+  }
 
   // Fascia stays in the wall planes, with matching overhanging trim at the outside corner.
   addBox(partyWallGardenX, maxX, extendedRearZ, neighbourTrimInsideZ, brickY, brickH, 'neighbour_wall_grey');

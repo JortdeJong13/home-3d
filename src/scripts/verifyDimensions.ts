@@ -394,8 +394,8 @@ scene.updateMatrixWorld(true);
 const rightFenceBounds = new THREE.Box3().setFromObject(rightFence);
 const contextGround = house.meshRegistry.find(entry => entry.mesh.userData.id === 'plot_plinth_neighbour')!.mesh;
 const contextBounds = new THREE.Box3().setFromObject(contextGround);
-assertClose(contextBounds.max.x - neighbourGroundRear.start[0], 1.20, 0.001,
-  'The light context base extends 1.20 m beyond the outside wall of bnr. 56');
+assertClose(contextBounds.max.x - neighbourGroundRear.start[0], 1.00, 0.001,
+  'The light context base extends 1.00 m beyond the outside wall of bnr. 56');
 assertClose(rightFenceBounds.min.x, new THREE.Box3().setFromObject(neighbourSideWall).min.x,
   0.001, 'Garden-side fence posts align with the neighbour wall');
 assertClose(rightFenceBounds.max.z, new THREE.Box3().setFromObject(neighbourRearWall).min.z,
@@ -2175,19 +2175,30 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(bBox.max.z - hatch.max.z, 0.39, 0.001, 'B23 cover inside front of berging');
   assertClose(hatch.max.y, bBox.max.y, 0.0005, 'B23 cover at coating level');
   const roof = bounds('ff_flat_roof_berging', 'roof_gravel');
-  const extensionRoofBounds = bounds('ff_flat_roof_extension', 'roof_flat_bitumen');
-  const extensionRoof = house.meshRegistry.find(entry => entry.mesh.userData.id === 'ff_flat_roof_extension')!.mesh;
-  assertClose(extensionRoofBounds.max.y, 2.84, 0.001, 'Both extensions use a common roof surface height');
-  if (extensionRoof.parent !== house.firstGroup) throw new Error('Both extension roofs must lift with the first floor');
+  const ownedRoofBounds = bounds('ff_flat_roof_extension', 'roof_flat_bitumen');
+  const neighbourRoofBounds = bounds('nb_ff_flat_roof_extension', 'neighbour_roof_grey');
+  assertClose(ownedRoofBounds.max.y, neighbourRoofBounds.max.y, 0.001, 'The black and grey extension roofs meet at the same height');
+  assertClose(ownedRoofBounds.max.x, neighbourUpperRear.end[0], 0.001, 'The black roof ends at the plot boundary');
+  const extensionRoofs = house.meshRegistry
+    .filter(entry => ['ff_flat_roof_extension', 'nb_ff_flat_roof_extension'].includes(entry.mesh.userData.id))
+    .map(entry => entry.mesh);
+  if (extensionRoofs.some(mesh => mesh.parent !== house.firstGroup)) {
+    throw new Error('Both extension roofs must lift with the first floor');
+  }
   const roofRay = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
-  for (const [x, z] of [[5.50, -12.79], [5.72, -12.79], [5.70, -12.92], [10.80, -13.66]]) {
+  for (const [x, z, id] of [
+    [5.86, -12.79, 'ff_flat_roof_extension'],
+    [5.88, -12.79, 'nb_ff_flat_roof_extension'],
+    [5.70, -12.92, 'nb_ff_flat_roof_extension'],
+    [10.80, -13.66, 'nb_ff_flat_roof_extension'],
+  ] as const) {
     roofRay.ray.origin.set(x, 4, z);
-    if (!roofRay.intersectObject(extensionRoof).length) {
-      throw new Error(`The continuous B11a/B11b roof has a gap at X=${x}, Z=${z}`);
+    if (roofRay.intersectObjects(extensionRoofs)[0]?.object.userData.id !== id) {
+      throw new Error(`Expected roof ${id} at X=${x}, Z=${z}`);
     }
   }
   roofRay.ray.origin.set(5.50, 4, -12.92);
-  if (roofRay.intersectObject(extensionRoof).length) {
+  if (roofRay.intersectObjects(extensionRoofs).length) {
     throw new Error('The roof edge must follow the actual setback between the two rear walls');
   }
   const ballast = house.meshRegistry.find(e => e.materialId === 'roof_gravel')!.mesh.material as THREE.MeshStandardMaterial;

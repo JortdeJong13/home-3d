@@ -147,7 +147,7 @@ const neighbourMaxX = 5.87 + HOUSE_DIMENSIONS.mainInteriorWidth.metres + neighbo
 export const NEIGHBOUR_CONTEXT = {
   minX: 5.87,
   maxX: neighbourMaxX,
-  groundEdgeX: neighbourMaxX + 1.20,
+  groundEdgeX: neighbourMaxX + 1.00,
   partyWallGardenX: 5.87 - HOUSE_DIMENSIONS.partyWallThickness.metres,
   frontZ: -HOUSE_DIMENSIONS.neighbourFrontStepBack.metres,
   baseRearZ: neighbourBaseRearZ,
