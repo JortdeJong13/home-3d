@@ -2164,7 +2164,14 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(bBox.max.z - hatch.max.z, 0.39, 0.001, 'B23 cover inside front of berging');
   assertClose(hatch.max.y, bBox.max.y, 0.0005, 'B23 cover at coating level');
   const roof = bounds('ff_flat_roof_berging', 'roof_gravel');
-  bounds('ff_flat_roof_extension', 'roof_flat_bitumen');
+  const ownedFlatRoof = bounds('ff_flat_roof_extension', 'roof_flat_bitumen');
+  const neighbourExtensionRoof = bounds('nb_ff_flat_roof_extension', 'neighbour_roof_grey');
+  const extensionSeam = bounds('ff_flat_roof_extension_party_flashing', 'neighbour_trim_grey');
+  assertClose(ownedFlatRoof.max.y, neighbourExtensionRoof.max.y, 0.001, 'Both extensions have matching roof surface heights');
+  assertClose((extensionSeam.min.x + extensionSeam.max.x) / 2, groundPartyWall.start[0], 0.001,
+    'Extension roof seam is centred on the shared wall');
+  assertClose(ownedFlatRoof.min.z, extensionSeam.min.z, 0.001, 'Roof seam starts at the inside of the rear trim');
+  assertClose(ownedFlatRoof.max.x, groundPartyWall.start[0], 0.001, 'Owned roof reaches the party-wall centreline');
   const ballast = house.meshRegistry.find(e => e.materialId === 'roof_gravel')!.mesh.material as THREE.MeshStandardMaterial;
   if (!ballast.map || !ballast.bumpMap || ballast.map === ballast.bumpMap) {
     throw new Error('Berging roof needs separate pebble colour and relief textures');
