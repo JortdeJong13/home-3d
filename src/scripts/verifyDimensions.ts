@@ -1202,67 +1202,44 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     );
   }
 
-  // Verify DÉJA Living Draaifauteuil Léa Brons (85 × 95 × 71 cm) in Slaapkamer 2 front-left corner
-  const leaPrefab = ASSET_PREFABS['swivel_chair_lea_bronze'];
-  if (!leaPrefab) {
-    throw new Error('Missing swivel_chair_lea_bronze in ASSET_PREFABS');
-  }
-  const isolatedLea = leaPrefab.build3D({
-    width: leaPrefab.defaultDimensions.width.metres,
-    depth: leaPrefab.defaultDimensions.depth.metres,
-    height: leaPrefab.defaultDimensions.height.metres,
+  const chairPrefab = ASSET_PREFABS.swivel_chair_brown;
+  const chair = chairPrefab.build3D({
+    width: chairPrefab.defaultDimensions.width.metres,
+    depth: chairPrefab.defaultDimensions.depth.metres,
+    height: chairPrefab.defaultDimensions.height.metres,
     getMat: () => new THREE.MeshStandardMaterial(),
   });
-  isolatedLea.updateMatrixWorld(true);
-  const isoLeaBox = new THREE.Box3().setFromObject(isolatedLea);
-  const isoLeaSize = isoLeaBox.getSize(new THREE.Vector3());
-  const isoLeaCenter = isoLeaBox.getCenter(new THREE.Vector3());
+  const chairBox = new THREE.Box3().setFromObject(chair, true);
+  const chairSize = chairBox.getSize(new THREE.Vector3());
+  const chairCenter = chairBox.getCenter(new THREE.Vector3());
+  console.log('\nVerifying the bedroom swivel chair (88 × 74 × 94 cm):');
+  assertClose(chairSize.x, 0.88, 0.0005, 'Chair width');
+  assertClose(chairSize.y, 0.74, 0.0005, 'Chair height');
+  assertClose(chairSize.z, 0.94, 0.0005, 'Chair depth');
+  assertClose(chairBox.min.y, 0, 0.0005, 'Chair foot sits on the floor');
+  assertClose(chairCenter.x, 0, 0.0005, 'Chair is centered in X');
+  assertClose(chairCenter.z, 0, 0.0005, 'Chair is centered in Z');
 
-  console.log('\nVerifying DÉJA Living Draaifauteuil Léa Brons (85×95×71 cm):');
-  assertClose(isoLeaSize.x, 0.85, 0.002, 'Isolated Draaifauteuil Léa width (85 cm)');
-  assertClose(isoLeaSize.z, 0.95, 0.002, 'Isolated Draaifauteuil Léa depth (95 cm)');
-  assertClose(isoLeaSize.y, 0.71, 0.002, 'Isolated Draaifauteuil Léa height (71 cm)');
-  assertClose(isoLeaBox.min.y, 0.0, 0.001, 'Isolated Draaifauteuil Léa swivel plinth rests flush on Y = 0.000 m');
-  assertClose(isoLeaCenter.x, 0.0, 0.002, 'Isolated Draaifauteuil Léa centered in X');
-  assertClose(isoLeaCenter.z, 0.0, 0.002, 'Isolated Draaifauteuil Léa centered in Z');
+  const upholstery = chair.getObjectByName('chair_upholstery') as THREE.Mesh;
+  const vertices = upholstery.geometry.getAttribute('position');
+  let seatY = -Infinity;
+  for (let i = 0; i < vertices.count; i++) {
+    if (vertices.getZ(i) > 0) seatY = Math.max(seatY, vertices.getY(i));
+  }
+  assertClose(seatY, 0.42, 0.0005, 'Chair seat height');
 
-  const leaMeshes = house.meshRegistry
-    .filter((e) => e.mesh.userData.id === 'ff_slaapkamer_draaifauteuil_lea')
-    .map((e) => e.mesh);
-  if (leaMeshes.length === 0) {
-    throw new Error('Missing ff_slaapkamer_draaifauteuil_lea in meshRegistry');
+  const placedChairBox = new THREE.Box3();
+  for (const { mesh } of house.meshRegistry) {
+    if (mesh.userData.id === 'ff_slaapkamer_draaifauteuil') placedChairBox.expandByObject(mesh, true);
   }
-  let leaMinX = Infinity;
-  let leaMaxX = -Infinity;
-  let leaMinZ = Infinity;
-  let leaMaxZ = -Infinity;
-  let leaMinY = Infinity;
-  let leaMaxY = -Infinity;
-  const leaVert = new THREE.Vector3();
-  for (const m of leaMeshes) {
-    m.updateMatrixWorld(true);
-    const posAttr = m.geometry.getAttribute('position');
-    for (let i = 0; i < posAttr.count; i++) {
-      leaVert.fromBufferAttribute(posAttr, i).applyMatrix4(m.matrixWorld);
-      leaMinX = Math.min(leaMinX, leaVert.x);
-      leaMaxX = Math.max(leaMaxX, leaVert.x);
-      leaMinZ = Math.min(leaMinZ, leaVert.z);
-      leaMaxZ = Math.max(leaMaxZ, leaVert.z);
-      leaMinY = Math.min(leaMinY, leaVert.y);
-      leaMaxY = Math.max(leaMaxY, leaVert.y);
-    }
+  assertClose(placedChairBox.min.y, 2.85, 0.001, 'Placed chair sits on the bedroom floor');
+  assertClose(placedChairBox.max.y, 2.85 + 0.74, 0.001, 'Placed chair reaches the specified height');
+  const leftGap = placedChairBox.min.x - 0.40;
+  const frontGap = -0.40 - placedChairBox.max.z;
+  if (leftGap < 0.08 || frontGap < 0.08) {
+    throw new Error(`Bedroom swivel chair too close to the walls (left=${leftGap.toFixed(3)} m, front=${frontGap.toFixed(3)} m)`);
   }
-  assertClose(leaMinY, 2.85, 0.002, 'Placed Draaifauteuil Léa sits flush on 1st floor (+2.850 m)');
-  assertClose(leaMaxY, 2.85 + 0.71, 0.002, 'Placed Draaifauteuil Léa backrest reaches +3.560 m');
-  if (leaMinX < 0.40 + 0.08) {
-    throw new Error(`Draaifauteuil Léa too close to left bedroom wall X=0.40 m (minX=${leaMinX.toFixed(3)} m)`);
-  }
-  if (leaMaxZ > -0.40 - 0.08) {
-    throw new Error(`Draaifauteuil Léa too close to front bedroom wall Z=-0.40 m (maxZ=${leaMaxZ.toFixed(3)} m)`);
-  }
-  console.log(
-    `  ✓ Placed Draaifauteuil Léa world bounds: X=[${leaMinX.toFixed(3)}, ${leaMaxX.toFixed(3)}] (+${((leaMinX - 0.40) * 100).toFixed(1)} cm from left wall), Z=[${leaMinZ.toFixed(3)}, ${leaMaxZ.toFixed(3)}] (+${((-0.40 - leaMaxZ) * 100).toFixed(1)} cm from front wall), Y=[${leaMinY.toFixed(3)}, ${leaMaxY.toFixed(3)}]`
-  );
+  console.log(`  ✓ Bedroom swivel chair clears the left wall by ${(leftGap * 100).toFixed(1)} cm and the front wall by ${(frontGap * 100).toFixed(1)} cm`);
 }
 
 // 8. Verify 1st-Floor Bathroom Updates (15×15 cm Shower Tiles, 45×22.5 cm Wall Tiles, Fortifura Calvi Copper Set & Saqu Modulo Glass Screen)
@@ -2412,9 +2389,9 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(placedMalagaBox.min.x, 1.900, 0.001, 'Placed MALAGA left edge at X = 1.900 m');
   assertClose(placedMalagaBox.max.x, 3.100, 0.001, 'Placed MALAGA right edge at X = 3.100 m (+43.0 cm clear of French balcony)');
 
-  // Verify zero overlap with Draaifauteuil Léa and bed
+  // Verify zero overlap with the bedroom swivel chair and bed
   const placedChairBox = new THREE.Box3();
-  for (const e of house.meshRegistry.filter((m) => m.mesh.userData.id === 'ff_slaapkamer_draaifauteuil_lea')) {
+  for (const e of house.meshRegistry.filter((m) => m.mesh.userData.id === 'ff_slaapkamer_draaifauteuil')) {
     e.mesh.updateMatrixWorld(true);
     placedChairBox.expandByObject(e.mesh);
   }
@@ -2424,7 +2401,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   );
   if (chairClearance <= 0.05) {
     throw new Error(
-      `MALAGA dresser too close to Draaifauteuil Léa (clearance ${(chairClearance * 100).toFixed(1)} cm)`
+      `MALAGA dresser too close to the bedroom swivel chair (clearance ${(chairClearance * 100).toFixed(1)} cm)`
     );
   }
 
@@ -2450,7 +2427,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     assertClose(p.group.rotation.y, p.closedAngle, 0.005, `${door.id} returns smoothly to closed angle`);
   }
   console.log(
-    `  ✓ Confirmed Calicosy MALAGA (120 × 40 × 72 cm) clears Draaifauteuil Léa by ${(chairClearance * 100).toFixed(1)} cm and the French balcony by ${((3.53 - placedMalagaBox.max.x) * 100).toFixed(1)} cm, with 2 interactive push-to-open doors`
+    `  ✓ Confirmed Calicosy MALAGA (120 × 40 × 72 cm) clears the bedroom swivel chair by ${(chairClearance * 100).toFixed(1)} cm and the French balcony by ${((3.53 - placedMalagaBox.max.x) * 100).toFixed(1)} cm, with 2 interactive push-to-open doors`
   );
 }
 
@@ -2513,12 +2490,12 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     throw new Error('Missing allan_base_disc in placed ff_slaapkamer_vloerlamp_allan');
   }
 
-  // Collect Draaifauteuil Léa vertices (within Y < 0.72 m) for exact 3D surface clearance check against lamp base/pole
+  // Collect the bedroom swivel chair vertices for exact 3D surface clearance check against lamp base/pole
   const chairVerts: Array<[number, number]> = [];
   const dresserPlacement = PLACED_ASSETS.find((asset) => asset.id === 'ff_slaapkamer_dressoir_malaga')!;
   const [dresserX, dresserZ] = dresserPlacement.positionXZ;
   const dresserLeftCapX = dresserX - .40;
-  for (const e of house.meshRegistry.filter((m) => m.mesh.userData.id === 'ff_slaapkamer_draaifauteuil_lea')) {
+  for (const e of house.meshRegistry.filter((m) => m.mesh.userData.id === 'ff_slaapkamer_draaifauteuil')) {
     e.mesh.updateMatrixWorld(true);
     const pos = e.mesh.geometry.getAttribute('position');
     const step = Math.max(1, Math.floor(pos.count / 400));
@@ -2556,10 +2533,10 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     throw new Error(`Placed Allan floor lamp collides/crowds MALAGA dresser: clearance ${(minDresserClear * 100).toFixed(1)} cm`);
   }
   if (minChairClear < 0.06) {
-    throw new Error(`Placed Allan floor lamp collides/crowds Draaifauteuil Léa: clearance ${(minChairClear * 100).toFixed(1)} cm`);
+    throw new Error(`Placed Allan floor lamp collides/crowds the bedroom swivel chair: clearance ${(minChairClear * 100).toFixed(1)} cm`);
   }
   console.log(
-    `  ✓ Confirmed Vloerlamp Allan (30 × 50.5 × 170 cm, kap Ø 21 cm) fits cleanly between Draaifauteuil Léa (+${(minChairClear * 100).toFixed(1)} cm) & Dressoir MALAGA (+${(minDresserClear * 100).toFixed(1)} cm) with +${(minWallClearZ * 100).toFixed(1)} cm front-wall clearance`
+    `  ✓ Confirmed Vloerlamp Allan (30 × 50.5 × 170 cm, kap Ø 21 cm) fits cleanly between the bedroom swivel chair (+${(minChairClear * 100).toFixed(1)} cm) & Dressoir MALAGA (+${(minDresserClear * 100).toFixed(1)} cm) with +${(minWallClearZ * 100).toFixed(1)} cm front-wall clearance`
   );
 }
 

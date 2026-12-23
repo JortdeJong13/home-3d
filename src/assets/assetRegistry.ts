@@ -61,7 +61,7 @@ import { saniclassOrganicMirrorPrefab } from './items/saniclassOrganicMirror';
 import { saquNemoTowelHookPrefab } from './items/saquNemoTowelHook';
 import { bedLivsonNo6Prefab } from './items/bedLivsonNo6';
 import { roundNightstandPrefab } from './items/roundNightstand';
-import { swivelChairLeaBronzePrefab } from './items/swivelChairLeaBronze';
+import { swivelChairBrownPrefab } from './items/swivelChairBrown';
 import { wardrobePaxHasvikPrefab } from './items/wardrobePaxHasvik';
 import { closetShelves } from './items/closetShelves';
 import { sideboardDecor } from './items/sideboardDecor';
@@ -158,7 +158,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   saqu_nemo_towel_hook_copper: saquNemoTowelHookPrefab,
   bed_livson_no6_160x220: bedLivsonNo6Prefab,
   round_nightstand: roundNightstandPrefab,
-  swivel_chair_lea_bronze: swivelChairLeaBronzePrefab,
+  swivel_chair_brown: swivelChairBrownPrefab,
   wardrobe_pax_hasvik_200: wardrobePaxHasvikPrefab,
   closet_shelves: closetShelves,
   [sideboardDecor.prefabId]: sideboardDecor,
@@ -857,15 +857,14 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
       'Referentiefoto en opgegeven maten, Rivale Shell 196 van de boxspring. Open zijde 40° naar het bed gedraaid.',
   },
   {
-    id: 'ff_slaapkamer_draaifauteuil_lea',
-    prefabId: 'swivel_chair_lea_bronze',
-    label: 'Draaifauteuil Léa Terracotta (DÉJA Living · 85 × 95 × 71 cm)',
+    id: 'ff_slaapkamer_draaifauteuil',
+    prefabId: 'swivel_chair_brown',
     floor: 'first',
     positionXZ: [1.19, -1.04],
     rotationDeg: 138,
     provenance: 'assumed',
     source:
-      'DÉJA Living Draaifauteuil Léa (Leen Bakker art. 1000218873, 85 × 95 × 71 cm, zithoogte 41 cm, zitdiepte 58 cm) uitgevoerd in terracottakleurige bouclé volgens aangeleverd stofstaal, diagonaal naast de leeslamp in Slaapkamer 2 (79 cm uit de linkerwand en 64 cm uit de voorwand).',
+      'Draaifauteuil naar de aangeleverde productfoto’s en maten, diagonaal naast de leeslamp in Slaapkamer 2.',
   },
   {
     id: 'ff_inloopkast_planken_links',
@@ -919,7 +918,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 204,
     provenance: 'assumed',
     source:
-      'Lampgigant grijze vloerlamp stof Allan met schakelaar (SKU Q51932, H 170 × L 50.5 cm, kap Ø 21 cm, voet Ø 30 cm, schakelaar op snoer), naast Draaifauteuil Léa tussen de fauteuil en het dressoir, met de kap richting de fauteuil gedraaid',
+      'Lampgigant grijze vloerlamp stof Allan met schakelaar (SKU Q51932, H 170 × L 50.5 cm, kap Ø 21 cm, voet Ø 30 cm, schakelaar op snoer), tussen de draaifauteuil en het dressoir, met de kap richting de fauteuil gedraaid',
   },
   {
     id: 'gf_hal_meterkast',
