@@ -394,8 +394,8 @@ scene.updateMatrixWorld(true);
 const rightFenceBounds = new THREE.Box3().setFromObject(rightFence);
 const contextGround = house.meshRegistry.find(entry => entry.mesh.userData.id === 'plot_plinth_neighbour')!.mesh;
 const contextBounds = new THREE.Box3().setFromObject(contextGround);
-assertClose(contextBounds.max.x - neighbourGroundRear.start[0], 0.65, 0.001,
-  'The light context base extends 65 cm beyond the outside wall of bnr. 56');
+assertClose(contextBounds.max.x - neighbourGroundRear.start[0], 1.20, 0.001,
+  'The light context base extends 1.20 m beyond the outside wall of bnr. 56');
 assertClose(rightFenceBounds.min.x, new THREE.Box3().setFromObject(neighbourSideWall).min.x,
   0.001, 'Garden-side fence posts align with the neighbour wall');
 assertClose(rightFenceBounds.max.z, new THREE.Box3().setFromObject(neighbourRearWall).min.z,
