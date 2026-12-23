@@ -835,7 +835,10 @@ void main() {`
     registerStaggered('sf_stair_wall_handrail_right', zolderStairWallHandrail, 'second', 0);
   }
 
-  // Garden tap on the latch side of the berging door, clear of its outward swing.
+  // Garden tap and exposed feed on the extension pier between the HWA and the grille.
+  const tapHeight = 0.8;
+  const feedZ = -0.024;
+  const feedLength = tapHeight;
   const tap = new THREE.Mesh(mergeGeometries([
     new THREE.CylinderGeometry(0.036, 0.036, 0.009, 24).rotateX(Math.PI / 2).translate(0, 0, -0.004),
     new THREE.CylinderGeometry(0.014, 0.014, 0.11, 16).rotateX(Math.PI / 2).translate(0, 0, -0.055),
@@ -846,16 +849,22 @@ void main() {`
     new THREE.TorusGeometry(0.025, 0.013, 12, 12, Math.PI / 2)
       .rotateY(Math.PI / 2).translate(0, -0.025, -0.11),
     new THREE.CylinderGeometry(0.016, 0.016, 0.024, 16).translate(0, -0.037, -0.135),
+    new THREE.CylinderGeometry(0.009, 0.009, feedLength, 16)
+      .translate(0, -feedLength / 2, feedZ),
+    ...[-0.22, -0.62].flatMap(y => [
+      new THREE.CylinderGeometry(0.013, 0.013, 0.014, 16).translate(0, y, feedZ),
+      new THREE.BoxGeometry(0.038, 0.014, -feedZ).translate(0, y, feedZ / 2),
+    ]),
   ], false), getMat('roof_daktrim_zinc'));
-  tap.position.set(-0.09, 0.8, -13.72);
+  tap.position.set(0.65, tapHeight, -HOUSE_DIMENSIONS.groundExteriorLengthExtended.metres);
   tap.castShadow = true;
   groundGroup.add(tap);
   registerMesh(tap, 'roof_daktrim_zinc', {
-    id: 'gf_berging_garden_tap',
-    label: 'Buitenkraan berging',
-    dimensionsLabel: '80 cm boven peil',
+    id: 'gf_uitbouw_garden_tap',
+    label: 'Buitenkraan met opbouwleiding aan achtergevel uitbouw',
+    dimensionsLabel: 'Kraan 80 cm boven peil, leiding Ø 18 mm',
     provenance: 'assumed',
-    source: 'Buitenkraan op verzoek, hoogte en afstand tot kozijn geschat.',
+    source: 'Positie en leidingloop volgens gebruikersschets, hoogte en leidingdiameter geschat.',
     floor: 'ground',
     category: 'furniture',
   });
