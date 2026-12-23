@@ -238,9 +238,9 @@ function createUpholstery(): THREE.BufferGeometry {
   const curveEnds = profile.getCurveLengths();
   const sectionLength = profile.getLength();
   const grooves = [
-    { center: curveEnds[2], radius: 0.022, depth: 0.014, shade: 0.56 },
+    { center: curveEnds[2], radius: 0.022, depth: 0.014, shade: 0.48 },
     // The front stitch sits flush with the upholstered nose.
-    { center: curveEnds[4], radius: 0.004, depth: 0, shade: 0.12 },
+    { center: curveEnds[4], radius: 0.004, depth: 0, shade: 0.10 },
     { center: curveEnds[10], radius: 0.008, depth: 0.003, shade: 0.19 },
   ];
 
@@ -312,7 +312,7 @@ function createUpholstery(): THREE.BufferGeometry {
 
       const contact = 1 - THREE.MathUtils.smoothstep(joinDistance, 0, 0.095);
       const seamShade = point.shade * Math.max(verticalFullness, flank * taper);
-      const tone = (1 - seamShade) * (1 - 0.26 * contact * verticalFullness) * (1 - 0.25 * fold);
+      const tone = (1 - seamShade) * (1 - 0.22 * contact * verticalFullness) * (1 - 0.21 * fold);
       colors.push(tone, tone, tone);
 
       if (row === 0 || i === 0) continue;
