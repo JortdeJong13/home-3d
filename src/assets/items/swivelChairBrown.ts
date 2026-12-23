@@ -45,7 +45,7 @@ function createDataTexture(
   return tex;
 }
 
-// Seamless melange with pale yarn curls on a brick-red woven ground.
+// Seamless melange with pale yarn curls on a muted clay-red woven ground.
 function getUpholsteryTextures(): UpholsteryTextures {
   if (cachedTextures) return cachedTextures;
 
@@ -64,9 +64,9 @@ function getUpholsteryTextures(): UpholsteryTextures {
       const weave = (((px >> 1) + (py >> 1)) & 1) === 0 ? warp : weft;
       const micro = hash2(px, py, 13);
       const t = weave * 0.55 + micro * 0.45;
-      rBuf[idx] = lerp(132, 166, t);
-      gBuf[idx] = lerp(65, 94, t);
-      bBuf[idx] = lerp(49, 73, t);
+      rBuf[idx] = lerp(124, 154, t);
+      gBuf[idx] = lerp(85, 114, t);
+      bBuf[idx] = lerp(74, 101, t);
       hBuf[idx] = lerp(85, 128, t);
     }
   }
@@ -140,15 +140,15 @@ function getUpholsteryTextures(): UpholsteryTextures {
       let hVal: number;
       if (pick < 0.34) {
         // Shadow yarn
-        col = [119, 57, 43];
+        col = [110, 75, 65];
         hVal = 148;
       } else if (pick < 0.72) {
         // Rust-red yarn
-        col = [175, 91, 67];
+        col = [165, 111, 95];
         hVal = 186;
       } else {
         // Light terracotta yarn
-        col = [195, 115, 91];
+        col = [187, 137, 118];
         hVal = 212;
       }
       const arcLen = lerp(2.4, 4.4, hash2(gx, gy, 113));
@@ -173,8 +173,8 @@ function getUpholsteryTextures(): UpholsteryTextures {
       // Oatmeal and cream highlights
       const col: [number, number, number] = [
         lerp(209, 240, tone),
-        lerp(172, 214, tone),
-        lerp(151, 190, tone),
+        lerp(183, 219, tone),
+        lerp(169, 205, tone),
       ];
       const arcLen = lerp(2.0, 3.6, hash2(gx, gy, 239));
       const curveR = lerp(1.0, 2.1, hash2(gx, gy, 241)) * (hash2(gx, gy, 251) > 0.5 ? 1 : -1);
@@ -217,13 +217,13 @@ function chairProfile(): THREE.Path {
   // follow the inner back down into the seat, then return around the outside.
   const path = new THREE.Path();
   path.moveTo(-0.355, PROFILE_HEIGHT);
-  path.bezierCurveTo(-0.247, 0.74, -0.222, 0.724, -0.201, 0.667);
-  path.bezierCurveTo(-0.178, 0.603, -0.168, 0.520, -0.164, 0.466);
-  path.bezierCurveTo(-0.161, 0.431, -0.149, 0.401, -0.123, 0.398);
-  path.bezierCurveTo(-0.068, 0.392, -0.007, SEAT_HEIGHT.metres, 0.106, SEAT_HEIGHT.metres);
-  path.bezierCurveTo(0.253, SEAT_HEIGHT.metres, 0.376, 0.418, 0.439, 0.344);
-  path.bezierCurveTo(0.464, 0.313, 0.470, 0.271, 0.470, 0.211);
-  path.bezierCurveTo(0.470, 0.102, 0.424, 0.038, 0.322, 0.025);
+  path.bezierCurveTo(-0.246, 0.74, -0.196, 0.725, -0.169, 0.665);
+  path.bezierCurveTo(-0.143, 0.607, -0.132, 0.521, -0.133, 0.466);
+  path.bezierCurveTo(-0.134, 0.424, -0.143, 0.396, -0.118, 0.394);
+  path.bezierCurveTo(-0.068, 0.390, -0.007, SEAT_HEIGHT.metres, 0.106, SEAT_HEIGHT.metres);
+  path.bezierCurveTo(0.291, SEAT_HEIGHT.metres, 0.398, 0.418, 0.445, 0.345);
+  path.bezierCurveTo(0.466, 0.312, 0.470, 0.271, 0.470, 0.211);
+  path.bezierCurveTo(0.470, 0.081, 0.436, 0.035, 0.322, 0.025);
   path.bezierCurveTo(0.198, 0.010, -0.163, 0.014, -0.280, 0.028);
   path.bezierCurveTo(-0.386, 0.040, -0.421, 0.089, -0.441, 0.188);
   path.bezierCurveTo(-0.460, 0.283, -0.470, 0.449, -0.470, 0.552);
@@ -273,25 +273,28 @@ function createUpholstery(): THREE.BufferGeometry {
   const colors: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
-  const widthSegments = 64;
+  const widthSegments = 88;
   const sectionSize = section.length;
   const sideY = 0.219;
-  const sideZ = 0.056;
+  const sideZ = 0.005;
 
   for (let row = 0; row <= widthSegments; row++) {
     const angle = Math.PI * (row / widthSegments - 0.5);
     const across = Math.sin(angle);
     const edge = Math.abs(across);
+    // Keep the seat broad through the front corners. The inside of the
+    // back sweeps forward at the sides while the outside stays rounded.
+    const seatFullness = Math.sqrt(1 - edge ** 11);
+    const backFullness = Math.sqrt(1 - edge ** 16);
+    const depthFullness = Math.sqrt(1 - edge ** 4.8);
+    const wrap = 0.085 * edge ** 2;
     for (let i = 0; i < sectionSize; i++) {
       const point = section[i];
-      // The back keeps its volume across the shoulders. The seat rounds
-      // sooner across its width, especially near the front of the footprint.
-      const shoulder = THREE.MathUtils.smoothstep(point.y, 0.43, 0.65);
-      const verticalFullness = Math.sqrt(1 - edge ** lerp(7, 11, shoulder));
-      const depthFullness = Math.sqrt(1 - edge ** lerp(3.2, 4.1, shoulder));
+      const back = THREE.MathUtils.smoothstep(point.y, 0.42, 0.56);
+      const verticalFullness = lerp(seatFullness, backFullness, back);
       const y = sideY + (point.y - sideY) * verticalFullness;
-      const backWeight = THREE.MathUtils.smoothstep(point.y, 0.40, 0.69);
-      const z = sideZ + (point.z - sideZ + 0.048 * edge ** 2 * backWeight) * depthFullness;
+      const innerFace = THREE.MathUtils.smoothstep(point.z, -0.47, -0.16);
+      const z = sideZ + (point.z - sideZ + wrap * back * innerFace) * depthFullness;
       const x = PROFILE_WIDTH / 2 * across;
       positions.push(x, y, z);
 
@@ -338,7 +341,7 @@ function createUpholstery(): THREE.BufferGeometry {
 
 export const swivelChairBrownPrefab: AssetPrefabDefinition = {
   prefabId: 'swivel_chair_brown',
-  defaultLabel: 'Draaifauteuil terracotta gemêleerd · 88 × 74 × 94 cm (b × h × d)',
+  defaultLabel: 'Draaifauteuil gedempt rood gemêleerd · 88 × 74 × 94 cm (b × h × d)',
   defaultDimensions: {
     width: cm(88, 'user_supplied', 'Opgegeven breedte'),
     height: cm(74, 'user_supplied', 'Opgegeven hoogte'),
