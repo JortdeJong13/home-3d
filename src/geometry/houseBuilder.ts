@@ -3895,7 +3895,6 @@ function buildExtensionAndBergingFlatRoofs(
   const trimH = 0.07;               // +2.80 -> +2.87 m thin light-grey daktrim
   const trimY = Y_WALL_TOP + brickH + trimH / 2;
   const bitumenH = 0.24;            // +2.60 -> +2.84 m recessed dark bitumen inside daktrim
-  const bitumenY = Y_WALL_TOP + bitumenH / 2;
 
   const addBox = (
     x1: number,
@@ -3919,7 +3918,6 @@ function buildExtensionAndBergingFlatRoofs(
   };
 
   const { minX, maxX, partyWallGardenX, baseRearZ, extendedRearZ } = NEIGHBOUR_CONTEXT;
-  const partyWallCenterX = (minX + partyWallGardenX) / 2;
   const ownedRearZ = -HOUSE_DIMENSIONS.groundExteriorLengthExtended.metres;
   const ownedUpperRearZ = -HOUSE_DIMENSIONS.groundBaseInteriorLength.metres -
     2 * HOUSE_DIMENSIONS.exteriorWallThickness.metres;
@@ -3928,66 +3926,45 @@ function buildExtensionAndBergingFlatRoofs(
   const ownedTrimOutsideZ = ownedRearZ - trimOverhang;
   const ownedTrimInsideZ = ownedRearZ + trimInset;
   const neighbourTrimInsideZ = extendedRearZ + trimInset;
-  const seamHalfWidth = 0.02;
-  const seamHeight = 0.01;
+  const roofReturnX = partyWallGardenX + trimInset;
 
-  // Both membranes meet at the centre of the shared wall. Its flashing sits lower than the perimeter trims.
-  const extRoof = addBox(0.00, partyWallCenterX, ownedTrimInsideZ, ownedUpperRearZ, bitumenY, bitumenH, 'roof_flat_bitumen');
-  registerMesh(extRoof, 'roof_flat_bitumen', {
+  // One continuous bitumen surface, inset only around the outside perimeter of both extensions.
+  const extensionShape = new THREE.Shape();
+  extensionShape.moveTo(0, -ownedTrimInsideZ);
+  extensionShape.lineTo(0, -ownedUpperRearZ);
+  extensionShape.lineTo(minX, -ownedUpperRearZ);
+  extensionShape.lineTo(minX, -baseRearZ);
+  extensionShape.lineTo(maxX - trimInset, -baseRearZ);
+  extensionShape.lineTo(maxX - trimInset, -neighbourTrimInsideZ);
+  extensionShape.lineTo(roofReturnX, -neighbourTrimInsideZ);
+  extensionShape.lineTo(roofReturnX, -ownedTrimInsideZ);
+  extensionShape.closePath();
+
+  const extensionGeometry = new THREE.ExtrudeGeometry(extensionShape, { depth: bitumenH, bevelEnabled: false });
+  extensionGeometry.rotateX(-Math.PI / 2);
+  const extensionRoof = new THREE.Mesh(extensionGeometry, getMat('roof_flat_bitumen'));
+  extensionRoof.position.y = Y_WALL_TOP;
+  firstGroup.add(extensionRoof);
+  registerMesh(extensionRoof, 'roof_flat_bitumen', {
     id: 'ff_flat_roof_extension',
-    label: 'Plat Dak Uitbouw B11a (5.87 × 2.40 m op +2.85 m)',
-    dimensionsLabel: '5.87 × 2.40 m',
-    provenance: 'verified_drawing',
-    source: 'Tekening woonwensen 55.1 (B11a Uitbreiding 2,4m)',
-    floor: 'first',
-  });
-
-  // A single L-shaped deck covers the neighbour's extension and the exposed end of the party wall.
-  const neighbourShape = new THREE.Shape();
-  neighbourShape.moveTo(partyWallGardenX + trimInset, -neighbourTrimInsideZ);
-  neighbourShape.lineTo(maxX - trimInset, -neighbourTrimInsideZ);
-  neighbourShape.lineTo(maxX - trimInset, -baseRearZ);
-  neighbourShape.lineTo(minX, -baseRearZ);
-  neighbourShape.lineTo(minX, -ownedUpperRearZ);
-  neighbourShape.lineTo(partyWallCenterX, -ownedUpperRearZ);
-  neighbourShape.lineTo(partyWallCenterX, -ownedTrimOutsideZ);
-  neighbourShape.lineTo(partyWallGardenX + trimInset, -ownedTrimOutsideZ);
-  neighbourShape.closePath();
-  const neighbourRoofGeometry = new THREE.ExtrudeGeometry(neighbourShape, { depth: bitumenH, bevelEnabled: false });
-  neighbourRoofGeometry.rotateX(-Math.PI / 2);
-  const neighbourRoof = new THREE.Mesh(neighbourRoofGeometry, getMat('neighbour_roof_grey'));
-  neighbourRoof.position.y = Y_WALL_TOP;
-  firstGroup.add(neighbourRoof);
-  registerMesh(neighbourRoof, 'neighbour_roof_grey', {
-    id: 'nb_ff_flat_roof_extension',
-    label: 'Plat dak Uitbouw B11b (bnr. 56)',
-    dimensionsLabel: `${(maxX - partyWallGardenX).toFixed(2)} × ${(baseRearZ - extendedRearZ).toFixed(2)} m maximaal`,
+    label: 'Doorlopend plat dak B11a en B11b (bnr. 55 en 56)',
+    dimensionsLabel: 'Uitbouwdieptes 2.40 en 3.60 m',
     provenance: 'assumed',
-    source: 'Opgegeven optie B11b (3,60 m). Dakhoogte, dakrand en aansluiting op B11a indicatief gemodelleerd.',
-    floor: 'first',
-  });
-  const seam = addBox(partyWallCenterX - seamHalfWidth, partyWallCenterX + seamHalfWidth,
-    ownedTrimInsideZ, ownedUpperRearZ, Y_WALL_TOP + bitumenH + seamHeight / 2, seamHeight, 'neighbour_trim_grey');
-  registerMesh(seam, 'neighbour_trim_grey', {
-    id: 'ff_flat_roof_extension_party_flashing',
-    label: 'Daknaad boven de woningscheidende muur (B11a en B11b)',
-    dimensionsLabel: '4 cm breed',
-    provenance: 'assumed',
-    source: 'Indicatieve aansluiting in het midden van de woningscheidende muur',
+    source: 'Uitbouw B11a volgens Tekening 55.1 en opgegeven optie B11b. De dakbedekking is doorlopend gemodelleerd.',
     floor: 'first',
   });
 
   // Fascia stays in the wall planes, with matching overhanging trim at the outside corner.
   addBox(partyWallGardenX, maxX, extendedRearZ, neighbourTrimInsideZ, brickY, brickH, 'neighbour_wall_grey');
-  addBox(partyWallGardenX, partyWallGardenX + trimInset, neighbourTrimInsideZ, ownedRearZ,
+  addBox(partyWallGardenX, roofReturnX, neighbourTrimInsideZ, ownedRearZ,
     brickY, brickH, 'neighbour_wall_grey');
   addBox(maxX - trimInset, maxX, neighbourTrimInsideZ, baseRearZ, brickY, brickH, 'neighbour_wall_grey');
 
   addBox(partyWallGardenX - trimOverhang, maxX + trimOverhang,
-    extendedRearZ - trimOverhang, neighbourTrimInsideZ, trimY, trimH, 'neighbour_trim_grey');
-  addBox(partyWallGardenX - trimOverhang, partyWallGardenX + trimInset,
-    neighbourTrimInsideZ, ownedTrimOutsideZ, trimY, trimH, 'neighbour_trim_grey');
-  addBox(maxX - trimInset, maxX + trimOverhang, neighbourTrimInsideZ, baseRearZ, trimY, trimH, 'neighbour_trim_grey');
+    extendedRearZ - trimOverhang, neighbourTrimInsideZ, trimY, trimH, 'roof_daktrim_zinc');
+  addBox(partyWallGardenX - trimOverhang, roofReturnX,
+    neighbourTrimInsideZ, ownedTrimOutsideZ, trimY, trimH, 'roof_daktrim_zinc');
+  addBox(maxX - trimInset, maxX + trimOverhang, neighbourTrimInsideZ, baseRearZ, trimY, trimH, 'roof_daktrim_zinc');
 
   // §12. Keep the exposed timber soffit with its roof when the first floor lifts.
   // Illustrative joist spacing and fall towards the rear HWA, not construction dimensions.
@@ -4031,14 +4008,14 @@ function buildExtensionAndBergingFlatRoofs(
   addBox(-3.27, -3.19, -13.64, -7.65, brickY, brickH, 'exterior_brick_main');   // Berging left
   addBox(-3.27, 0.33, -13.72, -13.64, brickY, brickH, 'exterior_brick_main');   // Berging rear
   addBox(0.25, 0.33, -13.64, -12.86, brickY, brickH, 'exterior_brick_main');    // Berging rear widening right
-  addBox(0.33, partyWallCenterX, ownedRearZ, ownedRearZ + trimInset, brickY, brickH, 'exterior_brick_main'); // Extension rear
+  addBox(0.33, roofReturnX, ownedRearZ, ownedTrimInsideZ, brickY, brickH, 'exterior_brick_main'); // Extension rear
 
   // 3. Thin light-grey perimeter daktrim (+2.80 -> +2.87 m, 2 cm drip overhang)
   addBox(-3.29, 0.00, -7.51, -7.43, trimY, trimH, 'roof_daktrim_zinc');         // Berging front
   addBox(-3.29, -3.21, -13.66, -7.51, trimY, trimH, 'roof_daktrim_zinc');       // Berging left
   addBox(-3.29, 0.35, -13.74, -13.66, trimY, trimH, 'roof_daktrim_zinc');       // Berging rear
   addBox(0.27, 0.35, -13.66, -12.88, trimY, trimH, 'roof_daktrim_zinc');        // Berging rear widening right
-  addBox(0.27, partyWallCenterX + seamHalfWidth, ownedTrimOutsideZ, ownedTrimInsideZ,
+  addBox(0.27, roofReturnX, ownedTrimOutsideZ, ownedTrimInsideZ,
     trimY, trimH, 'roof_daktrim_zinc'); // Extension rear
 
 }

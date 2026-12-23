@@ -483,12 +483,10 @@ assertClose(
 
 // Verify Interactive Doors & Gate Animation System
 const doors = house.doorManager.getDoors();
-const neighbourFlatRoof = house.meshRegistry.find(entry => entry.mesh.userData.id === 'nb_ff_flat_roof_extension');
 if (doors.some(door => door.id === 'nb_gf_door_rear_garden') ||
     house.meshRegistry.filter(entry => entry.mesh.userData.id === 'nb_gf_door_rear_garden' &&
-      entry.materialId === 'neighbour_glass_grey').length !== 2 ||
-    neighbourFlatRoof?.mesh.parent !== house.firstGroup) {
-  throw new Error('Bnr. 56 B11b needs two static glazed door leaves and a first-floor roof');
+      entry.materialId === 'neighbour_glass_grey').length !== 2) {
+  throw new Error('Bnr. 56 B11b needs two static glazed door leaves');
 }
 if (doors.length < 12) {
   throw new Error(`Expected at least 12 interactive doors/gates registered, got ${doors.length}`);
@@ -2164,14 +2162,21 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(bBox.max.z - hatch.max.z, 0.39, 0.001, 'B23 cover inside front of berging');
   assertClose(hatch.max.y, bBox.max.y, 0.0005, 'B23 cover at coating level');
   const roof = bounds('ff_flat_roof_berging', 'roof_gravel');
-  const ownedFlatRoof = bounds('ff_flat_roof_extension', 'roof_flat_bitumen');
-  const neighbourExtensionRoof = bounds('nb_ff_flat_roof_extension', 'neighbour_roof_grey');
-  const extensionSeam = bounds('ff_flat_roof_extension_party_flashing', 'neighbour_trim_grey');
-  assertClose(ownedFlatRoof.max.y, neighbourExtensionRoof.max.y, 0.001, 'Both extensions have matching roof surface heights');
-  assertClose((extensionSeam.min.x + extensionSeam.max.x) / 2, groundPartyWall.start[0], 0.001,
-    'Extension roof seam is centred on the shared wall');
-  assertClose(ownedFlatRoof.min.z, extensionSeam.min.z, 0.001, 'Roof seam starts at the inside of the rear trim');
-  assertClose(ownedFlatRoof.max.x, groundPartyWall.start[0], 0.001, 'Owned roof reaches the party-wall centreline');
+  const extensionRoofBounds = bounds('ff_flat_roof_extension', 'roof_flat_bitumen');
+  const extensionRoof = house.meshRegistry.find(entry => entry.mesh.userData.id === 'ff_flat_roof_extension')!.mesh;
+  assertClose(extensionRoofBounds.max.y, 2.84, 0.001, 'Both extensions use a common roof surface height');
+  if (extensionRoof.parent !== house.firstGroup) throw new Error('Both extension roofs must lift with the first floor');
+  const roofRay = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
+  for (const [x, z] of [[5.50, -12.79], [5.72, -12.79], [5.70, -12.92], [10.80, -13.66]]) {
+    roofRay.ray.origin.set(x, 4, z);
+    if (!roofRay.intersectObject(extensionRoof).length) {
+      throw new Error(`The continuous B11a/B11b roof has a gap at X=${x}, Z=${z}`);
+    }
+  }
+  roofRay.ray.origin.set(5.50, 4, -12.92);
+  if (roofRay.intersectObject(extensionRoof).length) {
+    throw new Error('The roof edge must follow the actual setback between the two rear walls');
+  }
   const ballast = house.meshRegistry.find(e => e.materialId === 'roof_gravel')!.mesh.material as THREE.MeshStandardMaterial;
   if (!ballast.map || !ballast.bumpMap || ballast.map === ballast.bumpMap) {
     throw new Error('Berging roof needs separate pebble colour and relief textures');
