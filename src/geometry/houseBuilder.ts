@@ -1785,16 +1785,18 @@ function buildPlotAndEnvironment(
   addCtxBox('ctx_kerb', 'Stoeprand', 'neighbour_kerb_grey',
     ctxLeftX, ctxRightX, frontZ + 1.8, frontZ + 1.95, -0.04, 0.03);
 
-  // Timber & concrete garden fences ("Schutting") at rear boundary and right boundary with neighbours
+  // Align the garden-side face of the right-hand posts with the neighbour's wall.
+  const rearFenceZ = rearZ + 0.08;
+  const rightFenceX = NEIGHBOUR_CONTEXT.minX + SCHUTTING_POST_SIZE / 2;
   buildSchuttingSegment(plotGroup, getMat, registerMesh, {
     id: 'schutting_rear_plot',
     label: 'Schutting Achterzijde Kavel (2.00 m hoog)',
     panelMatId: 'plot_gate_timber',
     postMatId: 'plot_fence_post',
     x0: rearLeftX + 0.18,
-    z0: rearZ + 0.08,
-    x1: rightX - 0.05,
-    z1: rearZ + 0.08,
+    z0: rearFenceZ,
+    x1: rightFenceX - SCHUTTING_POST_SIZE,
+    z1: rearFenceZ,
     height: 2.00,
     provenance: 'user_supplied',
     source: 'User specification: schutting at back of garden',
@@ -1805,13 +1807,13 @@ function buildPlotAndEnvironment(
     label: 'Schutting Rechter Kavelgrens met Buren (2.00 m hoog)',
     panelMatId: 'plot_gate_timber',
     postMatId: 'plot_fence_post',
-    x0: rightX - 0.05,
-    z0: rearZ + 0.08,
-    x1: rightX - 0.05,
-    z1: NEIGHBOUR_CONTEXT.extendedRearZ,
+    x0: rightFenceX,
+    z0: rearFenceZ,
+    x1: rightFenceX,
+    z1: NEIGHBOUR_CONTEXT.extendedRearZ - SCHUTTING_POST_SIZE / 2,
     height: 2.00,
     provenance: 'user_supplied',
-    source: 'User specification: schutting on backgarden side with neighbors',
+    source: 'Gebruikerswens: schutting sluit aan op de achterhoek van bnr. 56, in lijn met de muur aan de tuinzijde',
   });
 
   buildSchuttingSegment(plotGroup, getMat, registerMesh, {
@@ -1819,10 +1821,11 @@ function buildPlotAndEnvironment(
     label: 'Schutting Achterzijde Buurkavel (2.00 m hoog)',
     panelMatId: 'neighbour_wall_grey',
     postMatId: 'neighbour_roof_grey',
-    x0: rightX + 0.05,
-    z0: rearZ + 0.08,
+    x0: rightFenceX,
+    z0: rearFenceZ,
     x1: ctxRightX - 0.3,
-    z1: rearZ + 0.08,
+    z1: rearFenceZ,
+    sharesStartPost: true,
     height: 2.00,
     provenance: 'assumed',
     source: 'Neighbour rear boundary schutting in neutral grey',
@@ -2734,6 +2737,8 @@ function buildBackGardenFlowerBorders(
   }
 }
 
+const SCHUTTING_POST_SIZE = 0.09;
+
 interface SchuttingSegmentOptions {
   id: string;
   label: string;
@@ -2743,6 +2748,7 @@ interface SchuttingSegmentOptions {
   z0: number;
   x1: number;
   z1: number;
+  sharesStartPost?: boolean;
   height: number;
   provenance: ProvenanceType;
   source: string;
@@ -2766,7 +2772,7 @@ function buildSchuttingSegment(
 
   const numPanels = Math.max(1, Math.round(length / 1.80));
   const panelLen = length / numPanels;
-  const postSize = 0.09;
+  const postSize = SCHUTTING_POST_SIZE;
   const topRailH = 0.04;
   const plankBottomY = 0.02;
   const plankH = height - topRailH - plankBottomY;
@@ -2774,7 +2780,7 @@ function buildSchuttingSegment(
   const postGeos: THREE.BufferGeometry[] = [];
   const panelGeos: THREE.BufferGeometry[] = [];
 
-  for (let i = 0; i <= numPanels; i++) {
+  for (let i = opts.sharesStartPost ? 1 : 0; i <= numPanels; i++) {
     const pz = -length / 2 + i * panelLen;
     const post = new THREE.BoxGeometry(postSize, height + 0.03, postSize);
     post.translate(0, (height + 0.03) / 2, pz);

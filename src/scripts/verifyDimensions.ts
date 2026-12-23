@@ -365,6 +365,17 @@ const rig = createLightingRig(scene);
 const house = buildHouseScene();
 scene.add(house.root);
 
+// The end post meets the neighbour's rear corner with both garden-side faces in one plane.
+const neighbourSideWall = house.meshRegistry.find(entry => entry.mesh.userData.id === 'nb_gf_extension_side')!.mesh;
+const neighbourRearWall = house.meshRegistry.find(entry => entry.mesh.userData.id === 'nb_gf_rear')!.mesh;
+const rightFence = house.meshRegistry.find(entry => entry.mesh.userData.id === 'schutting_right_plot')!.mesh.parent!;
+scene.updateMatrixWorld(true);
+const rightFenceBounds = new THREE.Box3().setFromObject(rightFence);
+assertClose(rightFenceBounds.min.x, new THREE.Box3().setFromObject(neighbourSideWall).min.x,
+  0.001, 'Garden-side fence posts align with the neighbour wall');
+assertClose(rightFenceBounds.max.z, new THREE.Box3().setFromObject(neighbourRearWall).min.z,
+  0.001, 'Right fence end post touches the neighbour rear corner');
+
 // Verify mesh category metadata breakdown ('construction' | 'furniture' | 'site')
 const catCounts = { construction: 0, furniture: 0, site: 0 };
 for (const entry of house.meshRegistry) {
