@@ -357,7 +357,7 @@ export const swivelChairBrownPrefab: AssetPrefabDefinition = {
     height: cm(74, 'user_supplied', 'Opgegeven hoogte'),
     depth: cm(94, 'user_supplied', 'Opgegeven diepte'),
   },
-  build3D: ({ width, depth, height }) => {
+  build3D: ({ width, depth, height, hoverTurnDeg, registerInteractiveDoor }) => {
     const group = new THREE.Group();
     group.scale.set(width / PROFILE_WIDTH, height / PROFILE_HEIGHT, depth / PROFILE_DEPTH);
 
@@ -370,7 +370,11 @@ export const swivelChairBrownPrefab: AssetPrefabDefinition = {
       vertexColors: true,
     }));
     upholstery.name = 'chair_upholstery';
-    group.add(upholstery);
+    const swivel = new THREE.Group();
+    swivel.position.z = -0.047;
+    upholstery.position.z = -swivel.position.z;
+    swivel.add(upholstery);
+    group.add(swivel);
 
     const footRadius = 0.352;
     const foot = new THREE.Mesh(
@@ -378,7 +382,7 @@ export const swivelChairBrownPrefab: AssetPrefabDefinition = {
       new THREE.MeshStandardMaterial({ color: '#27221e', roughness: 0.89 }),
     );
     foot.name = 'chair_swivel_base';
-    foot.position.set(0, 0.0195, -0.047);
+    foot.position.set(0, 0.0195, swivel.position.z);
     group.add(foot);
 
     const rim = new THREE.Mesh(
@@ -386,8 +390,27 @@ export const swivelChairBrownPrefab: AssetPrefabDefinition = {
       new THREE.MeshStandardMaterial({ color: '#60574b', roughness: 0.84, metalness: 0.08 }),
     );
     rim.name = 'chair_swivel_rim';
-    rim.position.set(0, 0.002, -0.047);
+    rim.position.set(0, 0.002, swivel.position.z);
     group.add(rim);
+
+    if (registerInteractiveDoor && hoverTurnDeg) {
+      // Keep the resting silhouette hittable as the chair turns away from the pointer.
+      const trigger = new THREE.Mesh(upholstery.geometry, upholstery.material);
+      trigger.visible = false;
+      trigger.userData.isInteractiveTrigger = true;
+      group.add(trigger);
+      registerInteractiveDoor({
+        hoverOnly: true,
+        triggerMeshes: [trigger, upholstery, foot, rim],
+        pivots: [{
+          group: swivel,
+          closedAngle: 0,
+          currentAngle: 0,
+          openAngle: THREE.MathUtils.degToRad(hoverTurnDeg),
+          durationSeconds: 1.8,
+        }],
+      });
+    }
 
     return group;
   },

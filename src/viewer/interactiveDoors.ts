@@ -6,6 +6,8 @@ export interface InteractiveDoorPivot {
   openAngle: number;
   closedAngle: number;
   currentAngle: number;
+  /** Seconds for a full turn with eased start and stop. */
+  durationSeconds?: number;
   /** Optional custom transform callback (e.g. for tilt/slide kanteldeur kinematics). */
   onUpdate?: (currentAngle: number, t: number) => void;
 }
@@ -151,7 +153,11 @@ export class InteractiveDoorManager {
         const target = wantOpen ? pivot.openAngle : pivot.closedAngle;
         const diff = target - pivot.currentAngle;
 
-        if (Math.abs(diff) > 0.0005) {
+        if (pivot.durationSeconds && diff !== 0) {
+          const travel = Math.abs(pivot.openAngle - pivot.closedAngle) * dt / pivot.durationSeconds;
+          pivot.currentAngle = Math.abs(diff) <= travel ? target : pivot.currentAngle + Math.sign(diff) * travel;
+          moved = true;
+        } else if (Math.abs(diff) > 0.0005) {
           pivot.currentAngle += diff * lambda;
           moved = true;
         } else if (pivot.currentAngle !== target) {
@@ -165,6 +171,9 @@ export class InteractiveDoorManager {
           const span = pivot.openAngle - pivot.closedAngle;
           const t = Math.abs(span) > 1e-6 ? (pivot.currentAngle - pivot.closedAngle) / span : 0;
           pivot.onUpdate(pivot.currentAngle, t);
+        } else if (pivot.durationSeconds) {
+          const t = (pivot.currentAngle - pivot.closedAngle) / (pivot.openAngle - pivot.closedAngle);
+          pivot.group.rotation.y = THREE.MathUtils.lerp(pivot.closedAngle, pivot.openAngle, THREE.MathUtils.smoothstep(t, 0, 1));
         } else {
           pivot.group.rotation.y = pivot.currentAngle;
         }

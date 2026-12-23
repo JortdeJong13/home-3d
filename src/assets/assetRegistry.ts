@@ -862,6 +862,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     floor: 'first',
     positionXZ: [1.19, -1.04],
     rotationDeg: 138,
+    hoverTurnDeg: 20,
     provenance: 'assumed',
     source:
       'Draaifauteuil naar de aangeleverde productfoto’s en maten, diagonaal naast de leeslamp in Slaapkamer 2.',
