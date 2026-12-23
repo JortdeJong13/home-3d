@@ -861,7 +861,7 @@ void main() {`
       id: 'gf_uitbouw_garden_tap_pipe',
       label: 'Opbouwleiding buitenkraan',
       dimensionsLabel: 'Ø 18 mm',
-      materialId: 'garden_tap_pipe_copper',
+      materialId: 'garden_tap_pipe_silver_grey',
       geometry: new THREE.CylinderGeometry(0.009, 0.009, tapHeight, 16)
         .translate(0, -tapHeight / 2, feedZ),
     },
