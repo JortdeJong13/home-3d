@@ -272,7 +272,7 @@ export const OPENING_PREFABS: Record<OpeningPrefabId, OpeningPrefabSpec> = {
     frameMaterial: 'neighbour_window_grey',
     panelMaterial: 'neighbour_glass_grey',
     provenance: 'assumed',
-    source: 'Optietekening VK-24: dubbele tuindeuren met zijlichten. Maten overgenomen van B13 in bnr. 55, gecentreerd in de uitsnede.',
+    source: 'Optietekening VK-24: dubbele tuindeuren met zijlichten, ca. 75 cm uit de woningscheidende wand. Kozijnmaten overgenomen van B13 in bnr. 55.',
   },
 
   // 15. Neighbour Context 1st Floor French Balcony
@@ -1613,8 +1613,8 @@ export function instantiateOpeningPrefab3D(
       registerMesh(leftLeaf.glassMesh, op.panelMaterial, meta, false, false);
       registerMesh(rightLeaf.glassMesh, op.panelMaterial, meta, false, false);
 
-      const trigger = createTrigger();
-      if (onRegisterDoor) {
+      if (op.prefabId === 'door_garden_double_b13' && onRegisterDoor) {
+        const trigger = createTrigger();
         onRegisterDoor({
           id: op.id,
           label: op.label,

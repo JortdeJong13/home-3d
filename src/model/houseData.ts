@@ -1270,7 +1270,9 @@ export function getHouseWalls(): WallSpec[] {
         {
           id: 'nb_gf_door_rear_garden',
           prefabId: 'neighbour_door_garden_double',
-          offsetAlongWall: HOUSE_DIMENSIONS.neighbourContextSectionWidth.metres / 2,
+          // VK-24: de dichtstbijzijnde kozijnrand ligt ca. 75 cm uit het binnenvlak van de woningscheidende wand.
+          // De achtergevel loopt van de vrije doorsnede naar de woningscheidende wand.
+          offsetAlongWall: HOUSE_DIMENSIONS.neighbourContextSectionWidth.metres - (0.75 + 3.40 / 2),
         },
       ],
     },

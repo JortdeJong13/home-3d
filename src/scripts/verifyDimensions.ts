@@ -224,6 +224,16 @@ assertClose(
     (neighbourGroundRear.start[1] - neighbourGroundRear.thickness / 2),
   3.60, 0.001, 'Bnr. 56 ground-floor rear façade extends 3.60 m past the first-floor façade (B11b)'
 );
+const neighbourGardenOpening = neighbourGroundRear.openings![0];
+const neighbourGardenHalfWidth = OPENING_PREFABS[neighbourGardenOpening.prefabId].width / 2;
+assertClose(
+  neighbourGroundRear.start[0] - neighbourGroundRear.end[0] -
+    (neighbourGardenOpening.offsetAlongWall + neighbourGardenHalfWidth),
+  0.75, 0.001, 'Bnr. 56 garden door frame starts 75 cm from the inside face of the party wall'
+);
+if (neighbourGardenOpening.offsetAlongWall - neighbourGardenHalfWidth < 0.004) {
+  throw new Error('Bnr. 56 garden door frame is clipped by the cutaway');
+}
 const prefabUsageCount: Record<string, number> = {};
 for (const w of walls) {
   for (const op of w.openings ?? []) {
@@ -450,11 +460,12 @@ assertClose(
 
 // Verify Interactive Doors & Gate Animation System
 const doors = house.doorManager.getDoors();
-const neighbourGardenDoors = doors.find(door => door.id === 'nb_gf_door_rear_garden');
 const neighbourFlatRoof = house.meshRegistry.find(entry => entry.mesh.userData.id === 'nb_ff_flat_roof_extension');
-if (neighbourGardenDoors?.pivots.length !== 2 || neighbourGardenDoors.floor !== 'ground' ||
+if (doors.some(door => door.id === 'nb_gf_door_rear_garden') ||
+    house.meshRegistry.filter(entry => entry.mesh.userData.id === 'nb_gf_door_rear_garden' &&
+      entry.materialId === 'neighbour_glass_grey').length !== 2 ||
     neighbourFlatRoof?.mesh.parent !== house.firstGroup) {
-  throw new Error('Bnr. 56 B11b needs two operable ground-floor garden doors and a first-floor roof');
+  throw new Error('Bnr. 56 B11b needs two static glazed door leaves and a first-floor roof');
 }
 if (doors.length < 12) {
   throw new Error(`Expected at least 12 interactive doors/gates registered, got ${doors.length}`);
