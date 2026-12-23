@@ -1224,7 +1224,8 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   const vertices = upholstery.geometry.getAttribute('position');
   let seatY = -Infinity;
   for (let i = 0; i < vertices.count; i++) {
-    if (vertices.getZ(i) > 0) seatY = Math.max(seatY, vertices.getY(i));
+    // The rounded ends of the backrest extend just past the midline.
+    if (vertices.getZ(i) > 0.05) seatY = Math.max(seatY, vertices.getY(i));
   }
   assertClose(seatY, 0.42, 0.0005, 'Chair seat height');
 
