@@ -43,7 +43,7 @@ export type OpeningPrefabId =
   | 'door_berging_garage_double' // Berging front double garage doors
   | 'door_berging_garden_rear'   // Berging rear single garden door
   | 'neighbour_window_ground'    // Neighbour bnr. 56 ground floor front window (grey context)
-  | 'neighbour_window_rear_ground' // Neighbour bnr. 56 ground floor rear window (140x180 cm)
+  | 'neighbour_door_garden_double' // Neighbour bnr. 56 rear garden doors (grey context)
   | 'neighbour_french_balcony';  // Neighbour bnr. 56 1st floor French balcony (grey context)
 
 export type OpeningBrickTrimStyle = 'none' | 'surround' | 'top_rollaag';
@@ -262,18 +262,17 @@ export const OPENING_PREFABS: Record<OpeningPrefabId, OpeningPrefabSpec> = {
     source: 'Verkooptekening VK-06 voorgevel bnr. 56 & user specification (260 × 180 cm, sill 50 cm)',
   },
 
-  // 14. Neighbour Context Ground Rear Window (140 × 180 cm)
-  neighbour_window_rear_ground: {
-    prefabId: 'neighbour_window_rear_ground',
-    defaultLabel: 'Buurwoning Achterraam (Begane Grond — 140 × 180 cm)',
-    width: 1.40,
-    height: 1.80,
-    sillHeight: 0.50,
+  // 14. Neighbour Context Garden Doors with Sidelights
+  neighbour_door_garden_double: {
+    prefabId: 'neighbour_door_garden_double',
+    defaultLabel: 'Buurwoning Dubbele Tuindeuren met Zijlichten (B11b)',
+    width: 3.40,
+    height: 2.35,
+    sillHeight: 0.00,
     frameMaterial: 'neighbour_window_grey',
     panelMaterial: 'neighbour_glass_grey',
-    hasTerracottaSurround: true,
-    provenance: 'user_supplied',
-    source: 'Verkooptekening VK-06 achtergevel bnr. 56 & user specification (140 × 180 cm, sill 50 cm)',
+    provenance: 'assumed',
+    source: 'Optietekening VK-24: dubbele tuindeuren met zijlichten. Maten overgenomen van B13 in bnr. 55, gecentreerd in de uitsnede.',
   },
 
   // 15. Neighbour Context 1st Floor French Balcony
@@ -1501,8 +1500,12 @@ export function instantiateOpeningPrefab3D(
       break;
     }
 
-    case 'door_garden_double_b13': {
-      addExteriorDoorThreshold('floor_ground_tile');
+    case 'door_garden_double_b13':
+    case 'neighbour_door_garden_double': {
+      const floorMat = op.prefabId === 'neighbour_door_garden_double'
+        ? 'neighbour_wall_grey'
+        : 'floor_ground_tile';
+      addExteriorDoorThreshold(floorMat, op.frameMaterial);
       // 1.80 m center double doors (2 x 0.90 m leaves) flanked by 0.80 m sidelights on each side (3.40 m total)
       const doorOpeningHalfW = 0.90; // 1.80 m clear double-door opening
       const mullionW = 0.055;
@@ -2042,13 +2045,8 @@ export function instantiateOpeningPrefab3D(
       // Exterior Windows & Exterior Single Doors
       const isGlassWindow = op.panelMaterial.includes('glass');
       if (isGlassWindow && op.width >= 1.2) {
-        // Asymmetrical vertical mullion (185+75 for neighbour front, centered 70+70 for neighbour rear)
-        const mullionRatio =
-          op.prefabId === 'neighbour_window_ground'
-            ? 0.55 / 2.60
-            : op.prefabId === 'neighbour_window_rear_ground'
-              ? 0
-              : 0.14;
+        // Asymmetrical vertical mullion (185+75 for neighbour front)
+        const mullionRatio = op.prefabId === 'neighbour_window_ground' ? 0.55 / 2.60 : 0.14;
         const mullion = new THREE.Mesh(
           new THREE.BoxGeometry(0.055, innerH, frameDepth * 0.9),
           getMat(op.frameMaterial)

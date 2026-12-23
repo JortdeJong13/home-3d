@@ -137,6 +137,18 @@ export const HOUSE_DIMENSIONS = {
   neighbourContextSectionWidth: m(4.18, 'assumed', 'Project requirement: ~2.0 m cutaway section of attached neighbour bnr. 56'),
   surroundingContextMargin: m(1.85, 'assumed', 'Project requirement: 1–2 m surrounding environment margin on all sides with soft fade'),
   neighbourFrontStepBack: cm(22, 'verified_drawing', 'Verkooptekening VK-06 bnr. 56 front/rear facade recession (3.44 m - 3.22 m = 22 cm)'),
+  neighbourRearExtensionDepth: m(3.60, 'user_supplied', 'Bnr. 56: optie B11b, achtergevel begane grond 3,60 m naar achter'),
+} as const;
+
+const neighbourBaseRearZ = -10.24;
+const neighbourWallThickness = HOUSE_DIMENSIONS.exteriorWallThickness.metres;
+const neighbourExtendedRearZ = neighbourBaseRearZ - HOUSE_DIMENSIONS.neighbourRearExtensionDepth.metres;
+export const NEIGHBOUR_CONTEXT = {
+  minX: 5.87,
+  maxX: 5.87 + HOUSE_DIMENSIONS.neighbourContextSectionWidth.metres,
+  baseRearZ: neighbourBaseRearZ,
+  extendedRearZ: neighbourExtendedRearZ,
+  extendedRearInnerZ: neighbourExtendedRearZ + neighbourWallThickness,
 } as const;
 
 export type FloorLayerId = 'plot' | 'ground' | 'first' | 'second' | 'roof';
@@ -341,27 +353,12 @@ export function getHouseWalls(): WallSpec[] {
     },
 
     // 4. Shared Party Wall with Neighbour bnr. 56 (thickness = 0.30 m, X: 5.57..5.87 m, centerline X = 5.72 m)
-    // Exposed extension right wall (Z: -12.46 -> -10.24 m, past nb_gf_rear) uses exterior brick; shared section uses plaster.
-    {
-      id: 'gf_wall_extension_right',
-      label: 'Rechterzijgevel Uitbouw B11a (Begane Grond — 30 cm dik)',
-      floor: 'ground',
-      start: [5.72, -10.24],
-      end: [5.72, -12.46],
-      thickness: 0.30,
-      baseY: 0.00,
-      height: H0,
-      exteriorMaterial: 'exterior_brick_main',
-      interiorMaterial: 'interior_wall_plaster',
-      isExterior: true,
-      provenance: 'user_supplied',
-      source: 'User specification (30 cm party/extension wall) + Tekening 55.1 (B11a)',
-    },
+    // Both extensions share this wall up to the inside of the rear façade of bnr. 55.
     {
       id: 'gf_wall_party',
       label: 'Woningscheidende Wand met Buren (Begane Grond — 30 cm dik)',
       floor: 'ground',
-      start: [5.72, -10.24],
+      start: [5.72, -12.46],
       end: [5.72, -0.40],
       thickness: 0.30,
       baseY: 0.00,
@@ -1229,7 +1226,7 @@ export function getHouseWalls(): WallSpec[] {
     },
 
     // =========================================================================
-    // ATTACHED NEIGHBOUR CONTEXT (Bouwnummer 56 — 2.20 m section in Neutral Grey)
+    // ATTACHED NEIGHBOUR CONTEXT (Bouwnummer 56 — 4.18 m section in Neutral Grey)
     // =========================================================================
     {
       id: 'nb_gf_front',
@@ -1256,26 +1253,42 @@ export function getHouseWalls(): WallSpec[] {
     },
     {
       id: 'nb_gf_rear',
-      label: 'Buurwoning bnr. 56 Achtergevel (Begane Grond)',
+      label: 'Buurwoning bnr. 56 Achtergevel Uitbouw B11b (Begane Grond)',
       floor: 'ground',
-      start: [10.05, -10.04],
-      end: [5.87, -10.04],
-      thickness: 0.40,
+      start: [NEIGHBOUR_CONTEXT.maxX, NEIGHBOUR_CONTEXT.extendedRearZ + neighbourWallThickness / 2],
+      end: [NEIGHBOUR_CONTEXT.minX, NEIGHBOUR_CONTEXT.extendedRearZ + neighbourWallThickness / 2],
+      thickness: neighbourWallThickness,
       baseY: 0.00,
       height: H0,
       exteriorMaterial: 'neighbour_wall_grey',
       interiorMaterial: 'neighbour_wall_grey',
       isExterior: true,
       isNeighbour: true,
-      provenance: 'verified_drawing',
-      source: 'Verkooptekening VK-06 bnr. 56 base rear wall',
+      provenance: 'calculated',
+      source: 'Verkooptekening VK-06 bnr. 56, achtergevel 3,60 m verplaatst volgens opgegeven optie B11b',
       openings: [
         {
-          id: 'nb_gf_win_rear',
-          prefabId: 'neighbour_window_rear_ground',
-          offsetAlongWall: 2.43, // Symmetrical to bnr. 55 rear French balcony (X = 7.62 m, 1.05 m from shared wall)
+          id: 'nb_gf_door_rear_garden',
+          prefabId: 'neighbour_door_garden_double',
+          offsetAlongWall: HOUSE_DIMENSIONS.neighbourContextSectionWidth.metres / 2,
         },
       ],
+    },
+    {
+      id: 'nb_gf_extension_side',
+      label: 'Buurwoning bnr. 56 Zijgevel Uitbouw B11b langs de tuin van bnr. 55',
+      floor: 'ground',
+      start: [NEIGHBOUR_CONTEXT.minX + neighbourWallThickness / 2, NEIGHBOUR_CONTEXT.extendedRearInnerZ],
+      end: [NEIGHBOUR_CONTEXT.minX + neighbourWallThickness / 2, -HOUSE_DIMENSIONS.groundExteriorLengthExtended.metres],
+      thickness: neighbourWallThickness,
+      baseY: 0.00,
+      height: H0,
+      exteriorMaterial: 'neighbour_wall_grey',
+      interiorMaterial: 'neighbour_wall_grey',
+      isExterior: true,
+      isNeighbour: true,
+      provenance: 'assumed',
+      source: 'B11b, wanddikte gelijk aan de achtergevel van bnr. 56 gemodelleerd',
     },
     {
       id: 'nb_ff_front',
@@ -1319,7 +1332,7 @@ export function getHouseWalls(): WallSpec[] {
         {
           id: 'nb_ff_win_rear',
           prefabId: 'neighbour_french_balcony',
-          offsetAlongWall: 2.43, // Aligned above nb_gf_win_rear (X = 7.62 m)
+          offsetAlongWall: 2.43, // X = 7.62 m
         },
       ],
     },
@@ -1362,7 +1375,7 @@ export function getHouseWalls(): WallSpec[] {
       label: 'Buurwoning bnr. 56 Doorsnedewand (Begane Grond)',
       floor: 'ground',
       start: [10.015, -0.22],
-      end: [10.015, -10.24],
+      end: [10.015, NEIGHBOUR_CONTEXT.extendedRearZ],
       thickness: 0.08,
       baseY: 0.00,
       height: H0,
@@ -1422,6 +1435,21 @@ export function getRoomFloors(): RoomFloorSpec[] {
   const Y2 = HOUSE_DIMENSIONS.secondFloorElevation.metres; // 5.70 m
 
   return [
+    {
+      id: 'room_nb_gf',
+      label: 'Buurwoning bnr. 56 Begane Grond met Uitbouw B11b',
+      floor: 'ground',
+      bounds: [NEIGHBOUR_CONTEXT.minX, NEIGHBOUR_CONTEXT.extendedRearInnerZ, NEIGHBOUR_CONTEXT.maxX, -0.62],
+      elevationY: 0.00,
+      thickness: 0.25,
+      topMaterial: 'neighbour_wall_grey',
+      edgeMaterial: 'neighbour_wall_grey',
+      isNeighbour: true,
+      areaSqm: HOUSE_DIMENSIONS.neighbourContextSectionWidth.metres * (-0.62 - NEIGHBOUR_CONTEXT.extendedRearInnerZ),
+      dimensionsLabel: 'Uitsnede van de begane grond',
+      provenance: 'assumed',
+      source: 'Neutrale vloer voor de maquette van bnr. 56, inclusief B11b',
+    },
     // =========================================================================
     // GROUND FLOOR ROOMS (Y = 0.00 m)
     // Exact chains:

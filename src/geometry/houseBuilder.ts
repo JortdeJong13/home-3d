@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import {
   ATTIC_GABLE,
   HOUSE_DIMENSIONS,
+  NEIGHBOUR_CONTEXT,
   WallSpec,
   RoomFloorSpec,
   FloorLayerId,
@@ -156,13 +157,13 @@ export const ROOF_SPEC = {
   leftWallOuterX: 0.00,
   leftTileEdgeX: -0.04,
   rightPartyX: 5.87,
-  neighbourMaxX: 10.05,
+  neighbourMaxX: NEIGHBOUR_CONTEXT.maxX,
   /** Main roof tile shell aligns flush to brick gable faces (gevelpannen add the 6.5 cm verge overhang) */
   roofFrontZ: 0.005,
   roofRearZ: -10.465,
   nbRidgeZ: -5.23,
   nbFrontEavesZ: -0.22,
-  nbRearEavesZ: -10.24,
+  nbRearEavesZ: NEIGHBOUR_CONTEXT.baseRearZ,
 } as const;
 
 /**
@@ -913,7 +914,7 @@ void main() {`
   // ===========================================================================
 
   // ===========================================================================
-  // 6. FLAT ROOFS OF EXTENSION (B11a) & BERGING -> PART OF 1e VERDIEPING (firstGroup)!
+  // 6. FLAT ROOFS OF EXTENSIONS (B11a & B11b) AND BERGING -> PART OF 1e VERDIEPING (firstGroup)!
   //    So when inspecting 1 · Begane Grond, the entire ground floor & berging are open!
   // ===========================================================================
   buildExtensionAndBergingFlatRoofs(firstGroup, getMat, registerMesh);
@@ -1807,7 +1808,7 @@ function buildPlotAndEnvironment(
     x0: rightX - 0.05,
     z0: rearZ + 0.08,
     x1: rightX - 0.05,
-    z1: -12.86,
+    z1: NEIGHBOUR_CONTEXT.extendedRearZ,
     height: 2.00,
     provenance: 'user_supplied',
     source: 'User specification: schutting on backgarden side with neighbors',
@@ -3872,7 +3873,7 @@ function buildBergingHatch(
 }
 
 /**
- * Build the flat roofs of the 2.40 m Rear Extension (B11a) and the Attached Berging
+ * Build the flat roofs of both rear extensions and the attached Berging
  * as part of the 1st Floor layer (`firstGroup`, step 2) so that when viewing `1 · Begane Grond`,
  * the entire ground floor plan (including the extension and inside of the Berging) is open and unobstructed!
  */
@@ -3921,6 +3922,23 @@ function buildExtensionAndBergingFlatRoofs(
     source: 'Tekening woonwensen 55.1 (B11a Uitbreiding 2,4m)',
     floor: 'first',
   });
+
+  const { minX, maxX, baseRearZ, extendedRearZ } = NEIGHBOUR_CONTEXT;
+  const neighbourRoof = addBox(minX, maxX, extendedRearZ, baseRearZ, bitumenY, bitumenH, 'neighbour_roof_grey');
+  registerMesh(neighbourRoof, 'neighbour_roof_grey', {
+    id: 'nb_ff_flat_roof_extension',
+    label: 'Plat dak Uitbouw B11b (bnr. 56)',
+    dimensionsLabel: `${(maxX - minX).toFixed(2)} × ${(baseRearZ - extendedRearZ).toFixed(2)} m`,
+    provenance: 'assumed',
+    source: 'Opgegeven optie B11b (3,60 m), dakhoogte en dakrand gemodelleerd naar B11a',
+    floor: 'first',
+  });
+  const rearTrimDepth = 0.08;
+  const neighbourTrimH = brickH + trimH - bitumenH;
+  const neighbourTrimY = Y_WALL_TOP + bitumenH + neighbourTrimH / 2;
+  addBox(minX, maxX, extendedRearZ, extendedRearZ + rearTrimDepth, neighbourTrimY, neighbourTrimH, 'neighbour_trim_grey');
+  addBox(minX, minX + rearTrimDepth, extendedRearZ + rearTrimDepth,
+    -HOUSE_DIMENSIONS.groundExteriorLengthExtended.metres - 0.02, neighbourTrimY, neighbourTrimH, 'neighbour_trim_grey');
 
   // §12. Keep the exposed timber soffit with its roof when the first floor lifts.
   // Illustrative joist spacing and fall towards the rear HWA, not construction dimensions.
