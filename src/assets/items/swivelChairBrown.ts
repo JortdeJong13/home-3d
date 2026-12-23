@@ -1,3 +1,4 @@
+import { projectFabricUVs } from '../fabricUVs';
 import * as THREE from 'three';
 import { AssetPrefabDefinition } from '../assetTypes';
 import { cm } from '../../model/units';
@@ -271,12 +272,11 @@ function createUpholstery(): THREE.BufferGeometry {
 
   const positions: number[] = [];
   const colors: number[] = [];
-  const uvs: number[] = [];
   const indices: number[] = [];
   const widthSegments = 88;
   const sectionSize = section.length;
   const sideY = 0.205;
-  const sideZ = 0.010;
+  const sideZ = -0.045;
 
   for (let row = 0; row <= widthSegments; row++) {
     const angle = Math.PI * (row / widthSegments - 0.5);
@@ -298,21 +298,23 @@ function createUpholstery(): THREE.BufferGeometry {
       const seatFade = 1 - THREE.MathUtils.smoothstep(point.z, -0.12, 0.32);
       const upperPanel = THREE.MathUtils.smoothstep(point.y, 0.20, 0.37);
       const z = sideZ + (point.z - sideZ + wrap * innerFace * seatFade * upperPanel) * depthFullness;
-      // The side seam slopes down towards the front. Pull both flanks
-      // inward along that line, then let the padded back swell out again.
+      // Ease the broad waist out across the rear panel. The narrow fold
+      // follows the seat/back join down the flank, fading before the side pole.
       const rise = y - 0.34 * z;
-      const waist = 0.042 * (1 - THREE.MathUtils.smoothstep(Math.abs(rise - 0.364), 0, 0.125));
+      const waist = 0.029 * (1 - THREE.MathUtils.smoothstep(Math.abs(rise - 0.364), 0, 0.125));
       const backInset = 0.008 * THREE.MathUtils.smoothstep(rise, 0.28, 0.49);
-      const x = across * (PROFILE_WIDTH / 2 - edge ** 2 * (waist + backInset));
-      positions.push(x, y, z);
-
       const joinDistance = Math.abs(point.distance - curveEnds[2]);
-      const contact = 1 - THREE.MathUtils.smoothstep(joinDistance, 0, 0.095);
-      const tone = (1 - point.shade * verticalFullness) * (1 - 0.26 * contact * verticalFullness);
-      colors.push(tone, tone, tone);
+      const flank = THREE.MathUtils.smoothstep(edge, 0.65, 0.96);
+      const taper = THREE.MathUtils.smoothstep(verticalFullness, 0.16, 0.55);
+      const fold = flank * taper * (1 - THREE.MathUtils.smoothstep(joinDistance, 0, 0.040));
+      const waistFade = THREE.MathUtils.smoothstep(z, -0.32, -0.06);
+      const inset = edge ** 2 * (waist * waistFade + backInset) + 0.012 * fold;
+      positions.push(across * (PROFILE_WIDTH / 2 - inset), y, z);
 
-      // Match the tile phase on both sides of the closed sagittal profile.
-      uvs.push(angle * 0.36 / TILE_METRES, point.distance / sectionLength * Math.round(sectionLength / TILE_METRES));
+      const contact = 1 - THREE.MathUtils.smoothstep(joinDistance, 0, 0.095);
+      const seamShade = point.shade * Math.max(verticalFullness, flank * taper);
+      const tone = (1 - seamShade) * (1 - 0.26 * contact * verticalFullness) * (1 - 0.25 * fold);
+      colors.push(tone, tone, tone);
 
       if (row === 0 || i === 0) continue;
       const d = row * sectionSize + i;
@@ -326,12 +328,11 @@ function createUpholstery(): THREE.BufferGeometry {
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
 
-  // The repeated crest vertices share a normal despite the wrap in UVs.
+  // Smooth the two ends of the closed profile before projecting the fabric.
   const normals = geometry.getAttribute('normal');
   const normal = new THREE.Vector3();
   const other = new THREE.Vector3();
@@ -346,7 +347,7 @@ function createUpholstery(): THREE.BufferGeometry {
     normals.setXYZ(i, -1, 0, 0);
     normals.setXYZ(widthSegments * sectionSize + i, 1, 0, 0);
   }
-  return geometry;
+  return projectFabricUVs(geometry, TILE_METRES);
 }
 
 export const swivelChairBrownPrefab: AssetPrefabDefinition = {
