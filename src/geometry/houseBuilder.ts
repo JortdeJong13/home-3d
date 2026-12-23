@@ -1076,7 +1076,7 @@ function buildPlotAndEnvironment(
 
   // Surrounding context ground in neutral grey: a ring around the owned plot.
   const CONTEXT_MARGIN = 4.18;
-  const ctxRightX = NEIGHBOUR_CONTEXT.bergingMaxX + CONTEXT_MARGIN;
+  const ctxRightX = NEIGHBOUR_CONTEXT.maxX;
   const ctx = new THREE.Shape();
   // Outer boundary is a true rectangle (90 degree corners), even though the owned plot is a trapezoid.
   const outerLeftX = Math.min(rearLeftX, frontLeftX) - CONTEXT_MARGIN;
@@ -1100,7 +1100,7 @@ function buildPlotAndEnvironment(
   registerMesh(ctxMesh, 'neighbour_ground_grey', {
     id: 'plot_plinth_neighbour',
     label: 'Omgeving buiten kavel (neutraal grijs)',
-    dimensionsLabel: `${CONTEXT_MARGIN.toFixed(2)} m marge rondom kavel en buurwoning`,
+    dimensionsLabel: `${CONTEXT_MARGIN.toFixed(2)} m marge, rechts tot buitengevel bnr. 56`,
     provenance: 'assumed',
     source: 'Rechthoekige contextgrond rondom kavel 55 en de volledige buitenzijde van bnr. 56',
     floor: 'plot',
@@ -1826,7 +1826,7 @@ function buildPlotAndEnvironment(
     postMatId: 'neighbour_roof_grey',
     x0: rightFenceX,
     z0: rearFenceZ,
-    x1: NEIGHBOUR_CONTEXT.bergingMaxX,
+    x1: ctxRightX - 0.3,
     z1: rearFenceZ,
     sharesStartPost: true,
     height: 2.00,
@@ -3929,7 +3929,7 @@ function buildExtensionAndBergingFlatRoofs(
     floor: 'first',
   });
 
-  const { minX, maxX, partyWallGardenX, baseRearZ, extendedRearZ, bergingMaxX, bergingFrontZ, bergingRearZ } = NEIGHBOUR_CONTEXT;
+  const { minX, maxX, partyWallGardenX, baseRearZ, extendedRearZ } = NEIGHBOUR_CONTEXT;
   const ownedRearZ = -HOUSE_DIMENSIONS.groundExteriorLengthExtended.metres;
   const neighbourRoof = addBox(minX, maxX, extendedRearZ, baseRearZ, bitumenY, bitumenH, 'neighbour_roof_grey');
   addBox(partyWallGardenX, minX, extendedRearZ, ownedRearZ, bitumenY, bitumenH, 'neighbour_roof_grey');
@@ -3949,23 +3949,6 @@ function buildExtensionAndBergingFlatRoofs(
   addBox(partyWallGardenX, partyWallGardenX + rearTrimDepth, extendedRearZ + rearTrimDepth, ownedRearZ - 0.02,
     neighbourTrimY, neighbourTrimH, 'neighbour_trim_grey');
   addBox(maxX - rearTrimDepth, maxX, extendedRearZ + rearTrimDepth, baseRearZ,
-    neighbourTrimY, neighbourTrimH, 'neighbour_trim_grey');
-
-  const neighbourBergingRoof = addBox(maxX, bergingMaxX, bergingRearZ, bergingFrontZ,
-    bitumenY, bitumenH, 'neighbour_roof_grey');
-  registerMesh(neighbourBergingRoof, 'neighbour_roof_grey', {
-    id: 'nb_ff_flat_roof_berging',
-    label: 'Plat dak berging bnr. 56',
-    dimensionsLabel: `${(bergingMaxX - maxX).toFixed(2)} × ${(bergingFrontZ - bergingRearZ).toFixed(2)} m`,
-    provenance: 'assumed',
-    source: 'Verkooptekening VK-06. Dakhoogte en dakrand gemodelleerd zoals de standaardberging van bnr. 55.',
-    floor: 'first',
-  });
-  addBox(maxX, bergingMaxX, bergingRearZ, bergingRearZ + rearTrimDepth,
-    neighbourTrimY, neighbourTrimH, 'neighbour_trim_grey');
-  addBox(maxX, bergingMaxX, bergingFrontZ - rearTrimDepth, bergingFrontZ,
-    neighbourTrimY, neighbourTrimH, 'neighbour_trim_grey');
-  addBox(bergingMaxX - rearTrimDepth, bergingMaxX, bergingRearZ + rearTrimDepth, bergingFrontZ - rearTrimDepth,
     neighbourTrimY, neighbourTrimH, 'neighbour_trim_grey');
 
   // §12. Keep the exposed timber soffit with its roof when the first floor lifts.

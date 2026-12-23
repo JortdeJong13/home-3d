@@ -45,7 +45,6 @@ export type OpeningPrefabId =
   | 'neighbour_window_ground'    // Neighbour bnr. 56 ground floor front window (grey context)
   | 'neighbour_window_side'
   | 'neighbour_entrance_door'
-  | 'neighbour_garage_door'
   | 'neighbour_door_garden_double' // Neighbour bnr. 56 rear garden doors (grey context)
   | 'neighbour_french_balcony';  // Neighbour bnr. 56 1st floor French balcony (grey context)
 
@@ -289,18 +288,6 @@ export const OPENING_PREFABS: Record<OpeningPrefabId, OpeningPrefabSpec> = {
     provenance: 'assumed',
     source: 'Verkooptekening VK-06 zijgevel. Kozijnmaat aansluitend op bnr. 55.',
   },
-  neighbour_garage_door: {
-    prefabId: 'neighbour_garage_door',
-    defaultLabel: 'Garagedeur Berging bnr. 56',
-    width: 2.35,
-    height: 2.35,
-    sillHeight: 0,
-    frameMaterial: 'neighbour_window_grey',
-    panelMaterial: 'neighbour_roof_grey',
-    provenance: 'assumed',
-    source: 'Verkooptekening VK-06 voorgevel bnr. 56. Kozijnmaat aansluitend op de standaardberging van bnr. 55.',
-  },
-
   // Neighbour Context Garden Doors with Sidelights
   neighbour_door_garden_double: {
     prefabId: 'neighbour_door_garden_double',
@@ -2133,17 +2120,6 @@ export function instantiateOpeningPrefab3D(
         group.add(glazing);
       }
 
-      if (op.prefabId === 'neighbour_garage_door') {
-        const ribs: THREE.BoxGeometry[] = [];
-        const slatPitch = innerW / 20;
-        for (let i = 0; i < 20; i++) {
-          const rib = new THREE.BoxGeometry(slatPitch - 0.012, innerH - 0.02, 0.018);
-          rib.translate((i + 0.5) * slatPitch - innerW / 2, 0, frameCenterZ + thickness / 2);
-          ribs.push(rib);
-        }
-        group.add(new THREE.Mesh(mergeGeometries(ribs, false), getMat(op.panelMaterial)));
-        ribs.forEach(rib => rib.dispose());
-      }
       break;
     }
   }
