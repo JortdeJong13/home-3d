@@ -14,6 +14,7 @@ This file is the canonical context & operating manual for AI agents working in `
   npm run verify && npm run build
   ```
   Commit a clean Git checkpoint when the task is complete. Check `git status --short` before editing and review the diff before staging. Include the tracked `house-visualiser.html` when the build changes it. Keep unrelated work out of the commit.
+- **Automatic Push**: After each meaningful completed change, verify and build as required above, commit the checkpoint, then push it automatically to the branch's configured upstream. Do not wait for the user to end the chat. Keep unfinished experiments local, review outgoing commits before pushing, and never force-push. If pushing fails or would include unrelated unreviewed commits, report the issue without pushing them.
 - **Build scope**: `npm run verify` runs the Node scene and dimension checks. `npm run build` type-checks, bundles the main viewer and copies the result to the repository root. The optional isolated asset preview uses `ASSET=<prefabId> npm run asset:build`. Deployment is separate.
 - **No Self-Testing in Browser**:
   Do not launch a dev server or open/test the app in a browser yourself to visually validate the house — the user will validate the rendered house directly. Rely on `npm run verify && npm run build` for automated checks.
