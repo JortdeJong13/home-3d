@@ -34,6 +34,9 @@ export type MaterialId =
   | 'roof_gravel'
   | 'roof_flat_bitumen'
   | 'roof_daktrim_zinc'
+  | 'garden_tap_satin_steel'
+  | 'garden_tap_pipe_copper'
+  | 'garden_tap_clamp_anthracite'
   | 'roof_fascia_white'
   | 'roof_solar_frame'
   | 'roof_solar_backsheet'
@@ -310,6 +313,24 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     colorNight: '#5e6369',
     roughness: 0.55,
     metalness: 0.25,
+  },
+  garden_tap_satin_steel: {
+    colorDay: '#c4cbd0',
+    colorNight: '#666e77',
+    roughness: 0.86,
+    metalness: 0.08,
+  },
+  garden_tap_pipe_copper: {
+    colorDay: '#b56c47',
+    colorNight: '#684137',
+    roughness: 0.88,
+    metalness: 0.06,
+  },
+  garden_tap_clamp_anthracite: {
+    colorDay: '#464a4d',
+    colorNight: '#303439',
+    roughness: 0.91,
+    metalness: 0.03,
   },
   roof_fascia_white: {
     colorDay: '#f7f5f0',

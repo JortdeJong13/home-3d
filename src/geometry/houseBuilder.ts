@@ -838,8 +838,7 @@ void main() {`
   // Garden tap and exposed feed on the extension pier between the HWA and the grille.
   const tapHeight = 0.8;
   const feedZ = -0.024;
-  const feedLength = tapHeight;
-  const tap = new THREE.Mesh(mergeGeometries([
+  const tapGeometry = mergeGeometries([
     new THREE.CylinderGeometry(0.036, 0.036, 0.009, 24).rotateX(Math.PI / 2).translate(0, 0, -0.004),
     new THREE.CylinderGeometry(0.014, 0.014, 0.11, 16).rotateX(Math.PI / 2).translate(0, 0, -0.055),
     new THREE.SphereGeometry(0.023, 16, 12).translate(0, 0, -0.075),
@@ -849,25 +848,46 @@ void main() {`
     new THREE.TorusGeometry(0.025, 0.013, 12, 12, Math.PI / 2)
       .rotateY(Math.PI / 2).translate(0, -0.025, -0.11),
     new THREE.CylinderGeometry(0.016, 0.016, 0.024, 16).translate(0, -0.037, -0.135),
-    new THREE.CylinderGeometry(0.009, 0.009, feedLength, 16)
-      .translate(0, -feedLength / 2, feedZ),
-    ...[-0.22, -0.62].flatMap(y => [
-      new THREE.CylinderGeometry(0.013, 0.013, 0.014, 16).translate(0, y, feedZ),
-      new THREE.BoxGeometry(0.038, 0.014, -feedZ).translate(0, y, feedZ / 2),
-    ]),
-  ], false), getMat('roof_daktrim_zinc'));
-  tap.position.set(0.65, tapHeight, -HOUSE_DIMENSIONS.groundExteriorLengthExtended.metres);
-  tap.castShadow = true;
-  groundGroup.add(tap);
-  registerMesh(tap, 'roof_daktrim_zinc', {
-    id: 'gf_uitbouw_garden_tap',
-    label: 'Buitenkraan met opbouwleiding aan achtergevel uitbouw',
-    dimensionsLabel: 'Kraan 80 cm boven peil, leiding Ø 18 mm',
-    provenance: 'assumed',
-    source: 'Positie en leidingloop volgens gebruikersschets, hoogte en leidingdiameter geschat.',
-    floor: 'ground',
-    category: 'furniture',
-  });
+  ], false);
+  const tapParts = [
+    {
+      id: 'gf_uitbouw_garden_tap',
+      label: 'Buitenkraan aan achtergevel uitbouw',
+      dimensionsLabel: '80 cm boven peil',
+      materialId: 'garden_tap_satin_steel',
+      geometry: tapGeometry,
+    },
+    {
+      id: 'gf_uitbouw_garden_tap_pipe',
+      label: 'Opbouwleiding buitenkraan',
+      dimensionsLabel: 'Ø 18 mm',
+      materialId: 'garden_tap_pipe_copper',
+      geometry: new THREE.CylinderGeometry(0.009, 0.009, tapHeight, 16)
+        .translate(0, -tapHeight / 2, feedZ),
+    },
+    {
+      id: 'gf_uitbouw_garden_tap_clamps',
+      label: 'Muurbeugels voor opbouwleiding buitenkraan',
+      dimensionsLabel: '2 beugels',
+      materialId: 'garden_tap_clamp_anthracite',
+      geometry: mergeGeometries([-0.22, -0.62].flatMap(y => [
+        new THREE.CylinderGeometry(0.013, 0.013, 0.014, 16).translate(0, y, feedZ),
+        new THREE.BoxGeometry(0.038, 0.014, -feedZ).translate(0, y, feedZ / 2),
+      ]), false),
+    },
+  ] as const;
+  for (const { geometry, materialId, ...metadata } of tapParts) {
+    const mesh = new THREE.Mesh(geometry, getMat(materialId));
+    mesh.position.set(0.65, tapHeight, -HOUSE_DIMENSIONS.groundExteriorLengthExtended.metres);
+    groundGroup.add(mesh);
+    registerMesh(mesh, materialId, {
+      ...metadata,
+      provenance: 'assumed',
+      source: 'Positie en leidingloop volgens gebruikersschets, hoogte en leidingdiameter geschat.',
+      floor: 'ground',
+      category: 'furniture',
+    });
+  }
 
   // Staircases are secondary assets: they drop in separately, right behind their floor.
   registerStaggered('stair_gf_to_ff', stairGfGroup, 'ground', 0);
