@@ -239,7 +239,8 @@ function createUpholstery(): THREE.BufferGeometry {
   const sectionLength = profile.getLength();
   const grooves = [
     { center: curveEnds[2], radius: 0.022, depth: 0.014, shade: 0.56 },
-    { center: curveEnds[4], radius: 0.008, depth: 0.003, shade: 0.19 },
+    // The front stitch sits flush with the upholstered nose.
+    { center: curveEnds[4], radius: 0.004, depth: 0, shade: 0.12 },
     { center: curveEnds[10], radius: 0.008, depth: 0.003, shade: 0.19 },
   ];
 
@@ -282,8 +283,9 @@ function createUpholstery(): THREE.BufferGeometry {
     const angle = Math.PI * (row / widthSegments - 0.5);
     const across = Math.sin(angle);
     const edge = Math.abs(across);
-    // Round the nose in plan and keep the shoulders broader than the seat crown.
+    // Keep the seat and stitch level across the front until the corners turn.
     const seatFullness = Math.sqrt(1 - edge ** 6.5);
+    const frontFullness = Math.sqrt(1 - edge ** 12);
     const backFullness = Math.sqrt(1 - edge ** 9);
     const depthFullness = Math.sqrt(1 - edge ** 2.7);
     // The top view shows the ends of the crescent about 12 cm ahead of
@@ -292,23 +294,20 @@ function createUpholstery(): THREE.BufferGeometry {
     for (let i = 0; i < sectionSize; i++) {
       const point = section[i];
       const back = THREE.MathUtils.smoothstep(point.y, 0.42, 0.56);
-      const verticalFullness = lerp(seatFullness, backFullness, back);
+      const top = THREE.MathUtils.smoothstep(point.y, sideY, 0.335);
+      const verticalFullness = lerp(lerp(seatFullness, frontFullness, top), backFullness, back);
       const y = sideY + (point.y - sideY) * verticalFullness;
       const innerFace = THREE.MathUtils.smoothstep(point.z, -0.47, -0.17);
       const seatFade = 1 - THREE.MathUtils.smoothstep(point.z, -0.12, 0.32);
       const upperPanel = THREE.MathUtils.smoothstep(point.y, 0.20, 0.37);
       const z = sideZ + (point.z - sideZ + wrap * innerFace * seatFade * upperPanel) * depthFullness;
-      // Ease the broad waist out across the rear panel. The narrow fold
-      // follows the seat/back join down the flank, fading before the side pole.
-      const rise = y - 0.34 * z;
-      const waist = 0.029 * (1 - THREE.MathUtils.smoothstep(Math.abs(rise - 0.364), 0, 0.125));
-      const backInset = 0.008 * THREE.MathUtils.smoothstep(rise, 0.28, 0.49);
+      // Only the seat/back seam draws the cloth inward. Keep the outside
+      // of the back continuous above and behind the ends of the seam.
       const joinDistance = Math.abs(point.distance - curveEnds[2]);
       const flank = THREE.MathUtils.smoothstep(edge, 0.65, 0.96);
       const taper = THREE.MathUtils.smoothstep(verticalFullness, 0.16, 0.55);
-      const fold = flank * taper * (1 - THREE.MathUtils.smoothstep(joinDistance, 0, 0.040));
-      const waistFade = THREE.MathUtils.smoothstep(z, -0.32, -0.06);
-      const inset = edge ** 2 * (waist * waistFade + backInset) + 0.012 * fold;
+      const fold = flank * taper * (1 - THREE.MathUtils.smoothstep(joinDistance, 0, 0.055));
+      const inset = 0.018 * fold;
       positions.push(across * (PROFILE_WIDTH / 2 - inset), y, z);
 
       const contact = 1 - THREE.MathUtils.smoothstep(joinDistance, 0, 0.095);
