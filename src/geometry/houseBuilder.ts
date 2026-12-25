@@ -4147,7 +4147,6 @@ function buildBoxGutterAndKlossen(
   yTop: number,
   fasciaMat: THREE.Material,
   zincMat: THREE.Material,
-  skipZones: number[] = [],
   klossenMat: THREE.Material = fasciaMat
 ) {
   const length = Math.abs(spanEnd - spanStart);
@@ -4175,11 +4174,12 @@ function buildBoxGutterAndKlossen(
     for (const zEnd of [spanStart + wallT / 2, spanEnd - wallT / 2]) {
       addBox(gutterWidth, gutterHeight, wallT, centerOut, centerY, zEnd, fasciaMat); // End-caps
     }
-    // Rafter tails (klossen) underneath, avoiding HWA downspouts
-    const count = Math.max(2, Math.round(length / 0.68));
-    for (let i = 0; i <= count; i++) {
-      const zPos = spanStart + 0.35 + (i / count) * (length - 0.70);
-      if (skipZones.some((sz) => Math.abs(zPos - sz) < 0.16)) continue;
+    // 23 visible supports in the side elevation render. Estimated inset
+    // leaves 18.5 cm to the downpipe centres at Z -10.24 and -0.22.
+    const count = 23;
+    const inset = 0.40;
+    for (let i = 0; i < count; i++) {
+      const zPos = spanStart + inset + (i / (count - 1)) * (length - 2 * inset);
       addBox(0.16, 0.065, 0.055, eavesCoord + outwardSign * 0.08, yTop - gutterHeight - 0.0325, zPos, klossenMat);
     }
   } else {
@@ -5260,8 +5260,7 @@ function buildPitchedRoofSystem(
     gutterTopY,
     getMat('roof_daktrim_zinc'),
     getMat('roof_daktrim_zinc'),
-    [-0.22, -10.24],
-    getMat('roof_fascia_white')
+    getMat('roof_klos_sand')
   );
   buildBoxGutterAndKlossen(
     roofGroup,

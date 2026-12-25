@@ -37,6 +37,7 @@ export type MaterialId =
   | 'garden_tap_satin_steel'
   | 'garden_tap_pipe_silver_grey'
   | 'garden_tap_clamp_anthracite'
+  | 'roof_klos_sand'
   | 'roof_fascia_white'
   | 'roof_solar_frame'
   | 'roof_solar_backsheet'
@@ -331,6 +332,13 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     colorNight: '#303439',
     roughness: 0.91,
     metalness: 0.03,
+  },
+  // Estimated solid finish matching the average tinted facade brick.
+  roof_klos_sand: {
+    colorDay: '#d2b78f',
+    colorNight: '#5e4d37',
+    roughness: 0.9,
+    metalness: 0,
   },
   roof_fascia_white: {
     colorDay: '#f7f5f0',
