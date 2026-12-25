@@ -1,0 +1,119 @@
+import * as THREE from 'three';
+import type { HouseSceneGroups } from '../geometry/houseBuilder';
+import { PLACED_ASSETS } from '../assets/assetRegistry';
+import { getRoomFloors } from '../model/houseData';
+
+// Run on the fully assembled scene, before mobile batching merges individual parts.
+export function verifyClearances(house: HouseSceneGroups) {
+  house.root.updateMatrixWorld(true);
+  const doors = house.doorManager.getDoors();
+  const meshes = (id: string) => {
+    const matches = house.meshRegistry.filter(e => e.mesh.userData.id === id).map(e => e.mesh);
+    if (!matches.length) throw new Error(`Missing geometry for ${id}`);
+    return matches;
+  };
+  const bounds = (id: string) => meshes(id).reduce((box, m) => box.expandByObject(m, true), new THREE.Box3());
+  const near = (a: number, b: number, label: string) => {
+    if (!Number.isFinite(a - b) || Math.abs(a - b) > .0001) throw new Error(`${label}: ${a} vs ${b}`);
+  };
+
+  for (const [layer, finish, ceiling] of [
+    ['gf', 'room_gf_hal', -.25], ['ff', 'room_ff_kast', 2.60], ['sf', 'room_sf_zolder', 5.45],
+  ] as const) {
+    const slab = bounds(`slab_${layer}_main`);
+    near(slab.min.y, ceiling, `${layer} slab underside`);
+    near(slab.max.y, bounds(finish).min.y, `${layer} slab/finish seam`);
+  }
+
+  // Check metadata against horizontal top triangles, including stairwell cutouts.
+  for (const room of getRoomFloors()) {
+    if (!room.polygon || room.id === 'room_gf_berging') continue; // Hatch is a separate insert.
+    let surface = 0;
+    for (const mesh of meshes(room.id)) {
+      const { index, attributes } = mesh.geometry;
+      const tri = new THREE.Triangle();
+      const normal = new THREE.Vector3();
+      for (let i = 0; i < (index ?? attributes.position).count; i += 3) {
+        tri.setFromAttributeAndIndices(attributes.position, index?.getX(i) ?? i,
+          index?.getX(i + 1) ?? i + 1, index?.getX(i + 2) ?? i + 2);
+        for (const point of [tri.a, tri.b, tri.c]) point.applyMatrix4(mesh.matrixWorld);
+        if (tri.getNormal(normal).y > .999) surface += tri.getArea();
+      }
+    }
+    near(room.areaSqm, Number(surface.toFixed(2)), room.id + ' footprint (m²)');
+  }
+
+  // Vertical hinges preserve their bottom elevation throughout the swing.
+  const clearAbove = (id: string, top: number) => {
+    const door = doors.find(d => d.id === id);
+    if (!door?.pivots.length) throw new Error('Missing hinge ' + id);
+    for (const { group } of door.pivots) {
+      const gap = new THREE.Box3().setFromObject(group, true).min.y - top;
+      if (!(gap >= .0015 && gap < .025)) throw new Error(`${id} bottom gap is ${gap} m`);
+    }
+  };
+  for (const id of ['gf_door_hall_to_living', 'gf_door_toilet', 'ff_door_bedroom2',
+    'ff_door_kast', 'ff_door_badkamer', 'ff_door_kantoor', 'sf_door_overloop_to_zolder']) {
+    const strip = bounds(id.replace('_door_', '_threshold_'));
+    const leaf = bounds(id);
+    const center = leaf.getCenter(new THREE.Vector3());
+    near(center.x, strip.getCenter(new THREE.Vector3()).x, id + ' threshold X');
+    near(center.z, strip.getCenter(new THREE.Vector3()).z, id + ' threshold Z');
+    clearAbove(id, strip.max.y);
+  }
+  near(bounds('gf_threshold_hall_to_living').getSize(new THREE.Vector3()).z, .98, 'Hall floor through casing');
+  near(bounds('ff_threshold_kantoor').getSize(new THREE.Vector3()).x, .98, 'Office floor through casing');
+  clearAbove('ff_door_bedroom2', bounds('ff_slaapkamer_vloerkleed').max.y);
+  const rim = bounds('gf_hal_schoonloopmat').max.y;
+  clearAbove('gf_door_entrance', rim);
+  clearAbove('gf_hal_meterkast_door', rim);
+  const patio = house.staggeredAssets.filter(a => a.id.startsWith('patio_tile_'));
+  if (patio.length !== 14) throw new Error('Expected two rows of seven B13 tiles');
+  clearAbove('gf_door_rear_garden', Math.max(...patio.map(a => new THREE.Box3().setFromObject(a.object).max.y)));
+  for (const id of ['gf_door_entrance', 'gf_door_rear_garden', 'ff_win_front_french', 'ff_win_rear_kantoor']) {
+    const sill = house.root.getObjectByName(id + '_exterior_sill');
+    if (!(sill instanceof THREE.Mesh) || sill.material !== house.materialMap.get('threshold_anthracite_stone')) {
+      throw new Error('Missing §25 anthracite sill ' + id);
+    }
+    clearAbove(id, new THREE.Box3().setFromObject(sill).max.y);
+  }
+
+  const tile = bounds('room_gf_woonkamer_front').max.y;
+  for (const id of ['gf_ava_woonkamer', 'gf_ficus_woonkamer', 'gf_vloerlamp_woonkamer',
+    'gf_dressoir_woonkamer', 'gf_eetkamer_eettafel']) {
+    near(bounds(id).min.y, tile, id + ' base on tile');
+  }
+  near(bounds('gf_dressoir_decor').min.y, bounds('gf_dressoir_woonkamer').max.y, 'Sideboard decor');
+  near(bounds('gf_dressoir_woonkamer').max.x, bounds('gf_wcd_woonkamer_midden_rechts').min.x, 'Sideboard against outlet');
+
+  // Test individual seats and legs. The overall chair and table boxes overlap by design.
+  const legs = meshes('gf_eetkamer_eettafel').filter(m => m.name.startsWith('leg_'))
+    .map(m => new THREE.Box3().setFromObject(m, true));
+  const chairs = PLACED_ASSETS.filter(a => a.prefabId === 'dining_chair_niki');
+  if (legs.length !== 6 || chairs.length !== 6) throw new Error('Incomplete dining set');
+  for (const chair of chairs) {
+    near(bounds(chair.id).min.y, tile, chair.id + ' feet on tile');
+    const slide = doors.find(d => d.id === chair.id)?.slides?.[0];
+    const seat = meshes(chair.id).find(m => m.name === 'niki_seat_cushion');
+    if (!slide?.onUpdate || !seat) throw new Error('Missing sliding seat ' + chair.id);
+    for (let i = 0; i <= 10; i++) {
+      const t = i / 10;
+      slide.onUpdate(THREE.MathUtils.lerp(slide.closedPos, slide.openPos, t), t);
+      seat.updateWorldMatrix(true, false);
+      const box = new THREE.Box3().setFromObject(seat, true);
+      if (legs.some(leg => leg.intersectsBox(box))) throw new Error(`${chair.id} touches a table leg at ${t}`);
+    }
+    slide.onUpdate(slide.closedPos, 0);
+    slide.group.updateWorldMatrix(true, true);
+  }
+  near(bounds('ff_wandlicht_inloopkast_u').max.x, 5.57, 'Closet light flush with party wall');
+  near(bounds('back_garden_light_path_1').getSize(new THREE.Vector3()).x, .12, 'Garden light diameter');
+  if (!meshes('gf_uitbouw_regenpijp_achter').some(m => m.material === house.materialMap.get('rain_pipe_pvc'))) {
+    throw new Error('Expected grey PVC downpipe per §25');
+  }
+  const table = meshes('back_garden_lounge_table');
+  const slat = table.find(m => m.name === 'tabletop_slat');
+  if (!slat) throw new Error('Missing lounge tabletop');
+  near(new THREE.Box3().setFromObject(slat).max.y - bounds('back_garden_lounge_table').min.y, .38, 'Lounge tabletop height');
+  console.log('  ✓ Slabs, floor areas, door clearances, thresholds, dining chair travel and terrace table');
+}

@@ -10,7 +10,7 @@ export type ProvenanceType =
   | 'verified_drawing' // Verified from Verkooptekening VK-06 or Tekening woonwensen 55.1-55.3
   | 'user_supplied'    // Supplied by user via HomeByMe floor layouts or Garden layout
   | 'calculated'       // Mathematically derived from verified/user measurements
-  | 'assumed';         // Standard Dutch Bouwbesluit / architectural assumption where not explicitly written
+  | 'assumed';         // Estimate or design choice without a confirmed dimension
 
 export interface Dimension {
   /** Dimension value in metres (internal canonical unit) */
@@ -61,19 +61,12 @@ export function cm(
 }
 
 /**
- * Format a Dimension for human-readable display in the UI / Audit overlay.
+ * Keep millimetre detail in audit output, including the 2.408 m kitchen niche.
  */
 export function formatDimension(dim: Dimension, preferCmUnder1m = false): string {
   if (preferCmUnder1m && Math.abs(dim.metres) < 1.0) {
-    const cmVal = Number((dim.metres * 100).toFixed(1));
+    const cmVal = Number((dim.metres * 100).toFixed(2));
     return `${cmVal} cm`;
   }
-  return `${dim.metres.toFixed(2)} m`;
+  return `${dim.metres.toFixed(4).replace(/(\.\d{2}\d*?)0+$/, '$1')} m`;
 }
-
-export const PROVENANCE_LABELS: Record<ProvenanceType, string> = {
-  verified_drawing: 'Verified (Builder Drawing VK-06 / 55.1–55.3)',
-  user_supplied: 'User Supplied (HomeByMe / Garden Plan)',
-  calculated: 'Calculated (Derived from Verified Chain)',
-  assumed: 'Aanname of schaalmeting',
-};

@@ -457,9 +457,9 @@ export const meterkastUnitPrefab: AssetPrefabDefinition = {
     // =========================================================================
     const doorGap = 0.003;
     const doorW = doorOpenW - 2 * doorGap;
-    const doorH = doorClearH - 0.012; // Small bottom air clearance
+    const doorBottomY = 0.013; // Clear the 9.5 mm entrance mat rim.
+    const doorH = doorClearH - doorBottomY - 0.004;
     const doorT = 0.036;
-    const doorBottomY = 0.008;
 
     const hingePivot = new THREE.Group();
     // Hinged on the LEFT (-X) jamb at the front outer corner

@@ -15,7 +15,7 @@ export const heatPumpOutdoorPrefab: AssetPrefabDefinition = {
     depth: cm(25, 'user_supplied', 'User specification: warmtepomp buitenunit 25 cm diep'),
     height: cm(55, 'user_supplied', 'User specification: warmtepomp buitenunit 55 cm hoog'),
   },
-  build3D: ({ width, depth, height, getMat }) => {
+  build3D: ({ width, depth, height }) => {
     const group = new THREE.Group();
 
     const casingMat = new THREE.MeshStandardMaterial({
@@ -38,7 +38,6 @@ export const heatPumpOutdoorPrefab: AssetPrefabDefinition = {
       roughness: 0.9,
       metalness: 0.05,
     });
-    const zincMat = getMat('roof_daktrim_zinc');
 
     const footH = Math.min(0.06, height * 0.09);
     const bodyD = depth;

@@ -30,6 +30,7 @@ export interface InteractiveDoor {
   clickOnly?: boolean;
   hoverOnly?: boolean;
   blockedBy?: InteractiveDoor;
+  waitForSash?: InteractiveDoor;
   id: string;
   label: string;
   floor: FloorLayerId;
@@ -53,10 +54,6 @@ export class InteractiveDoorManager {
 
   public getDoors(): readonly InteractiveDoor[] {
     return this.doors;
-  }
-
-  public hasHoveredDoor(): boolean {
-    return this.doors.some((d) => d.isHovered);
   }
 
   /**
@@ -147,7 +144,10 @@ export class InteractiveDoorManager {
         door.isHovered = false;
         door.isPinned = false;
       }
-      const wantOpen = door.isPinned || (!door.clickOnly && door.isHovered);
+      // Pinning the curtain first closes the sash via blockedBy. Delay
+      // the fabric until the leaf is back inside the deep window reveal.
+      const sashInWay = door.waitForSash?.pivots.some(p => Math.abs(p.currentAngle - p.closedAngle) > 0.2);
+      const wantOpen = !sashInWay && (door.isPinned || (!door.clickOnly && door.isHovered));
 
       for (const pivot of door.pivots) {
         const target = wantOpen ? pivot.openAngle : pivot.closedAngle;

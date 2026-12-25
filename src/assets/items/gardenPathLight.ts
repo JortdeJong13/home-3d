@@ -15,7 +15,7 @@ export const gardenPathLightPrefab: AssetPrefabDefinition = {
     depth: cm(12, 'user_supplied', 'Low garden light cap diameter 12 cm'),
     height: cm(26, 'user_supplied', 'Low garden light total height 26 cm'),
   },
-  build3D: ({ height, getMat }) => {
+  build3D: ({ width, height, getMat }) => {
     const group = new THREE.Group();
 
     const bodyMat = new THREE.MeshStandardMaterial({
@@ -70,7 +70,7 @@ export const gardenPathLightPrefab: AssetPrefabDefinition = {
     // 4. Gently overhanging sloped cap (shields glare from above, radiates 360° downward)
     const capY = lensY + lensH;
     const capRimH = 0.012;
-    const capRim = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.062, capRimH, 20), bodyMat);
+    const capRim = new THREE.Mesh(new THREE.CylinderGeometry(0.056, width / 2, capRimH, 20), bodyMat);
     capRim.position.y = capY + capRimH / 2;
     group.add(capRim);
 

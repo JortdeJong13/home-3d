@@ -1,73 +1,20 @@
 import * as THREE from 'three';
-import { HouseSceneGroups } from '../geometry/houseBuilder';
+import type { FloorLayerId } from '../model/houseData';
+import type { HouseSceneGroups } from '../geometry/houseBuilder';
 
 export interface FloorStop {
-  id: 'plot' | 'ground' | 'first' | 'second' | 'roof';
+  id: FloorLayerId;
   index: number;
   progress: number; // 0.00, 0.25, 0.50, 0.75, 1.00
-  title: string;
-  subtitle: string;
-  elevationLabel: string;
 }
 
-export const FLOOR_STOPS: FloorStop[] = [
-  {
-    id: 'plot',
-    index: 0,
-    progress: 0.0,
-    title: 'Kavel',
-    subtitle: 'Trapeziumkavel (Achter 10.15 m · Voor 10.87 m) · Achtertuin 7.77 m · Voortuin 5.00 m',
-    elevationLabel: 'Peil 0.00 m',
-  },
-  {
-    id: 'ground',
-    index: 1,
-    progress: 0.25,
-    title: 'Begane Grond',
-    subtitle: 'Woonkamer (3.44 m) · Hal (2.54 × 2.42 m) · Eetkamer/Keuken (5.02 m) · Totale diepte 12.06 m · Berging (3.19–3.44 × 5.99 m)',
-    elevationLabel: '0.00 m → +2.60 m',
-  },
-  {
-    id: 'first',
-    index: 2,
-    progress: 0.5,
-    title: '1e Verdieping',
-    subtitle: 'Slaapkamer (5.17 × 3.44 m) · Overloop (3.60 × 2.27 m) · Kast (1.50 × 2.27 m) · Badkamer (2.01 m) · Kantoor (3.09 m)',
-    elevationLabel: '+2.85 m → +5.45 m',
-  },
-  {
-    id: 'second',
-    index: 3,
-    progress: 0.75,
-    title: '2e Verdieping',
-    subtitle: 'Zolderruimte (9.66 m lang) · Overloop (1.78 × 2.25 m met 12.5 cm wanden)',
-    elevationLabel: '+5.70 m → +10.90 m',
-  },
-  {
-    id: 'roof',
-    index: 4,
-    progress: 1.0,
-    title: 'Kap',
-    subtitle: 'Dwarskap (Goot +6.13 m, Nok +10.90 m) + Aansluitende Langskap bnr. 56',
-    elevationLabel: 'Nok +10.90 m',
-  },
-];
+const layers: FloorLayerId[] = ['plot', 'ground', 'first', 'second', 'roof'];
+export const FLOOR_STOPS: FloorStop[] = layers.map((id, index) => ({
+  id, index, progress: index / (layers.length - 1),
+}));
 
-/**
- * Pure, deterministic easing function (smooth cubic ease-out) for a floor's vertical drop.
- * Maps local segment progress t in [0, 1] to vertical offset in metres:
- * - t = 0: +DROP_HEIGHT_METRES (high above the camera frustum, out of the way)
- * - t = 1: 0.000 m (exact architectural elevation)
- */
 const DROP_HEIGHT_METRES = 24.0;
 const STAGGER_DROP_HEIGHT_METRES = 6.5;
-
-const FLOOR_SEGMENT_RANGES: Record<'ground' | 'first' | 'second' | 'roof', [number, number]> = {
-  ground: [0.0, 0.25],
-  first: [0.25, 0.5],
-  second: [0.5, 0.75],
-  roof: [0.75, 1.0],
-};
 
 function computeFloorVerticalOffset(
   globalProgress: number,
@@ -100,7 +47,7 @@ function computeFloorVerticalOffset(
  * and their staggered secondary/furniture assets (Oprit tiles, Tuinpoort, WP/WTW, and placed furniture).
  * - Plot and surrounding environment (plotGroup) NEVER move (always at Y = 0.000 m).
  * - Floors move strictly along the vertical Y axis without scaling or distorting geometry.
- * - Staggered assets drop in a randomized cascade right after their floor structure settles.
+ * - Staggered assets drop in a randomized cascade as their floor descends.
  */
 export function applyScrollProgressToScene(groups: HouseSceneGroups, progress: number): FloorStop {
   const p = Math.max(0, Math.min(1, progress));
@@ -108,45 +55,24 @@ export function applyScrollProgressToScene(groups: HouseSceneGroups, progress: n
   // Plot group is stationary at all times
   groups.plotGroup.position.set(0, 0, 0);
 
-  // 1. Ground Floor: segment [0.00 -> 0.25]
-  const gf = computeFloorVerticalOffset(p, 0.0, 0.25);
-  groups.groundGroup.position.set(0, gf.offsetY, 0);
-  groups.groundGroup.visible = gf.visible;
-
-  // 2. First Floor: segment [0.25 -> 0.50]
-  const ff = computeFloorVerticalOffset(p, 0.25, 0.5);
-  groups.firstGroup.position.set(0, ff.offsetY, 0);
-  groups.firstGroup.visible = ff.visible;
-
-  // 3. Second Floor (Zolder): segment [0.50 -> 0.75]
-  const sf = computeFloorVerticalOffset(p, 0.5, 0.75);
-  groups.secondGroup.position.set(0, sf.offsetY, 0);
-  groups.secondGroup.visible = sf.visible;
-
-  // 4. Roof: segment [0.75 -> 1.00]
-  const rf = computeFloorVerticalOffset(p, 0.75, 1.0);
-  groups.roofGroup.position.set(0, rf.offsetY, 0);
-  groups.roofGroup.visible = rf.visible;
-
-  // 5. Animate each staggered item (Oprit tiles, Tuinpoort, installations, and furniture)
-  // over [0.45 -> 1.00] of its floor's scroll segment with deterministic per-item stagger
-  const floorLocalT: Record<string, number> = {
-    plot: 1.0,
-    ground: gf.localT,
-    first: ff.localT,
-    second: sf.localT,
-    roof: rf.localT,
-  };
+  const floorLocalT: Record<FloorLayerId, number> = { plot: 1, ground: 0, first: 0, second: 0, roof: 0 };
+  for (const stop of FLOOR_STOPS) {
+    if (stop.id === 'plot') continue;
+    const group = groups[`${stop.id}Group`];
+    const state = computeFloorVerticalOffset(p, FLOOR_STOPS[stop.index - 1].progress, stop.progress);
+    group.position.set(0, state.offsetY, 0);
+    group.visible = state.visible;
+    floorLocalT[stop.id] = state.localT;
+  }
 
   const dirtyInstancedMeshes = new Set<THREE.InstancedMesh>();
 
   for (const item of groups.staggeredAssets) {
-    const segRange = FLOOR_SEGMENT_RANGES[item.floor as keyof typeof FLOOR_SEGMENT_RANGES];
-    if (!segRange) {
+    if (item.floor === 'plot') {
       item.object.position.y = item.baseY;
       item.object.visible = true;
     } else {
-      const localT = floorLocalT[item.floor] ?? 1.0;
+      const localT = floorLocalT[item.floor];
       // Each item follows closely behind the floor (starting between 8% and 26% of the floor's segment)
       const itemStart = 0.08 + item.staggerRatio * 0.18;
       const itemDuration = 0.74;
@@ -177,7 +103,10 @@ export function applyScrollProgressToScene(groups: HouseSceneGroups, progress: n
     mesh.instanceMatrix.needsUpdate = true;
   }
 
-  // Determine active floor stop for UI synchronization
+  return nearestStop(p);
+}
+
+function nearestStop(p: number): FloorStop {
   let closestStop = FLOOR_STOPS[0];
   let minDiff = Infinity;
   for (const stop of FLOOR_STOPS) {
@@ -207,18 +136,9 @@ export function findMagneticSnapStop(
   settledEpsilon = 0.0004
 ): FloorStop | null {
   const p = Math.max(0, Math.min(1, progress));
-  let closestStop: FloorStop | null = null;
-  let minDiff = Infinity;
-
-  for (const stop of FLOOR_STOPS) {
-    const diff = Math.abs(p - stop.progress);
-    if (diff < minDiff) {
-      minDiff = diff;
-      closestStop = stop;
-    }
-  }
-
-  if (!closestStop || minDiff <= settledEpsilon || minDiff > radius) {
+  const closestStop = nearestStop(p);
+  const minDiff = Math.abs(p - closestStop.progress);
+  if (minDiff <= settledEpsilon || minDiff > radius) {
     return null;
   }
 

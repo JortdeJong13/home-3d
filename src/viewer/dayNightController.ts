@@ -70,15 +70,13 @@ export function createLightingRig(scene: THREE.Scene): SceneLightingRig {
 }
 
 /**
- * Update the 3D lighting, material colours, window glow, outer ground diffusion,
- * and the rotating celestial backdrop disc for a continuous phase `nightPhase`
+ * Update the 3D lighting, material colours, window glow and outer ground diffusion for a continuous phase `nightPhase`
  * (0, 2, 4... = Day; 1, 3, 5... = Evening), always advancing forward by +1 per toggle.
  */
 export function applyDayNightState(
   rig: SceneLightingRig,
   groups: HouseSceneGroups,
   nightPhase: number,
-  celestialRotorEl: HTMLElement | null,
   seasonWeights: SeasonWeights = DEFAULT_SEASON_WEIGHTS
 ) {
   const cycle = ((nightPhase % 2) + 2) % 2;

@@ -14,13 +14,13 @@ export const standardInteriorDoorPrefab: AssetPrefabDefinition = {
   defaultDimensions: {
     width: m(
       OPENING_PREFABS.door_inner_standard_b77b.width,
-      'verified_drawing',
+      OPENING_PREFABS.door_inner_standard_b77b.provenance,
       OPENING_PREFABS.door_inner_standard_b77b.source
     ),
     depth: m(0.095, 'calculated', '7 cm interior wall frame + 2.5 cm wrap'),
     height: m(
       OPENING_PREFABS.door_inner_standard_b77b.height,
-      'verified_drawing',
+      OPENING_PREFABS.door_inner_standard_b77b.provenance,
       OPENING_PREFABS.door_inner_standard_b77b.source
     ),
   },

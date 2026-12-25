@@ -65,7 +65,6 @@ const weatherSystem = new WeatherSystem(houseGroups);
 // 2. DOM ELEMENTS & UI SYNCHRONISATION
 // =============================================================================
 const skyRenderer = new SkyRenderer(document.getElementById('sky-canvas') as HTMLCanvasElement, cameraController.camera);
-const celestialRotorEl = document.getElementById('celestial-rotor');
 const selectorFillEl = document.getElementById('selector-line-fill');
 const scrollHintEl = document.getElementById('scroll-hint');
 const floorDotBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.floor-dot-btn'));
@@ -518,7 +517,7 @@ let lastTrackedStopIndex = -1;
 let lastUiScrollProgress = -1;
 let needsRender = true;
 let lastSkyUpdate = -Infinity;
-applyDayNightState(lightingRig, houseGroups, 0, celestialRotorEl, currentSeasonWeights);
+applyDayNightState(lightingRig, houseGroups, 0, currentSeasonWeights);
 applyScrollProgressToScene(houseGroups, 0);
 
 function animate(now: number) {
@@ -589,7 +588,7 @@ function animate(now: number) {
   }
 
   if (lightingDirty) {
-    applyDayNightState(lightingRig, houseGroups, currentNightPhase, celestialRotorEl, currentSeasonWeights);
+    applyDayNightState(lightingRig, houseGroups, currentNightPhase, currentSeasonWeights);
   }
 
   const cycle = ((currentNightPhase % 2) + 2) % 2;

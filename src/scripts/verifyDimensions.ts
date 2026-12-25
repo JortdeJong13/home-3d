@@ -1,3 +1,4 @@
+import { verifyClearances } from './verifyClearances';
 import { mobileRendering } from '../model/renderProfile';
 import { batchMobileMeshes } from '../viewer/mobileScene';
 import * as THREE from 'three';
@@ -21,7 +22,7 @@ function assertClose(actual: number, expected: number, tolerance: number, messag
   if (Number.isNaN(actual) || diff > tolerance) {
     throw new Error(`[DIMENSION MISMATCH] ${message}: expected ${expected} m (±${tolerance} m), got ${actual} m`);
   }
-  console.log(`  ✓ ${message}: ${actual.toFixed(3)} m (matches source ${expected.toFixed(3)} m)`);
+  console.log(`  ✓ ${message}: ${actual.toFixed(3)} m (expected ${expected.toFixed(3)} m)`);
 }
 
 console.log('===================================================================');
@@ -45,10 +46,10 @@ for (const [key, dim] of allDims) {
 }
 
 console.log('\nProvenance Breakdown:');
-console.log(`  - Verified Builder Drawings (VK-06 / 55.1-55.3): ${counts.verified_drawing}`);
+console.log(`  - Drawing dimensions and option notes: ${counts.verified_drawing}`);
 console.log(`  - User Supplied (HomeByMe / User Specs)        : ${counts.user_supplied}`);
-console.log(`  - Calculated (Derived from Verified Chains)    : ${counts.calculated}`);
-console.log(`  - Assumed (Context Margin / Detail)            : ${counts.assumed}\n`);
+console.log(`  - Calculated (Derived dimensions)    : ${counts.calculated}`);
+console.log(`  - Assumed (Estimates / Scale readings)            : ${counts.assumed}\n`);
 
 // 2. Cross-Check Floor Plan Chain Invariants against Source Documents
 console.log('Checking Geometric Chain Invariants:');
@@ -217,6 +218,19 @@ assertClose(
 // Verify Reusable Prefab Catalog usage across walls
 const walls = getHouseWalls();
 const rooms = getRoomFloors();
+const closet = rooms.find(room => room.id === 'room_ff_kast')!;
+assertClose(closet.bounds[3] - closet.bounds[1], HOUSE_DIMENSIONS.walkInClosetDepth.metres, .0001, 'B33 closet depth');
+const niche = walls.find(wall => wall.id === 'gf_int_kitchen_nis_top')!;
+assertClose(niche.end[0] - niche.start[0], HOUSE_DIMENSIONS.kitchenTallCabinetNicheWidth.metres, .0001, 'Kitchen cabinet niche');
+for (const room of rooms) {
+  if (room.polygon) {
+    const bounds = new THREE.Box2().setFromPoints(room.polygon.map(([x, z]) => new THREE.Vector2(x, z)));
+    const actual = [...bounds.min.toArray(), ...bounds.max.toArray()];
+    if (actual.some((value, i) => Math.abs(value - room.bounds[i]) > .0001)) {
+      throw new Error(`Room bounds disagree with polygon: ${room.id}`);
+    }
+  }
+}
 const neighbourGroundRear = walls.find(wall => wall.id === 'nb_gf_rear')!;
 const neighbourUpperRear = walls.find(wall => wall.id === 'nb_ff_rear')!;
 assertClose(
@@ -289,7 +303,7 @@ console.log(
   `  ✓ Attic shared wall (sf_wall_party_zolder) verified with pointy gablePeak (${zolderPartyWall.gablePeak.peakHeight.toFixed(2)} m at Z = -5.23 m)`
 );
 
-// Verify Zolder left knieschot (1.00 m continuous) & right corner knieschotten (1.50 m flat top)
+// Verify Zolder left knieschot (1.00 m, interrupted at stairs) & right corner knieschotten (1.50 m flat top)
 const zolderLeftKnieschot = walls.find((w) => w.id === 'sf_wall_left_eaves');
 if (!zolderLeftKnieschot?.clipToRoof) {
   throw new Error('Zolder left knieschot (sf_wall_left_eaves) must have clipToRoof: true');
@@ -351,7 +365,7 @@ assertClose(
   distFromInnerRearWall,
   0.035,
   0.002,
-  'Attic Overloop door rear casing distance from inner rear wall (3.5 cm casing / 10.0 cm clear opening per VK-06)'
+  'Attic Overloop door rear casing distance from inner rear wall (3.5 cm casing / 10.0 cm modelled clear offset)'
 );
 assertClose(
   clearanceFromStairExit,
@@ -431,7 +445,7 @@ applyScrollProgressToScene(house, 1.0);
       body.expandByObject(child, true);
     }
   }
-  assertClose(body.min.y, 0, 0.003, 'Basket weave reaches the floor');
+  assertClose(body.min.y, 0.005, 0.003, 'Basket weave reaches the floor');
   assertClose(body.getSize(new THREE.Vector3()).x, 0.40, 0.015, 'Basket weave diameter');
   const ray = new THREE.Raycaster(new THREE.Vector3(0.7, 1, -3.57), new THREE.Vector3(0, -1, 0));
   assertClose(ray.intersectObject(basket)[0]?.point.y ?? -1, 0.44, 0.05, 'Blankets visible above basket rim');
@@ -452,9 +466,9 @@ console.log(
   `  ✓ All ${house.staggeredAssets.length} staggered secondary/furniture assets verified with randomized drop timing`
 );
 
-applyDayNightState(rig, house, 0.0, null);
+applyDayNightState(rig, house, 0.0);
 const bboxDay = new THREE.Box3().setFromObject(house.root);
-applyDayNightState(rig, house, 1.0, null);
+applyDayNightState(rig, house, 1.0);
 const bboxNight = new THREE.Box3().setFromObject(house.root);
 for (const id of ['roof_gravel', 'roof_flat_bitumen', 'roof_tile_ceramic', 'roof_tile_anthracite', 'attic_roof_board'] as const) {
   const material = house.materialMap.get(id);
@@ -486,13 +500,13 @@ for (const stop of FLOOR_STOPS) {
   console.log(`  ✓ Night lights at ${stop.id}: ${count}`);
 }
 if (mobileRendering) {
-  applyDayNightState(rig, house, 0, null);
+  applyDayNightState(rig, house, 0);
   house.root.traverseVisible(obj => {
     if (obj instanceof THREE.PointLight || obj instanceof THREE.SpotLight) {
       throw new Error('Mobile daylight still includes local lights');
     }
   });
-  applyDayNightState(rig, house, 1, null);
+  applyDayNightState(rig, house, 1);
 }
 assertClose(
   bboxDay.max.y - bboxDay.min.y,
@@ -503,6 +517,18 @@ assertClose(
 
 // Verify Interactive Doors & Gate Animation System
 const doors = house.doorManager.getDoors();
+const placements = new Map(PLACED_ASSETS.map(a => [a.id, a]));
+const rendered = new Set(house.meshRegistry.map(e => e.mesh.userData.id));
+if (placements.size !== PLACED_ASSETS.length) throw new Error('Duplicate asset placement ID');
+if (new Set(doors.map(d => d.id)).size !== doors.length) throw new Error('Duplicate interaction ID');
+for (const asset of PLACED_ASSETS) {
+  if (!ASSET_PREFABS[asset.prefabId] || !rendered.has(asset.id)) throw new Error('Missing asset ' + asset.id);
+  if (asset.staggerWith && placements.get(asset.staggerWith)?.floor !== asset.floor) {
+    throw new Error(`Invalid staggerWith on ${asset.id}: ${asset.staggerWith}`);
+  }
+}
+console.log(`  ✓ ${placements.size} unique asset placements with registered meshes and valid stagger links`);
+verifyClearances(house);
 if (doors.some(door => door.id === 'nb_gf_door_rear_garden') ||
     house.meshRegistry.filter(entry => entry.mesh.userData.id === 'nb_gf_door_rear_garden' &&
       entry.materialId === 'neighbour_glass_grey').length !== 2) {
@@ -550,7 +576,7 @@ assertClose(
   `Door ${sampleDoor.id} closes smoothly back to 0.000 rad when unhovered`
 );
 console.log(
-  `  ✓ All ${doors.length} interactive doors & gate verified (pivots, triggers, open/close animation)`
+  `  ✓ ${doors.length} interactions checked for triggers and initial state, hover cycle sampled on ${sampleDoor.id}`
 );
 
 for (const [id, type] of [
@@ -608,6 +634,7 @@ for (const [id, type] of [
 
 for (const [windowId, curtainId] of [
   ['gf_win_front_living_casement', 'gf_curtain_front'],
+  ['gf_win_side_living_casement', 'gf_curtain_side'],
   ['ff_win_front_french', 'ff_curtain_front'],
   ['ff_win_side_bedroom2_casement', 'ff_curtain_side'],
 ]) {
@@ -620,7 +647,11 @@ for (const [windowId, curtainId] of [
   sash.isPinned = true;
   settle();
   curtain.isPinned = true;
+  house.doorManager.update(.05);
+  const fabric = curtain.slides![0];
+  assertClose(fabric.currentPos, fabric.closedPos, .0001, `Fabric waits for ${windowId} to retract`);
   settle();
+  assertClose(fabric.currentPos, fabric.openPos, .0001, `Fabric closes across ${windowId}`);
   sash.isHovered = true;
   settle();
   assertClose(sash.pivots[0].currentAngle, 0, .001, `Closed curtain blocks ${windowId}`);
@@ -1201,8 +1232,8 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     m.updateMatrixWorld(true);
     worldBedBox.expandByObject(m);
   }
-  assertClose(worldBedBox.min.y, 2.85, 0.002, 'Placed Livson No. 6 sits flush on 1st floor (+2.850 m)');
-  assertClose(worldBedBox.max.y, 3.85, 0.005, 'Placed Livson No. 6 headboard top reaches +3.850 m');
+  assertClose(worldBedBox.min.y, 2.855, 0.002, 'Placed Livson No. 6 sits flush on 1st floor (+2.855 m)');
+  assertClose(worldBedBox.max.y, 3.855, 0.001, 'Placed Livson No. 6 headboard top reaches +3.855 m');
   assertClose(worldBedBox.max.x, 5.566, 0.005, 'Placed Livson No. 6 headboard flush at right party wall (X = 5.57 m)');
   assertClose(worldBedBox.min.x, 3.261, 0.005, 'Placed Livson No. 6 foot at X = 3.261 m (286.1 cm clear to left wall)');
   if (worldBedBox.max.x > 5.570 || worldBedBox.min.x < 0.40) {
@@ -1249,7 +1280,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
       m.updateMatrixWorld(true);
       wb.expandByObject(m, true); // Measure rotated curves directly.
     }
-    assertClose(wb.min.y, 2.85, 0.002, `${nsId} sits flush on 1st floor (+2.850 m)`);
+    assertClose(wb.min.y, 2.855, 0.002, `${nsId} sits flush on 1st floor (+2.855 m)`);
     assertClose(wb.max.x, 5.485, 0.001, `${nsId} back clears party wall by 8.5 cm`);
     if (wb.min.x < 4.93 + 0.10) {
       throw new Error(`${nsId} encroaches on French balcony zone (minX=${wb.min.x.toFixed(3)} m)`);
@@ -1298,8 +1329,8 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   for (const { mesh } of house.meshRegistry) {
     if (mesh.userData.id === 'ff_slaapkamer_draaifauteuil') placedChairBox.expandByObject(mesh, true);
   }
-  assertClose(placedChairBox.min.y, 2.85, 0.001, 'Placed chair sits on the bedroom floor');
-  assertClose(placedChairBox.max.y, 2.85 + 0.74, 0.001, 'Placed chair reaches the specified height');
+  assertClose(placedChairBox.min.y, 2.855, 0.001, 'Placed chair sits on the bedroom floor');
+  assertClose(placedChairBox.max.y, 2.855 + 0.74, 0.001, 'Placed chair reaches the specified height');
   const leftGap = placedChairBox.min.x - 0.40;
   const frontGap = -0.40 - placedChairBox.max.z;
   if (leftGap < 0.08 || frontGap < 0.08) {
@@ -1455,8 +1486,8 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   if (glassCastShadowCount > 0) {
     throw new Error('Transparent Saqu Modulo glass meshes should not cast opaque shadows');
   }
-  assertClose(placedSaquBox.min.y, 2.850, 0.001, 'Placed Saqu Modulo glass screen rests flush on 1st floor (+2.850 m)');
-  assertClose(placedSaquBox.max.y, 2.850 + 2.100, 0.001, 'Placed Saqu Modulo top reaches exact +2.100 m above 1st floor (+4.950 m)');
+  assertClose(placedSaquBox.min.y, 2.855, 0.001, 'Placed Saqu Modulo glass screen rests flush on 1st floor (+2.855 m)');
+  assertClose(placedSaquBox.max.y, 2.855 + 2.100, 0.001, 'Placed Saqu Modulo top reaches exact +2.100 m above 1st floor (+4.955 m)');
   assertClose(placedSaquBox.min.x, 0.414, 0.001, 'Placed Saqu Modulo stabilizer wall bracket flush on left shower tiles (X = 0.414 m)');
   assertClose(placedSaquBox.max.x, 1.306, 0.001, 'Placed Saqu Modulo U-profile outer face flush with divider wall end (X = 1.306 m)');
   assertClose(placedSaquBox.max.z, -7.286, 0.001, 'Placed Saqu Modulo U-profile back flush on divider wall shower face (Z = -7.286 m)');
@@ -1743,8 +1774,8 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(zolderSlabBox.max.x, 5.570, 0.0005, 'Unified Zolder structural slab maxX (5.570 m)');
   assertClose(zolderSlabBox.min.z, -10.060, 0.0005, 'Unified Zolder structural slab minZ (-10.060 m)');
   assertClose(zolderSlabBox.max.z, -0.400, 0.0005, 'Unified Zolder structural slab maxZ (-0.400 m)');
-  assertClose(zolderSlabBox.min.y, Y2 - 0.240, 0.0005, 'Unified Zolder structural slab bottom (+5.460 m)');
-  assertClose(zolderSlabBox.max.y, Y2 - 0.020, 0.0005, 'Unified Zolder structural slab top (+5.680 m)');
+  assertClose(zolderSlabBox.min.y, Y2 - 0.250, 0.0005, 'Unified Zolder structural slab bottom (+5.450 m)');
+  assertClose(zolderSlabBox.max.y, zolderFloorBox.min.y, 0.0005, 'Unified Zolder structural slab meets the oak finish');
 
   // Ensure zero triangles of room_sf_zolder intrude into Overloop or corner knieschotten,
   // and zero internal vertical faces exist along the former open-floor seams (Z = -1.940, -3.86, -6.36, -8.520).
@@ -1944,7 +1975,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     e.mesh.updateMatrixWorld(true);
     sfSwitchPBox.expandByObject(e.mesh);
   }
-  assertClose(sfDoorBox.min.z, -6.135, 0.001, 'Attic Overloop door leaf rear edge aligns with VK-06 10.0 cm clear opening (-6.135 m)');
+  assertClose(sfDoorBox.min.z, -6.135, 0.001, 'Attic Overloop door leaf rear edge uses modelled 10.0 cm clear opening (-6.135 m)');
   assertClose(sfDoorBox.max.z, -5.285, 0.001, 'Attic Overloop door leaf front edge clears stairwell exit by +12.5 cm (-5.285 m)');
   assertClose(sfThresholdBox.min.z, -6.200, 0.001, 'Attic Overloop PVC threshold aligns with rear door casing (-6.200 m)');
   assertClose(sfThresholdBox.max.z, -5.220, 0.001, 'Attic Overloop PVC threshold clears stairwell exit by +6.0 cm (-5.220 m)');
@@ -2017,8 +2048,8 @@ checkRightXSlant('sf_knieschot_rear_right_x');
       fMinRoofClear = Math.min(fMinRoofClear, getZolderRoofUndersideY(fv.x, fv.z) - fv.y);
     }
   }
-  assertClose(fMinY, Y2_BAL, 0.001, 'Placed Ficus pot sits flush on Zolder Overloop floor (+5.700 m)');
-  assertClose(fMaxY, Y2_BAL + 1.344, 0.001, 'Placed Ficus top leaf reaches +7.044 m (+134.4 cm)');
+  assertClose(fMinY, Y2_BAL + 0.005, 0.001, 'Placed Ficus pot sits flush on Zolder Overloop floor (+5.705 m)');
+  assertClose(fMaxY, Y2_BAL + 0.005 + 1.344, 0.001, 'Placed Ficus top leaf reaches +7.049 m (+134.4 cm)');
   if (fMinX < 0.837 + 0.06) {
     throw new Error(`Placed Ficus clips or crowds left knieschot X=0.837 m (minX=${fMinX.toFixed(3)} m)`);
   }
@@ -2277,8 +2308,8 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   if (!garageInnerThresh || !garageOuterSill) {
     throw new Error('Missing garage door threshold meshes (interior_threshold / anthracite_sill)');
   }
-  if ((garageOuterSill.material as THREE.MeshStandardMaterial).name !== 'roof_tile_anthracite') {
-    throw new Error('Garage door outer sill must use dark anthracite material (roof_tile_anthracite), not white');
+  if ((garageOuterSill.material as THREE.MeshStandardMaterial).name !== 'threshold_anthracite_stone') {
+    throw new Error('Garage door outer sill must use anthracite stone');
   }
 
   // Verify Berging rear door anthracite sill sits strictly inside the 8 cm rear wall (Z: -13.720 .. -13.640 m)
@@ -2395,9 +2426,9 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     m.updateMatrixWorld(true);
     placedPaxBox.expandByObject(m);
   }
-  const Y1_FLOOR = HOUSE_DIMENSIONS.firstFloorElevation.metres; // +2.85 m
-  assertClose(placedPaxBox.min.y, Y1_FLOOR, 0.001, 'Placed PAX / HASVIK sits flush on 1st floor (+2.850 m)');
-  assertClose(placedPaxBox.max.y, Y1_FLOOR + 2.010, 0.001, 'Placed PAX / HASVIK top rail at +4.860 m (59 cm under ceiling)');
+  const Y1_FLOOR = HOUSE_DIMENSIONS.firstFloorElevation.metres + 0.005;
+  assertClose(placedPaxBox.min.y, Y1_FLOOR, 0.001, 'Placed PAX / HASVIK sits flush on 1st floor (+2.855 m)');
+  assertClose(placedPaxBox.max.y, Y1_FLOOR + 2.010, 0.001, 'Placed PAX / HASVIK top rail at +4.865 m (58.5 cm under ceiling)');
   assertClose(placedPaxBox.min.z, -3.836, 0.001, 'Placed PAX / HASVIK back 4 mm clear of stair wall Z = -3.840 m');
   assertClose(placedPaxBox.max.z, -3.396, 0.001, 'Placed PAX / HASVIK front face at Z = -3.396 m (73.6 cm before side window)');
   assertClose(placedPaxBox.min.x, 0.600, 0.001, 'Placed PAX / HASVIK left edge at X = 0.600 m (+2.2 cm clear of manifold cover)');
@@ -2472,9 +2503,9 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     m.updateMatrixWorld(true);
     placedMalagaBox.expandByObject(m);
   }
-  const Y1_FLOOR = HOUSE_DIMENSIONS.firstFloorElevation.metres; // +2.85 m
-  assertClose(placedMalagaBox.min.y, Y1_FLOOR, 0.001, 'Placed MALAGA sits flush on 1st floor (+2.850 m)');
-  assertClose(placedMalagaBox.max.y, Y1_FLOOR + 0.720, 0.001, 'Placed MALAGA top lid at +3.570 m');
+  const Y1_FLOOR = HOUSE_DIMENSIONS.firstFloorElevation.metres + 0.005;
+  assertClose(placedMalagaBox.min.y, Y1_FLOOR, 0.001, 'Placed MALAGA sits flush on 1st floor (+2.855 m)');
+  assertClose(placedMalagaBox.max.y, Y1_FLOOR + 0.720, 0.001, 'Placed MALAGA top lid at +3.575 m');
   assertClose(placedMalagaBox.max.z, -0.425, 0.001, 'Placed MALAGA rear edge clears front wall plaster (-0.408 m) & WCD (-0.420 m)');
   assertClose(placedMalagaBox.min.z, -0.825, 0.001, 'Placed MALAGA front face at Z = -0.825 m');
   assertClose(placedMalagaBox.min.x, 1.900, 0.001, 'Placed MALAGA left edge at X = 1.900 m');
@@ -2570,7 +2601,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     throw new Error('Missing placed meshes for ff_slaapkamer_vloerlamp_allan');
   }
 
-  const Y1_FLOOR = HOUSE_DIMENSIONS.firstFloorElevation.metres; // +2.85 m
+  const Y1_FLOOR = HOUSE_DIMENSIONS.firstFloorElevation.metres + 0.005;
   const placedAllanBox = new THREE.Box3();
   let minWallClearZ = Infinity;
   let minDresserClear = Infinity;
@@ -2615,8 +2646,8 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     }
   }
 
-  assertClose(placedAllanBox.min.y, Y1_FLOOR, 0.001, 'Placed Allan floor lamp sits flush on 1st floor (+2.850 m)');
-  assertClose(placedAllanBox.max.y, Y1_FLOOR + 1.700, 0.001, 'Placed Allan floor lamp top arm peak at +4.550 m');
+  assertClose(placedAllanBox.min.y, Y1_FLOOR, 0.001, 'Placed Allan floor lamp sits flush on 1st floor (+2.855 m)');
+  assertClose(placedAllanBox.max.y, Y1_FLOOR + 1.700, 0.001, 'Placed Allan floor lamp top arm peak at +4.555 m');
   if (minWallClearZ < 0.015) {
     throw new Error(`Placed Allan floor lamp too close to front wall plaster (-0.408 m): clearance ${(minWallClearZ * 100).toFixed(1)} cm`);
   }
@@ -3074,12 +3105,12 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   // 18f. Verify anthracite artificial-stone thresholds at Toilet & Badkamer and B11a HWA downspout
   const toiletDorpel = getCombinedBox('gf_threshold_toilet');
   const badkamerDorpel = getCombinedBox('ff_threshold_badkamer');
-  assertClose(toiletDorpel.max.y, 0.019, 0.002, 'Toilet anthracite stone dorpel top sits +1.9 cm proud');
+  assertClose(toiletDorpel.max.y, 0.019, 0.002, 'Toilet anthracite stone dorpel top 19 mm above ground datum (14 mm above tile)');
   assertClose(
     badkamerDorpel.max.y,
     HOUSE_DIMENSIONS.firstFloorElevation.metres + 0.019,
     0.002,
-    'Badkamer anthracite stone dorpel top sits +1.9 cm proud above 1st floor'
+    'Badkamer anthracite stone dorpel top 19 mm above first-floor datum (14 mm above tile)'
   );
   getCombinedBox('gf_uitbouw_regenpijp_achter');
   console.log(

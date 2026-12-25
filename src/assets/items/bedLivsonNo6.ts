@@ -4,10 +4,6 @@ import { cm } from '../../model/units';
 
 const TEX_SIZE = 256;
 
-function fract(x: number): number {
-  return x - Math.floor(x);
-}
-
 function hash2(ix: number, iy: number, seed = 0): number {
   let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
   n = (n ^ (n >>> 13)) >>> 0;
@@ -237,9 +233,7 @@ export function getLivsonTextures(): LivsonTextureSet {
   const bh = 48;
   const badgeData = new Uint8Array(bw * bh * 4);
   for (let py = 0; py < bh; py++) {
-    const v = py / bh;
     for (let px = 0; px < bw; px++) {
-      const u = px / bw;
       const grain = hash2(px, py, 313) * 0.14;
       // Subtle stitched border and dark debossed logo bar cues
       const nearBorder =

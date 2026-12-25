@@ -12,7 +12,7 @@ import {
 import { applyScaledLocalTileUVs } from '../model/floorTileTexture';
 import { applyScaledLocalUpperOakUVs } from '../model/upperFloorOakTexture';
 import { applyScaledLocalBergingCoatingUVs } from '../model/bergingCoatingTexture';
-import { FloorLayerId, HOUSE_DIMENSIONS, ProvenanceType } from '../model/houseData';
+import { FloorLayerId, FLOOR_FINISH_TOP, FLOOR_FINISH_THICKNESS, HOUSE_DIMENSIONS, ProvenanceType } from '../model/houseData';
 import { InspectableMetadata, ElementCategory, RegisterMeshFn } from './houseBuilder';
 import { InteractiveDoor } from '../viewer/interactiveDoors';
 import {
@@ -40,7 +40,7 @@ export type OpeningPrefabId =
   | 'window_living_side'         // Ground floor side living room window
   | 'door_entrance_front'        // Arched sage-green main entrance door on left facade
   | 'door_garden_double_b13'     // Rear extension double garden doors with sidelights (B13)
-  | 'door_berging_garage_double' // Berging front double garage doors
+  | 'door_berging_garage_double' // Berging front up-and-over door
   | 'door_berging_garden_rear'   // Berging rear single garden door
   | 'neighbour_window_ground'    // Neighbour bnr. 56 ground floor front window (grey context)
   | 'neighbour_window_side'
@@ -134,8 +134,8 @@ export const OPENING_PREFABS: Record<OpeningPrefabId, OpeningPrefabSpec> = {
     frameMaterial: 'window_frame_cream',
     panelMaterial: 'window_glass_day',
     hasTerracottaSurround: true,
-    provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06 (Voorgevel, Achtergevel, Doorsnede AA & Zolder 1:50 — 35 × 145 cm, borstwering 85 cm, bovenkant 230 cm)',
+    provenance: 'assumed',
+    source: 'VK-06 voor- en achtergevel. Raammaat en borstwering geschat.',
   },
 
   // 5. Shared 1st Floor Slim Window (Overloop Side & Badkamer Rear)
@@ -315,6 +315,13 @@ export const OPENING_PREFABS: Record<OpeningPrefabId, OpeningPrefabSpec> = {
     source: 'Verkooptekening VK-06 voorgevel/achtergevel bnr. 56 & user specification (140 × 230 cm, sill 0 cm)',
   },
 };
+
+export const OPENING_FRAME_WIDTH = 0.065;
+
+// §14.2 specifies raised stone thresholds only at the two sanitary rooms.
+export function hasStoneThreshold(id: string): boolean {
+  return id === 'gf_door_toilet' || id === 'ff_door_badkamer';
+}
 
 export interface ResolvedOpeningInstance {
   id: string;
@@ -788,6 +795,7 @@ function buildAsymmetricCasementWindow(params: {
     new THREE.BoxGeometry(casementW + 0.08, innerH, triggerDepth),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
   );
+  casementTrigger.userData.isInteractiveTrigger = true;
   casementTrigger.position.set(hingeX + sashCenterX, 0, frameCenterZ);
   group.add(casementTrigger);
 
@@ -840,7 +848,7 @@ export function instantiateOpeningPrefab3D(
   const { frameDepth, frameCenterZ } = isInteriorDoor
     ? { frameDepth: wallThickness + 0.025, frameCenterZ: 0 }
     : getExteriorOpeningFrame(wallThickness);
-  const frameThick = 0.065;
+  const frameThick = OPENING_FRAME_WIDTH;
   const rearDoorSillTopY = op.prefabId === 'door_berging_garden_rear' ? 0.035 : 0.0;
 
   // 1. Standard Window / Door Casing Frame (omitted for the frameless kanteldeur garage door)
@@ -853,14 +861,9 @@ export function instantiateOpeningPrefab3D(
     topBar.position.set(0, op.height / 2 - frameThick / 2, frameCenterZ);
     group.add(topBar);
 
-    const jambH =
-      rearDoorSillTopY > 0
-        ? op.height - frameThick - rearDoorSillTopY
-        : op.height;
-    const jambCenterY =
-      rearDoorSillTopY > 0
-        ? (rearDoorSillTopY - frameThick) / 2
-        : 0;
+    // End the jambs beneath the header instead of overlapping its end faces.
+    const jambH = op.height - frameThick - rearDoorSillTopY;
+    const jambCenterY = (rearDoorSillTopY - frameThick) / 2;
     const jambX = casingW / 2 - frameThick / 2;
 
     const leftBar = new THREE.Mesh(
@@ -1111,13 +1114,21 @@ export function instantiateOpeningPrefab3D(
   }
 
   const innerW = Math.max(0.1, op.width - frameThick * 2);
-  const innerH = Math.max(0.1, op.height - frameThick * (op.sillHeight > 0.05 ? 2 : 1));
+  // Model allowances above the storey datum. Finish +5 mm, rug +15 mm,
+  // stone threshold +19 mm. Keep the lintel and rough opening unchanged.
+  const raisedWindow = op.sillHeight > 0.05;
+  const leafBottom = raisedWindow || rearDoorSillTopY > 0 ? 0
+    : hasStoneThreshold(op.id) ? 0.022
+    : isInteriorDoor ? 0.018 : 0.013;
+  const innerH = Math.max(0.1, op.height - frameThick * (raisedWindow ? 2 : 1) - leafBottom);
+  const innerCenterY = raisedWindow ? 0 : (leafBottom - frameThick) / 2;
 
   const createTrigger = (depth = Math.max(0.40, wallThickness + 0.18)) => {
     const trigger = new THREE.Mesh(
       new THREE.BoxGeometry(op.width, op.height, depth),
       new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
     );
+    trigger.userData.isInteractiveTrigger = true;
     trigger.position.set(0, 0, frameCenterZ);
     group.add(trigger);
     return trigger;
@@ -1129,10 +1140,10 @@ export function instantiateOpeningPrefab3D(
    */
   const addExteriorDoorThreshold = (
     interiorFloorMat: MaterialId,
-    outerSillMat: MaterialId = 'window_frame_cream'
+    outerSillMat: MaterialId = 'threshold_anthracite_stone'
   ) => {
-    const floorHeight = 0.03;
-    const centerY = -op.height / 2 - 0.01; // Top surface at Y = +0.005 m, flush with interior room slabs
+    const floorHeight = FLOOR_FINISH_THICKNESS;
+    const centerY = -op.height / 2 + FLOOR_FINISH_TOP - floorHeight / 2; // Top surface at Y = +0.005 m, flush with interior room slabs
     const zInnerStart = -wallThickness / 2;
     const zFrameInner = frameCenterZ - frameDepth / 2;
     const zOuterEnd = wallThickness / 2 + 0.002;
@@ -1162,6 +1173,7 @@ export function instantiateOpeningPrefab3D(
         new THREE.BoxGeometry(op.width, floorHeight, sillDepth),
         getMat(outerSillMat)
       );
+      outerSill.name = op.id + '_exterior_sill';
       outerSill.position.set(0, centerY, (zFrameInner + zOuterEnd) / 2);
       outerSill.receiveShadow = true;
       group.add(outerSill);
@@ -1182,7 +1194,7 @@ export function instantiateOpeningPrefab3D(
     const openAngle = (swingSide === '+z' ? -dir : dir) * Math.abs(openAngleMag);
 
     const pivot = new THREE.Group();
-    pivot.position.set(hingeSide === 'start' ? -innerW / 2 : innerW / 2, -frameThick / 2, frameCenterZ);
+    pivot.position.set(hingeSide === 'start' ? -innerW / 2 : innerW / 2, innerCenterY, frameCenterZ);
 
     let leaf: THREE.Mesh;
     if (hasVisionGlass) {
@@ -1225,12 +1237,12 @@ export function instantiateOpeningPrefab3D(
         leverDirection: dir === 1 ? -1 : 1,
         latchEdgeOffset: dir * latchBackset,
       });
-      handle.position.set(dir * (innerW - latchBackset), 0.98 - innerH / 2, 0);
+      handle.position.set(dir * (innerW - latchBackset), 0.98 - leafBottom - innerH / 2, 0);
       pivot.add(handle);
 
       // Privacy thumbturn lock rosette ("vrij-/bezetslot") on toilet & bathroom doors (§13)
-      if (op.id === 'gf_door_toilet' || op.id === 'ff_door_badkamer') {
-        const lockY = 0.98 - innerH / 2 - 0.105;
+      if (hasStoneThreshold(op.id)) {
+        const lockY = 0.98 - leafBottom - innerH / 2 - 0.105;
         const lockX = dir * (innerW - latchBackset);
         const lockRosetteGeo = new THREE.CylinderGeometry(0.022, 0.024, 0.008, 20);
         lockRosetteGeo.rotateX(Math.PI / 2);
@@ -1282,7 +1294,7 @@ export function instantiateOpeningPrefab3D(
       const railH = 0.055;
       const leafThick = 0.045;
       const pivot = new THREE.Group();
-      pivot.position.set(-innerW / 2, -frameThick / 2, frameCenterZ);
+      pivot.position.set(-innerW / 2, innerCenterY, frameCenterZ);
 
       const leftStile = new THREE.Mesh(
         new THREE.BoxGeometry(stileW, innerH, leafThick),
@@ -1373,7 +1385,7 @@ export function instantiateOpeningPrefab3D(
     case 'window_french_balcony_1st':
     case 'neighbour_french_balcony': {
       if (op.prefabId === 'window_french_balcony_1st') {
-        addExteriorDoorThreshold('floor_upper_oak', 'window_frame_cream');
+        addExteriorDoorThreshold('floor_upper_oak');
       } else {
         addExteriorDoorThreshold('neighbour_wall_grey', 'neighbour_window_grey');
       }
@@ -1413,14 +1425,14 @@ export function instantiateOpeningPrefab3D(
           new THREE.BoxGeometry(0.055, innerH, frameDepth * 0.9),
           getMat(op.frameMaterial)
         );
-        centerMullion.position.z = frameCenterZ;
+        centerMullion.position.set(0, innerCenterY, frameCenterZ);
         group.add(centerMullion);
 
         const glass = new THREE.Mesh(
           new THREE.BoxGeometry(innerW, innerH, 0.025),
           getMat(op.panelMaterial)
         );
-        glass.position.z = frameCenterZ;
+        glass.position.set(0, innerCenterY, frameCenterZ);
         registerMesh(
           glass,
           op.panelMaterial,
@@ -1448,8 +1460,6 @@ export function instantiateOpeningPrefab3D(
       const glassW = Math.max(0.10, leafW - stileW * 2);
       const glassH = Math.max(0.20, innerH - topRailH - bottomRailH);
       const glassCenterY = (bottomRailH - topRailH) / 2;
-
-      const innerCenterY = op.sillHeight > 0.05 ? 0 : -frameThick / 2;
 
       const buildBalconyLeaf = (side: -1 | 1) => {
         const pivot = new THREE.Group();
@@ -1539,7 +1549,7 @@ export function instantiateOpeningPrefab3D(
       const floorMat = op.prefabId === 'neighbour_door_garden_double'
         ? 'neighbour_wall_grey'
         : 'floor_ground_tile';
-      addExteriorDoorThreshold(floorMat, op.frameMaterial);
+      addExteriorDoorThreshold(floorMat, op.prefabId === 'neighbour_door_garden_double' ? op.frameMaterial : undefined);
       // 1.80 m center double doors (2 x 0.90 m leaves) flanked by 0.80 m sidelights on each side (3.40 m total)
       const doorOpeningHalfW = 0.90; // 1.80 m clear double-door opening
       const mullionW = 0.055;
@@ -1556,14 +1566,14 @@ export function instantiateOpeningPrefab3D(
           new THREE.BoxGeometry(sidelightGlassW, innerH - sidelightSillH, 0.022),
           getMat(op.panelMaterial)
         );
-        sidelight.position.set(side * sidelightCenterX, sidelightSillH / 2, frameCenterZ);
+        sidelight.position.set(side * sidelightCenterX, innerCenterY + sidelightSillH / 2, frameCenterZ);
         group.add(sidelight);
 
         const bottomSill = new THREE.Mesh(
           new THREE.BoxGeometry(sidelightGlassW, sidelightSillH, frameDepth * 0.9),
           getMat(op.frameMaterial)
         );
-        bottomSill.position.set(side * sidelightCenterX, -innerH / 2 + sidelightSillH / 2, frameCenterZ);
+        bottomSill.position.set(side * sidelightCenterX, innerCenterY - innerH / 2 + sidelightSillH / 2, frameCenterZ);
         group.add(bottomSill);
 
         // Mullion bar separating sidelight from center French doors
@@ -1571,7 +1581,7 @@ export function instantiateOpeningPrefab3D(
           new THREE.BoxGeometry(mullionW, innerH, frameDepth * 0.9),
           getMat(op.frameMaterial)
         );
-        mBar.position.set(side * mullionCenterX, 0, frameCenterZ);
+        mBar.position.set(side * mullionCenterX, innerCenterY, frameCenterZ);
         group.add(mBar);
       }
 
@@ -1591,7 +1601,7 @@ export function instantiateOpeningPrefab3D(
         // side = -1: left leaf hinged at -doorOpeningHalfW, extends +X to 0
         // side = +1: right leaf hinged at +doorOpeningHalfW, extends -X to 0
         const pivot = new THREE.Group();
-        pivot.position.set(side * doorOpeningHalfW, -frameThick / 2, frameCenterZ);
+        pivot.position.set(side * doorOpeningHalfW, innerCenterY, frameCenterZ);
 
         const dir = -side; // +1 for left leaf, -1 for right leaf
         const leafCenterX = dir * (doorW / 2);
@@ -1681,8 +1691,8 @@ export function instantiateOpeningPrefab3D(
       // - Outer reveal under/in front of the steel door (z = -0.010 .. +0.102 m): dark anthracite concrete/stone sill
       //   (matching Technische omschrijving §25 anthracite onderdorpels & rear berging door sill — never white!)
       {
-        const floorHeight = 0.03;
-        const centerY = -op.height / 2 - 0.01; // Top surface at Y = +0.005 m, flush with berging floor
+        const floorHeight = FLOOR_FINISH_THICKNESS;
+        const centerY = -op.height / 2 + FLOOR_FINISH_TOP - floorHeight / 2; // Top surface at Y = +0.005 m, flush with berging floor
         const zInnerStart = -wallThickness / 2;
         const zSplit = frameCenterZ;
         const zOuterEnd = wallThickness / 2 + 0.002;
@@ -1702,7 +1712,7 @@ export function instantiateOpeningPrefab3D(
         if (sillDepth > 0.005) {
           const outerSill = new THREE.Mesh(
             new THREE.BoxGeometry(op.width, floorHeight, sillDepth),
-            getMat('roof_tile_anthracite')
+            getMat('threshold_anthracite_stone')
           );
           outerSill.name = `${op.id}_anthracite_sill`;
           outerSill.position.set(0, centerY, (zSplit + zOuterEnd) / 2);
@@ -1725,9 +1735,9 @@ export function instantiateOpeningPrefab3D(
 
       // 2. Frameless single-piece sage-green kanteldeur (up-and-over tilt door) with crisp vertical ribs
       const doorW = op.width;
-      const doorH = op.height;
+      const doorH = op.height - leafBottom;
       const doorPivot = new THREE.Group();
-      doorPivot.position.set(0, 0, frameCenterZ);
+      doorPivot.position.set(0, leafBottom / 2, frameCenterZ);
 
       const doorGeos: THREE.BufferGeometry[] = [];
       const plateDepth = 0.036;
@@ -1814,7 +1824,7 @@ export function instantiateOpeningPrefab3D(
               onUpdate: (angle, t) => {
                 doorPivot.rotation.x = angle;
                 // Keep top edge gliding cleanly below the lintel while retracting ~65% into the garage
-                doorPivot.position.y = (doorH / 2) * (1 - Math.cos(angle)) - 0.03 * t;
+                doorPivot.position.y = leafBottom / 2 + (doorH / 2) * (1 - Math.cos(angle)) - 0.03 * t;
                 doorPivot.position.z = frameCenterZ - (doorH * 0.35) * Math.sin(-angle);
               },
             },
@@ -1857,7 +1867,7 @@ export function instantiateOpeningPrefab3D(
       const sillH = sillTopY - sillBottomY;
       const sill = new THREE.Mesh(
         new THREE.BoxGeometry(op.width - 0.002, sillH, wallThickness),
-        getMat('roof_tile_anthracite')
+        getMat('threshold_anthracite_stone')
       );
       sill.name = `${op.id}_anthracite_sill`;
       sill.position.set(0, -op.height / 2 + sillBottomY + sillH / 2, 0);
@@ -2433,6 +2443,7 @@ export function instantiateWhiteDoubleTurnStaircase3D(
       pull.position.set(sign * (width - 0.055), 1, -0.027);
       pivot.add(pull);
       const trigger = new THREE.Mesh(leaf.geometry, new THREE.MeshBasicMaterial({ visible: false }));
+      trigger.userData.isInteractiveTrigger = true;
       trigger.position.copy(pivot.position).add(leaf.position);
       stairGroup.add(trigger);
       registerCupboardDoor?.({

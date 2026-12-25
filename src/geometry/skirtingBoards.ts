@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ASSET_PREFABS, PLACED_ASSETS } from '../assets/assetRegistry';
-import { HOUSE_DIMENSIONS, type WallSpec } from '../model/houseData';
+import { FLOOR_FINISH_TOP, HOUSE_DIMENSIONS, type WallSpec } from '../model/houseData';
 import {
   EXTERIOR_PLASTER_INSET,
   OPENING_PREFABS,
@@ -16,7 +16,6 @@ type Storey = 'ground' | 'first' | 'second';
 type Path = { points: Point[]; closed?: boolean };
 
 const HEIGHT = 0.035;
-const FLOOR_FINISH_TOP = 0.005;
 const TOLERANCE = 0.0001;
 const MATERIAL = 'interior_skirting_white';
 

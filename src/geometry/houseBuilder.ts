@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
   ATTIC_GABLE,
+  FLOOR_FINISH_TOP,
+  FLOOR_FINISH_THICKNESS,
   HOUSE_DIMENSIONS,
   NEIGHBOUR_CONTEXT,
   WallSpec,
@@ -37,6 +39,8 @@ import {
   EXTERIOR_PLASTER_INSET,
   OPENING_REVEAL_EDGE_INSET,
   OPENING_PREFABS,
+  OPENING_FRAME_WIDTH,
+  hasStoneThreshold,
   OpeningBrickTrimStyle,
   ResolvedOpeningInstance,
   getExteriorOpeningFrame,
@@ -582,184 +586,6 @@ void main() {`
   // Structural Slab Collars (25 cm structural slabs at Y=0.00m, Y=2.85m, Y=5.70m)
   buildStructuralSlabCollars(groundGroup, firstGroup, secondGroup, getMat, registerMesh);
 
-  // Seamless ground-floor tile infill through Hal <-> Woonkamer doorway, plus raised anthracite artificial-stone
-  // threshold ("kunststenen dorpel, antracietkleurig", Technische omschrijving §14.2 & §25) at Toilet doorway.
-  const gfDoorwayThresholds: Array<{
-    id: string;
-    label: string;
-    bounds: [number, number, number, number];
-    isStoneDorpel?: boolean;
-  }> = [
-    {
-      id: 'gf_threshold_hall_to_living',
-      label: 'Vloertegels Dorpel Hal naar Woonkamer',
-      bounds: [2.94, -6.22, 3.01, -5.42],
-    },
-    {
-      id: 'gf_threshold_toilet',
-      label: 'Antraciet Kunststenen Dorpel Toiletruimte (§14.2 / §25)',
-      bounds: [1.795, -6.458, 2.645, -6.372],
-      isStoneDorpel: true,
-    },
-  ];
-  const anthraciteDorpelMat = new THREE.MeshStandardMaterial({
-    color: '#42464b', // Antraciet kunststeen dorpel (§14.2 & §25)
-    roughness: 0.72,
-    metalness: 0.06,
-    name: 'threshold_anthracite_stone',
-  });
-  for (const strip of gfDoorwayThresholds) {
-    const [x0, z0, x1, z1] = strip.bounds;
-    const w = x1 - x0;
-    const d = z1 - z0;
-    const cx = (x0 + x1) / 2;
-    const cz = (z0 + z1) / 2;
-    if (strip.isStoneDorpel) {
-      const dorpelH = 0.018; // Top sits +1.4 cm proud of floor tile (+0.005 -> +0.019 m)
-      const cy = 0.001 + dorpelH / 2;
-      const geo = new THREE.BoxGeometry(w, dorpelH, d);
-      const mesh = new THREE.Mesh(geo, anthraciteDorpelMat);
-      mesh.position.set(cx, cy, cz);
-      registerMesh(
-        mesh,
-        'floor_ground_tile',
-        {
-          id: strip.id,
-          label: strip.label,
-          dimensionsLabel: `${(w * 100).toFixed(0)} × ${(d * 100).toFixed(1)} × 1.8 cm (antraciet kunststeen)`,
-          provenance: 'verified_drawing',
-          source: 'Technische omschrijving §14.2 & §25 (antracietkleurige kunststenen dorpel bij toiletdeur)',
-          floor: 'ground',
-        },
-        true,
-        true
-      );
-      groundGroup.add(mesh);
-    } else {
-      const t = 0.03;
-      const cy = -t / 2 + 0.005;
-      const geo = new THREE.BoxGeometry(w, t, d);
-      applyWorldFloorTileUVs(geo, cx, cy, cz);
-      const mesh = new THREE.Mesh(geo, getMat('floor_ground_tile'));
-      mesh.position.set(cx, cy, cz);
-      registerMesh(
-        mesh,
-        'floor_ground_tile',
-        {
-          id: strip.id,
-          label: strip.label,
-          dimensionsLabel: `${(w * 100).toFixed(0)} × ${(d * 100).toFixed(0)} cm`,
-          provenance: 'calculated',
-          source: 'Doorlopende 150×75 cm vloertegels ter plaatse van binnendeurkozijn',
-          floor: 'ground',
-        },
-        false,
-        true
-      );
-      groundGroup.add(mesh);
-    }
-  }
-
-  // Seamless upper-floor oak plank infill through interior doorways on 1st & 2nd floor
-  const Y1_THRESH = HOUSE_DIMENSIONS.firstFloorElevation.metres;
-  const Y2_THRESH = HOUSE_DIMENSIONS.secondFloorElevation.metres;
-  const upperDoorwayThresholds: Array<{
-    id: string;
-    label: string;
-    floor: 'first' | 'second';
-    elevationY: number;
-    bounds: [number, number, number, number];
-    isStoneDorpel?: boolean;
-  }> = [
-    {
-      id: 'ff_threshold_bedroom2',
-      label: 'Click PVC Dorpel Overloop naar Slaapkamer 2',
-      floor: 'first',
-      elevationY: Y1_THRESH,
-      bounds: [3.01, -3.91, 3.99, -3.84],
-    },
-    {
-      id: 'ff_threshold_kast',
-      label: 'Click PVC Dorpel Overloop naar Inloopkast',
-      floor: 'first',
-      elevationY: Y1_THRESH,
-      bounds: [4.00, -5.57, 4.07, -4.59],
-    },
-    {
-      id: 'ff_threshold_kantoor',
-      label: 'Click PVC Dorpel Overloop naar Kantoor',
-      floor: 'first',
-      elevationY: Y1_THRESH,
-      bounds: [2.90, -6.30, 3.80, -6.23],
-    },
-    {
-      id: 'ff_threshold_badkamer',
-      label: 'Antraciet Kunststenen Dorpel Badkamer (§14.2 / §25)',
-      floor: 'first',
-      elevationY: Y1_THRESH,
-      bounds: [1.425, -6.308, 2.275, -6.222],
-      isStoneDorpel: true,
-    },
-    {
-      id: 'sf_threshold_overloop_to_zolder',
-      label: 'Click PVC Dorpel Overloop naar Zolder',
-      floor: 'second',
-      elevationY: Y2_THRESH,
-      bounds: [2.94, -6.200, 3.065, -5.220],
-    },
-  ];
-  for (const strip of upperDoorwayThresholds) {
-    const [x0, z0, x1, z1] = strip.bounds;
-    const w = x1 - x0;
-    const d = z1 - z0;
-    const cx = (x0 + x1) / 2;
-    const cz = (z0 + z1) / 2;
-    if (strip.isStoneDorpel) {
-      const dorpelH = 0.018;
-      const cy = strip.elevationY + 0.001 + dorpelH / 2;
-      const geo = new THREE.BoxGeometry(w, dorpelH, d);
-      const mesh = new THREE.Mesh(geo, anthraciteDorpelMat);
-      mesh.position.set(cx, cy, cz);
-      registerMesh(
-        mesh,
-        'floor_upper_oak',
-        {
-          id: strip.id,
-          label: strip.label,
-          dimensionsLabel: `${(w * 100).toFixed(0)} × ${(d * 100).toFixed(1)} × 1.8 cm (antraciet kunststeen)`,
-          provenance: 'verified_drawing',
-          source: 'Technische omschrijving §14.2 & §25 (antracietkleurige kunststenen dorpel bij badkamerdeur)',
-          floor: strip.floor,
-        },
-        true,
-        true
-      );
-      (strip.floor === 'first' ? firstGroup : secondGroup).add(mesh);
-    } else {
-      const t = 0.03;
-      const cy = strip.elevationY - t / 2 + 0.005;
-      const geo = new THREE.BoxGeometry(w, t, d);
-      applyWorldUpperOakUVs(geo, cx, cy, cz);
-      const mesh = new THREE.Mesh(geo, getMat('floor_upper_oak'));
-      mesh.position.set(cx, cy, cz);
-      registerMesh(
-        mesh,
-        'floor_upper_oak',
-        {
-          id: strip.id,
-          label: strip.label,
-          dimensionsLabel: `${(w * 100).toFixed(0)} × ${(d * 100).toFixed(0)} cm`,
-          provenance: 'calculated',
-          source: 'Doorlopende Click PVC lichtbruin eiken (1220×180 mm) ter plaatse van binnendeurkozijn',
-          floor: strip.floor,
-        },
-        false,
-        true
-      );
-      (strip.floor === 'first' ? firstGroup : secondGroup).add(mesh);
-    }
-  }
-
   // ===========================================================================
   // 3. ARCHITECTURAL WALLS & REUSABLE PREFAB OPENINGS
   // ===========================================================================
@@ -804,7 +630,7 @@ void main() {`
     0.00,
     HOUSE_DIMENSIONS.firstFloorElevation.metres,
     2.940,
-    0.850,
+    HOUSE_DIMENSIONS.stairFlightWidth.metres,
     0.205,
     'closed',
     undefined,
@@ -825,7 +651,7 @@ void main() {`
     HOUSE_DIMENSIONS.firstFloorElevation.metres,
     HOUSE_DIMENSIONS.secondFloorElevation.metres,
     2.940,
-    0.850,
+    HOUSE_DIMENSIONS.stairFlightWidth.metres,
     0.175,
     'open_first_last',
     furnitureGroups.second
@@ -949,11 +775,15 @@ void main() {`
   const interactions = doorManager.getDoors();
   for (const [opening, curtain] of [
     ['gf_win_front_living_casement', 'gf_curtain_front'],
+    ['gf_win_side_living_casement', 'gf_curtain_side'],
     ['ff_win_front_french', 'ff_curtain_front'],
     ['ff_win_side_bedroom2_casement', 'ff_curtain_side'],
   ]) {
     const sash = interactions.find(d => d.id === opening);
-    if (sash) sash.blockedBy = interactions.find(d => d.id === curtain);
+    const fabric = interactions.find(d => d.id === curtain);
+    if (!sash || !fabric) throw new Error(`Missing linked window or curtain: ${opening}, ${curtain}`);
+    sash.blockedBy = fabric;
+    fabric.waitForSash = sash;
   }
 
   // ===========================================================================
@@ -1075,7 +905,7 @@ function buildPlotAndEnvironment(
   plotGroup.add(plinthMesh);
 
   // Surrounding context ground in neutral grey: a ring around the owned plot.
-  const CONTEXT_MARGIN = 4.18;
+  const CONTEXT_MARGIN = HOUSE_DIMENSIONS.surroundingContextMargin.metres;
   const ctxRightX = NEIGHBOUR_CONTEXT.maxX + CONTEXT_MARGIN;
   const ctx = new THREE.Shape();
   // Outer boundary is a true rectangle (90 degree corners), even though the owned plot is a trapezoid.
@@ -1257,16 +1087,19 @@ function buildPlotAndEnvironment(
   const PATIO_JOINT = 0.015;
   const PATIO_X0 = 0.33;
   const PATIO_Z0 = -12.86;
+  // Keep the paving level with the interior tile below the outward B13 swing.
+  const patioThickness = 0.045;
+  const patioY = FLOOR_FINISH_TOP - patioThickness / 2;
   for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 7; col++) {
       const id = `patio_tile_${row}_${col}`;
       const tileX = PATIO_X0 + col * PATIO_TILE_X;
       const tileWidth = Math.min(PATIO_TILE_X, NEIGHBOUR_CONTEXT.partyWallGardenX - tileX);
-      const tileGeo = new THREE.BoxGeometry(tileWidth - PATIO_JOINT, 0.045, KITCHEN_PATIO_TILE_Z - PATIO_JOINT);
+      const tileGeo = new THREE.BoxGeometry(tileWidth - PATIO_JOINT, patioThickness, KITCHEN_PATIO_TILE_Z - PATIO_JOINT);
       const tile = new THREE.Mesh(tileGeo, getMat('plot_patio_limestone'));
       tile.position.set(
         tileX + tileWidth / 2,
-        0.01,
+        patioY,
         PATIO_Z0 - (row + 0.5) * KITCHEN_PATIO_TILE_Z
       );
       registerMesh(
@@ -1276,8 +1109,8 @@ function buildPlotAndEnvironment(
           id,
           label: 'Terrastegel achter Dubbele Tuindeuren (77 × 43 cm)',
           dimensionsLabel: `${tileWidth.toFixed(2)} × 0.43 m`,
-          provenance: 'user_supplied',
-          source: 'Garden layout.png & User: terras 539 × 86 cm = 7 × 77 cm bij 2 × 43 cm (gelijk met achtergevel berging)',
+          provenance: 'calculated',
+          source: 'Twee rijen van 43 cm. Laatste kolom ingekort bij B11b. Hoogte afgestemd op tuindeuren.',
           floor: 'ground',
           category: 'furniture',
         },
@@ -1285,7 +1118,7 @@ function buildPlotAndEnvironment(
         true
       );
       groundGroup.add(tile);
-      registerStaggered(id, tile, 'ground', 0.01);
+      registerStaggered(id, tile, 'ground', patioY);
     }
   }
 
@@ -2872,70 +2705,7 @@ function buildRoomSlab(
   registerMesh: RegisterMeshFn
 ) {
   const [minX, minZ, maxX, maxZ] = room.bounds;
-  const finishThickness = 0.03;
-
-  if (room.id === 'room_ff_overloop' || room.id === 'room_sf_overloop') {
-    const isFirstFloor = room.id === 'room_ff_overloop';
-    const stairMaxX = 2.94;
-    const stairMinZ = -4.81;
-    const exitMinX = 2.09;
-    const exitMinZ = isFirstFloor ? -5.22 : -5.16;
-
-    const shape = new THREE.Shape();
-    // Trace Overloop around the stairwell & exit run in (X, -Z) coordinates
-    shape.moveTo(minX, -minZ);
-    shape.lineTo(maxX, -minZ);
-    if (maxX > stairMaxX + 0.02) {
-      shape.lineTo(maxX, -maxZ);
-      if (isFirstFloor && maxZ > -3.955) {
-        // Step back cleanly around the 12 cm dragende trapwand end (X = 3.005 m, Z = -3.96 m)
-        // where the right stairwell balustrade muurstijl meets the stair wall.
-        shape.lineTo(3.005, -maxZ);
-        shape.lineTo(3.005, 3.96);
-        shape.lineTo(stairMaxX, 3.96);
-      } else {
-        shape.lineTo(stairMaxX, -maxZ);
-      }
-      shape.lineTo(stairMaxX, -exitMinZ);
-      shape.lineTo(exitMinX, -exitMinZ);
-      shape.lineTo(exitMinX, -stairMinZ);
-      shape.lineTo(minX, -stairMinZ);
-    } else {
-      shape.lineTo(maxX, -exitMinZ);
-      shape.lineTo(exitMinX, -exitMinZ);
-      shape.lineTo(exitMinX, -stairMinZ);
-      shape.lineTo(minX, -stairMinZ);
-    }
-    shape.closePath();
-
-    const finishGeo = new THREE.ExtrudeGeometry(shape, {
-      depth: finishThickness,
-      bevelEnabled: false,
-    });
-    finishGeo.rotateX(-Math.PI / 2);
-    const finishPosY = room.elevationY - finishThickness + 0.005;
-    if (room.topMaterial === 'floor_upper_oak') {
-      applyWorldUpperOakUVs(finishGeo, 0, finishPosY, 0);
-    }
-    const finishMesh = new THREE.Mesh(finishGeo, getMat(room.topMaterial));
-    finishMesh.position.y = finishPosY;
-    registerMesh(
-      finishMesh,
-      room.topMaterial,
-      {
-        id: room.id,
-        label: `${room.label} (${room.areaSqm} m²)`,
-        dimensionsLabel: room.dimensionsLabel,
-        provenance: room.provenance,
-        source: room.source,
-        floor: room.floor,
-      },
-      false,
-      true
-    );
-    targetGroup.add(finishMesh);
-    return;
-  }
+  const finishThickness = FLOOR_FINISH_THICKNESS;
 
   // 1st-floor Badkamer: split cleanly into non-overlapping 30×30 cm main floor + 15×15 cm shower zone
   // (Opdrachtbevestiging T11b: Mosa Terra Maestricht Mat Lichtbeige 266v, 15×15 cm in 0.90×1.20 m douchehoek).
@@ -2964,7 +2734,7 @@ function buildRoomSlab(
       bevelEnabled: false,
     });
     mainGeo.rotateX(-Math.PI / 2);
-    const finishPosY = room.elevationY - finishThickness + 0.005;
+    const finishPosY = room.elevationY - finishThickness + FLOOR_FINISH_TOP;
     applyWorldBathroomFloorTileUVs(mainGeo, 0, 0);
 
     const mainMesh = new THREE.Mesh(mainGeo, getMat('floor_bathroom_tile'));
@@ -2989,7 +2759,7 @@ function buildRoomSlab(
     const showerW = showerCutMaxX - minX; // 0.914 m (0.400..1.314 m; 0.414..1.314 m = exact 0.900 m visible)
     const showerD = showerCutMaxZ - showerCutMinZ; // 1.200 m (-8.486..-7.286 m)
     const showerCX = (minX + showerCutMaxX) / 2;
-    const showerCY = room.elevationY - finishThickness / 2 + 0.005;
+    const showerCY = room.elevationY - finishThickness / 2 + FLOOR_FINISH_TOP;
     const showerCZ = (showerCutMinZ + showerCutMaxZ) / 2;
 
     const showerGeo = new THREE.BoxGeometry(showerW, finishThickness, showerD);
@@ -3026,14 +2796,14 @@ function buildRoomSlab(
     shape.closePath();
 
     if (room.id === 'room_gf_berging') {
-      buildBergingHatch(shape, targetGroup, room.elevationY + 0.005, finishThickness, getMat, registerMesh);
+      buildBergingHatch(shape, targetGroup, room.elevationY + FLOOR_FINISH_TOP, finishThickness, getMat, registerMesh);
     }
     const finishGeo = new THREE.ExtrudeGeometry(shape, {
       depth: finishThickness,
       bevelEnabled: false,
     });
     finishGeo.rotateX(-Math.PI / 2);
-    const finishPosY = room.elevationY - finishThickness + 0.005;
+    const finishPosY = room.elevationY - finishThickness + FLOOR_FINISH_TOP;
     if (room.topMaterial === 'floor_ground_tile') {
       applyWorldFloorTileUVs(finishGeo, 0, finishPosY, 0);
     } else if (room.topMaterial === 'floor_bathroom_tile') {
@@ -3066,7 +2836,7 @@ function buildRoomSlab(
   const width = maxX - minX;
   const depth = maxZ - minZ;
   const centerX = (minX + maxX) / 2;
-  const centerY = room.elevationY - finishThickness / 2 + 0.005;
+  const centerY = room.elevationY - finishThickness / 2 + FLOOR_FINISH_TOP;
   const centerZ = (minZ + maxZ) / 2;
 
   const finishGeo = new THREE.BoxGeometry(width, finishThickness, depth);
@@ -3113,15 +2883,20 @@ function buildStructuralSlabCollars(
   const Y1 = HOUSE_DIMENSIONS.firstFloorElevation.metres;  // 2.85 m
   const Y2 = HOUSE_DIMENSIONS.secondFloorElevation.metres; // 5.70 m
 
+  // The finish runs from -25 to +5 mm. Meet its underside and the
+  // ceiling below exactly, including where the stair cutout exposes the edge.
+  const buildUp = HOUSE_DIMENSIONS.floorSlabThickness.metres;
+  const slabThickness = buildUp + FLOOR_FINISH_TOP - FLOOR_FINISH_THICKNESS;
+
   // Ground floor structural slab (strictly inside outer walls: X 0.40..5.57, Z -12.46..-0.40 -> 5.17 × 12.06 m)
-  const gfSlabGeo = new THREE.BoxGeometry(5.17, 0.22, 12.06);
+  const gfSlabGeo = new THREE.BoxGeometry(5.17, slabThickness, 12.06);
   const gfSlab = new THREE.Mesh(gfSlabGeo, getMat('slab_structural_edge'));
-  gfSlab.position.set((0.40 + 5.57) / 2, -0.13, (-12.46 + -0.40) / 2);
+  gfSlab.position.set((0.40 + 5.57) / 2, -buildUp + slabThickness / 2, (-12.46 + -0.40) / 2);
   registerMesh(gfSlab, 'slab_structural_edge', {
     id: 'slab_gf_main',
-    label: 'Systeemvloer Begane Grond (5.17 × 12.06 × 0.25 m)',
-    dimensionsLabel: '5.17 × 12.06 m',
-    provenance: 'verified_drawing',
+    label: 'Systeemvloer Begane Grond',
+    dimensionsLabel: `5.17 × 12.06 × ${slabThickness.toFixed(3)} m`,
+    provenance: 'assumed',
     source: 'Verkooptekening VK-06 Doorsnede AA + B11a',
     floor: 'ground',
   });
@@ -3137,7 +2912,6 @@ function buildStructuralSlabCollars(
     elevationY: number,
     exitMinZ: number
   ) => {
-    const slabThickness = 0.22;
     const shape = new THREE.Shape();
     // CCW in (x, -z): zero internal seams or vertical box faces under the finish floor
     shape.moveTo(0.40, 0.40);
@@ -3158,12 +2932,12 @@ function buildStructuralSlabCollars(
     });
     geo.rotateX(-Math.PI / 2);
     const mesh = new THREE.Mesh(geo, getMat('slab_structural_edge'));
-    mesh.position.y = elevationY - 0.24; // spans elevationY - 0.24 .. elevationY - 0.02
+    mesh.position.y = elevationY - buildUp;
     registerMesh(mesh, 'slab_structural_edge', {
       id,
       label,
-      dimensionsLabel: '5.17 × 9.66 × 0.25 m',
-      provenance: 'verified_drawing',
+      dimensionsLabel: `5.17 × 9.66 × ${slabThickness.toFixed(3)} m`,
+      provenance: 'assumed',
       source: 'Verkooptekening VK-06 Doorsnede AA',
       floor,
     });
@@ -3515,7 +3289,7 @@ function buildWallWithOpenings(
   // Exterior & party walls extend 25 cm downward (bottomY = -0.25 m) so the wall sits NEXT to the
   // structural floor slab, covering the slab edge and stairwell gap with continuous exterior brick!
   const extendsDownBesideSlab = wall.isExterior || wall.id.includes('_wall_party');
-  const bottomY = extendsDownBesideSlab ? -0.25 : 0.0;
+  const bottomY = extendsDownBesideSlab ? -HOUSE_DIMENSIONS.floorSlabThickness.metres : 0;
 
   const shape = new THREE.Shape();
   shape.moveTo(0, bottomY);
@@ -3578,6 +3352,34 @@ function buildWallWithOpenings(
           ? prefab.source + '. Positie geschat uit VK-06.'
           : prefab.source,
       };
+
+      if (resolved.prefabId === 'door_inner_standard_b77b' || resolved.prefabId === 'door_inner_living_glass_b72') {
+        // Use the same centre and jamb width as the leaf. The current partitions
+        // run along X or Z, so the floor texture stays in house coordinates.
+        const stone = hasStoneThreshold(resolved.id);
+        const span = stone ? resolved.width - 2 * OPENING_FRAME_WIDTH : resolved.width;
+        const depth = wall.thickness + (stone ? 0.016 : 0);
+        const height = stone ? 0.018 : FLOOR_FINISH_THICKNESS;
+        const cx = wall.start[0] + dx / length * resolved.offsetAlongWall;
+        const cy = wall.baseY + (stone ? 0.019 : FLOOR_FINISH_TOP) - height / 2;
+        const cz = wall.start[1] + dz / length * resolved.offsetAlongWall;
+        const geo = new THREE.BoxGeometry(span, height, depth).rotateY(angle);
+        const material = stone ? 'threshold_anthracite_stone'
+          : wall.floor === 'ground' ? 'floor_ground_tile' : 'floor_upper_oak';
+        if (material === 'floor_ground_tile') applyWorldFloorTileUVs(geo, cx, cy, cz);
+        if (material === 'floor_upper_oak') applyWorldUpperOakUVs(geo, cx, cy, cz);
+        const mesh = new THREE.Mesh(geo, getMat(material));
+        mesh.position.set(cx, cy, cz);
+        registerMesh(mesh, material, {
+          id: resolved.id.replace('_door_', '_threshold_'),
+          label: (stone ? 'Kunststenen dorpel · ' : 'Doorlopende vloer · ') + resolved.label,
+          dimensionsLabel: `${(span * 100).toFixed(1)} × ${(depth * 100).toFixed(1)} cm`,
+          provenance: stone ? 'assumed' : 'calculated',
+          source: stone ? 'Technische omschrijving §14.2 en §25. Hoogte en overstek geschat.' : 'Vloer doorgelegd over de volledige kozijnbreedte',
+          floor: wall.floor,
+        }, stone, true);
+        targetGroup.add(mesh);
+      }
 
       const u0 = Math.max(0.004, resolved.offsetAlongWall - resolved.width / 2);
       const u1 = Math.min(length - 0.004, resolved.offsetAlongWall + resolved.width / 2);
@@ -3769,61 +3571,6 @@ function buildWallWithOpenings(
   }
 
   targetGroup.add(wallContainer);
-}
-
-/**
- * Build a dimensionally accurate Dutch quarter-turn staircase.
- */
-function buildQuarterTurnStaircase(
-  targetGroup: THREE.Group,
-  getMat: (id: MaterialId) => THREE.MeshStandardMaterial,
-  registerMesh: RegisterMeshFn,
-  id: string,
-  label: string,
-  floor: FloorLayerId,
-  minX: number,
-  frontZ: number,
-  widthX: number,
-  depthZ: number,
-  baseY: number,
-  topY: number
-) {
-  const stairGroup = new THREE.Group();
-  const totalRise = topY - baseY; // 2.85 m
-  const stepsCount = 14;
-  const stepRise = totalRise / stepsCount;
-  const stepRun = widthX / stepsCount;
-
-  for (let i = 0; i < stepsCount; i++) {
-    const treadGeo = new THREE.BoxGeometry(stepRun + 0.03, 0.045, depthZ);
-    const tread = new THREE.Mesh(treadGeo, getMat('stair_wood_oak'));
-    const xPos = minX + widthX - (i + 0.5) * stepRun;
-    const yPos = baseY + (i + 1) * stepRise;
-    const zPos = frontZ - depthZ / 2;
-    tread.position.set(xPos, yPos, zPos);
-
-    const riserGeo = new THREE.BoxGeometry(0.025, stepRise, depthZ);
-    const riser = new THREE.Mesh(riserGeo, getMat('interior_wall_plaster'));
-    riser.position.set(xPos + stepRun / 2, yPos - stepRise / 2, zPos);
-    stairGroup.add(riser);
-
-    if (i === 7) {
-      registerMesh(tread, 'stair_wood_oak', {
-        id,
-        label,
-        dimensionsLabel: `${widthX.toFixed(2)} × ${depthZ.toFixed(2)} m (H=${totalRise.toFixed(2)} m)`,
-        provenance: 'verified_drawing',
-        source: 'Verkooptekening VK-06 & Tekening 55.1 (B61.1)',
-        floor,
-      });
-    } else {
-      tread.castShadow = true;
-      tread.receiveShadow = true;
-    }
-    stairGroup.add(tread);
-  }
-
-  targetGroup.add(stairGroup);
 }
 
 // B23 is additional to the entrance hatch. The cover follows the planned epoxy finish.

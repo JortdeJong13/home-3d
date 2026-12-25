@@ -92,7 +92,7 @@ export function connectAmberLamp(lamp: THREE.Group, outlet: PlacedAssetSpec) {
   lead.add(plug, grip);
 
   // Local +Z points into the room. Bend down to the finished floor, then towards the base.
-  const floor = 0.005 + 0.0025 - socketY;
+  const floor = lamp.position.y + 0.0025 - socketY;
   const base = lead.worldToLocal(lamp.position.clone()).setY(floor);
   const bend = new THREE.Vector3(-0.035, floor, 0.054);
   const exit = base.clone().lerp(bend, 0.123 / bend.distanceTo(base));
@@ -104,7 +104,7 @@ export function connectAmberLamp(lamp: THREE.Group, outlet: PlacedAssetSpec) {
   ));
   path.add(new THREE.CubicBezierCurve3(
     bend, new THREE.Vector3(-0.07, floor, 0.084),
-    exit.clone().lerp(bend, 0.3), exit.clone().setY(0.015 - socketY),
+    exit.clone().lerp(bend, 0.3), exit.clone().setY(lamp.position.y + 0.015 - socketY),
   ));
   lead.add(new THREE.Mesh(new THREE.TubeGeometry(path, 64, 0.0025, 10, false), black));
   lamp.attach(lead);

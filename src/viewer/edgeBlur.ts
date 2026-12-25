@@ -1,5 +1,5 @@
 import { mobileRendering } from '../model/renderProfile';
-import { NEIGHBOUR_CONTEXT } from '../model/houseData';
+import { HOUSE_DIMENSIONS, NEIGHBOUR_CONTEXT } from '../model/houseData';
 import * as THREE from 'three';
 
 /**
@@ -22,7 +22,7 @@ export const EDGE_BLUR_START = 0.0; // metres beyond the plot where blur starts
 export const EDGE_BLUR_FULL = 4.0; // metres beyond the plot where blur is at its maximum
 export const EDGE_FADE_START = 0.0; // metres beyond the plot where the fade-out begins
 
-const RIGHT_EDGE_DISTANCE_SCALE = 4.18 / (NEIGHBOUR_CONTEXT.maxX - PLOT.rightX);
+const RIGHT_EDGE_DISTANCE_SCALE = HOUSE_DIMENSIONS.surroundingContextMargin.metres / (NEIGHBOUR_CONTEXT.maxX - PLOT.rightX);
 
 export class EdgeBlurPass {
   public enabled = true;

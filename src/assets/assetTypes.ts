@@ -38,7 +38,7 @@ export interface AssetBuilderContext {
   /**
    * Optional hook to register hover-to-open / click-to-pin hinged doors on furniture assets
    * (e.g. wardrobes, kitchen cabinets, refrigerators). Mark invisible trigger meshes with
-   * `mesh.userData.isInteractiveTrigger = true` so they are excluded from shadow/inspector registration.
+   * `mesh.userData.isInteractiveTrigger = true` so they are excluded from shadow and mesh registration.
    */
   registerInteractiveDoor?: (registration: InteractiveDoorRegistration) => void;
   /**
@@ -71,7 +71,7 @@ export interface PlacedAssetSpec {
   floor: FloorLayerId;
   /** World X and Z coordinates (in metres) of the asset's center point */
   positionXZ: [number, number];
-  /** Optional vertical offset above the floor's finished elevation (default 0.00 m) */
+  /** Optional vertical offset from the layer datum. Use FLOOR_FINISH_TOP for furniture on tile or oak. */
   elevationOffsetY?: number;
   /** Rotation around the vertical Y axis in degrees (counter-clockwise from +Z) */
   rotationDeg?: number;

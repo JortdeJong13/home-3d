@@ -1,4 +1,4 @@
-import { m, cm, Dimension, ProvenanceType } from './units';
+import { m, cm, ProvenanceType } from './units';
 import { MaterialId } from './materials';
 import { OpeningPrefabId, OpeningBrickTrimStyle } from '../geometry/componentCatalog';
 
@@ -9,7 +9,7 @@ export type { ProvenanceType };
  * Type D, Es | Twee-onder-één-kapwoning (with Meerwerk B11a 2.40m extension, B13 garden doors)
  *
  * Coordinate System (Canonical Metres):
- * - X axis (West -> East / Left -> Right when viewed from the front street):
+ * - X axis (Berging -> bnr. 56, left -> right from the street):
  *     X =  0.00 m  : Left outer face of the main house exterior wall (Linkerzijgevel)
  *     X = +0.40 m  : Left inner face of main house (40 cm outer wall)
  *     X = +5.57 m  : Right inner face of main house (0.40 + 5.17 m interior width)
@@ -19,16 +19,16 @@ export type { ProvenanceType };
  *     X = -4.28 m  : Rear-Left Plot Corner at Z = -20.63 m (1015 cm rear plot width from X = +5.87 m)
  *     X = -5.00 m  : Front-Left Plot Corner at Z = +5.00 m (1087 cm front plot width from X = +5.87 m)
  *
- * - Y axis (Vertical elevation above Peil = 0.00 m):
- *     Y =  0.00 m  : Ground floor finished floor level (Begane Grond peil)
+ * - Y axis (Model datums above Peil, main floor finishes extend 5 mm above each datum):
+ *     Y =  0.00 m  : Ground floor datum (Begane Grond peil)
  *     Y = +2.60 m  : Ground floor ceiling level (260 cm height)
- *     Y = +2.85 m  : First floor finished floor level (1e Verdieping, 2.60 m + 0.25 m slab) & Berging/Extension roof top
+ *     Y = +2.85 m  : First floor datum (1e Verdieping, 2.60 m + 0.25 m floor build-up) and nominal flat roof level
  *     Y = +5.45 m  : First floor ceiling level (260 cm height)
- *     Y = +5.70 m  : Second floor finished floor level (2e Verdieping / Zolder, 2.85 + 2.60 + 0.25 m slab)
+ *     Y = +5.70 m  : Second floor datum (2e Verdieping / Zolder, 2.85 + 2.60 + 0.25 m floor build-up)
  *     Y = +6.13 m  : Eaves / gutter height (Goothoogte)
  *     Y = +10.90 m : Roof ridge height (Nokhoogte, 5.20 m above Zolder floor)
  *
- * - Z axis (North/Rear -> South/Front):
+ * - Z axis (Rear garden -> street):
  *     Z = +5.00 m  : Front Plot Boundary (500 cm front garden in front of Z = 0.00 m house facade)
  *     Z =  0.00 m  : Front exterior face of main house (Voorgevel)
  *     Z = -0.40 m  : Front interior face of main house (40 cm outer wall)
@@ -41,6 +41,10 @@ export type { ProvenanceType };
  *     Z = -13.72 m : Rear exterior face of Berging (protrudes 0.86 m behind extended house; 6.27 m total length)
  *     Z = -20.63 m : Rear Plot Boundary (777 cm back garden behind Z = -12.86 m extended house; total right boundary = 25.63 m)
  */
+
+// Shared by room meshes, reveals, skirting and placements on tile or oak.
+export const FLOOR_FINISH_TOP = 0.005;
+export const FLOOR_FINISH_THICKNESS = 0.030;
 
 export const HOUSE_DIMENSIONS = {
   // 1. Core Wall Thicknesses & Building Widths (X)
@@ -71,14 +75,14 @@ export const HOUSE_DIMENSIONS = {
   hallBlockWidth: m(2.61, 'calculated', 'Exact chain: 2.54m (hal inner width) + 0.07m (right hall wall) = 2.61 m'),
   livingPassageWidth: m(2.56, 'verified_drawing', 'Verkooptekening VK-06 living room width alongside hall (2,56 m; 254 + 7 + 256 = 517 cm!)'),
   stairWidth: m(2.54, 'verified_drawing', 'Matches Hal interior width 2.54 m on VK-06'),
-  stairDepth: cm(95, 'verified_drawing', 'Verkooptekening VK-06 ground floor quarter-turn stair run depth (95 cm)'),
+  stairFlightWidth: cm(85, 'assumed', 'Width of the modelled double-turn flights. Entry and exit pockets extend beyond the flight.'),
   toiletInteriorWidth: m(1.50, 'verified_drawing', 'Verkooptekening VK-06 & HomeByMe Ground Floor toilet width (1.50 m)'),
   toiletInteriorDepth: cm(92, 'verified_drawing', 'Verkooptekening VK-06 & HomeByMe Ground Floor toilet depth (0.92 m)'),
   hallNicheLeftWidth: cm(97, 'calculated', 'Exact chain: 254 cm (Hal width) - 150 cm (Toilet) - 7 cm (wall) = 97 cm'),
   hallNicheLeftDepth: cm(99, 'calculated', 'Exact chain: 7 cm (toilet front wall) + 92 cm (toilet depth) = 99 cm'),
   kitchenBaseDepth: m(2.62, 'verified_drawing', 'Verkooptekening VK-06 base kitchen depth before extension (2,62 m)'),
   kitchenDiningDepthExtended: m(5.02, 'calculated', 'Exact chain: 2.62 m (VK-06 base kitchen) + 2.40 m (B11a extension) = 5.02 m (502 cm)'),
-  kitchenTallCabinetNicheWidth: m(1.60, 'verified_drawing', 'Tekening woonwensen 55.1 ID55.1 kitchen cabinet wall (1600 mm)'),
+  kitchenTallCabinetNicheWidth: m(2.408, 'calculated', '47359/1: four 600 mm units plus 4 mm model clearance at each end'),
   bathroomWindowCenterX: m(1.48, 'assumed', 'VK-06 schaalmeting achtergevel en plattegrond, ca. 108 cm vanaf de binnenzijde'),
   bergingInteriorLength: m(5.99, 'verified_drawing', 'VK-06 berging, tussen binnenvlakken'),
   bergingExteriorLength: m(6.27, 'calculated', '20 cm + 5.99 m + 8 cm'),
@@ -91,7 +95,7 @@ export const HOUSE_DIMENSIONS = {
   upperFloorExteriorLength: m(10.46, 'calculated', 'Exact chain: 0.40m (front wall) + 9.66m (interior) + 0.40m (rear wall) = 10.46 m'),
   bedroom2FrontDepth: m(3.44, 'verified_drawing', 'Verkooptekening VK-06 & HomeByMe 1st Floor front master bedroom depth (3.44 m)'),
   bedroom2FrontWidth: m(5.17, 'verified_drawing', 'Verkooptekening VK-06 & HomeByMe 1st Floor front master bedroom width (5.17 m)'),
-  overloop1stDepth: m(2.27, 'verified_drawing', 'Verkooptekening VK-06 & User specification: 1st Floor Overloop & Kast depth is 227 cm (2.27 m)'),
+  overloop1stDepth: m(2.27, 'verified_drawing', 'VK-06 and VK-24: landing at the 12 cm stair wall. B33 closet depth is 2.32 m.'),
   overloop1stWidth: m(3.60, 'verified_drawing', 'Verkooptekening VK-06 & User specification: 1st Floor Overloop width is 360 cm (3.60 m; 360 + 7 + 150 = 517 cm)'),
   walkInClosetWidth: m(1.50, 'verified_drawing', 'Verkooptekening VK-06 & HomeByMe 1st Floor Kast width (1.50 m)'),
   walkInClosetDepth: m(2.32, 'verified_drawing', 'Optietekening VK-24 & Tekening 55.2 (Optie B33): Inloopkast depth is 232 cm (227 cm + 5 cm wall thickness step; 344 + 7 + 232 + 7 + 376 = 966 cm)'),
@@ -116,13 +120,13 @@ export const HOUSE_DIMENSIONS = {
 
   // 5. Vertical Heights (Y) — 260 cm Level Ceiling Height per User Specification
   groundFloorCeilingHeight: m(2.60, 'user_supplied', 'User specification: Level ceiling height is 260 cm (2.60 m)'),
-  floorSlabThickness: cm(25, 'verified_drawing', 'Verkooptekening VK-06 Doorsnede AA structural floor slab + screed (25 cm)'),
+  floorSlabThickness: cm(25, 'assumed', 'Model allowance for structure and screed. VK-06 section AA gives no written thickness.'),
   firstFloorElevation: m(2.85, 'calculated', 'Ground ceiling 2.60 m + 0.25 m slab = +2.85 m'),
   firstFloorCeilingHeight: m(2.60, 'user_supplied', 'User specification: Level ceiling height is 260 cm (2.60 m)'),
   secondFloorElevation: m(5.70, 'calculated', '1st floor +2.85 m + 2.60 m ceiling + 0.25 m slab = +5.70 m'),
   bergingRoofHeight: m(2.85, 'calculated', 'Berging & Extension flat roof flush with 1st floor slab (+2.85 m)'),
-  eavesGutterHeight: m(6.13, 'verified_drawing', 'Verkooptekening VK-06 Doorsnede AA eaves height (+6.13 m above peil)'),
-  roofRidgeHeight: m(10.90, 'verified_drawing', 'Verkooptekening VK-06 Doorsnede AA ridge height (+10.90 m above peil; 5.20 m above Zolder)'),
+  eavesGutterHeight: m(6.13, 'assumed', 'Estimated from VK-06 section AA, no written elevation'),
+  roofRidgeHeight: m(10.90, 'assumed', 'Estimated from VK-06 section AA, no written elevation'),
   zolderKneeWallHeight: m(1.50, 'verified_drawing', 'Verkooptekening VK-06 & 55.3 explicit line H = 1.500 mm + vloer'),
   zolderMidSlopeHeight: m(2.60, 'verified_drawing', 'Verkooptekening VK-06 & 55.3 explicit line H = 2.600 mm + vloer'),
 
@@ -134,13 +138,13 @@ export const HOUSE_DIMENSIONS = {
   plotRightBoundaryLength: m(25.63, 'calculated', 'Exact chain: 5.00 m (front garden) + 12.86 m (extended house) + 7.77 m (back garden) = 25.63 m'),
   beechHedgeHeight: m(1.50, 'user_supplied', 'Garden layout.png "Beech hedge · 1.5 m"'),
   sideAccessPathWidth: cm(96, 'user_supplied', 'Garden layout.png "Access around berging" & Garden gate width'),
-  surroundingContextMargin: m(1.85, 'assumed', 'Project requirement: 1–2 m surrounding environment margin on all sides with soft fade'),
+  surroundingContextMargin: m(4.18, 'user_supplied', 'Diorama margin beyond plot and neighbour, independent of property dimensions'),
   neighbourFrontStepBack: cm(22, 'verified_drawing', 'Verkooptekening VK-06 bnr. 56 front/rear facade recession (3.44 m - 3.22 m = 22 cm)'),
   neighbourRearExtensionDepth: m(3.60, 'user_supplied', 'Bnr. 56: optie B11b, achtergevel begane grond 3,60 m naar achter'),
 } as const;
 
 const neighbourWallThickness = HOUSE_DIMENSIONS.exteriorWallThickness.metres;
-const neighbourBaseRearZ = -10.24;
+const neighbourBaseRearZ = -HOUSE_DIMENSIONS.upperFloorExteriorLength.metres + HOUSE_DIMENSIONS.neighbourFrontStepBack.metres;
 const neighbourExtendedRearZ = neighbourBaseRearZ - HOUSE_DIMENSIONS.neighbourRearExtensionDepth.metres;
 const neighbourMaxX = 5.87 + HOUSE_DIMENSIONS.mainInteriorWidth.metres + neighbourWallThickness;
 
@@ -218,10 +222,9 @@ export interface RoomFloorSpec {
   /** Optional exact 2D footprint polygon [[x, z], ...] in metres for seamless non-rectangular rooms */
   polygon?: Array<[number, number]>;
   elevationY: number;
-  thickness: number;
   topMaterial: MaterialId;
-  edgeMaterial: MaterialId;
   isNeighbour?: boolean;
+  /** Model footprint including built-ins, excluding stair openings. */
   areaSqm: number;
   dimensionsLabel: string;
   provenance: ProvenanceType;
@@ -252,7 +255,6 @@ export function getHouseWalls(): WallSpec[] {
   const Y1 = HOUSE_DIMENSIONS.firstFloorElevation.metres;      // 2.85 m
   const H1 = HOUSE_DIMENSIONS.firstFloorCeilingHeight.metres;  // 2.60 m
   const Y2 = HOUSE_DIMENSIONS.secondFloorElevation.metres;     // 5.70 m
-  const H_GABLE = HOUSE_DIMENSIONS.roofRidgeHeight.metres - Y2; // 5.20 m
 
   const nb = NEIGHBOUR_CONTEXT;
   const nbFrontCenterZ = nb.frontZ - neighbourWallThickness / 2;
@@ -463,7 +465,7 @@ export function getHouseWalls(): WallSpec[] {
     },
     {
       id: 'gf_int_kitchen_nis_top',
-      label: 'Keukennis Koof Boven Kastenwand (240 × 60.4 × 35.6 cm)',
+      label: 'Keukennis Koof Boven Kastenwand (240.8 × 60.4 × 35.6 cm)',
       floor: 'ground',
       start: [0.501, -7.742],
       end: [2.909, -7.742],
@@ -677,7 +679,7 @@ export function getHouseWalls(): WallSpec[] {
     //   0.00..-0.40   : Front exterior wall (40 cm)
     //  -0.40..-3.84   : Slaapkamer voorzijde (344 cm)
     //  -3.84..-3.96   : Trapwand (12 cm)
-    //  -3.96..-6.23   : Overloop & Kast (227 cm)
+    //  -3.96..-6.23   : Overloop at stairs (227 cm), Kast starts at -3.91 (232 cm)
     //  -6.23..-6.30   : Tussenwand Overloop / Badkamer & Kantoor (7 cm)
     //  -6.30..-10.06  : Badkamer & Kantoor (376 cm) -> 344 + 12 + 227 + 7 + 376 = 966 cm!
     // -10.06..-10.46  : Rear exterior wall (40 cm)
@@ -864,7 +866,7 @@ export function getHouseWalls(): WallSpec[] {
         },
       ],
     },
-    // 5d. Wall separating Overloop + Kast (depth 227 cm) from Badkamer + Kantoor (depth 376 cm) = 7 cm thick!
+    // 5d. Wall separating Overloop + Kast (depth 227–232 cm) from Badkamer + Kantoor (depth 376 cm) = 7 cm thick!
     {
       id: 'ff_int_rear_rooms_front',
       label: 'Wand Overloop / Badkamer & Kantoor (5.17 m — 7 cm dik)',
@@ -1222,7 +1224,7 @@ export function getHouseWalls(): WallSpec[] {
           prefabId: 'door_inner_standard_b77b',
           heightOverride: 2.20, // Retain the separately reviewed attic opening.
           label: 'Deur Overloop naar Zolder B77b (98 × 220 cm — 3.5 cm kozijn / 10.0 cm dagmaat van achterwand)',
-          offsetAlongWall: 1.850, // Center Z = -5.710 m; outer frame Z = [-6.200, -5.220] (3.5 cm from inner rear wall -6.235 m, 6.0 cm clear past stairwell exit -5.160 m; exact VK-06 10.0 cm clear doorway offset!)
+          offsetAlongWall: 1.850, // Center Z = -5.710 m; outer frame Z = [-6.200, -5.220] (3.5 cm from inner rear wall -6.235 m, 6.0 cm clear past stairwell exit -5.160 m; modelled 10.0 cm clear doorway offset)
           hingeSide: 'end', // VK-06 & 55.3: hinged on rear/north jamb, swinging (+z) into Zolder
           swingSide: '+z',
         },
@@ -1437,13 +1439,27 @@ function getNeighbourSideWalls(H0: number, H1: number, Y1: number, Y2: number): 
   }));
 }
 
+// Use the rendered footprint for labels, including the step at the stair wall.
+type FloorFootprint = Omit<RoomFloorSpec, 'areaSqm'>;
+
+function floorArea(room: FloorFootprint): number {
+  const [x0, z0, x1, z1] = room.bounds;
+  const points = room.polygon;
+  if (!points) return (x1 - x0) * (z1 - z0);
+  const twiceArea = points.reduce((sum, [x, z], i) => {
+    const [nextX, nextZ] = points[(i + 1) % points.length];
+    return sum + x * nextZ - z * nextX;
+  }, 0);
+  return Math.abs(twiceArea) / 2;
+}
+
 export function getRoomFloors(): RoomFloorSpec[] {
   const Y1 = HOUSE_DIMENSIONS.firstFloorElevation.metres;  // 2.85 m
   const Y2 = HOUSE_DIMENSIONS.secondFloorElevation.metres; // 5.70 m
   const nb = NEIGHBOUR_CONTEXT;
   const neighbourFrontInnerZ = nb.frontZ - neighbourWallThickness;
   const neighbourRearInnerZ = nb.baseRearZ + neighbourWallThickness;
-  const neutralSlabs: RoomFloorSpec[] = ([
+  const neutralSlabs: FloorFootprint[] = ([
     ['first', Y1], ['second', Y2],
   ] as const).map(([floor, elevationY]) => ({
     id: `room_nb_${floor}`,
@@ -1451,17 +1467,14 @@ export function getRoomFloors(): RoomFloorSpec[] {
     floor,
     bounds: [nb.minX, neighbourRearInnerZ, nb.maxX - neighbourWallThickness, neighbourFrontInnerZ],
     elevationY,
-    thickness: 0.25,
     topMaterial: 'neighbour_wall_grey',
-    edgeMaterial: 'neighbour_wall_grey',
     isNeighbour: true,
-    areaSqm: HOUSE_DIMENSIONS.mainInteriorWidth.metres * (neighbourFrontInnerZ - neighbourRearInnerZ),
     dimensionsLabel: 'Neutrale vloerplaat',
     provenance: 'assumed',
     source: 'Verkooptekening VK-06. Vloerplaat zonder binnenindeling voor de maquette.',
   }));
 
-  return [
+  const rooms: FloorFootprint[] = [
     ...neutralSlabs,
     {
       id: 'room_nb_gf',
@@ -1470,12 +1483,8 @@ export function getRoomFloors(): RoomFloorSpec[] {
       bounds: [NEIGHBOUR_CONTEXT.minX, NEIGHBOUR_CONTEXT.extendedRearInnerZ,
         NEIGHBOUR_CONTEXT.maxX - neighbourWallThickness, NEIGHBOUR_CONTEXT.frontZ - neighbourWallThickness],
       elevationY: 0.00,
-      thickness: 0.25,
       topMaterial: 'neighbour_wall_grey',
-      edgeMaterial: 'neighbour_wall_grey',
       isNeighbour: true,
-      areaSqm: HOUSE_DIMENSIONS.mainInteriorWidth.metres *
-        (NEIGHBOUR_CONTEXT.frontZ - neighbourWallThickness - NEIGHBOUR_CONTEXT.extendedRearInnerZ),
       dimensionsLabel: 'Begane grond met uitbouw',
       provenance: 'assumed',
       source: 'Neutrale vloer voor de maquette van bnr. 56, inclusief B11b',
@@ -1493,10 +1502,7 @@ export function getRoomFloors(): RoomFloorSpec[] {
       floor: 'ground',
       bounds: [0.40, -3.84, 5.57, -0.40],
       elevationY: 0.00,
-      thickness: 0.25,
       topMaterial: 'floor_ground_tile',
-      edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((5.17 * 3.44).toFixed(2)),
       dimensionsLabel: '5.17 × 3.44 m',
       provenance: 'verified_drawing',
       source: 'Verkooptekening VK-06 & HomeByMe Ground Floor (150×75 cm keramische vloertegels)',
@@ -1507,10 +1513,7 @@ export function getRoomFloors(): RoomFloorSpec[] {
       floor: 'ground',
       bounds: [3.01, -7.44, 5.57, -3.84],
       elevationY: 0.00,
-      thickness: 0.25,
       topMaterial: 'floor_ground_tile',
-      edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((2.56 * 3.60).toFixed(2)),
       dimensionsLabel: '2.56 × 3.60 m',
       provenance: 'verified_drawing',
       source: 'Verkooptekening VK-06 (254 + 7 + 256 = 517 cm; depth 360 cm; 150×75 cm vloertegels)',
@@ -1521,10 +1524,7 @@ export function getRoomFloors(): RoomFloorSpec[] {
       floor: 'ground',
       bounds: [0.40, -12.46, 5.57, -7.44],
       elevationY: 0.00,
-      thickness: 0.25,
       topMaterial: 'floor_ground_tile',
-      edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((5.17 * 5.02).toFixed(2)),
       dimensionsLabel: '5.17 × 5.02 m (totale diepte 12.06 m)',
       provenance: 'verified_drawing',
       source: 'VK-06 (2.62 m keuken) + Tekening 55.1 (2.40 m B11a) = 5.02 m (150×75 cm vloertegels)',
@@ -1535,10 +1535,7 @@ export function getRoomFloors(): RoomFloorSpec[] {
       floor: 'ground',
       bounds: [0.40, -6.38, 2.94, -3.96],
       elevationY: 0.00,
-      thickness: 0.25,
       topMaterial: 'floor_ground_tile',
-      edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((2.54 * 2.42).toFixed(2)),
       dimensionsLabel: '2.54 × 2.42 m',
       provenance: 'verified_drawing',
       source: 'Verkooptekening VK-06 (2.54 m breed × 2.42 m diep; 150×75 cm vloertegels)',
@@ -1549,10 +1546,7 @@ export function getRoomFloors(): RoomFloorSpec[] {
       floor: 'ground',
       bounds: [0.40, -7.37, 1.37, -6.38],
       elevationY: 0.00,
-      thickness: 0.25,
       topMaterial: 'floor_ground_tile',
-      edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((0.97 * 0.99).toFixed(2)),
       dimensionsLabel: '0.97 × 0.99 m',
       provenance: 'calculated',
       source: 'Derived from 254 cm Hal - 150 cm Toilet - 7 cm wall = 97 cm (150×75 cm vloertegels)',
@@ -1563,10 +1557,7 @@ export function getRoomFloors(): RoomFloorSpec[] {
       floor: 'ground',
       bounds: [1.44, -7.37, 2.94, -6.45],
       elevationY: 0.00,
-      thickness: 0.25,
       topMaterial: 'floor_bathroom_tile',
-      edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((1.50 * 0.92).toFixed(2)),
       dimensionsLabel: '1.50 × 0.92 m',
       provenance: 'verified_drawing',
       source: 'Verkooptekening VK-06 & Technische omschrijving §16.1 (30×30 cm Terra Maestricht Mat Lichtbeige, recht geplaatst, grijs gevoegd)',
@@ -1587,10 +1578,7 @@ export function getRoomFloors(): RoomFloorSpec[] {
         [-3.19, -13.64],
       ],
       elevationY: 0.00,
-      thickness: 0.25,
       topMaterial: 'floor_berging_coating',
-      edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((3.19 * 5.99 + 0.25 * 0.78).toFixed(2)),
       dimensionsLabel: '3.19–3.44 × 5.99 m (buiten maximaal 3.60 × 6.27 m)',
       provenance: 'verified_drawing',
       source: 'Verkooptekening VK-06 & Technische omschrijving §12 (cementgebonden afwerkvloer) + simpele 2K epoxy vloercoating (RAL 7042 Verkeersgrijs A)',
@@ -1605,10 +1593,7 @@ export function getRoomFloors(): RoomFloorSpec[] {
       floor: 'first',
       bounds: [0.40, -3.84, 5.57, -0.40],
       elevationY: Y1,
-      thickness: 0.25,
       topMaterial: 'floor_upper_oak',
-      edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((5.17 * 3.44).toFixed(2)),
       dimensionsLabel: '5.17 × 3.44 m',
       provenance: 'verified_drawing',
       source: 'Verkooptekening VK-06 & HomeByMe 1st Floor (Click PVC lichtbruin eiken 1220×180 mm)',
@@ -1618,11 +1603,13 @@ export function getRoomFloors(): RoomFloorSpec[] {
       label: 'Overloop (1e Verdieping)',
       floor: 'first',
       bounds: [0.40, -6.23, 4.00, -3.91],
+      polygon: [
+        [0.40, -6.23], [4.00, -6.23], [4.00, -3.91], [3.005, -3.91],
+        [3.005, -3.96], [2.94, -3.96], [2.94, -5.22], [2.09, -5.22],
+        [2.09, -4.81], [0.40, -4.81],
+      ],
       elevationY: Y1,
-      thickness: 0.25,
       topMaterial: 'floor_upper_oak',
-      edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((3.60 * 2.27 + 0.995 * 0.05).toFixed(2)),
       dimensionsLabel: '3.60 × 2.27–2.32 m',
       provenance: 'verified_drawing',
       source: 'Verkooptekening VK-06 & Optietekening VK-24 (227 cm bij trap, 232 cm in gang naast trap; Click PVC lichtbruin eiken 1220×180 mm)',
@@ -1633,10 +1620,7 @@ export function getRoomFloors(): RoomFloorSpec[] {
       floor: 'first',
       bounds: [4.07, -6.23, 5.57, -3.91],
       elevationY: Y1,
-      thickness: 0.25,
       topMaterial: 'floor_upper_oak',
-      edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((1.50 * 2.32).toFixed(2)),
       dimensionsLabel: '1.50 × 2.32 m',
       provenance: 'verified_drawing',
       source: 'Optietekening VK-24 & Tekening 55.2 (150 × 232 cm; Click PVC lichtbruin eiken 1220×180 mm)',
@@ -1647,10 +1631,7 @@ export function getRoomFloors(): RoomFloorSpec[] {
       floor: 'first',
       bounds: [0.40, -10.06, 2.41, -6.30],
       elevationY: Y1,
-      thickness: 0.25,
       topMaterial: 'floor_bathroom_tile',
-      edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((2.01 * 3.76).toFixed(2)),
       dimensionsLabel: '2.01 × 3.76 m',
       provenance: 'verified_drawing',
       source: 'Verkooptekening VK-06, Tekening 55.2 (T11b Terra Maestricht 300×300 Mat Lichtbeige) & Technische omschrijving §16.1',
@@ -1661,10 +1642,7 @@ export function getRoomFloors(): RoomFloorSpec[] {
       floor: 'first',
       bounds: [2.48, -10.06, 5.57, -6.30],
       elevationY: Y1,
-      thickness: 0.25,
       topMaterial: 'floor_upper_oak',
-      edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((3.09 * 3.76).toFixed(2)),
       dimensionsLabel: '3.09 × 3.76 m',
       provenance: 'verified_drawing',
       source: 'Verkooptekening VK-06 & User specification (309 × 376 cm; Click PVC lichtbruin eiken 1220×180 mm)',
@@ -1695,11 +1673,8 @@ export function getRoomFloors(): RoomFloorSpec[] {
         [0.802, -3.86],
       ],
       elevationY: Y2,
-      thickness: 0.25,
       topMaterial: 'floor_upper_oak',
-      edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((4.733 * 9.66 - 2 * 0.755 * 1.54 - 2.263 * 2.50).toFixed(2)),
-      dimensionsLabel: '4.733 × 9.66 m (tussen knieschotten & overloop)',
+      dimensionsLabel: '4.768 × 9.66 m (vloercontour met uitsparingen)',
       provenance: 'verified_drawing',
       source: 'Verkooptekening VK-06 Zolder (Click PVC lichtbruin eiken 1220×180 mm)',
     },
@@ -1707,13 +1682,14 @@ export function getRoomFloors(): RoomFloorSpec[] {
       id: 'room_sf_overloop',
       label: 'Overloop (2e Verdieping — 12.5 cm wanden)',
       floor: 'second',
-      bounds: [0.802, -6.235, 2.94, -3.985],
+      bounds: [0.802, -6.235, 2.94, -4.81],
+      polygon: [
+        [0.802, -6.235], [2.94, -6.235], [2.94, -5.16],
+        [2.09, -5.16], [2.09, -4.81], [0.802, -4.81],
+      ],
       elevationY: Y2,
-      thickness: 0.25,
       topMaterial: 'floor_upper_oak',
-      edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((2.103 * 2.25).toFixed(2)),
-      dimensionsLabel: '2.103 × 2.25 m (trapgat 2.54 m)',
+      dimensionsLabel: '2.138 × 1.425 m (vloercontour met uitsparing trap)',
       provenance: 'verified_drawing',
       source: 'Verkooptekening VK-06 & HomeByMe Zolder (Click PVC lichtbruin eiken 1220×180 mm)',
     },
@@ -1723,11 +1699,8 @@ export function getRoomFloors(): RoomFloorSpec[] {
       floor: 'second',
       bounds: [0.40, -3.86, 0.802, -0.40],
       elevationY: Y2,
-      thickness: 0.25,
       topMaterial: 'slab_structural_edge',
-      edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((0.437 * 3.46).toFixed(2)),
-      dimensionsLabel: '0.437 × 3.46 m',
+      dimensionsLabel: '0.402 × 3.46 m',
       provenance: 'calculated',
       source: 'Ruimte achter 1.00 m knieschot voorzijde (Technische Omschrijving §15.1)',
     },
@@ -1737,11 +1710,8 @@ export function getRoomFloors(): RoomFloorSpec[] {
       floor: 'second',
       bounds: [0.40, -10.06, 0.802, -4.81],
       elevationY: Y2,
-      thickness: 0.25,
       topMaterial: 'slab_structural_edge',
-      edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((0.437 * 5.25).toFixed(2)),
-      dimensionsLabel: '0.437 × 5.25 m',
+      dimensionsLabel: '0.402 × 5.25 m',
       provenance: 'calculated',
       source: 'Ruimte achter 1.00 m knieschot achter trapgat (Technische Omschrijving §15.1)',
     },
@@ -1751,10 +1721,7 @@ export function getRoomFloors(): RoomFloorSpec[] {
       floor: 'second',
       bounds: [4.815, -1.940, 5.57, -0.40],
       elevationY: Y2,
-      thickness: 0.25,
       topMaterial: 'slab_structural_edge',
-      edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((0.755 * 1.540).toFixed(2)),
       dimensionsLabel: '0.755 × 1.54 m',
       provenance: 'calculated',
       source: 'Aligned to exact 1.50 m roof/gable intersection (Technische Omschrijving §15.1)',
@@ -1765,13 +1732,11 @@ export function getRoomFloors(): RoomFloorSpec[] {
       floor: 'second',
       bounds: [4.815, -10.06, 5.57, -8.520],
       elevationY: Y2,
-      thickness: 0.25,
       topMaterial: 'slab_structural_edge',
-      edgeMaterial: 'slab_structural_edge',
-      areaSqm: Number((0.755 * 1.540).toFixed(2)),
       dimensionsLabel: '0.755 × 1.54 m',
       provenance: 'calculated',
       source: 'Aligned to exact 1.50 m roof/gable intersection (Technische Omschrijving §15.1)',
     },
   ];
+  return rooms.map(room => ({ ...room, areaSqm: Number(floorArea(room).toFixed(2)) }));
 }

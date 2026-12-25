@@ -6,40 +6,6 @@ export type SeasonWeights = Record<SeasonId, number>;
 
 export const SEASON_ORDER: SeasonId[] = ['spring', 'summer', 'autumn', 'winter'];
 
-export interface SeasonMeta {
-  id: SeasonId;
-  label: string;
-  icon: string;
-  subtitle: string;
-}
-
-export const SEASON_META: Record<SeasonId, SeasonMeta> = {
-  spring: {
-    id: 'spring',
-    label: 'Lente',
-    icon: '🌸',
-    subtitle: 'Fris groen & zachte bloesem',
-  },
-  summer: {
-    id: 'summer',
-    label: 'Zomer',
-    icon: '🌿',
-    subtitle: 'Heldere zon & zwoele avond',
-  },
-  autumn: {
-    id: 'autumn',
-    label: 'Herfst',
-    icon: '🍂',
-    subtitle: 'Zachte regen & koele rust',
-  },
-  winter: {
-    id: 'winter',
-    label: 'Winter',
-    icon: '❄️',
-    subtitle: 'Stille sneeuw & winterlicht',
-  },
-};
-
 export function createSeasonWeights(active: SeasonId): SeasonWeights {
   return {
     spring: active === 'spring' ? 1 : 0,

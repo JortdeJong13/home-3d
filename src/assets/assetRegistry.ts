@@ -7,7 +7,8 @@ import { roundCoffeeTable } from './items/roundCoffeeTable';
 import { avaSofa } from './items/avaSofa';
 import { lgOled55G5 } from './items/lgOled55G5';
 import { AssetPrefabDefinition, PlacedAssetSpec } from './assetTypes';
-import { m } from '../model/units';
+import { FLOOR_FINISH_TOP } from '../model/houseData';
+import { m, cm } from '../model/units';
 import { frontDoorArchPrefab } from './items/frontDoorArch';
 import { standardInteriorDoorPrefab } from './items/standardInteriorDoor';
 import { heatPumpOutdoorPrefab } from './items/heatPumpOutdoor';
@@ -85,7 +86,6 @@ import {
   wallSwitchDoublePrefab,
   wallSwitchIndicatorPrefab,
 } from './items/wallOutlets';
-import { cm } from '../model/units';
 
 /**
  * CENTRAL ASSET PREFAB CATALOG
@@ -228,7 +228,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_rug_woonkamer',
     prefabId: livingRoomRug.prefabId,
     floor: 'ground',
-    elevationOffsetY: 0.005, // Top of the finished tile.
+    elevationOffsetY: FLOOR_FINISH_TOP, // Top of the finished tile.
     positionXZ: [
       sofaLeftX + rugInset + livingRoomRug.defaultDimensions.depth.metres / 2,
       sofaBackZ - rugInset - livingRoomRug.defaultDimensions.width.metres / 2,
@@ -239,6 +239,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_ava_woonkamer',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: avaSofa.prefabId,
     floor: 'ground',
     positionXZ: [
@@ -254,12 +255,13 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: roundCoffeeTable.prefabId,
     floor: 'ground',
     positionXZ: [2.85, -2.78],
-    elevationOffsetY: 0.005 + livingRoomRug.defaultDimensions.height.metres,
+    elevationOffsetY: FLOOR_FINISH_TOP + livingRoomRug.defaultDimensions.height.metres,
     provenance: 'assumed',
     source: 'Op het vloerkleed voor de korte zitplaatsen van de Ava, naast de chaise longue.',
   },
   {
     id: 'gf_vloerlamp_woonkamer',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: amberFloorLamp.prefabId,
     floor: 'ground',
     positionXZ: [sofaLeftX - 0.30, sofaBackZ + 0.30],
@@ -269,6 +271,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_ficus_woonkamer',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: fiddleLeafFig.prefabId,
     floor: 'ground',
     positionXZ: [5.06, -0.89],
@@ -277,6 +280,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_blanket_basket',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: blanketBasket.prefabId,
     floor: 'ground',
     positionXZ: [0.76, -3.55],
@@ -286,6 +290,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_dressoir_woonkamer',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: oakSideboard.prefabId,
     floor: 'ground',
     positionXZ: [sideboardX, sideboardZ],
@@ -299,7 +304,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     floor: 'ground',
     positionXZ: [sideboardX, sideboardZ + 0.08],
     rotationDeg: 270,
-    elevationOffsetY: oakSideboard.defaultDimensions.height.metres,
+    elevationOffsetY: FLOOR_FINISH_TOP + oakSideboard.defaultDimensions.height.metres,
     staggerWith: 'gf_dressoir_woonkamer',
   },
   {
@@ -547,6 +552,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_eetkamer_eettafel',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: 'dining_table_oak',
     label: 'Eiken Eettafel (220 × 105 cm)',
     floor: 'ground',
@@ -558,6 +564,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   // Six Xenos Eetkamerstoel Niki (wit · 55 × 54 × 78 cm) chairs arranged naturally around the oak dining table
   {
     id: 'gf_eetkamer_stoel_links_voor',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: 'dining_chair_niki',
     label: 'Eetkamerstoel Niki (Wit · Links Voor)',
     floor: 'ground',
@@ -569,17 +576,19 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_eetkamer_stoel_links_midden',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: 'dining_chair_niki',
     label: 'Eetkamerstoel Niki (Wit · Links Midden)',
     floor: 'ground',
-    positionXZ: [3.68, -10.22],
+    positionXZ: [3.635, -10.22],
     rotationDeg: 84,
     hoverTurnDeg: -15,
-    provenance: 'user_supplied',
-    source: 'Xenos Eetkamerstoel Niki wit (art. 623478, 55 × 54 × 78 cm), tucked comfortably on kitchen-side middle',
+    provenance: 'assumed',
+    source: 'Xenos Niki 55 × 54 × 78 cm. Seat moved 45 mm towards the island to clear the table leg.',
   },
   {
     id: 'gf_eetkamer_stoel_links_achter',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: 'dining_chair_niki',
     label: 'Eetkamerstoel Niki (Wit · Links Achter)',
     floor: 'ground',
@@ -591,6 +600,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_eetkamer_stoel_rechts_voor',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: 'dining_chair_niki',
     label: 'Eetkamerstoel Niki (Wit · Rechts Voor)',
     floor: 'ground',
@@ -602,6 +612,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_eetkamer_stoel_rechts_midden',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: 'dining_chair_niki',
     label: 'Eetkamerstoel Niki (Wit · Rechts Midden)',
     floor: 'ground',
@@ -613,6 +624,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_eetkamer_stoel_rechts_achter',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: 'dining_chair_niki',
     label: 'Eetkamerstoel Niki (Wit · Rechts Achter)',
     floor: 'ground',
@@ -750,6 +762,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'ff_badkamer_douchewand_saqu_modulo',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: 'saqu_modulo_shower_glass',
     label: 'Saqu Modulo Inloopdouche Glaswand 120 × 210 cm (Geborsteld Koper)',
     floor: 'first',
@@ -768,6 +781,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'ff_badkamer_hoekrek',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: 'bathroom_corner_shelf',
     label: 'Houten Hoekrek Badkamer met Handdoeken (26 × 26 × 110 cm)',
     floor: 'first',
@@ -817,7 +831,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: bedroomRug.prefabId,
     label: bedroomRug.defaultLabel,
     floor: 'first',
-    elevationOffsetY: 0.005, // Top of the oak finish.
+    elevationOffsetY: FLOOR_FINISH_TOP, // Top of the oak finish.
     positionXZ: [2.80, -2.29],
     rotationDeg: 0,
     provenance: 'assumed',
@@ -825,6 +839,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'ff_slaapkamer_bed_livson_no6',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: 'bed_livson_no6_160x220',
     label: 'Boxspring Swiss Sense LIVSON No. 6 (160 × 220 cm · Totaal 178.5 × 230.5 × 100 cm)',
     floor: 'first',
@@ -836,6 +851,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'ff_slaapkamer_nachtkast_voor',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: 'round_nightstand',
     label: 'Rond nachtkastje (Voorzijde · Ø 45 × 55 cm)',
     floor: 'first',
@@ -847,6 +863,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'ff_slaapkamer_nachtkast_achter',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: 'round_nightstand',
     label: 'Rond nachtkastje (Kastzijde · Ø 45 × 55 cm)',
     floor: 'first',
@@ -858,6 +875,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'ff_slaapkamer_draaifauteuil',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: 'swivel_chair_brown',
     floor: 'first',
     positionXZ: [1.19, -1.04],
@@ -890,6 +908,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'ff_slaapkamer_kledingkast_pax_hasvik',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: 'wardrobe_pax_hasvik_200',
     label: 'IKEA PAX / HASVIK Ondiepe Kledingkast Schuifdeuren (200 × 44 × 201 cm · Grijsbeige)',
     floor: 'first',
@@ -901,6 +920,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'ff_slaapkamer_dressoir_malaga',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: 'dresser_malaga_oak',
     label: 'Dressoir Calicosy MALAGA Licht Hout (120 × 40 × 72 cm)',
     floor: 'first',
@@ -912,6 +932,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'ff_slaapkamer_vloerlamp_allan',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: 'floor_lamp_allan_grey',
     label: 'Vloerlamp Allan Grijs Stof met Schakelaar (Lampgigant Q51932 · 30 × 50.5 × 170 cm)',
     floor: 'first',
@@ -938,11 +959,11 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     label: 'Verzonken Schoonloopmat met Stalen Matrand (Kruipluik Hal · 80 × 60 cm)',
     floor: 'ground',
     positionXZ: [0.858, -5.880],
-    elevationOffsetY: 0.005,
+    elevationOffsetY: FLOOR_FINISH_TOP,
     rotationDeg: 90,
     partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06, Tekening 55.1 (1:50), Ooms HomeDNA-foto & §15.1: verzonken verzinkte stalen matrand + geribbelde schoonloopmat (80 × 60 cm) over het kruipluik, 15 cm vanaf de binnenzijde van de linkerzijgevel/voordeur',
+    provenance: 'assumed',
+    source: 'Verkooptekening VK-06 (schaalmeting), Ooms HomeDNA-foto & §15.1: verzonken verzinkte stalen matrand + geribbelde schoonloopmat (80 × 60 cm) over het kruipluik, 15 cm vanaf de binnenzijde van de linkerzijgevel/voordeur',
   },
   {
     id: 'sf_zolder_warmtepomp_boiler',
@@ -956,6 +977,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'sf_overloop_ficus_plant',
+    elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: 'indoor_plant_ficus_elastica',
     label: 'Kamerplant Ficus Elastica (Overloop Zolder · 104 × 95 × 134 cm)',
     floor: 'second',
@@ -1333,8 +1355,8 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
       depth: cm(4.2, 'verified_drawing', 'Opbouw dubbele WCD technische ruimte zolder (Technische omschrijving §22.1)'),
     },
     partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06 & 55.3: opbouw dubbele WCD t.b.v. warmtepomp (wp) onder hydrobox op achterwand overloop',
+    provenance: 'assumed',
+    source: 'VK-06 & 55.3 geven de zone aan. Positie geschat voor opbouw dubbele WCD t.b.v. warmtepomp (wp) onder hydrobox op achterwand overloop',
   },
   {
     id: 'sf_wcd_zolder_wtw',
@@ -1845,12 +1867,12 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     elevationOffsetY: 0.250,
     rotationDeg: 270,
     dimensionsOverride: {
-      width: cm(15, 'verified_drawing', 'Gevelventilatierooster berging 15 × 10 cm (§12)'),
-      height: cm(10, 'verified_drawing', 'Gevelventilatierooster berging 15 × 10 cm (§12)'),
+      width: cm(15, 'assumed', 'Gevelventilatierooster berging 15 × 10 cm (§12)'),
+      height: cm(10, 'assumed', 'Gevelventilatierooster berging 15 × 10 cm (§12)'),
     },
     partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Technische omschrijving §12: natuurlijke gevelventilatie-opening in halfsteens zijmuur berging',
+    provenance: 'assumed',
+    source: 'Positie geschat. Technische omschrijving §12: natuurlijke gevelventilatie-opening in halfsteens zijmuur berging',
   },
   {
     id: 'gf_berging_ventilatierooster_links_achter',
@@ -1861,12 +1883,12 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     elevationOffsetY: 2.150,
     rotationDeg: 270,
     dimensionsOverride: {
-      width: cm(15, 'verified_drawing', 'Gevelventilatierooster berging 15 × 10 cm (§12)'),
-      height: cm(10, 'verified_drawing', 'Gevelventilatierooster berging 15 × 10 cm (§12)'),
+      width: cm(15, 'assumed', 'Gevelventilatierooster berging 15 × 10 cm (§12)'),
+      height: cm(10, 'assumed', 'Gevelventilatierooster berging 15 × 10 cm (§12)'),
     },
     partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Technische omschrijving §12: natuurlijke gevelventilatie-opening in halfsteens zijmuur berging',
+    provenance: 'assumed',
+    source: 'Positie geschat. Technische omschrijving §12: natuurlijke gevelventilatie-opening in halfsteens zijmuur berging',
   },
   {
     id: 'gf_berging_ventilatierooster_achter',
@@ -1877,12 +1899,12 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     elevationOffsetY: 2.150,
     rotationDeg: 180,
     dimensionsOverride: {
-      width: cm(15, 'verified_drawing', 'Gevelventilatierooster berging 15 × 10 cm (§12)'),
-      height: cm(10, 'verified_drawing', 'Gevelventilatierooster berging 15 × 10 cm (§12)'),
+      width: cm(15, 'assumed', 'Gevelventilatierooster berging 15 × 10 cm (§12)'),
+      height: cm(10, 'assumed', 'Gevelventilatierooster berging 15 × 10 cm (§12)'),
     },
     partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Technische omschrijving §12: natuurlijke gevelventilatie-opening in halfsteens achtermuur berging',
+    provenance: 'assumed',
+    source: 'Positie geschat. Technische omschrijving §12: natuurlijke gevelventilatie-opening in halfsteens achtermuur berging',
   },
   {
     id: 'gf_achter_buitenvoeler',

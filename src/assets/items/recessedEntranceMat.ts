@@ -81,13 +81,13 @@ export const recessedEntranceMatPrefab: AssetPrefabDefinition = {
   defaultDimensions: {
     width: cm(
       80,
-      'verified_drawing',
-      'VK-06, 55.1 (1:50 nagemeten: 79.9 cm) & Ooms HomeDNA-foto: standaard Nederlands kruipluik / stalen matrand (80 cm breed)'
+      'assumed',
+      'VK-06 (schaalmeting) & Ooms HomeDNA-foto: standaard Nederlands kruipluik / stalen matrand (80 cm breed)'
     ),
     depth: cm(
       60,
-      'verified_drawing',
-      'VK-06, 55.1 (1:50 nagemeten: 60.2 cm) & Ooms HomeDNA-foto: standaard Nederlands kruipluik / stalen matrand (60 cm diep)'
+      'assumed',
+      'VK-06 (schaalmeting) & Ooms HomeDNA-foto: standaard Nederlands kruipluik / stalen matrand (60 cm diep)'
     ),
     height: cm(
       0.45,

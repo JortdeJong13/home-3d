@@ -18,8 +18,7 @@ export const loungeCoffeeTablePrefab: AssetPrefabDefinition = {
     const woodMat = getMat('plot_gate_timber');
     const frameMat = getMat('plot_fence_post');
 
-    const tableH = height - 0.12; // reserve top 12 cm for decorative bowl plant, wait: let's keep table top at height = 38 cm or 36 cm
-    const topY = 0.34;
+    const topY = height; // The plant sits above the specified tabletop height.
     const slatThick = 0.032;
     const legH = topY - slatThick;
 
@@ -58,6 +57,7 @@ export const loungeCoffeeTablePrefab: AssetPrefabDefinition = {
     for (let i = 0; i < numSlats; i++) {
       const slat = new THREE.Mesh(new THREE.BoxGeometry(width, slatThick, slatD), woodMat);
       const sz = -depth / 2 + (i + 0.5) * slatD + i * gap;
+      slat.name = 'tabletop_slat';
       slat.position.set(0, topY - slatThick / 2, sz);
       group.add(slat);
     }

@@ -403,7 +403,10 @@ export const interiorWallLampPrefab: AssetPrefabDefinition = {
 
     // Short horizontal arm connecting canopy to vertical cylindrical shade
     const shadeR = width / 2;
-    const shadeZ = depth / 2 - shadeR;
+    // A circular 100 mm shade would extend through the 95 mm mounting
+    // envelope. Leave space behind the diffuser for the canopy and arm.
+    const shadeDepth = depth - canopyD - 0.006;
+    const shadeZ = depth / 2 - shadeDepth / 2;
     const armLen = Math.max(0.01, shadeZ - (backZ + canopyD));
     const arm = new THREE.Mesh(
       new THREE.CylinderGeometry(0.009, 0.009, armLen + 0.02, 12),
@@ -418,6 +421,7 @@ export const interiorWallLampPrefab: AssetPrefabDefinition = {
       new THREE.CylinderGeometry(shadeR, shadeR, height - 0.008, 24),
       pal.ralWhite
     );
+    shadeBody.scale.z = shadeDepth / width;
     shadeBody.position.set(0, height / 2, shadeZ);
     group.add(shadeBody);
 
@@ -427,6 +431,7 @@ export const interiorWallLampPrefab: AssetPrefabDefinition = {
         new THREE.CylinderGeometry(shadeR - 0.006, shadeR - 0.006, 0.004, 20),
         glowMat
       );
+      cap.scale.z = shadeBody.scale.z;
       cap.position.set(0, ly, shadeZ);
       group.add(cap);
     }

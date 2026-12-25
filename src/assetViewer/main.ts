@@ -71,7 +71,7 @@ const human = new THREE.Group();
 scene.add(human);
 
 const state = {
-  id: '', wireframe: false, bbox: true, target: true, human: false, grid: true, shadows: true, explode: false,
+  id: '', wireframe: false, bbox: true, target: true, human: false, grid: true, shadows: true,
 };
 const params = new URLSearchParams(location.search);
 const ids = Object.keys(ASSET_PREFABS);
@@ -106,6 +106,7 @@ function load(id: string) {
     width: w,
     depth: dp,
     height: h,
+    hoverTurnDeg: placed?.hoverTurnDeg,
     getMat,
     registerInteractiveDoor: (reg) => {
       doorManager.register({
@@ -115,6 +116,8 @@ function load(id: string) {
         pivots: reg.pivots ?? [],
         slides: reg.slides,
         triggerMeshes: reg.triggerMeshes,
+        clickOnly: reg.clickOnly,
+        hoverOnly: reg.hoverOnly,
         isHovered: false,
         isPinned: false,
       });
@@ -122,7 +125,7 @@ function load(id: string) {
   });
   current.traverse((n) => {
     const m = n as THREE.Mesh;
-    if (m.isMesh && !m.userData.isInteractiveTrigger) {
+    if (m.isMesh && !m.userData.isInteractiveTrigger && !m.userData.isLightBeam) {
       m.castShadow = true;
       m.receiveShadow = true;
     }
@@ -133,8 +136,8 @@ function load(id: string) {
   current.updateMatrixWorld(true);
   current.traverse((n) => {
     const m = n as THREE.Mesh;
-    if (m.isMesh && !m.userData.isInteractiveTrigger) {
-      box.expandByObject(m);
+    if (m.isMesh && !m.userData.isInteractiveTrigger && !m.userData.isLightBeam) {
+      box.expandByObject(m, true);
     }
   });
   const size = box.getSize(new THREE.Vector3());
@@ -146,8 +149,8 @@ function load(id: string) {
   const arrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0.002, dp / 2 + 0.02), 0.3, 0x2563eb);
   helpers.push(targetHelper, actualHelper, arrow);
   helpers.forEach((x) => scene.add(x));
-  (targetHelper as any).userData.kind = 'target';
-  (actualHelper as any).userData.kind = 'bbox';
+  targetHelper.userData.kind = 'target';
+  actualHelper.userData.kind = 'bbox';
 
   const tol = 0.005;
   const rows = [
@@ -163,7 +166,7 @@ function load(id: string) {
   const mats = new Set<string>();
   current.traverse((n) => {
     const m = n as THREE.Mesh;
-    if (!m.isMesh || m.userData.isInteractiveTrigger) return;
+    if (!m.isMesh || m.userData.isInteractiveTrigger || m.userData.isLightBeam) return;
     meshes++;
     const idx = m.geometry.index;
     tris += (idx ? idx.count : m.geometry.attributes.position.count) / 3;
@@ -192,7 +195,7 @@ function frame(span: number, h: number) {
   sun.shadow.camera.updateProjectionMatrix();
 }
 
-function setView(v: string, w = 1, d = 1, h = 1) {
+function setView(v: string) {
   if (!current) return;
   const b = new THREE.Box3().setFromObject(current);
   const s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
@@ -215,7 +218,7 @@ function applyToggles() {
   floor.visible = state.shadows;
   current?.traverse((n) => {
     const m = n as THREE.Mesh;
-    if (!m.isMesh || m.userData.isInteractiveTrigger) return;
+    if (!m.isMesh || m.userData.isInteractiveTrigger || m.userData.isLightBeam) return;
     (Array.isArray(m.material) ? m.material : [m.material]).forEach((x: any) => { x.wireframe = state.wireframe; });
   });
 }

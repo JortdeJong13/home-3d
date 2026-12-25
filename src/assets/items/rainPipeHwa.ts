@@ -3,14 +3,15 @@ import { AssetBuilderContext, AssetPrefabDefinition } from '../assetTypes';
 import { cm } from '../../model/units';
 
 /**
- * Shared procedural builder for zinc rainwater downspouts (Regenpijp / HWA).
+ * Shared procedural builder for grey PVC rainwater downspouts (Regenpijp / HWA).
  * Local origin at bottom-center; -Z sits flush against the exterior wall face,
  * +Z faces outward.
  */
 function buildRainPipe3D(
-  { width, depth, height, getMat }: AssetBuilderContext,
+  ctx: AssetBuilderContext,
   includeHopper: boolean
 ): THREE.Group {
+  const { depth, height, getMat } = ctx;
   const group = new THREE.Group();
   const zincMat = getMat('roof_daktrim_zinc');
 
@@ -18,48 +19,17 @@ function buildRainPipe3D(
   const wallClearance = 0.02;
   const pipeZ = -depth / 2 + wallClearance + pipeRadius;
 
-  let pipeTopY = height;
-
+  const collectorHeight = includeHopper ? rainPipeHwaCollectorPrefab.defaultDimensions.height.metres : 0;
+  const pipeTopY = height - collectorHeight;
   if (includeHopper) {
-    // Top collector box (vergaderbak) tucked directly under the roof daktrim / eaves
-    const hopperH = Math.min(0.11, height * 0.2);
-    const hopperW = Math.min(width * 0.9, 0.135);
-    const hopperD = Math.min(depth * 0.9, 0.125);
-    const hopperY = height - hopperH / 2 - 0.015;
-    const hopperZ = -depth / 2 + hopperD / 2;
-
-    const hopperBody = new THREE.Mesh(
-      new THREE.BoxGeometry(hopperW, hopperH, hopperD),
-      zincMat
-    );
-    hopperBody.position.set(0, hopperY, hopperZ);
-    group.add(hopperBody);
-
-    // Top rim collar of the collector box
-    const rimH = 0.022;
-    const hopperRim = new THREE.Mesh(
-      new THREE.BoxGeometry(width, rimH, depth),
-      zincMat
-    );
-    hopperRim.position.set(0, height - rimH / 2, 0);
-    group.add(hopperRim);
-
-    // Tapered transition collar from collector box to round downspout
-    const funnelH = 0.045;
-    const funnel = new THREE.Mesh(
-      new THREE.CylinderGeometry(pipeRadius * 1.45, pipeRadius * 1.08, funnelH, 18),
-      zincMat
-    );
-    funnel.position.set(0, height - hopperH - funnelH / 2 - 0.01, pipeZ);
-    group.add(funnel);
-
-    pipeTopY = height - hopperH - funnelH - 0.01;
+    const collector = buildRainPipeCollector3D({ ...ctx, height: collectorHeight });
+    collector.position.y = pipeTopY;
+    group.add(collector);
   }
 
-  // Main vertical cylindrical downspout (pure zinc all the way to Y = 0)
   const pipeMesh = new THREE.Mesh(
     new THREE.CylinderGeometry(pipeRadius, pipeRadius, pipeTopY, 20),
-    zincMat
+    getMat('rain_pipe_pvc')
   );
   pipeMesh.position.set(0, pipeTopY / 2, pipeZ);
   group.add(pipeMesh);
@@ -123,15 +93,15 @@ function buildRainPipeCollector3D({ width, depth, height, getMat }: AssetBuilder
 }
 
 /**
- * Exterior Zinc Rainwater Downspout & Collector Hopper (Regenpijp / HWA met vergaderbak).
+ * Exterior PVC Rainwater Downspout & Collector Hopper (Regenpijp / HWA met vergaarbak).
  */
 export const rainPipeHwaPrefab: AssetPrefabDefinition = {
   prefabId: 'rain_pipe_hwa',
   defaultLabel: 'Regenpijp (HWA)',
   defaultDimensions: {
-    width: cm(15, 'user_supplied', 'HWA vergaderbak & regenpijp breedte (15 cm)'),
-    depth: cm(14, 'user_supplied', 'HWA vergaderbak & regenpijp diepte vanaf gevel (14 cm)'),
-    height: cm(280, 'verified_drawing', 'Hoogte tot onderkant daktrim berging (+2.80 m)'),
+    width: cm(15, 'user_supplied', 'HWA vergaarbak & regenpijp breedte (15 cm)'),
+    depth: cm(14, 'user_supplied', 'HWA vergaarbak & regenpijp diepte vanaf gevel (14 cm)'),
+    height: cm(280, 'assumed', 'Hoogte tot onderkant daktrim berging (+2.80 m)'),
   },
   build3D: (ctx) => buildRainPipe3D(ctx, true),
 };
@@ -149,15 +119,15 @@ export const rainPipeHwaCollectorPrefab: AssetPrefabDefinition = {
 };
 
 /**
- * Straight Zinc Rainwater Downspout Section (without top collector box) for multi-floor stacking.
+ * Straight PVC Rainwater Downspout Section (without top collector box) for multi-floor stacking.
  */
 export const rainPipeHwaSectionPrefab: AssetPrefabDefinition = {
   prefabId: 'rain_pipe_hwa_section',
   defaultLabel: 'Regenpijp (HWA) Sectie',
   defaultDimensions: {
-    width: cm(15, 'user_supplied', 'HWA regenpijp breedte (15 cm)'),
-    depth: cm(14, 'user_supplied', 'HWA regenpijp diepte vanaf gevel (14 cm)'),
-    height: cm(260, 'verified_drawing', 'Verdiepingshoogte HWA sectie (260 cm)'),
+    width: cm(15, 'user_supplied', 'Uitlijning op breedte vergaarbak (15 cm), buis Ø 8 cm'),
+    depth: cm(14, 'user_supplied', 'Uitlijning op diepte vergaarbak (14 cm)'),
+    height: cm(260, 'user_supplied', 'Verdiepingshoogte HWA sectie (260 cm)'),
   },
   build3D: (ctx) => buildRainPipe3D(ctx, false),
 };

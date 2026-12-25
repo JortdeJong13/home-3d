@@ -276,7 +276,6 @@ export const kitchenTallCabinetWallPrefab: AssetPrefabDefinition = {
     // Copper channel Z layout (strictly non-overlapping with side panels & dividers!)
     const copperBackPlateThick = 0.006;
     const copperBackFaceZ = doorFrontZ - 0.035; // +0.263 m (back of copper rail)
-    const copperInnerFaceZ = copperBackFaceZ + copperBackPlateThick; // +0.269 m
     const copperFrontZ = doorFrontZ - 0.006; // +0.292 m
 
     const upperBottomY = copperTopY; // 0.858 m

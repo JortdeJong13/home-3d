@@ -2,9 +2,13 @@ import * as THREE from 'three';
 import { cm } from '../../model/units';
 import type { AssetPrefabDefinition } from '../assetTypes';
 
+let sharedWeave: THREE.DataTexture | undefined;
+
 // Dense warp and weft with irregular yarn thickness and longer flecks.
 function curtainWeave() {
+  if (sharedWeave) return sharedWeave;
   const size = 512;
+  const ridges = [0, 12, 14, 4];
   // Stable grain in short yarn segments that remains visible beyond the fine weave.
   const grain = (x: number, y: number) => {
     const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
@@ -16,14 +20,16 @@ function curtainWeave() {
     for (let x = 0; x < size; x++) {
       const warp = x >> 2, weft = y >> 2;
       const across = (warp + weft) % 2 === 0;
-      const ridge = [0, 12, 14, 4][(across ? x : y) % 4];
+      const ridge = ridges[(across ? x : y) % 4];
       const fleck = yarn(warp + 73 * (y >> 5));
       const fibres = 16 * grain(x >> 2, y >> 3) + 10 * grain(x >> 3, y >> 2);
       const mottling = 9 * grain(x >> 4, y >> 4);
       const tone = Math.min(255, Math.round(
         222 + ridge + 8 * yarn(warp) + 5 * yarn(weft) + 6 * fleck + fibres + mottling
       ));
-      pixels.set([tone, tone, tone, 255], (y * size + x) * 4);
+      const offset = (y * size + x) * 4;
+      pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = tone;
+      pixels[offset + 3] = 255;
     }
   }
   const map = new THREE.DataTexture(pixels, size, size);
@@ -32,6 +38,7 @@ function curtainWeave() {
   map.minFilter = THREE.LinearMipmapLinearFilter;
   map.magFilter = THREE.LinearFilter;
   map.needsUpdate = true;
+  sharedWeave = map;
   return map;
 }
 

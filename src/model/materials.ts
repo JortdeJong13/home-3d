@@ -1,6 +1,3 @@
-import * as THREE from 'three';
-import { ProvenanceType } from './units';
-
 /**
  * Semantic Material Identifiers
  *
@@ -9,30 +6,27 @@ import { ProvenanceType } from './units';
  */
 export type MaterialId =
   | 'exterior_brick_main'
-  | 'exterior_brick_plinth'
   | 'exterior_arch_brick'
   | 'exterior_arch_brick_infill'
   | 'attic_roof_board'
   | 'interior_wall_plaster'
   | 'interior_skirting_white'
   | 'wall_tile_bathroom'
-  | 'floor_living_oak'
-  | 'floor_hall_warm'
   | 'floor_ground_tile'
   | 'floor_bathroom_tile'
   | 'floor_bathroom_shower_tile'
   | 'floor_tile_beige'
   | 'floor_berging_concrete'
+  | 'threshold_anthracite_stone'
   | 'hatch_frame'
   | 'floor_berging_coating'
-  | 'floor_bedroom_soft'
-  | 'floor_zolder_wood'
   | 'floor_upper_oak'
   | 'slab_structural_edge'
   | 'roof_tile_anthracite'
   | 'roof_tile_ceramic'
   | 'roof_gravel'
   | 'roof_flat_bitumen'
+  | 'rain_pipe_pvc'
   | 'roof_daktrim_zinc'
   | 'garden_tap_satin_steel'
   | 'garden_tap_pipe_silver_grey'
@@ -132,12 +126,6 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     roughness: 0.92,
     metalness: 0.0,
   },
-  exterior_brick_plinth: {
-    colorDay: '#b89f7d',
-    colorNight: '#594e40',
-    roughness: 0.94,
-    metalness: 0.0,
-  },
   exterior_arch_brick: {
     ...SHARED_TERRACOTTA_BRICK,
   },
@@ -182,22 +170,6 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
   },
 
   // Floors & Slabs
-  floor_living_oak: {
-    colorDay: '#dfc7a4',
-    colorNight: '#c4ab89',
-    roughness: 0.85,
-    metalness: 0.0,
-    emissiveNight: '#ffca85',
-    emissiveIntensityNight: 0.16,
-  },
-  floor_hall_warm: {
-    colorDay: '#e9d8b4',
-    colorNight: '#ccb894',
-    roughness: 0.86,
-    metalness: 0.0,
-    emissiveNight: '#ffca85',
-    emissiveIntensityNight: 0.14,
-  },
   floor_ground_tile: {
     colorDay: '#ffffff',
     colorNight: '#d6cfc2',
@@ -239,6 +211,12 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     metalness: 0.0,
   },
   // Berging Simple 2K Epoxy Floor Coating (ProCoat 2K 210, RAL 7042 Verkeersgrijs A)
+  threshold_anthracite_stone: {
+    colorDay: '#42464b',
+    colorNight: '#23272b',
+    roughness: 0.84,
+    metalness: 0.02,
+  },
   hatch_frame: {
     colorDay: '#626569',
     colorNight: '#30343a',
@@ -250,22 +228,6 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     colorNight: '#626770',
     roughness: 0.76,
     metalness: 0.03,
-  },
-  floor_bedroom_soft: {
-    colorDay: '#ead7cf',
-    colorNight: '#c4b0a7',
-    roughness: 0.88,
-    metalness: 0.0,
-    emissiveNight: '#ffcaa0',
-    emissiveIntensityNight: 0.14,
-  },
-  floor_zolder_wood: {
-    colorDay: '#e2cbb5',
-    colorNight: '#b8a28d',
-    roughness: 0.88,
-    metalness: 0.0,
-    emissiveNight: '#ffc994',
-    emissiveIntensityNight: 0.11,
   },
   // 1st & 2nd Floor Click PVC Oak Planks (GAMMA Primo Lichtbruin Eiken 1220×180 mm)
   floor_upper_oak: {
@@ -308,6 +270,13 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     colorNight: '#1e2124',
     roughness: 0.92,
     metalness: 0.02,
+  },
+  // §25 specifies grey PVC for the semi-detached houses, zinc for the gutters.
+  rain_pipe_pvc: {
+    colorDay: '#a3a8ab',
+    colorNight: '#555b62',
+    roughness: 0.88,
+    metalness: 0,
   },
   roof_daktrim_zinc: {
     colorDay: '#b8bec4',
@@ -658,11 +627,4 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     metalness: 0.0,
     isNeighbourContext: true,
   },
-};
-
-export const PROVENANCE_COLORS: Record<ProvenanceType, string> = {
-  verified_drawing: '#52b788', // Emerald green
-  user_supplied: '#4ea8de',    // Sky blue
-  calculated: '#a78bfa',       // Soft violet
-  assumed: '#f4a261',          // Warm amber
 };
