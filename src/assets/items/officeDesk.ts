@@ -187,3 +187,22 @@ export const officeMonitor: AssetPrefabDefinition = {
     return group;
   },
 };
+
+// Straight drop from the underside of the wall bracket through the desktop gap.
+export const monitorCable: AssetPrefabDefinition = {
+  prefabId: 'office_monitor_cable',
+  defaultLabel: 'Zwarte monitorkabel',
+  defaultDimensions: {
+    width: cm(.6, 'assumed', 'Kabeldiameter naar foto'),
+    depth: cm(.6, 'assumed', 'Kabeldiameter naar foto'),
+    height: m(.10 + .15 + officeMonitor.defaultDimensions.height.metres / 2 - .065,
+      'calculated', 'Van onderkant muurbeugel tot 10 cm onder bovenzijde blad'),
+  },
+  build3D({ width, height }) {
+    const group = new THREE.Group();
+    const cable = new THREE.Mesh(new THREE.CylinderGeometry(width / 2, width / 2, height, 12), matte('#191a1d'));
+    cable.position.y = height / 2;
+    group.add(cable);
+    return group;
+  },
+};

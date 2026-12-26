@@ -64,7 +64,7 @@ import { bedLivsonNo6Prefab } from './items/bedLivsonNo6';
 import { roundNightstandPrefab } from './items/roundNightstand';
 import { officeChair } from './items/officeChair';
 import { deskSucculent } from './items/deskSucculent';
-import { officeDesk, officeMonitor } from './items/officeDesk';
+import { monitorCable, officeDesk, officeMonitor } from './items/officeDesk';
 import { swivelChairBrownPrefab } from './items/swivelChairBrown';
 import { wardrobePaxHasvikPrefab } from './items/wardrobePaxHasvik';
 import { closetShelves } from './items/closetShelves';
@@ -165,6 +165,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   office_desk: officeDesk,
   desk_succulent: deskSucculent,
   office_monitor_lg: officeMonitor,
+  office_monitor_cable: monitorCable,
   swivel_chair_brown: swivelChairBrownPrefab,
   wardrobe_pax_hasvik_200: wardrobePaxHasvikPrefab,
   closet_shelves: closetShelves,
@@ -200,6 +201,9 @@ const sideboardZ = -0.40 - 2.70 - oakSideboard.defaultDimensions.width.metres / 
 const susetteSource = 'Kwantum Susette Terra · overgordijn met dubbele plooi. Kleur en weefstructuur benaderd op basis van de referentiefoto. Railmaat geschat.';
 const sheerSource = 'Inbetween met dubbele plooi in de kleur van Susette Terra. Transparantie en railmaat geschat.';
 const blackoutSource = susetteSource + ' Verduisterende voering met overlappende sluiting gemodelleerd.';
+
+const officeWallX = 2.48;
+const deskBackX = officeWallX + .01;
 
 export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
@@ -896,17 +900,17 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'ff_kantoor_bureau',
     prefabId: 'office_desk',
     floor: 'first',
-    positionXZ: [2.48 + officeDesk.defaultDimensions.depth.metres / 2, -8.48],
+    positionXZ: [deskBackX + officeDesk.defaultDimensions.depth.metres / 2, -8.48],
     elevationOffsetY: FLOOR_FINISH_TOP,
     rotationDeg: 90,
     provenance: 'assumed',
-    source: 'Tegen de badkamerwand, 30 cm uit het midden richting achtergevel.',
+    source: '1 cm vrij van de badkamerwand, 30 cm uit het midden richting achtergevel.',
   },
   {
     id: 'ff_kantoor_bureaustoel',
     prefabId: 'office_chair',
     floor: 'first',
-    positionXZ: [2.48 + officeDesk.defaultDimensions.depth.metres + .14, -8.48],
+    positionXZ: [deskBackX + officeDesk.defaultDimensions.depth.metres + .14, -8.48],
     elevationOffsetY: FLOOR_FINISH_TOP,
     rotationDeg: -90,
     provenance: 'assumed',
@@ -916,7 +920,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'ff_kantoor_vetplant',
     prefabId: 'desk_succulent',
     floor: 'first',
-    positionXZ: [2.48 + .18, -8.48 - officeDesk.defaultDimensions.width.metres / 2 + .15],
+    positionXZ: [deskBackX + .18, -8.48 - officeDesk.defaultDimensions.width.metres / 2 + .15],
     elevationOffsetY: FLOOR_FINISH_TOP + officeDesk.defaultDimensions.height.metres,
     rotationDeg: 90,
     staggerWith: 'ff_kantoor_bureau',
@@ -924,10 +928,21 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     source: 'Rechts vanuit de bureaustoel, hart 15 cm van de zijkant en 18 cm van de achterrand.',
   },
   {
+    id: 'ff_kantoor_monitorkabel',
+    prefabId: 'office_monitor_cable',
+    floor: 'first',
+    positionXZ: [(officeWallX + deskBackX) / 2, -8.48 + .05],
+    elevationOffsetY: FLOOR_FINISH_TOP + officeDesk.defaultDimensions.height.metres - .10,
+    rotationDeg: 0,
+    staggerWith: 'ff_kantoor_bureau',
+    provenance: 'assumed',
+    source: 'Iets links van het schermmidden, midden in de spleet achter het blad.',
+  },
+  {
     id: 'ff_kantoor_monitor',
     prefabId: 'office_monitor_lg',
     floor: 'first',
-    positionXZ: [2.48 + officeMonitor.defaultDimensions.depth.metres / 2, -8.48],
+    positionXZ: [officeWallX + officeMonitor.defaultDimensions.depth.metres / 2, -8.48],
     elevationOffsetY: FLOOR_FINISH_TOP + officeDesk.defaultDimensions.height.metres + .15,
     rotationDeg: 90,
     staggerWith: 'ff_kantoor_bureau',
