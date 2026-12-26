@@ -1,28 +1,66 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { surfaceTextureSize } from '../../model/renderProfile';
 import { cm, m } from '../../model/units';
 import type { AssetPrefabDefinition } from '../assetTypes';
 
 const matte = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: .88 });
 
-// Full-length oak strips with gentle shifts in colour and grain direction.
-// The entire desktop uses one map, so no floorboard joints repeat across it.
+// Smooth seeded noise, sampled at different scales along and across the grain.
+function createOakNoise() {
+  const values = new Float32Array(256 * 256);
+  let seed = 55;
+  for (let i = 0; i < values.length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+    values[i] = seed / 2147483648;
+  }
+  return (x: number, y: number) => {
+    const i = Math.floor(x), j = Math.floor(y);
+    const u = THREE.MathUtils.smoothstep(x - i, 0, 1);
+    const v = THREE.MathUtils.smoothstep(y - j, 0, 1);
+    const left = i & 255, right = (i + 1) & 255;
+    const row = (j & 255) * 256, next = ((j + 1) & 255) * 256;
+    const lerp = THREE.MathUtils.lerp;
+    return lerp(lerp(values[row + left], values[row + right], u),
+      lerp(values[next + left], values[next + right], u), v);
+  };
+}
+
 function createDeskOakMap() {
-  const width = 512, height = 256;
+  const oakNoise = createOakNoise();
+  const width = surfaceTextureSize, height = width / 2;
   const data = new Uint8Array(width * height * 4);
+  // One continuous cut per strip. Occasional small knots deflect the fibres locally.
   const cuts = [0, .14, .32, .47, .66, .84, 1];
   const tones = [2, -3, 0, 3, -2, 1];
+  const knots = [null, [.73, .23, .013], null, [.38, .56, .018], [.84, .72, .009], null];
   for (let y = 0; y < height; y++) {
     const v = (y + .5) / height;
     const strip = cuts.findIndex(end => end > v) - 1;
-    const phase = strip * 2.37;
+    const knot = knots[strip];
     const across = (v - cuts[strip]) / (cuts[strip + 1] - cuts[strip]);
     for (let x = 0; x < width; x++) {
       const u = (x + .5) / width;
-      const bend = .055 * Math.sin(5 * u + phase) + .022 * Math.sin(11 * u - phase);
-      const flow = across + bend + .12 * Math.sin(phase) * u;
-      const grain = 2.6 * Math.sin(flow * 13 + phase) + 1.4 * Math.sin(flow * 34 + 2 * u);
-      const tone = Math.round(tones[strip] + grain);
+      const along = u + 7 * strip;
+      let flow = across + .08 * oakNoise(along * 3, across * 2)
+        + .018 * oakNoise(along * 9, across * 4);
+      let core = 0;
+      if (knot) {
+        const dx = (u - knot[0]) / knot[2], dy = (v - knot[1]) / knot[2];
+        const r2 = dx * dx + dy * dy;
+        flow -= .12 * dy * Math.exp(-.14 * dx * dx - .45 * dy * dy);
+        if (r2 < 5) {
+          const ring = r2 + .32 * oakNoise(5 * dx, 5 * dy);
+          core = Math.exp(-3 * ring) + .55 * Math.exp(-18 * (ring - .9) ** 2);
+        }
+      }
+      // Irregular growth rings with a narrow darker edge and longer, fine fibres.
+      const rings = flow * (8 + strip) + .85 * oakNoise(along * 2, flow * 5);
+      const edge = Math.pow(.5 + .5 * Math.cos(2 * Math.PI * rings), 5);
+      const fibres = oakNoise(along * 14, flow * 63);
+      const wash = oakNoise(along * 4, flow * 7);
+      const grain = 5 * wash + 4 * fibres + (.25 - edge) * (6 + 3 * wash) - 18 * core;
+      const tone = Math.round(THREE.MathUtils.clamp(tones[strip] + grain, -8, 7));
       const i = 4 * (y * width + x);
       data[i] = 209 + tone;
       data[i + 1] = 163 + tone;
@@ -32,6 +70,7 @@ function createDeskOakMap() {
   }
   const map = new THREE.DataTexture(data, width, height);
   map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
   map.generateMipmaps = true;
   map.minFilter = THREE.LinearMipmapLinearFilter;
   map.magFilter = THREE.LinearFilter;
@@ -68,7 +107,11 @@ export const officeDesk: AssetPrefabDefinition = {
     slab.rotateX(-Math.PI / 2).translate(0, legHeight + bevel, 0);
     const { position, uv } = slab.attributes;
     for (let i = 0; i < position.count; i++) {
-      uv.setXY(i, .5 + position.getX(i) / width, .5 - position.getZ(i) / depth);
+      // Continue the grain down the edge instead of stretching a single texel.
+      const drop = height - position.getY(i);
+      const x = position.getX(i), z = position.getZ(i);
+      uv.setXY(i, .5 + x / width * (1 - 2 * drop / width),
+        .5 - z / depth * (1 - 2 * drop / depth));
     }
     const oak = matte('#ffffff');
     oak.map = createDeskOakMap();
