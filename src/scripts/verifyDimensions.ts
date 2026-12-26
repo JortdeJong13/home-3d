@@ -680,6 +680,15 @@ const getBoundsById = (id: string) => {
   const target = id.startsWith('stair_') ? entry.mesh.parent! : entry.mesh;
   return new THREE.Box3().setFromObject(target);
 };
+const greige = house.meshRegistry.filter(entry => entry.materialId === 'interior_wall_light_greige');
+if (greige.length !== 1 || greige[0].mesh.userData.id !== 'gf_wall_party_paint' ||
+    greige[0].mesh.getWorldDirection(new THREE.Vector3()).x > -0.999) {
+  throw new Error('Light greige must face only the ground-floor living and dining rooms of no. 55');
+}
+const paintBounds = getBoundsById('gf_wall_party_paint');
+assertClose(paintBounds.min.x, 5.57, 0.0001, 'Paint on the living room side of the party wall');
+assertClose(paintBounds.min.z, -12.46, 0.0001, 'Paint starts inside the garden facade');
+assertClose(paintBounds.max.z, -0.40, 0.0001, 'Paint ends inside the street facade');
 // VK-06 starred dimensions refer to clear height, not floor boundaries.
 const lining = house.roofGroup.getObjectByName('sf_roof_lining');
 if (!lining) throw new Error('Missing attic roof lining');

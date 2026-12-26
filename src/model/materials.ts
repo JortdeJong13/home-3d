@@ -10,6 +10,7 @@ export type MaterialId =
   | 'exterior_arch_brick_infill'
   | 'attic_roof_board'
   | 'interior_wall_plaster'
+  | 'interior_wall_light_greige'
   | 'interior_skirting_white'
   | 'wall_tile_bathroom'
   | 'floor_ground_tile'
@@ -148,6 +149,14 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     colorNight: '#ede7dc',
     roughness: 0.94,
     metalness: 0.0,
+    emissiveNight: '#fff2cf',
+    emissiveIntensityNight: 0.16,
+  },
+  interior_wall_light_greige: {
+    colorDay: '#e9e3d7',
+    colorNight: '#dfd5c4',
+    roughness: 0.94,
+    metalness: 0,
     emissiveNight: '#fff2cf',
     emissiveIntensityNight: 0.16,
   },

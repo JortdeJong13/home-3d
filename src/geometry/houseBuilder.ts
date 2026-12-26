@@ -3489,6 +3489,27 @@ function buildWallWithOpenings(
   );
   wallContainer.add(wallMesh);
 
+  if (wall.id === 'gf_wall_party') {
+    // Local +Z faces no. 55. Keep the cutaway cap and neighbour's face in plaster.
+    const width = HOUSE_DIMENSIONS.groundInteriorLengthExtended.metres;
+    const height = wall.height - FLOOR_FINISH_TOP;
+    const paint = getMat('interior_wall_light_greige');
+    // Bias the paint towards the camera without moving the finished wall or outlets.
+    paint.polygonOffsetFactor = -1;
+    paint.polygonOffsetUnits = -1;
+    const finish = new THREE.Mesh(new THREE.PlaneGeometry(width, height), paint);
+    finish.position.set(length - width / 2, FLOOR_FINISH_TOP + height / 2, wall.thickness / 2);
+    registerMesh(finish, 'interior_wall_light_greige', {
+      id: 'gf_wall_party_paint',
+      label: 'Licht warm greige · woonkamer en eetkamer',
+      dimensionsLabel: `${width.toFixed(2)} × ${height.toFixed(3)} m`,
+      floor: wall.floor,
+      provenance: 'user_supplied',
+      source: 'Gekozen lichte greigetint uit het wandaanzicht',
+    }, false, true);
+    wallContainer.add(finish);
+  }
+
   if (wall.isExterior && !wall.isNeighbour && wall.interiorMaterial === 'interior_wall_plaster') {
     const startTrim = wall.interiorStartTrim ?? 0;
     const endTrim = wall.interiorEndTrim ?? 0;
