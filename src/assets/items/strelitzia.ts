@@ -5,24 +5,27 @@ import type { AssetPrefabDefinition } from '../assetTypes';
 
 const V = THREE.Vector3;
 const rad = THREE.MathUtils.degToRad;
-const reference = 'Ontwerpmaat Strelitzia nicolai inclusief keramieken pot';
+const reference = 'Ontwerpmaat Strelitzia nicolai inclusief pot, op verzoek 20% verkleind';
+const modelHeight = 1.92;
 
 export const strelitzia: AssetPrefabDefinition = {
   prefabId: 'strelitzia_nicolai',
-  defaultLabel: 'Paradijsvogelplant in matwitte pot',
+  defaultLabel: 'Paradijsvogelplant in een matte, lichtrode keramieken pot',
   defaultDimensions: {
-    width: cm(90, 'assumed', reference),
-    depth: cm(100, 'assumed', reference),
-    height: cm(192, 'assumed', reference),
+    width: cm(72, 'calculated', reference),
+    depth: cm(80, 'calculated', reference),
+    height: cm(153.6, 'calculated', reference),
   },
   build3D({ width, depth, height }) {
     const group = new THREE.Group();
+    const scale = height / modelHeight;
+    group.scale.setScalar(scale);
     const matte = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: .9 });
     const profile = [[0, 0], [.166, 0], [.179, .004], [.187, .016], [.192, .032],
       [.224, .32], [.225, .35], [.222, .358], [.216, .36], [.209, .357], [.207, .35],
       [.204, .30], [0, .30]];
     group.add(new THREE.Mesh(new THREE.LatheGeometry(profile.map(([r, y]) =>
-      new THREE.Vector2(r, y)), 64), matte('#f4f0e9')));
+      new THREE.Vector2(r, y)), 64), matte('#d59b90')));
     const soil = new THREE.Mesh(new THREE.CylinderGeometry(.206, .204, .026, 64), matte('#42352c'));
     soil.position.y = .313;
     group.add(soil);
@@ -115,7 +118,7 @@ export const strelitzia: AssetPrefabDefinition = {
     // Fit the fans together, keeping the roots buried and the planter round.
     for (const geometry of [leaves, stems]) {
       geometry.translate(-center.x, -.31, -center.z);
-      geometry.scale(width / size.x, (height - .31) / (bounds.max.y - .31), depth / size.z);
+      geometry.scale(width / scale / size.x, (modelHeight - .31) / (bounds.max.y - .31), depth / scale / size.z);
       geometry.translate(0, .31, 0);
       geometry.computeVertexNormals();
     }

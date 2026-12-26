@@ -149,7 +149,9 @@ export function verifyClearances(house: HouseSceneGroups) {
   const doorCabinet = bounds('ff_kantoor_kast_deur');
   const plant = bounds('ff_kantoor_strelitzia');
   near(plant.min.y, office.max.y, 'Strelitzia on office floor');
-  near(plant.max.y - plant.min.y, 1.92, 'Strelitzia height including pot');
+  near(plant.max.y - plant.min.y, 1.536, 'Strelitzia height including pot');
+  near(plant.max.x - plant.min.x, .72, 'Strelitzia width');
+  near(plant.max.z - plant.min.z, .80, 'Strelitzia depth');
   if (plant.min.z <= office.min.z || plant.max.x >= office.max.x || plant.max.z >= windowCabinet.min.z ||
       plant.intersectsBox(bounds('ff_wcd_kantoor_achter_rechts')) || plant.intersectsBox(travel)) {
     throw new Error('Office plant must clear the walls, cabinets, outlet and chair');
