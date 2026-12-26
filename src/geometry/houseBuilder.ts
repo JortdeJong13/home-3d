@@ -2652,8 +2652,7 @@ function buildSchuttingSegment(
     for (let p = 0; p < numPlanks; p++) {
       const pz = bayStartZ + (p + 0.5) * pitch;
       const offsetX = (p % 2 === 0 ? 1 : -1) * 0.018;
-      const w = p === 0 || p === numPlanks - 1 ? pitch * 0.94 : plankWidth;
-      const plank = new THREE.BoxGeometry(plankThickness, plankH, w);
+      const plank = new THREE.BoxGeometry(plankThickness, plankH, plankWidth);
       plank.translate(offsetX, plankBottomY + plankH / 2, pz);
       panelGeos.push(plank);
     }
