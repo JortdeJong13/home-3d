@@ -192,14 +192,14 @@ export const officeChair: AssetPrefabDefinition = {
           triggerMeshes.push(part);
         });
       }
-      const turn = THREE.MathUtils.degToRad(26);
-      const bend = THREE.MathUtils.degToRad(32);
-      const arcRadius = .48 / Math.sin(bend);
+      const turn = THREE.MathUtils.degToRad(34);
+      const bend = THREE.MathUtils.degToRad(60);
+      const arcRadius = .32 / Math.sin(bend);
       registerInteractiveDoor({
         hoverOnly: true,
         triggerMeshes,
         pivots: [{
-          group: swivel, closedAngle: 0, currentAngle: 0, openAngle: turn, durationSeconds: 1.45,
+          group: swivel, closedAngle: 0, currentAngle: 0, openAngle: turn, durationSeconds: .68,
           onUpdate(_, t) {
             // Local -Z rolls away from the desk, -X bends towards the rear window.
             const heading = bend * THREE.MathUtils.smoothstep(t, 0, 1);

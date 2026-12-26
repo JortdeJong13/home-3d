@@ -906,11 +906,11 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'ff_kantoor_bureaustoel',
     prefabId: 'office_chair',
     floor: 'first',
-    positionXZ: [2.48 + officeDesk.defaultDimensions.depth.metres + .36, -8.18],
+    positionXZ: [2.48 + officeDesk.defaultDimensions.depth.metres + .14, -8.18],
     elevationOffsetY: FLOOR_FINISH_TOP,
     rotationDeg: -90,
     provenance: 'assumed',
-    source: 'Recht voor de monitor, voorste wiel 4 cm van de bureaurand.',
+    source: 'Recht voor de monitor, voorste wiel 18 cm onder het bureaublad.',
   },
   {
     id: 'ff_kantoor_vetplant',

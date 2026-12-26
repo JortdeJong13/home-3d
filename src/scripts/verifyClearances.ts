@@ -80,7 +80,7 @@ export function verifyClearances(house: HouseSceneGroups) {
   const chair = bounds('ff_kantoor_bureaustoel');
   near(chair.min.y, desk.min.y, 'Office chair on floor');
   near(chair.max.y - chair.min.y, 1.06, 'Office chair height');
-  near(chair.min.x - desk.max.x, .04, 'Office chair clearance');
+  near(desk.max.x - chair.min.x, .18, 'Front caster under desk');
   near(chair.getCenter(new THREE.Vector3()).z, monitor.getCenter(new THREE.Vector3()).z, 'Office chair alignment');
   const sling = meshes('ff_kantoor_bureaustoel').find(mesh => mesh.name === 'office_chair_sling')!;
   const seat = sling.geometry.attributes.position;
@@ -93,22 +93,43 @@ export function verifyClearances(house: HouseSceneGroups) {
   const carriage = swivel.parent!;
   const start = carriage.getWorldPosition(new THREE.Vector3());
   const travel = chair.clone();
+  // The seat tucks under the top. Check the actual parts separately from the legs.
+  const deskParts = meshes('ff_kantoor_bureau').map(part => new THREE.Box3().setFromObject(part, true));
+  const chairParts = meshes('ff_kantoor_bureaustoel');
   roll.isHovered = true;
-  for (let i = 1; i <= 30; i++) {
-    house.doorManager.update(.05);
+  for (let i = 0; i <= 35; i++) {
+    if (i) house.doorManager.update(.02);
     carriage.updateWorldMatrix(true, true);
-    const pose = new THREE.Box3().setFromObject(carriage, true);
-    if (pose.intersectsBox(desk) || pose.max.x >= 5.57 || Math.abs(pose.min.y - chair.min.y) > .0003) {
+    const pose = new THREE.Box3();
+    for (const part of chairParts) {
+      const partBox = new THREE.Box3().setFromObject(part, true);
+      // The continuous seat/back spans the desktop height even when the seat clears it.
+      for (const box of deskParts) {
+        if (!box.intersectsBox(partBox)) continue;
+        const { index, attributes: { position } } = part.geometry;
+        const triangle = new THREE.Triangle();
+        const vertex = (v: THREE.Vector3, j: number) =>
+          v.fromBufferAttribute(position, index ? index.getX(j) : j).applyMatrix4(part.matrixWorld);
+        for (let j = 0; j < (index?.count ?? position.count); j += 3) {
+          vertex(triangle.a, j);
+          vertex(triangle.b, j + 1);
+          vertex(triangle.c, j + 2);
+          if (box.intersectsTriangle(triangle)) throw new Error('Office chair hits desk');
+        }
+      }
+      pose.union(partBox);
+    }
+    if (pose.max.x >= 5.57 || Math.abs(pose.min.y - chair.min.y) > .0003) {
       throw new Error('Office chair hits furniture or wall, or leaves the floor');
     }
     travel.union(pose);
   }
   const end = carriage.getWorldPosition(new THREE.Vector3());
-  near(end.x - start.x, .48, 'Office chair rolls away from desk');
-  near(end.z - start.z, -.48 * Math.tan(THREE.MathUtils.degToRad(16)), 'Office chair arcs towards window');
-  near(swivel.rotation.y, THREE.MathUtils.degToRad(26), 'Office chair swivel');
+  near(end.x - start.x, .32, 'Office chair rolls away from desk');
+  near(end.z - start.z, -.32 * Math.tan(THREE.MathUtils.degToRad(30)), 'Office chair arcs towards window');
+  near(swivel.rotation.y, THREE.MathUtils.degToRad(34), 'Office chair swivel');
   roll.isHovered = false;
-  for (let i = 0; i < 30; i++) house.doorManager.update(.05);
+  for (let i = 0; i < 35; i++) house.doorManager.update(.02);
   carriage.updateWorldMatrix(true, true);
   near(carriage.getWorldPosition(new THREE.Vector3()).distanceTo(start), 0, 'Office chair returns');
   near(swivel.rotation.y, 0, 'Office chair faces desk again');
