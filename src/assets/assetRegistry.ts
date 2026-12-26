@@ -62,6 +62,7 @@ import { saniclassOrganicMirrorPrefab } from './items/saniclassOrganicMirror';
 import { saquNemoTowelHookPrefab } from './items/saquNemoTowelHook';
 import { bedLivsonNo6Prefab } from './items/bedLivsonNo6';
 import { roundNightstandPrefab } from './items/roundNightstand';
+import { officeDesk, officeMonitor } from './items/officeDesk';
 import { swivelChairBrownPrefab } from './items/swivelChairBrown';
 import { wardrobePaxHasvikPrefab } from './items/wardrobePaxHasvik';
 import { closetShelves } from './items/closetShelves';
@@ -158,6 +159,8 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   saqu_nemo_towel_hook_copper: saquNemoTowelHookPrefab,
   bed_livson_no6_160x220: bedLivsonNo6Prefab,
   round_nightstand: roundNightstandPrefab,
+  office_desk: officeDesk,
+  office_monitor_lg: officeMonitor,
   swivel_chair_brown: swivelChairBrownPrefab,
   wardrobe_pax_hasvik_200: wardrobePaxHasvikPrefab,
   closet_shelves: closetShelves,
@@ -884,6 +887,27 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     provenance: 'assumed',
     source:
       'Draaifauteuil naar de aangeleverde productfoto’s en maten, diagonaal naast de leeslamp in Slaapkamer 2.',
+  },
+  {
+    id: 'ff_kantoor_bureau',
+    prefabId: 'office_desk',
+    floor: 'first',
+    positionXZ: [2.48 + officeDesk.defaultDimensions.depth.metres / 2, -8.18],
+    elevationOffsetY: FLOOR_FINISH_TOP,
+    rotationDeg: 90,
+    provenance: 'assumed',
+    source: 'Tegen de badkamerwand, midden tussen deurwand en achtergevel.',
+  },
+  {
+    id: 'ff_kantoor_monitor',
+    prefabId: 'office_monitor_lg',
+    floor: 'first',
+    positionXZ: [2.48 + officeMonitor.defaultDimensions.depth.metres / 2, -8.18],
+    elevationOffsetY: FLOOR_FINISH_TOP + officeDesk.defaultDimensions.height.metres + .10,
+    rotationDeg: 90,
+    staggerWith: 'ff_kantoor_bureau',
+    provenance: 'assumed',
+    source: 'LG in het midden van het bureau, onderrand voorlopig 10 cm boven het blad.',
   },
   {
     id: 'ff_inloopkast_planken_links',

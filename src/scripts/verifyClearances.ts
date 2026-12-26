@@ -64,6 +64,32 @@ export function verifyClearances(house: HouseSceneGroups) {
   near(bounds('gf_threshold_hall_to_living').getSize(new THREE.Vector3()).z, .98, 'Hall floor through casing');
   near(bounds('ff_threshold_kantoor').getSize(new THREE.Vector3()).x, .98, 'Office floor through casing');
   clearAbove('ff_door_bedroom2', bounds('ff_slaapkamer_vloerkleed').max.y);
+  const desk = bounds('ff_kantoor_bureau');
+  const monitor = bounds('ff_kantoor_monitor');
+  const top = meshes('ff_kantoor_bureau').find(mesh => mesh.name === 'office_desktop')!;
+  near(desk.min.y, bounds('room_ff_kantoor').max.y, 'Desk feet on office floor');
+  near(desk.max.y - desk.min.y, .75, 'Desk height');
+  near(new THREE.Box3().setFromObject(top, true).getSize(new THREE.Vector3()).y, .025, 'Desktop thickness');
+  near(desk.min.x, 2.48, 'Desk against bathroom partition');
+  near(desk.max.x - desk.min.x, .90, 'Desk depth');
+  near(desk.max.z - desk.min.z, 1.80, 'Desk width');
+  near(monitor.min.x, desk.min.x, 'Monitor mount against partition');
+  near(monitor.max.x - desk.min.x, .065, 'Monitor projection');
+  near(monitor.min.y - desk.max.y, .10, 'Monitor above desktop');
+  near(monitor.getCenter(new THREE.Vector3()).z, desk.getCenter(new THREE.Vector3()).z, 'Monitor alignment');
+  const officeDoor = doors.find(d => d.id === 'ff_door_kantoor')!;
+  for (const { group, closedAngle, openAngle } of officeDoor.pivots) {
+    const initial = group.rotation.y;
+    for (let i = 0; i <= 30; i++) {
+      group.rotation.y = THREE.MathUtils.lerp(closedAngle, openAngle, i / 30);
+      if (new THREE.Box3().setFromObject(group, true).intersectsBox(desk)) {
+        throw new Error('Office door hits desk');
+      }
+    }
+    group.rotation.y = initial;
+    group.updateMatrixWorld(true);
+  }
+
   const rim = bounds('gf_hal_schoonloopmat').max.y;
   clearAbove('gf_door_entrance', rim);
   clearAbove('gf_hal_meterkast_door', rim);
