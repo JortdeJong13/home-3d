@@ -207,8 +207,9 @@ const blackoutSource = susetteSource + ' Verduisterende voering met overlappende
 const officeWallX = 2.48;
 const deskBackX = officeWallX + .01;
 const cabinetSize = officeCabinet.defaultDimensions;
-const cabinetX = 5.57 - .012 - cabinetSize.depth.metres / 2; // Against the upper-floor skirting
-const cabinetStartZ = -10.06 + 1; // Leave the double outlet 83 cm from the rear wall accessible
+const officeSkirting = .012;
+const cabinetX = 5.57 - officeSkirting - cabinetSize.depth.metres / 2;
+const cabinetStartZ = -6.30 - officeSkirting - 2 * cabinetSize.width.metres;
 
 export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
@@ -910,7 +911,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     elevationOffsetY: FLOOR_FINISH_TOP,
     rotationDeg: -90,
     provenance: 'assumed',
-    source: 'Twee kasten naast elkaar tegen de woningscheidende wand. Aan de raamzijde 1 m vrij voor het stopcontact.',
+    source: 'Naast elkaar tegen de woningscheidende wand, tot aan de plint van de deurwand.',
   })),
   {
     id: 'ff_kantoor_bureau',

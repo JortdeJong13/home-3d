@@ -148,8 +148,9 @@ export function verifyClearances(house: HouseSceneGroups) {
   const windowCabinet = bounds('ff_kantoor_kast_raam');
   const doorCabinet = bounds('ff_kantoor_kast_deur');
   near(windowCabinet.max.z, doorCabinet.min.z, 'Office cabinets side by side');
-  if (windowCabinet.min.z <= bounds('ff_wcd_kantoor_achter_rechts').max.z || doorCabinet.max.z >= office.max.z) {
-    throw new Error('Office cabinets cover the rear outlet or cross the door wall');
+  near(office.max.z - doorCabinet.max.z, .012, 'Office cabinets against door-wall skirting');
+  if (windowCabinet.min.z <= bounds('ff_wcd_kantoor_achter_rechts').max.z) {
+    throw new Error('Office cabinets cover the rear outlet');
   }
   for (const [side, cabinet] of [['raam', windowCabinet], ['deur', doorCabinet]] as const) {
     near(cabinet.min.y, office.max.y, 'Office cabinet on floor');
