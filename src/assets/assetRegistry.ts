@@ -58,6 +58,7 @@ import { showerSetChromePrefab } from './items/showerSetChrome';
 import { fortifuraCalviShowerCopperPrefab } from './items/fortifuraCalviShowerCopper';
 import { saquModuloShowerGlassPrefab } from './items/saquModuloShowerGlass';
 import { bathroomCornerShelfPrefab } from './items/bathroomCornerShelf';
+import { laundryBasketPrefab } from './items/laundryBasket';
 import { maxaroModuloPlatoVanityPrefab } from './items/maxaroModuloPlatoVanity';
 import { saniclassOrganicMirrorPrefab } from './items/saniclassOrganicMirror';
 import { saquNemoTowelHookPrefab } from './items/saquNemoTowelHook';
@@ -162,6 +163,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   fortifura_calvi_shower_copper: fortifuraCalviShowerCopperPrefab,
   saqu_modulo_shower_glass: saquModuloShowerGlassPrefab,
   bathroom_corner_shelf: bathroomCornerShelfPrefab,
+  [laundryBasketPrefab.prefabId]: laundryBasketPrefab,
   maxaro_modulo_plato_vanity_160: maxaroModuloPlatoVanityPrefab,
   saniclass_organic_mirror_140x93: saniclassOrganicMirrorPrefab,
   saqu_nemo_towel_hook_copper: saquNemoTowelHookPrefab,
@@ -810,6 +812,16 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 0,
     provenance: 'user_supplied',
     source: 'User reference photo & First floor HomeByMe: slender 26×26 cm 4-tier wooden corner shelf sized snugly to folded bath towels (all 4 tiers)',
+  },
+  {
+    id: 'ff_badkamer_wasmand',
+    prefabId: laundryBasketPrefab.prefabId,
+    floor: 'first',
+    positionXZ: [2.174, -9.786],
+    elevationOffsetY: FLOOR_FINISH_TOP,
+    rotationDeg: 270,
+    provenance: 'calculated',
+    source: 'Wasmand Ø 40 × 50 cm, midden in de 52 cm tussen de betegelde achterwand en het wastafelmeubel, in lijn met het meubel.',
   },
   {
     id: 'ff_badkamer_wastafelmeubel',
