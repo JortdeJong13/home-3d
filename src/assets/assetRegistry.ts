@@ -62,6 +62,7 @@ import { saniclassOrganicMirrorPrefab } from './items/saniclassOrganicMirror';
 import { saquNemoTowelHookPrefab } from './items/saquNemoTowelHook';
 import { bedLivsonNo6Prefab } from './items/bedLivsonNo6';
 import { roundNightstandPrefab } from './items/roundNightstand';
+import { officeChair } from './items/officeChair';
 import { officeDesk, officeMonitor } from './items/officeDesk';
 import { swivelChairBrownPrefab } from './items/swivelChairBrown';
 import { wardrobePaxHasvikPrefab } from './items/wardrobePaxHasvik';
@@ -159,6 +160,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   saqu_nemo_towel_hook_copper: saquNemoTowelHookPrefab,
   bed_livson_no6_160x220: bedLivsonNo6Prefab,
   round_nightstand: roundNightstandPrefab,
+  office_chair: officeChair,
   office_desk: officeDesk,
   office_monitor_lg: officeMonitor,
   swivel_chair_brown: swivelChairBrownPrefab,
@@ -897,6 +899,16 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 90,
     provenance: 'assumed',
     source: 'Tegen de badkamerwand, midden tussen deurwand en achtergevel.',
+  },
+  {
+    id: 'ff_kantoor_bureaustoel',
+    prefabId: 'office_chair',
+    floor: 'first',
+    positionXZ: [2.48 + officeDesk.defaultDimensions.depth.metres + .36, -8.18],
+    elevationOffsetY: FLOOR_FINISH_TOP,
+    rotationDeg: -90,
+    provenance: 'assumed',
+    source: 'Recht voor de monitor, voorste wiel 4 cm van de bureaurand.',
   },
   {
     id: 'ff_kantoor_monitor',

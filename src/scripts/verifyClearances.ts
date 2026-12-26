@@ -77,12 +77,24 @@ export function verifyClearances(house: HouseSceneGroups) {
   near(monitor.max.x - desk.min.x, .065, 'Monitor projection');
   near(monitor.min.y - desk.max.y, .15, 'Monitor above desktop');
   near(monitor.getCenter(new THREE.Vector3()).z, desk.getCenter(new THREE.Vector3()).z, 'Monitor alignment');
+  const chair = bounds('ff_kantoor_bureaustoel');
+  near(chair.min.y, desk.min.y, 'Office chair on floor');
+  near(chair.max.y - chair.min.y, 1.06, 'Office chair height');
+  near(chair.min.x - desk.max.x, .04, 'Office chair clearance');
+  near(chair.getCenter(new THREE.Vector3()).z, monitor.getCenter(new THREE.Vector3()).z, 'Office chair alignment');
+  const sling = meshes('ff_kantoor_bureaustoel').find(mesh => mesh.name === 'office_chair_sling')!;
+  const seat = sling.geometry.attributes.position;
+  const mid = (row: number) => new THREE.Vector3().fromBufferAttribute(seat, row * 49 + 24).applyMatrix4(sling.matrixWorld);
+  near(mid(24).y - chair.min.y, .50, 'Office seat height');
+  near(mid(40).x - mid(0).x, .47, 'Office seat depth facing desk');
   const officeDoor = doors.find(d => d.id === 'ff_door_kantoor')!;
   for (const { group, closedAngle, openAngle } of officeDoor.pivots) {
     const initial = group.rotation.y;
     for (let i = 0; i <= 30; i++) {
       group.rotation.y = THREE.MathUtils.lerp(closedAngle, openAngle, i / 30);
-      if (new THREE.Box3().setFromObject(group, true).intersectsBox(desk)) {
+      const doorBounds = new THREE.Box3().setFromObject(group, true);
+      if (doorBounds.intersectsBox(chair)) throw new Error('Office door hits chair');
+      if (doorBounds.intersectsBox(desk)) {
         throw new Error('Office door hits desk');
       }
     }
