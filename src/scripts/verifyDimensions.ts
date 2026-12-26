@@ -1550,7 +1550,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   verifyIsolatedBathroomAsset('saqu_nemo_towel_hook_copper', 0.055, 0.040, 0.055, 'Saqu Nemo Copper Towel Hook');
   verifyIsolatedBathroomAsset('laundry_basket', 0.400, 0.400, 0.500, 'Laundry basket including handles');
 
-  const getPlacedAssetBox = (assetId: string): THREE.Box3 => {
+  const getPlacedAssetBox = (assetId: string, precise = false): THREE.Box3 => {
     const meshes = house.meshRegistry
       .filter((e) => e.mesh.userData.id === assetId)
       .map((e) => e.mesh);
@@ -1560,7 +1560,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     const b = new THREE.Box3();
     for (const mesh of meshes) {
       mesh.updateMatrixWorld(true);
-      b.expandByObject(mesh);
+      b.expandByObject(mesh, precise);
     }
     return b;
   };
@@ -1578,11 +1578,12 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   assertClose(vanityBox.min.y, Y1_BATH + 0.138, 0.001, 'Placed Vanity wall-hung cabinet bottom at +13.8 cm above bath floor');
   assertClose(vanityBox.max.y, Y1_BATH + 1.100, 0.001, 'Placed Vanity Fortifura Calvi Slim 32 cm copper faucet tops at +110.0 cm above bath floor');
 
-  const laundryBox = getPlacedAssetBox('ff_badkamer_wasmand');
+  // Measure the rotated basket at its vertices, including the projecting rope handles.
+  const laundryBox = getPlacedAssetBox('ff_badkamer_wasmand', true);
   assertClose(laundryBox.min.y, mainBathBox.max.y, 0.0005, 'Laundry basket sits on bathroom tiles');
   assertClose(BATH_RIGHT_TILE_X - laundryBox.max.x, 0.030, 0.0005, 'Laundry basket clears right wall by 3 cm');
-  assertClose(laundryBox.min.z - BATH_REAR_TILE_Z, 0.060, 0.0005, 'Laundry basket clears rear wall by 6 cm');
-  assertClose(vanityBox.min.z - laundryBox.max.z, 0.060, 0.0005, 'Laundry basket clears vanity by 6 cm');
+  assertClose(laundryBox.min.z - BATH_REAR_TILE_Z, 0.048, 0.0005, 'Laundry basket clears rear wall by 4.8 cm');
+  assertClose(vanityBox.min.z - laundryBox.max.z, 0.048, 0.0005, 'Laundry basket clears vanity by 4.8 cm');
 
   // Verify Clasico bowls & Solid Surface top heights + bowl centers
   const vanityMeshes = house.meshRegistry
@@ -1638,7 +1639,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     assertClose(d.slides![0].group.position.z, 0.350, 0.001, `${d.id} smoothly glides open to +35.0 cm`);
   }
   const vanityOpenBox = getPlacedAssetBox('ff_badkamer_wastafelmeubel');
-  assertClose(vanityOpenBox.min.z - laundryBox.max.z, 0.060, 0.0005, 'Open drawers retain 6 cm beside laundry basket');
+  assertClose(vanityOpenBox.min.z - laundryBox.max.z, 0.048, 0.0005, 'Open drawers retain 4.8 cm beside laundry basket');
   assertClose(vanityOpenBox.min.x, BATH_RIGHT_TILE_X - 0.460 - 0.350, 0.002, 'Fully-open vanity drawer front reaches X = 1.594 m');
   const openDrawerToGlassClearance = vanityOpenBox.min.x - placedSaquBox.max.x;
   if (openDrawerToGlassClearance < 0.25) {

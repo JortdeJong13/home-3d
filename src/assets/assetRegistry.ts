@@ -819,7 +819,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     floor: 'first',
     positionXZ: [2.174, -9.786],
     elevationOffsetY: FLOOR_FINISH_TOP,
-    rotationDeg: 270,
+    rotationDeg: 285,
     provenance: 'calculated',
     source: 'Wasmand Ø 40 × 50 cm, midden in de 52 cm tussen de betegelde achterwand en het wastafelmeubel, in lijn met het meubel.',
   },
