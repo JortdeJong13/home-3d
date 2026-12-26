@@ -256,9 +256,44 @@ export function verifyClearances(house: HouseSceneGroups) {
   if (!meshes('gf_uitbouw_regenpijp_achter').some(m => m.material === house.materialMap.get('rain_pipe_pvc'))) {
     throw new Error('Expected grey PVC downpipe per §25');
   }
-  const table = meshes('back_garden_lounge_table');
-  const slat = table.find(m => m.name === 'tabletop_slat');
-  if (!slat) throw new Error('Missing lounge tabletop');
-  near(new THREE.Box3().setFromObject(slat).max.y - bounds('back_garden_lounge_table').min.y, .38, 'Lounge tabletop height');
-  console.log('  ✓ Slabs, floor areas, door clearances, thresholds, dining chair travel and terrace table');
+  // Check all four SYLTHOLM pieces against the paving and the existing accessories.
+  const terrace = bounds('lounge_terrace_tile_0_0').union(bounds('lounge_terrace_tile_5_4'));
+  const occupied = [bounds('back_garden_terrace_planters'), bounds('back_garden_lounge_lantern')];
+  for (const [part, width, depth, height] of [
+    ['sofa', 1.5, .755, .711], ['chair_left', .71, .755, .711],
+    ['chair_right', .71, .755, .711], ['table', 1.003, .55, .41],
+  ] as const) {
+    const id = 'back_garden_lounge_' + part;
+    const footprint = bounds(id);
+    near(footprint.min.y, terrace.max.y, id + ' on paving');
+    if (footprint.min.x < terrace.min.x || footprint.max.x > terrace.max.x ||
+        footprint.min.z < terrace.min.z || footprint.max.z > terrace.max.z ||
+        occupied.some(box => box.intersectsBox(footprint))) {
+      throw new Error(id + ' outside lounge terrace or overlapping furniture');
+    }
+    occupied.push(footprint);
+
+    // Measure the actual vertices in furniture space, including the angled chairs.
+    const pieces = meshes(id);
+    const inverse = pieces[0].parent!.matrixWorld.clone().invert();
+    const local = new THREE.Box3();
+    const point = new THREE.Vector3();
+    for (const mesh of pieces) {
+      const matrix = new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld);
+      const vertices = mesh.geometry.attributes.position;
+      for (let i = 0; i < vertices.count; i++) {
+        local.expandByPoint(point.fromBufferAttribute(vertices, i).applyMatrix4(matrix));
+      }
+    }
+    near(local.min.x, -width / 2, id + ' left');
+    near(local.max.x, width / 2, id + ' right');
+    near(local.min.z, -depth / 2, id + ' rear');
+    near(local.max.z, depth / 2, id + ' front');
+    near(footprint.max.y - terrace.max.y, height, id + ' height');
+    const surface = pieces.find(m => m.name === (part === 'table' ? 'tabletop_slats' : 'armrests_and_legs'));
+    if (!surface) throw new Error('Missing tabletop or armrests on ' + id);
+    near(new THREE.Box3().setFromObject(surface, true).max.y - terrace.max.y,
+      part === 'table' ? .41 : .54, id + ' surface height');
+  }
+  console.log('  ✓ Slabs, floor areas, door clearances, thresholds, dining chair travel and SYLTHOLM lounge set');
 }

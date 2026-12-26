@@ -18,6 +18,7 @@ import { loungeCoffeeTablePrefab } from './items/loungeCoffeeTable';
 import { gardenBins } from './items/gardenBins';
 import { gardenPlanterClusterPrefab } from './items/gardenPlanterCluster';
 import { gardenPathLightPrefab } from './items/gardenPathLight';
+import { syltholmChair, syltholmSofa, syltholmTable } from './items/syltholm';
 import { loungeLanternPrefab } from './items/loungeLantern';
 import { diningTableOakPrefab } from './items/diningTableOak';
 import { diningChairNikiPrefab } from './items/diningChairNiki';
@@ -120,6 +121,9 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   [lgOled55G5.prefabId]: lgOled55G5,
   lounge_corner_sofa: loungeCornerSofaPrefab,
   lounge_coffee_table: loungeCoffeeTablePrefab,
+  [syltholmSofa.prefabId]: syltholmSofa,
+  [syltholmChair.prefabId]: syltholmChair,
+  [syltholmTable.prefabId]: syltholmTable,
   garden_bins: gardenBins,
   garden_planter_cluster: gardenPlanterClusterPrefab,
   garden_path_light: gardenPathLightPrefab,
@@ -453,26 +457,24 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     source: 'Verkooptekening VK-06 linkerzijgevel: HWA regenpijp bij achterhoek (zolder tot goot +6.13 m)',
   },
   {
-    id: 'back_garden_lounge_sofa',
-    prefabId: 'lounge_corner_sofa',
-    label: 'Loungeset Hoekbank (Achtertuin Terras)',
-    floor: 'ground',
-    positionXZ: [4.175, -19.355],
-    elevationOffsetY: 0.0325,
-    rotationDeg: 0,
-    provenance: 'user_supplied',
-    source: 'Garden layout: L-shaped lounge corner in rear-right of back garden on limestone terrace',
+    id: 'back_garden_lounge_sofa', prefabId: syltholmSofa.prefabId, floor: 'ground',
+    positionXZ: [3.75, -20], elevationOffsetY: .0325,
+    provenance: 'assumed', source: 'JYSK SYLTHOLM langs de achterschutting',
   },
   {
-    id: 'back_garden_lounge_table',
-    prefabId: 'lounge_coffee_table',
-    label: 'Loungetafel Hout (Achtertuin Terras)',
-    floor: 'ground',
-    positionXZ: [3.85, -18.95],
-    elevationOffsetY: 0.0325,
-    rotationDeg: 0,
-    provenance: 'user_supplied',
-    source: 'Garden layout: wooden coffee table in front of lounge corner sofa',
+    id: 'back_garden_lounge_chair_left', prefabId: syltholmChair.prefabId, floor: 'ground',
+    positionXZ: [2.485, -18.84], rotationDeg: 70, elevationOffsetY: .0325,
+    provenance: 'assumed', source: 'JYSK SYLTHOLM links van de tafel, voor de bloempotten',
+  },
+  {
+    id: 'back_garden_lounge_chair_right', prefabId: syltholmChair.prefabId, floor: 'ground',
+    positionXZ: [5.015, -18.84], rotationDeg: -70, elevationOffsetY: .0325,
+    provenance: 'assumed', source: 'JYSK SYLTHOLM rechts van de tafel, naast de schutting',
+  },
+  {
+    id: 'back_garden_lounge_table', prefabId: syltholmTable.prefabId, floor: 'ground',
+    positionXZ: [3.75, -18.95], elevationOffsetY: .0325,
+    provenance: 'assumed', source: 'JYSK SYLTHOLM gecentreerd voor de bank',
   },
   {
     id: 'back_garden_terrace_planters',
@@ -494,7 +496,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     elevationOffsetY: 0.0325,
     rotationDeg: -15,
     provenance: 'user_supplied',
-    source: 'Garden layout: outdoor floor lantern beside lounge corner sofa',
+    source: 'Garden layout: outdoor floor lantern beside lounge chair',
   },
   {
     id: 'back_garden_light_path_1',
