@@ -10,7 +10,7 @@ const modelHeight = 1.92;
 
 export const strelitzia: AssetPrefabDefinition = {
   prefabId: 'strelitzia_nicolai',
-  defaultLabel: 'Paradijsvogelplant in een matte, lichtrode keramieken pot',
+  defaultLabel: 'Paradijsvogelplant in een matte, lichtbeige keramieken pot',
   defaultDimensions: {
     width: cm(72, 'calculated', reference),
     depth: cm(80, 'calculated', reference),
@@ -25,7 +25,7 @@ export const strelitzia: AssetPrefabDefinition = {
       [.224, .32], [.225, .35], [.222, .358], [.216, .36], [.209, .357], [.207, .35],
       [.204, .30], [0, .30]];
     group.add(new THREE.Mesh(new THREE.LatheGeometry(profile.map(([r, y]) =>
-      new THREE.Vector2(r, y)), 64), matte('#d59b90')));
+      new THREE.Vector2(r, y)), 64), matte('#f4efe5')));
     const soil = new THREE.Mesh(new THREE.CylinderGeometry(.206, .204, .026, 64), matte('#42352c'));
     soil.position.y = .313;
     group.add(soil);
