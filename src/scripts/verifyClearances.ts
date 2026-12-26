@@ -87,13 +87,38 @@ export function verifyClearances(house: HouseSceneGroups) {
   const mid = (row: number) => new THREE.Vector3().fromBufferAttribute(seat, row * 49 + 24).applyMatrix4(sling.matrixWorld);
   near(mid(24).y - chair.min.y, .50, 'Office seat height');
   near(mid(40).x - mid(0).x, .47, 'Office seat depth facing desk');
+  const roll = doors.find(d => d.id === 'ff_kantoor_bureaustoel')!;
+  if (!roll.hoverOnly) throw new Error('Office chair must return on pointer exit');
+  const swivel = roll.pivots[0].group;
+  const carriage = swivel.parent!;
+  const start = carriage.getWorldPosition(new THREE.Vector3());
+  const travel = chair.clone();
+  roll.isHovered = true;
+  for (let i = 1; i <= 30; i++) {
+    house.doorManager.update(.05);
+    carriage.updateWorldMatrix(true, true);
+    const pose = new THREE.Box3().setFromObject(carriage, true);
+    if (pose.intersectsBox(desk) || pose.max.x >= 5.57 || Math.abs(pose.min.y - chair.min.y) > .0003) {
+      throw new Error('Office chair hits furniture or wall, or leaves the floor');
+    }
+    travel.union(pose);
+  }
+  const end = carriage.getWorldPosition(new THREE.Vector3());
+  near(end.x - start.x, .48, 'Office chair rolls away from desk');
+  near(end.z - start.z, -.48 * Math.tan(THREE.MathUtils.degToRad(16)), 'Office chair arcs towards window');
+  near(swivel.rotation.y, THREE.MathUtils.degToRad(26), 'Office chair swivel');
+  roll.isHovered = false;
+  for (let i = 0; i < 30; i++) house.doorManager.update(.05);
+  carriage.updateWorldMatrix(true, true);
+  near(carriage.getWorldPosition(new THREE.Vector3()).distanceTo(start), 0, 'Office chair returns');
+  near(swivel.rotation.y, 0, 'Office chair faces desk again');
   const officeDoor = doors.find(d => d.id === 'ff_door_kantoor')!;
   for (const { group, closedAngle, openAngle } of officeDoor.pivots) {
     const initial = group.rotation.y;
     for (let i = 0; i <= 30; i++) {
       group.rotation.y = THREE.MathUtils.lerp(closedAngle, openAngle, i / 30);
       const doorBounds = new THREE.Box3().setFromObject(group, true);
-      if (doorBounds.intersectsBox(chair)) throw new Error('Office door hits chair');
+      if (doorBounds.intersectsBox(travel)) throw new Error('Office door hits chair');
       if (doorBounds.intersectsBox(desk)) {
         throw new Error('Office door hits desk');
       }

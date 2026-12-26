@@ -38,8 +38,12 @@ export const officeChair: AssetPrefabDefinition = {
     depth: cm(64, 'assumed', 'Stervoet inclusief wielen naar zijaanzicht'),
     height: cm(106, 'assumed', 'Midden van opgegeven bereik 101–111 cm'),
   },
-  build3D({ width, depth, height }) {
+  build3D({ width, depth, height, registerInteractiveDoor }) {
     const group = new THREE.Group();
+    const carriage = new THREE.Group(), swivel = new THREE.Group();
+    group.add(carriage);
+    carriage.add(swivel);
+    let parent = swivel;
     const frame = matte('#bdbcb6'), pads = matte('#b8b2a7');
     const tire = matte('#282832'), hub = matte('#464650'), steel = matte('#777680');
     const binding = matte('#9f3934');
@@ -52,7 +56,7 @@ export const officeChair: AssetPrefabDefinition = {
     function add(geometry: THREE.BufferGeometry, material: THREE.Material, x = 0, y = 0, z = 0) {
       const mesh = new THREE.Mesh(geometry, material);
       mesh.position.set(x, y, z);
-      group.add(mesh);
+      parent.add(mesh);
       return mesh;
     }
     function block(w: number, h: number, d: number, r: number, ...center: Point) {
@@ -132,6 +136,7 @@ export const officeChair: AssetPrefabDefinition = {
     }
     block(.207,.074,.178,.035,0,.373,0);
     block(.18,.09,.121,.026,0,.438,-.059).rotation.x = .24;
+    parent = carriage;
     cylinder(.022,.151,hub,0,.103,0);
     cylinder(.014,.171,steel,0,.259,0);
     cylinder(.026,.012,tire,0,.184,0);
@@ -139,7 +144,9 @@ export const officeChair: AssetPrefabDefinition = {
     add(new THREE.CylinderGeometry(.047,.068,.062,32),frame,0,.145,0);
 
     // Five tapered spokes with paired dark rollers and inset hubs.
-    const radius = (.64 - 2 * .029) / (1 + Math.cos(Math.PI / 5));
+    const wheels: THREE.Group[] = [];
+    const wheelRadius = .029;
+    const radius = (.64 - 2 * wheelRadius) / (1 + Math.cos(Math.PI / 5));
     for (let i = 0; i < 5; i++) {
       const angle = i * Math.PI * .4;
       const x = radius * Math.sin(angle), z = radius * Math.cos(angle);
@@ -153,15 +160,59 @@ export const officeChair: AssetPrefabDefinition = {
       add(spoke,frame).rotation.y = angle;
       cylinder(.014,.038,frame,x,.083,z);
       cylinder(.009,.028,steel,x,.056,z);
-      cylinder(.021,.041,tire,x,.029,z).rotation.z = Math.PI / 2;
+      const wheel = new THREE.Group();
+      wheel.position.set(x, wheelRadius, z);
+      carriage.add(wheel);
+      wheels.push(wheel);
+      parent = wheel;
+      cylinder(.021,.041,tire,0,0,0).rotation.z = Math.PI / 2;
       for (const side of [-1,1]) {
-        cylinder(.029,.013,tire,x + side*.016,.029,z).rotation.z = Math.PI / 2;
-        cylinder(.023,.003,hub,x + side*.022,.029,z).rotation.z = Math.PI / 2;
+        cylinder(wheelRadius,.013,tire,side*.016,0,0).rotation.z = Math.PI / 2;
+        cylinder(.023,.003,hub,side*.022,0,0).rotation.z = Math.PI / 2;
       }
+      parent = carriage;
     }
     const box = new THREE.Box3().setFromObject(group, true);
     const center = box.getCenter(new V()), size = box.getSize(new V());
-    for (const part of group.children) part.position.sub(new V(center.x, box.min.y, center.z));
+    const rest = new V(-center.x, -box.min.y, -center.z);
+    carriage.position.copy(rest);
+    if (registerInteractiveDoor) {
+      // Keep the original silhouette under a stationary pointer throughout the roll.
+      const target = carriage.clone();
+      target.visible = false;
+      group.add(target);
+      const triggerMeshes: THREE.Mesh[] = [];
+      for (const root of [target, carriage]) {
+        root.traverse(part => {
+          if (!(part instanceof THREE.Mesh)) return;
+          if (root === target) {
+            part.visible = false;
+            part.userData.isInteractiveTrigger = true;
+          }
+          triggerMeshes.push(part);
+        });
+      }
+      const turn = THREE.MathUtils.degToRad(26);
+      const bend = THREE.MathUtils.degToRad(32);
+      const arcRadius = .48 / Math.sin(bend);
+      registerInteractiveDoor({
+        hoverOnly: true,
+        triggerMeshes,
+        pivots: [{
+          group: swivel, closedAngle: 0, currentAngle: 0, openAngle: turn, durationSeconds: 1.45,
+          onUpdate(_, t) {
+            // Local -Z rolls away from the desk, -X bends towards the rear window.
+            const heading = bend * THREE.MathUtils.smoothstep(t, 0, 1);
+            carriage.position.x = rest.x - arcRadius * (1 - Math.cos(heading));
+            carriage.position.z = rest.z - arcRadius * Math.sin(heading);
+            swivel.rotation.y = turn * THREE.MathUtils.smoothstep(t, .12, 1);
+            for (const wheel of wheels) {
+              wheel.rotation.set(-arcRadius * heading / wheelRadius, heading, 0, 'YXZ');
+            }
+          },
+        }],
+      });
+    }
     group.scale.set(width / size.x, height / size.y, depth / size.z);
     return group;
   },
