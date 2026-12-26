@@ -74,6 +74,7 @@ import { oakSideboard } from './items/oakSideboard';
 import { dresserMalagaOakPrefab } from './items/dresserMalagaOak';
 import { floorLampAllanGreyPrefab } from './items/floorLampAllanGrey';
 import { fiddleLeafFig } from './items/fiddleLeafFig';
+import { strelitzia } from './items/strelitzia';
 import { indoorPlantFicusPrefab } from './items/indoorPlantFicus';
 import {
   solarPanelAikoPrefab,
@@ -176,6 +177,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   dresser_malaga_oak: dresserMalagaOakPrefab,
   floor_lamp_allan_grey: floorLampAllanGreyPrefab,
   [fiddleLeafFig.prefabId]: fiddleLeafFig,
+  [strelitzia.prefabId]: strelitzia,
   indoor_plant_ficus_elastica: indoorPlantFicusPrefab,
   solar_panel_aiko_475: solarPanelAikoPrefab,
   solar_mounting_rack_5x2: solarMountingRackPrefab,
@@ -913,6 +915,15 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     provenance: 'assumed',
     source: 'Naast elkaar tegen de woningscheidende wand, tot aan de plint van de deurwand.',
   })),
+  {
+    id: 'ff_kantoor_strelitzia',
+    prefabId: strelitzia.prefabId,
+    floor: 'first',
+    positionXZ: [5.04, -9.48],
+    elevationOffsetY: FLOOR_FINISH_TOP,
+    provenance: 'assumed',
+    source: 'Rechterachterhoek van het kantoor tussen het Franse balkon en de kastenwand.',
+  },
   {
     id: 'ff_kantoor_bureau',
     prefabId: 'office_desk',

@@ -147,6 +147,25 @@ export function verifyClearances(house: HouseSceneGroups) {
   const office = bounds('room_ff_kantoor');
   const windowCabinet = bounds('ff_kantoor_kast_raam');
   const doorCabinet = bounds('ff_kantoor_kast_deur');
+  const plant = bounds('ff_kantoor_strelitzia');
+  near(plant.min.y, office.max.y, 'Strelitzia on office floor');
+  near(plant.max.y - plant.min.y, 1.92, 'Strelitzia height including pot');
+  if (plant.min.z <= office.min.z || plant.max.x >= office.max.x || plant.max.z >= windowCabinet.min.z ||
+      plant.intersectsBox(bounds('ff_wcd_kantoor_achter_rechts')) || plant.intersectsBox(travel)) {
+    throw new Error('Office plant must clear the walls, cabinets, outlet and chair');
+  }
+  const balcony = doors.find(d => d.id === 'ff_win_rear_kantoor')!;
+  for (const { group, closedAngle, openAngle } of balcony.pivots) {
+    const initial = group.rotation.y;
+    for (let i = 0; i <= 18; i++) {
+      group.rotation.y = THREE.MathUtils.lerp(closedAngle, openAngle, i / 18);
+      if (new THREE.Box3().setFromObject(group, true).intersectsBox(plant)) {
+        throw new Error('Office balcony door hits plant');
+      }
+    }
+    group.rotation.y = initial;
+    group.updateMatrixWorld(true);
+  }
   near(windowCabinet.max.z, doorCabinet.min.z, 'Office cabinets side by side');
   near(office.max.z - doorCabinet.max.z, .012, 'Office cabinets against door-wall skirting');
   if (windowCabinet.min.z <= bounds('ff_wcd_kantoor_achter_rechts').max.z) {
