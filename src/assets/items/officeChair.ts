@@ -111,20 +111,25 @@ export const officeChair: AssetPrefabDefinition = {
     for (const t of [0, 1]) {
       const edge = Array.from({ length: cols + 1 }, (_, i) => surface(2 * i / cols - 1, t));
       rail(edge, .005, binding);
-      if (t) rail(edge.map(p => p.clone().add(new V(0, -.012, -.012))), .012);
+      if (t) rail(edge.map(p => p.clone().add(new V(0, -.012, -.034))), .012);
     }
     for (const side of [-1, 1]) {
       const edge = Array.from({ length: rows + 1 }, (_, j) => surface(side, j / rows));
       rail(edge, .005, binding);
-      const rim = edge.slice(8).map((p, i) => {
-        const back = THREE.MathUtils.smoothstep((i + 8) / rows, .4, .58);
-        return p.clone().add(new V(-side * .009, -.014 + .006 * back, -.016 * back));
+      const rim = edge.slice(8, -7).map((p, i) => {
+        // Offset along the fabric normal, including the tight bend behind the seat.
+        const j = i + 8;
+        const across = p.clone().sub(surface(side * .99, j / rows)).multiplyScalar(side);
+        const along = edge[Math.min(rows, j + 1)].clone().sub(edge[j - 1]);
+        const normal = across.cross(along).normalize();
+        return p.clone().addScaledVector(normal, -.018).add(new V(-side * .006, 0, 0));
       });
+      rim.push(surface(side, 1).add(new V(0, -.012, -.034)));
       rail(rim, .013);
       // Split rear support leaves a slot behind the lumbar bend.
       const point = (x: number, y: number, z: number) => new V(side * x, y, z);
       rail([point(.05,.38,0), point(.104,.427,-.154), point(.148,.486,-.232),
-        point(.185,.61,-.183), rim[48]], .021);
+        point(.185,.61,-.183), rim[48].clone().add(new V(0, 0, -.013))], .021);
       rail([point(.041,.35,0), point(.133,.38,.068), point(.205,.487,.154)], .019);
       rail([point(.064,.35,0), point(.268,.432,-.054), point(.285,.462,-.053),
         point(.285,.616,.012)], .018);
@@ -135,7 +140,7 @@ export const officeChair: AssetPrefabDefinition = {
       block(.09,.031,.216,.015,side * .285,.677,.067).material = pads;
     }
     block(.207,.074,.178,.035,0,.373,0);
-    block(.18,.09,.121,.026,0,.438,-.059).rotation.x = .24;
+    block(.18,.09,.121,.026,0,.425,-.059).rotation.x = .24;
     parent = carriage;
     cylinder(.022,.151,hub,0,.103,0);
     cylinder(.014,.171,steel,0,.259,0);
