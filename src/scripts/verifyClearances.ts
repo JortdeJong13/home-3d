@@ -252,7 +252,6 @@ export function verifyClearances(house: HouseSceneGroups) {
     slide.onUpdate(slide.closedPos, 0);
     slide.group.updateWorldMatrix(true, true);
   }
-  near(bounds('ff_wandlicht_inloopkast_u').max.x, 5.57, 'Closet light flush with party wall');
   near(bounds('back_garden_light_path_1').getSize(new THREE.Vector3()).x, .12, 'Garden light diameter');
   if (!meshes('gf_uitbouw_regenpijp_achter').some(m => m.material === house.materialMap.get('rain_pipe_pvc'))) {
     throw new Error('Expected grey PVC downpipe per §25');

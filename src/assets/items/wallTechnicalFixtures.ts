@@ -11,7 +11,7 @@ import { cm } from '../../model/units';
  * 2. `wtw_control_switch`         — Brink RF 3-position WTW switch in bathroom (mv, §20)
  * 3. `central_earth_point`        — Centraal aardpunt (CAP) in bathroom (VK-06 / Badkamer plan)
  * 4. `exterior_wall_lamp_front`   — Minimalist up/down exterior wall sconce at front door (a, §22.1)
- * 5. `interior_wall_lamp`         — Minimalist architectural interior wall lamp (Inloopkast u, Zolder o/p)
+ * 5. `interior_wall_lamp`         — Minimalist architectural interior wall lamp (Zolder o/p)
  * 6. `doorbell_push_button`       — Front entrance doorbell push button (§22.4, 55.1)
  * 7. `house_number_plaque`        — Architectural house number plaque "15" (§14.2)
  * 8. `facade_vent_grille`         — Louvered crawlspace & berging facade ventilation grille (§9 & §12)
@@ -371,7 +371,7 @@ export const exteriorWallLampFrontPrefab: AssetPrefabDefinition = {
 };
 
 // =============================================================================
-// 5. INTERIOR WALL LAMP (`u` Inloopkast & `o`/`p` Zolder wandarmaturen)
+// 5. INTERIOR WALL LAMP (`o`/`p` Zolder wandarmaturen)
 // =============================================================================
 export const interiorWallLampPrefab: AssetPrefabDefinition = {
   prefabId: 'interior_wall_lamp',

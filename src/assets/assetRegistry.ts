@@ -1842,18 +1842,6 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     source: 'Verkooptekening VK-06, 55.1 & §22.1: buitenlichtpunt voordeur (a) op 2.00 m + vloer direct naast metselwerk boogportaal',
   },
   {
-    id: 'ff_wandlicht_inloopkast_u',
-    prefabId: 'interior_wall_lamp',
-    label: 'Wandlichtpunt Inloopkast (Optie B33 · u · 185 cm+)',
-    floor: 'first',
-    positionXZ: [5.5225, -5.070],
-    elevationOffsetY: 1.770,
-    rotationDeg: 270,
-    partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Opdrachtbevestiging & Tekening 55.2 Optie B33: wandlichtpunt (u) in inloopkast tegen woningscheidende wand',
-  },
-  {
     id: 'gf_voordeur_beldrukker',
     prefabId: 'doorbell_push_button',
     label: 'Beldrukker / Deurbel Voordeur (1,20 m+)',
