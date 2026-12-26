@@ -139,6 +139,36 @@ export function verifyClearances(house: HouseSceneGroups) {
   carriage.updateWorldMatrix(true, true);
   near(carriage.getWorldPosition(new THREE.Vector3()).distanceTo(start), 0, 'Office chair returns');
   near(swivel.rotation.y, 0, 'Office chair faces desk again');
+
+  const office = bounds('room_ff_kantoor');
+  const windowCabinet = bounds('ff_kantoor_kast_raam');
+  const doorCabinet = bounds('ff_kantoor_kast_deur');
+  near(windowCabinet.max.z, doorCabinet.min.z, 'Office cabinets side by side');
+  if (windowCabinet.min.z <= bounds('ff_wcd_kantoor_achter_rechts').max.z || doorCabinet.max.z >= office.max.z) {
+    throw new Error('Office cabinets cover the rear outlet or cross the door wall');
+  }
+  for (const [side, cabinet] of [['raam', windowCabinet], ['deur', doorCabinet]] as const) {
+    near(cabinet.min.y, office.max.y, 'Office cabinet on floor');
+    near(office.max.x - cabinet.max.x, .012, 'Office cabinet against skirting');
+    near(cabinet.max.x - cabinet.min.x, .42, 'Office cabinet depth');
+    near(cabinet.max.y - cabinet.min.y, 1.93, 'Office cabinet height');
+    near(cabinet.max.z - cabinet.min.z, 1.20, 'Office cabinet width');
+    const fronts = doors.filter(d => d.id.startsWith(`ff_kantoor_kast_${side}_door_`));
+    if (fronts.length !== 6) throw new Error('Expected six doors per office cabinet');
+    for (const door of fronts) {
+      const { group, closedAngle, openAngle } = door.pivots[0];
+      for (let i = 0; i <= 18; i++) {
+        group.rotation.y = THREE.MathUtils.lerp(closedAngle, openAngle, i / 18);
+        const leaf = new THREE.Box3().setFromObject(group, true);
+        if (leaf.intersectsBox(travel) || leaf.min.z < cabinet.min.z || leaf.max.z > cabinet.max.z) {
+          throw new Error(door.id + ' swings into chair travel or beyond cabinet sides');
+        }
+        if (i === 18) near(cabinet.min.x - leaf.min.x, .597, door.id + ' opens towards desk');
+      }
+      group.rotation.y = closedAngle;
+      group.updateMatrixWorld(true);
+    }
+  }
   const officeDoor = doors.find(d => d.id === 'ff_door_kantoor')!;
   for (const { group, closedAngle, openAngle } of officeDoor.pivots) {
     const initial = group.rotation.y;

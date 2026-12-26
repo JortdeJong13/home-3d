@@ -62,6 +62,7 @@ import { saniclassOrganicMirrorPrefab } from './items/saniclassOrganicMirror';
 import { saquNemoTowelHookPrefab } from './items/saquNemoTowelHook';
 import { bedLivsonNo6Prefab } from './items/bedLivsonNo6';
 import { roundNightstandPrefab } from './items/roundNightstand';
+import { officeCabinet } from './items/officeCabinet';
 import { officeChair } from './items/officeChair';
 import { deskSucculent } from './items/deskSucculent';
 import { monitorCable, officeDesk, officeMonitor } from './items/officeDesk';
@@ -161,6 +162,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   saqu_nemo_towel_hook_copper: saquNemoTowelHookPrefab,
   bed_livson_no6_160x220: bedLivsonNo6Prefab,
   round_nightstand: roundNightstandPrefab,
+  office_cabinet: officeCabinet,
   office_chair: officeChair,
   office_desk: officeDesk,
   desk_succulent: deskSucculent,
@@ -204,6 +206,9 @@ const blackoutSource = susetteSource + ' Verduisterende voering met overlappende
 
 const officeWallX = 2.48;
 const deskBackX = officeWallX + .01;
+const cabinetSize = officeCabinet.defaultDimensions;
+const cabinetX = 5.57 - .012 - cabinetSize.depth.metres / 2; // Against the upper-floor skirting
+const cabinetStartZ = -10.06 + 1; // Leave the double outlet 83 cm from the rear wall accessible
 
 export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
@@ -896,6 +901,17 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     source:
       'Draaifauteuil naar de aangeleverde productfoto’s en maten, diagonaal naast de leeslamp in Slaapkamer 2.',
   },
+  ...['raam', 'deur'].map((side, i): PlacedAssetSpec => ({
+    id: `ff_kantoor_kast_${side}`,
+    prefabId: 'office_cabinet',
+    label: `Kantoorkast · ${side}zijde`,
+    floor: 'first',
+    positionXZ: [cabinetX, cabinetStartZ + (i + .5) * cabinetSize.width.metres],
+    elevationOffsetY: FLOOR_FINISH_TOP,
+    rotationDeg: -90,
+    provenance: 'assumed',
+    source: 'Twee kasten naast elkaar tegen de woningscheidende wand. Aan de raamzijde 1 m vrij voor het stopcontact.',
+  })),
   {
     id: 'ff_kantoor_bureau',
     prefabId: 'office_desk',
