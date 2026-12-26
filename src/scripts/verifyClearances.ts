@@ -72,8 +72,9 @@ export function verifyClearances(house: HouseSceneGroups) {
   near(new THREE.Box3().setFromObject(top, true).getSize(new THREE.Vector3()).y, .025, 'Desktop thickness');
   near(desk.min.x - monitor.min.x, .01, 'Desk cable gap');
   const cable = bounds('ff_kantoor_monitorkabel');
-  near(cable.min.x - monitor.min.x, .002, 'Cable clearance from wall');
-  near(desk.min.x - cable.max.x, .002, 'Cable clearance from desktop');
+  near(cable.min.x - monitor.min.x, .001, 'Cable clearance from wall');
+  near(desk.min.x - cable.max.x, .001, 'Cable clearance from desktop');
+  near(cable.max.z - cable.min.z, .032, 'Cable lateral bend');
   near(cable.min.y, desk.max.y - .10, 'Cable below desktop');
   near(cable.max.y, monitor.getCenter(new THREE.Vector3()).y - .065, 'Cable reaches bracket');
   near(desk.max.x - desk.min.x, .90, 'Desk depth');

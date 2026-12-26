@@ -188,20 +188,27 @@ export const officeMonitor: AssetPrefabDefinition = {
   },
 };
 
-// Straight drop from the underside of the wall bracket through the desktop gap.
+// Slight sideways bow from the underside of the wall bracket through the desktop gap.
 export const monitorCable: AssetPrefabDefinition = {
   prefabId: 'office_monitor_cable',
   defaultLabel: 'Zwarte monitorkabel',
   defaultDimensions: {
-    width: cm(.6, 'assumed', 'Kabeldiameter naar foto'),
-    depth: cm(.6, 'assumed', 'Kabeldiameter naar foto'),
+    width: cm(.8, 'assumed', 'Kabeldiameter'),
+    depth: cm(3.2, 'assumed', 'Zijdelingse bocht inclusief kabeldiameter'),
     height: m(.10 + .15 + officeMonitor.defaultDimensions.height.metres / 2 - .065,
       'calculated', 'Van onderkant muurbeugel tot 10 cm onder bovenzijde blad'),
   },
-  build3D({ width, height }) {
+  build3D({ width, height, depth }) {
     const group = new THREE.Group();
-    const cable = new THREE.Mesh(new THREE.CylinderGeometry(width / 2, width / 2, height, 12), matte('#191a1d'));
-    cable.position.y = height / 2;
+    // Bend parallel to the wall so the cable stays centred in the 10 mm gap.
+    const offset = (depth - width) / 2;
+    const point = (y: number, side: number) => new THREE.Vector3(0, y, side * offset);
+    const path = new THREE.CatmullRomCurve3([
+      point(0, -.35), point(.025, -.35), point(.105, .4),
+      point(.15, 1), point(.25, -.45), point(.31, -1),
+      point(height - .025, -.5), point(height, -.5),
+    ]);
+    const cable = new THREE.Mesh(new THREE.TubeGeometry(path, 56, width / 2, 12), matte('#191a1d'));
     group.add(cable);
     return group;
   },
