@@ -63,6 +63,7 @@ import { saquNemoTowelHookPrefab } from './items/saquNemoTowelHook';
 import { bedLivsonNo6Prefab } from './items/bedLivsonNo6';
 import { roundNightstandPrefab } from './items/roundNightstand';
 import { officeChair } from './items/officeChair';
+import { deskSucculent } from './items/deskSucculent';
 import { officeDesk, officeMonitor } from './items/officeDesk';
 import { swivelChairBrownPrefab } from './items/swivelChairBrown';
 import { wardrobePaxHasvikPrefab } from './items/wardrobePaxHasvik';
@@ -162,6 +163,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   round_nightstand: roundNightstandPrefab,
   office_chair: officeChair,
   office_desk: officeDesk,
+  desk_succulent: deskSucculent,
   office_monitor_lg: officeMonitor,
   swivel_chair_brown: swivelChairBrownPrefab,
   wardrobe_pax_hasvik_200: wardrobePaxHasvikPrefab,
@@ -909,6 +911,17 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: -90,
     provenance: 'assumed',
     source: 'Recht voor de monitor, voorste wiel 4 cm van de bureaurand.',
+  },
+  {
+    id: 'ff_kantoor_vetplant',
+    prefabId: 'desk_succulent',
+    floor: 'first',
+    positionXZ: [2.48 + .18, -8.18 - officeDesk.defaultDimensions.width.metres / 2 + .15],
+    elevationOffsetY: FLOOR_FINISH_TOP + officeDesk.defaultDimensions.height.metres,
+    rotationDeg: 90,
+    staggerWith: 'ff_kantoor_bureau',
+    provenance: 'assumed',
+    source: 'Rechts vanuit de bureaustoel, hart 15 cm van de zijkant en 18 cm van de achterrand.',
   },
   {
     id: 'ff_kantoor_monitor',
