@@ -75,7 +75,7 @@ export function verifyClearances(house: HouseSceneGroups) {
   near(desk.max.z - desk.min.z, 1.80, 'Desk width');
   near(monitor.min.x, desk.min.x, 'Monitor mount against partition');
   near(monitor.max.x - desk.min.x, .065, 'Monitor projection');
-  near(monitor.min.y - desk.max.y, .10, 'Monitor above desktop');
+  near(monitor.min.y - desk.max.y, .15, 'Monitor above desktop');
   near(monitor.getCenter(new THREE.Vector3()).z, desk.getCenter(new THREE.Vector3()).z, 'Monitor alignment');
   const officeDoor = doors.find(d => d.id === 'ff_door_kantoor')!;
   for (const { group, closedAngle, openAngle } of officeDoor.pivots) {

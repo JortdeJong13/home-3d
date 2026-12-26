@@ -903,11 +903,11 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: 'office_monitor_lg',
     floor: 'first',
     positionXZ: [2.48 + officeMonitor.defaultDimensions.depth.metres / 2, -8.18],
-    elevationOffsetY: FLOOR_FINISH_TOP + officeDesk.defaultDimensions.height.metres + .10,
+    elevationOffsetY: FLOOR_FINISH_TOP + officeDesk.defaultDimensions.height.metres + .15,
     rotationDeg: 90,
     staggerWith: 'ff_kantoor_bureau',
     provenance: 'assumed',
-    source: 'LG in het midden van het bureau, onderrand voorlopig 10 cm boven het blad.',
+    source: 'LG in het midden van het bureau, onderrand op verzoek 15 cm boven het blad.',
   },
   {
     id: 'ff_inloopkast_planken_links',

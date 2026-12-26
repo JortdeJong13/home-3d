@@ -2,9 +2,42 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { cm, m } from '../../model/units';
 import type { AssetPrefabDefinition } from '../assetTypes';
-import { getLightOakTextures } from './lightOakTextures';
 
 const matte = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: .88 });
+
+// Full-length oak strips with gentle shifts in colour and grain direction.
+// The entire desktop uses one map, so no floorboard joints repeat across it.
+function createDeskOakMap() {
+  const width = 512, height = 256;
+  const data = new Uint8Array(width * height * 4);
+  const cuts = [0, .14, .32, .47, .66, .84, 1];
+  const tones = [2, -3, 0, 3, -2, 1];
+  for (let y = 0; y < height; y++) {
+    const v = (y + .5) / height;
+    const strip = cuts.findIndex(end => end > v) - 1;
+    const phase = strip * 2.37;
+    const across = (v - cuts[strip]) / (cuts[strip + 1] - cuts[strip]);
+    for (let x = 0; x < width; x++) {
+      const u = (x + .5) / width;
+      const bend = .055 * Math.sin(5 * u + phase) + .022 * Math.sin(11 * u - phase);
+      const flow = across + bend + .12 * Math.sin(phase) * u;
+      const grain = 2.6 * Math.sin(flow * 13 + phase) + 1.4 * Math.sin(flow * 34 + 2 * u);
+      const tone = Math.round(tones[strip] + grain);
+      const i = 4 * (y * width + x);
+      data[i] = 209 + tone;
+      data[i + 1] = 163 + tone;
+      data[i + 2] = 126 + tone;
+      data[i + 3] = 255;
+    }
+  }
+  const map = new THREE.DataTexture(data, width, height);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.generateMipmaps = true;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.magFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
 
 export const officeDesk: AssetPrefabDefinition = {
   prefabId: 'office_desk',
@@ -37,8 +70,8 @@ export const officeDesk: AssetPrefabDefinition = {
     for (let i = 0; i < position.count; i++) {
       uv.setXY(i, .5 + position.getX(i) / width, .5 - position.getZ(i) / depth);
     }
-    const oak = matte('#fff6ef');
-    oak.map = getLightOakTextures().oakHorizMap;
+    const oak = matte('#ffffff');
+    oak.map = createDeskOakMap();
     const top = new THREE.Mesh(slab, oak);
     top.name = 'office_desktop';
     group.add(top);
