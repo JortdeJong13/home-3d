@@ -354,7 +354,7 @@ export function buildHouseScene(): HouseSceneGroups {
             map: solarCellTexture,
           }
         : {}),
-      ...(id === 'roof_tile_ceramic' || id === 'plot_stepping_stone' ? { vertexColors: true } : {}),
+      ...(id === 'roof_tile_ceramic' ? { vertexColors: true } : {}),
       ...(id === 'window_trim_terracotta' ||
       id === 'exterior_arch_brick' ||
       id === 'exterior_arch_brick_infill'
@@ -1157,31 +1157,19 @@ function buildPlotAndEnvironment(
     }
   }
 
-  // Space individual slabs by walking distance along the curved gravel bed.
-  const path = new THREE.CubicBezierCurve(
-    new THREE.Vector2(pathP0.x, pathP0.y), new THREE.Vector2(pathP1.x, pathP1.y),
-    new THREE.Vector2(pathP2.x, pathP2.y), new THREE.Vector2(pathP3.x, pathP3.y)
-  );
-  const offsets = [-0.025, 0.035, -0.04, 0.015, -0.025, 0.035, -0.01];
-  offsets.forEach((offset, stoneIdx) => {
-    const t = path.getUtoTmapping((stoneIdx + 0.5) / offsets.length, 0);
-    const pt = evalPath(t);
-    const cx = pt.x + offset * pt.nx;
-    const cy = pt.y + offset * pt.ny;
-    let seed = 3217 + stoneIdx * 101;
-    const random = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    const width = 0.60 + random() * 0.09;
-    const length = 0.46 + random() * 0.04;
-    const count = 9 + stoneIdx % 3;
-    const localPts = Array.from({ length: count }, (_, i) => {
-      const angle = (i + random() * 0.55) * Math.PI * 2 / count;
-      const radius = 0.44 + random() * 0.06;
-      const edge = (v: number) => Math.sign(v) * Math.pow(Math.abs(v), 0.77);
-      return [width * radius * edge(Math.cos(angle)), length * radius * edge(Math.sin(angle))];
+  // Organic flagstone mosaic along the curvy garden path (varied natural rounded shapes covering most of the gravel)
+  const buildRoundedPolyStone = (
+    polyTV: Array<[number, number]>,
+    stoneIdx: number
+  ) => {
+    // Map (t, v) -> local (x, y) in shape space, centered around its centroid for clean staggered animation
+    const worldPts = polyTV.map(([t, v]) => {
+      const pt = evalPath(t);
+      return [pt.x + pt.nx * v, pt.y + pt.ny * v] as [number, number];
     });
+    const cx = worldPts.reduce((acc, p) => acc + p[0], 0) / worldPts.length;
+    const cy = worldPts.reduce((acc, p) => acc + p[1], 0) / worldPts.length;
+    const localPts = worldPts.map(([x, y]) => [x - cx, y - cy] as [number, number]);
 
     const shape = new THREE.Shape();
     const n = localPts.length;
@@ -1195,7 +1183,7 @@ function buildPlotAndEnvironment(
       const v2y = next[1] - curr[1];
       const l1 = Math.hypot(v1x, v1y) || 1;
       const l2 = Math.hypot(v2x, v2y) || 1;
-      const r = Math.min(0.05 + random() * 0.05, l1 * 0.44, l2 * 0.44);
+      const r = Math.min(0.055, l1 * 0.34, l2 * 0.34);
       const pStart: [number, number] = [curr[0] + (v1x / l1) * r, curr[1] + (v1y / l1) * r];
       const pEnd: [number, number] = [curr[0] + (v2x / l2) * r, curr[1] + (v2y / l2) * r];
       if (i === 0) shape.moveTo(pStart[0], pStart[1]);
@@ -1205,27 +1193,11 @@ function buildPlotAndEnvironment(
     shape.closePath();
 
     const stoneGeo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.039,
-      bevelThickness: 0.003,
-      bevelSize: 0.005,
-      bevelSegments: 2,
-      curveSegments: 5,
+      depth: 0.045,
+      bevelEnabled: false,
     });
-    stoneGeo.translate(0, 0, 0.003);
     stoneGeo.rotateX(-Math.PI / 2);
-    // Subtle mineral variation that follows the seasonal base colour.
-    const positions = stoneGeo.getAttribute('position');
-    const colors = new THREE.BufferAttribute(new Float32Array(positions.count * 3), 3);
-    const tone = 0.80 + random() * 0.20;
-    for (let i = 0; i < positions.count; i++) {
-      const x = positions.getX(i);
-      const z = positions.getZ(i);
-      const shade = tone + 0.035 * Math.sin(17 * x + 9 * z + stoneIdx) + 0.02 * Math.cos(38 * z);
-      colors.setXYZ(i, shade, shade, shade + 0.035);
-    }
-    stoneGeo.setAttribute('color', colors);
     const stone = new THREE.Mesh(stoneGeo, getMat('plot_stepping_stone'));
-    stone.rotation.y = -pt.angle + (random() - 0.5) * 0.26;
     stone.position.set(cx, -0.0125, -cy);
 
     const id = `garden_path_stone_${stoneIdx}`;
@@ -1236,8 +1208,8 @@ function buildPlotAndEnvironment(
         id,
         label: 'Stapsteen Tuinpad naar Loungehoek',
         dimensionsLabel: 'Natuursteen stapsteen',
-        provenance: 'assumed',
-        source: 'Garden layout: loose natural stepping stones in gravel, estimated sizes',
+        provenance: 'user_supplied',
+        source: 'Garden layout: natural-shaped stepping-stone mosaic connecting berging gravel path to lounge terrace',
         floor: 'ground',
         category: 'furniture',
       },
@@ -1246,7 +1218,107 @@ function buildPlotAndEnvironment(
     );
     groundGroup.add(stone);
     registerStaggered(id, stone, 'ground', -0.0125);
-  });
+  };
+
+  // True 2D Voronoi flagstone mosaic in path-local (u, v) space (u: 0..L along curve, v: -0.40..+0.40 across)
+  let pathLen = 0;
+  {
+    let prev = evalPath(0);
+    for (let i = 1; i <= 40; i++) {
+      const cur = evalPath(i / 40);
+      pathLen += Math.hypot(cur.x - prev.x, cur.y - prev.y);
+      prev = cur;
+    }
+  }
+  const pathVMax = 0.40;
+  let vs = (4242 * 1664525 + 1013904223) >>> 0;
+  const vRand = () => {
+    vs = (vs * 1664525 + 1013904223) >>> 0;
+    return vs / 4294967296;
+  };
+
+  // Non-uniform natural seed distribution: mix of wide-spaced central stones and offset medium/small stones
+  const voronoiSeeds: Array<[number, number]> = [];
+  let uCursor = 0.20;
+  while (uCursor < pathLen - 0.12) {
+    const roll = vRand();
+    if (roll < 0.42) {
+      // Single large full-width flagstone
+      voronoiSeeds.push([uCursor, (vRand() - 0.5) * 0.22]);
+      uCursor += 0.44 + vRand() * 0.14;
+    } else if (roll < 0.80) {
+      // Two staggered medium stones
+      const side = vRand() < 0.5 ? 1 : -1;
+      voronoiSeeds.push([uCursor - 0.04 + vRand() * 0.08, side * (0.16 + vRand() * 0.12)]);
+      voronoiSeeds.push([uCursor + 0.12 + vRand() * 0.10, -side * (0.16 + vRand() * 0.12)]);
+      uCursor += 0.48 + vRand() * 0.14;
+    } else {
+      // One medium-large stone + one smaller corner stone
+      const side = vRand() < 0.5 ? 1 : -1;
+      voronoiSeeds.push([uCursor, -side * (0.08 + vRand() * 0.12)]);
+      voronoiSeeds.push([uCursor + 0.08 + vRand() * 0.10, side * (0.24 + vRand() * 0.08)]);
+      uCursor += 0.40 + vRand() * 0.12;
+    }
+  }
+
+  // Sutherland-Hodgman half-plane clip of a convex polygon against (P - M) · N <= 0
+  const clipHalfPlane = (
+    poly: Array<[number, number]>,
+    mx: number,
+    my: number,
+    nx: number,
+    ny: number
+  ): Array<[number, number]> => {
+    const out: Array<[number, number]> = [];
+    const len = poly.length;
+    for (let i = 0; i < len; i++) {
+      const a = poly[i];
+      const b = poly[(i + 1) % len];
+      const da = (a[0] - mx) * nx + (a[1] - my) * ny;
+      const db = (b[0] - mx) * nx + (b[1] - my) * ny;
+      if (da <= 0) {
+        out.push(a);
+        if (db > 0) {
+          const frac = da / (da - db);
+          out.push([a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac]);
+        }
+      } else if (db <= 0) {
+        const frac = da / (da - db);
+        out.push([a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac]);
+      }
+    }
+    return out;
+  };
+
+  let stoneCounter = 0;
+  for (let i = 0; i < voronoiSeeds.length; i++) {
+    const [ui, vi] = voronoiSeeds[i];
+    let cell: Array<[number, number]> = [
+      [0.03, -pathVMax],
+      [pathLen - 0.03, -pathVMax],
+      [pathLen - 0.03, pathVMax],
+      [0.03, pathVMax],
+    ];
+    for (let j = 0; j < voronoiSeeds.length; j++) {
+      if (i === j) continue;
+      const [uj, vj] = voronoiSeeds[j];
+      cell = clipHalfPlane(cell, (ui + uj) * 0.5, (vi + vj) * 0.5, uj - ui, vj - vi);
+      if (cell.length < 3) break;
+    }
+    if (cell.length < 3) continue;
+
+    // Inset cell uniformly toward its centroid for ~4.5 cm gravel joints, and map (u, v) -> (t, v)
+    const cu = cell.reduce((acc, p) => acc + p[0], 0) / cell.length;
+    const cv = cell.reduce((acc, p) => acc + p[1], 0) / cell.length;
+    const insetCell = cell.map(([u, v]) => {
+      const du = u - cu;
+      const dv = v - cv;
+      const d = Math.hypot(du, dv) || 1;
+      const scale = Math.max(0.55, 1 - 0.025 / d);
+      return [(cu + du * scale) / pathLen, cv + dv * scale] as [number, number];
+    });
+    buildRoundedPolyStone(insetCell, stoneCounter++);
+  }
 
   // Garden Gate ("Tuinpoort" at Z = -13.72 m between Berging X = -3.27 m and Left Hedge) -> Staggered drop on Ground Floor!
   const gateLeftX = leftBoundaryXAtZ(-13.72) + 0.32;
