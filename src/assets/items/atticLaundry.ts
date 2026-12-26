@@ -24,14 +24,6 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
     const cloth = matte('#abbabd'), linen = matte('#d1c5ae');
     const oak = matte('#e1c19b'), panel = matte('#d5b18c');
     const makePull = cupboardPullFactory(getMat('window_frame_cream'));
-    function handle(parent: THREE.Group, x: number, y: number, faceZ: number, horizontal = false) {
-      const pull = makePull();
-      pull.rotation.y = Math.PI;
-      if (horizontal) pull.rotation.z = Math.PI / 2;
-      pull.position.set(x, y, faceZ + 0.027);
-      parent.add(pull);
-      return pull;
-    }
     const triggerMat = new THREE.MeshBasicMaterial({ visible: false });
 
     function mesh(parent: THREE.Object3D, geometry: THREE.BufferGeometry, mat: THREE.Material,
@@ -52,19 +44,6 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
       part.rotation.x = Math.PI / 2;
       return part;
     }
-    // Keep a fixed hit area at the closed front while the oak front moves.
-    function front(parent: THREE.Group, x: number, y: number, z: number, w: number, h: number,
-      pullX: number) {
-      const face = box(parent, panel, x, y, z, w, h, 0.02, 0.002);
-      const pull = handle(parent, x + pullX, y + (pullX ? -1 : 1) * (h / 2 - 0.085),
-        z + 0.01, pullX === 0);
-      const trigger = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.02), triggerMat);
-      trigger.position.set(parent.position.x + x, parent.position.y + y, parent.position.z + z);
-      trigger.userData.isInteractiveTrigger = true;
-      unit.add(trigger);
-      return [trigger, face, pull];
-    }
-
     // Two floor-standing 60 cm appliances with 20 mm clearance above.
     for (const x of [0.01,0.66,1.31]) box(unit,panel,x,0.435,0.425,0.02,0.87,0.61);
     for (const dryer of [false,true]) {
@@ -136,8 +115,12 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
     mesh(removableTop,new THREE.ExtrudeGeometry(worktop,{depth:0.03,bevelEnabled:false}),
       oak,0,0.87,0).rotation.x = -Math.PI/2;
 
+    const hamperRight = 1.84;
+    const cupboardLeft = hamperRight + 0.02;
+    const cupboardRight = 2.24;
+
     // Low-profile brackets screwed from below, clear of the appliance tops.
-    for (const [edge, direction] of [[0.02,1],[0.65,-1],[1.30,-1],[1.32,1],[1.91,-1]]) {
+    for (const [edge, direction] of [[0.02,1],[0.65,-1],[1.30,-1],[1.32,1],[hamperRight,-1]]) {
       for (const z of [0.20,0.64]) {
         box(unit,steel,edge + direction * 0.001,0.862,z,0.002,0.016,0.03);
         box(unit,steel,edge + direction * 0.012,0.869,z,0.024,0.002,0.03);
@@ -148,21 +131,11 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
 
     box(unit,oak,1.78,0.045,0.37,0.92,0.09,0.6);
     box(unit,oak,1.78,0.1,0.4,0.92,0.02,0.64);
-    box(unit,panel,1.92,0.49,0.4,0.02,0.76,0.64);
+    box(unit,panel,hamperRight + 0.01,0.49,0.4,0.02,0.76,0.64);
 
-    function pullout(x: number, y: number, w: number, h: number, id: string) {
-      const tray = new THREE.Group();
-      unit.add(tray);
-      tray.position.set(x,y,0);
-      const triggerMeshes = front(tray,0,h/2,0.731,w-0.004,h,0);
-      box(tray,oak,0,0.041,0.42,w-0.08,0.025,0.58);
-      registerInteractiveDoor?.({subId:id,triggerMeshes,
-        slides:[{group:tray,axis:'z',closedPos:0,currentPos:0,openPos:0.51}]});
-      return tray;
-    }
     // Freestanding linen hamper on the open shelf.
     const basket = new THREE.Group();
-    basket.position.set(1.615, 0.11, 0.445);
+    basket.position.set((1.32 + hamperRight) / 2, 0.11, 0.445);
     unit.add(basket);
     function squareContour(path: THREE.Path, half: number, radius: number) {
       const c = half - radius;
@@ -196,17 +169,35 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
       mesh(basket,new THREE.TubeGeometry(loop,24,0.009,8,false),cream,0,0,0);
     }
 
-    for (let i=0;i<3;i++) {
-      const tray = pullout(2.08,0.094+i*0.258,0.32,0.254,'lade_'+i);
-      for (const side of [-1,1]) box(tray,oak,side*0.113,0.12,0.42,0.014,0.135,0.58);
-      box(tray,oak,0,0.12,0.137,0.212,0.135,0.014);
+    // Two shelves leave three 24 cm openings and a rear channel for the socket lead.
+    for (const y of [0.36, 0.62]) {
+      box(unit,oak,(cupboardLeft + cupboardRight)/2,y,0.41,cupboardRight - cupboardLeft,0.02,0.60);
     }
 
-    // Route the white countertop socket lead behind the drawers to E32.
+    // Right hinge at the front edge keeps the door clear of the tall side panel.
+    const door = new THREE.Group();
+    const doorWidth = cupboardRight - (hamperRight + 0.01) - 0.004;
+    door.position.set(cupboardRight - 0.002,0.48,0.741);
+    unit.add(door);
+    const face = box(door,panel,-doorWidth/2,0,-0.01,doorWidth,0.772,0.02,0.002);
+    const pull = makePull();
+    pull.rotation.y = Math.PI;
+    pull.position.set(-doorWidth + 0.045,0.285,0.027);
+    door.add(pull);
+    const trigger = box(unit,triggerMat,door.position.x - doorWidth/2,0.48,0.731,doorWidth,0.772,0.02);
+    trigger.castShadow = trigger.receiveShadow = false;
+    trigger.userData.isInteractiveTrigger = true;
+    registerInteractiveDoor?.({
+      subId: 'onderkast',
+      triggerMeshes: [trigger, face, pull],
+      pivots: [{group:door,closedAngle:0,currentAngle:0,openAngle:Math.PI/2}],
+    });
+
+    // Route the white countertop socket lead behind the shelves to E32.
     mesh(removableTop,new THREE.CylinderGeometry(0.055,0.055,0.005,48),white,2.08,0.902,0.115);
     mesh(removableTop,new THREE.CylinderGeometry(0.048,0.048,0.002,48),white,2.08,0.905,0.115);
     box(removableTop,cream,2.08,0.906,0.147,0.032,0.002,0.006);
-    // Disconnect behind the top drawer before lifting the worktop.
+    // Disconnect inside the top compartment before lifting the worktop.
     box(removableTop,graphite,2.08,0.852,0.115,0.036,0.036,0.024,0.003);
     box(unit,graphite,2.08,0.817,0.115,0.032,0.034,0.022,0.003);
     const lead = new THREE.CatmullRomCurve3([
@@ -233,7 +224,7 @@ export const atticLaundryPrefab: AssetPrefabDefinition = {
       mesh(unit, new THREE.ExtrudeGeometry(profile, { depth, bevelEnabled: false }),
         lid ? oak : panel, 0, 0, z);
     }
-    // Full-depth side with a small rear cable notch hidden behind the drawers.
+    // Full-depth side with a small rear cable notch behind the shelves.
     slopedPanel(2.24, 2.26, 0.70, false, 0.06);
     slopedPanel(2.24, 2.26, 0.06, false, 0, 0.52);
     box(unit,panel,2.25,0.18,0.03,0.02,0.36,0.06);
