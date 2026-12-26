@@ -32,7 +32,7 @@ function knit() {
 
 export const officeChair: AssetPrefabDefinition = {
   prefabId: 'office_chair',
-  defaultLabel: 'Bureaustoel · koraalrood mesh met lichtgrijs frame',
+  defaultLabel: 'Bureaustoel · gedempt rood mesh met warmgrijs frame',
   defaultDimensions: {
     width: cm(66, 'assumed', 'Buitenmaat armleggers en wielen naar vooraanzicht'),
     depth: cm(64, 'assumed', 'Stervoet inclusief wielen naar zijaanzicht'),
@@ -40,10 +40,10 @@ export const officeChair: AssetPrefabDefinition = {
   },
   build3D({ width, depth, height }) {
     const group = new THREE.Group();
-    const frame = matte('#e1e3e1'), pads = matte('#d4d4cf');
+    const frame = matte('#bdbcb6'), pads = matte('#b8b2a7');
     const tire = matte('#282832'), hub = matte('#464650'), steel = matte('#777680');
-    const binding = matte('#cf4548');
-    const fabric = matte('#eb5653');
+    const binding = matte('#9f3934');
+    const fabric = matte('#b7473e');
     fabric.map = knit();
     fabric.side = THREE.DoubleSide;
     fabric.transparent = true;
