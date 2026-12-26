@@ -25,6 +25,10 @@ export function verifyClearances(house: HouseSceneGroups) {
     near(slab.max.y, bounds(finish).min.y, `${layer} slab/finish seam`);
   }
 
+  const atticStairWall = bounds('sf_int_overloop_right');
+  near(atticStairWall.min.y, bounds('slab_sf_main').max.y, 'Attic stair wall/slab seam');
+  near(atticStairWall.min.x, bounds('room_sf_overloop').max.x, 'Attic stair wall/landing alignment');
+
   // Check metadata against horizontal top triangles, including stairwell cutouts.
   for (const room of getRoomFloors()) {
     if (!room.polygon || room.id === 'room_gf_berging') continue; // Hatch is a separate insert.

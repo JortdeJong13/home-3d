@@ -3289,7 +3289,10 @@ function buildWallWithOpenings(
   // Exterior & party walls extend 25 cm downward (bottomY = -0.25 m) so the wall sits NEXT to the
   // structural floor slab, covering the slab edge and stairwell gap with continuous exterior brick!
   const extendsDownBesideSlab = wall.isExterior || wall.id.includes('_wall_party');
-  const bottomY = extendsDownBesideSlab ? -HOUSE_DIMENSIONS.floorSlabThickness.metres : 0;
+  // The stairwell exposes the gap below the attic partition where there is no finish.
+  const restsOnSlab = wall.id === 'sf_int_overloop_right';
+  const bottomY = extendsDownBesideSlab ? -HOUSE_DIMENSIONS.floorSlabThickness.metres
+    : restsOnSlab ? FLOOR_FINISH_TOP - FLOOR_FINISH_THICKNESS : 0;
 
   const shape = new THREE.Shape();
   shape.moveTo(0, bottomY);
@@ -3384,7 +3387,9 @@ function buildWallWithOpenings(
       const u0 = Math.max(0.004, resolved.offsetAlongWall - resolved.width / 2);
       const u1 = Math.min(length - 0.004, resolved.offsetAlongWall + resolved.width / 2);
       const holeBottomMin = extendsDownBesideSlab ? -0.02 : 0.004;
-      const v0 = Math.max(holeBottomMin, resolved.sillHeight);
+      // The continuous oak threshold occupies the full finish depth.
+      const v0 = restsOnSlab && resolved.sillHeight === 0
+        ? bottomY : Math.max(holeBottomMin, resolved.sillHeight);
       const v1 = resolved.sillHeight + resolved.height;
       openingRects.push({ u0, u1, v0, v1 });
 
