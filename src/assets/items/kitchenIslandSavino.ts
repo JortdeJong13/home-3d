@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { AssetPrefabDefinition } from '../assetTypes';
 import { cm } from '../../model/units';
 
-const TEX_SIZE = 512;
+const TEX_WIDTH = 1190;
+const TEX_DEPTH = 518;
+const EDGE_MARGIN = 0.03;
 
 function hash2(ix: number, iy: number, seed = 0): number {
   let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
@@ -20,7 +22,7 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-function periodicNoise2D(x: number, y: number, px: number, py: number, seed: number): number {
+function noise(x: number, y: number, seed: number): number {
   const ix = Math.floor(x);
   const iy = Math.floor(y);
   const fx = x - ix;
@@ -28,61 +30,48 @@ function periodicNoise2D(x: number, y: number, px: number, py: number, seed: num
   const ux = fx * fx * (3 - 2 * fx);
   const uy = fy * fy * (3 - 2 * fy);
 
-  const x0 = ((ix % px) + px) % px;
-  const x1 = (x0 + 1) % px;
-  const y0 = ((iy % py) + py) % py;
-  const y1 = (y0 + 1) % py;
-
-  const a = hash2(x0, y0, seed);
-  const b = hash2(x1, y0, seed);
-  const c = hash2(x0, y1, seed);
-  const d = hash2(x1, y1, seed);
+  const a = hash2(ix, iy, seed);
+  const b = hash2(ix + 1, iy, seed);
+  const c = hash2(ix, iy + 1, seed);
+  const d = hash2(ix + 1, iy + 1, seed);
 
   return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
 }
 
 let cachedMarbleTexture: THREE.DataTexture | null = null;
 
-/**
- * Generates a soft, creamy off-white marble/quartzite countertop DataTexture with
- * delicate warm-greige veining matching Keuken rose groot.webp.
- */
+// One continuous slab, including a strip for the exposed edge on each side.
 function getCountertopMarbleTexture(): THREE.DataTexture {
   if (cachedMarbleTexture) return cachedMarbleTexture;
 
-  const data = new Uint8Array(TEX_SIZE * TEX_SIZE * 4);
-  for (let py = 0; py < TEX_SIZE; py++) {
-    const v = py / TEX_SIZE;
-    for (let px = 0; px < TEX_SIZE; px++) {
-      const u = px / TEX_SIZE;
+  const data = new Uint8Array(TEX_WIDTH * TEX_DEPTH * 4);
+  for (let py = 0; py < TEX_DEPTH; py++) {
+    const z = py / TEX_DEPTH;
+    for (let px = 0; px < TEX_WIDTH; px++) {
+      const x = px / TEX_WIDTH;
+      // Stretch the cloudy layers lengthwise and break up the finer mineral seams.
+      const drift = noise(x * 4, z * 3, 17) - 0.5;
+      const fleck = noise(x * 180, z * 95, 31) - 0.5;
+      const y = z + x * 0.32 + drift * 0.12
+        + 0.024 * noise(x * 18, z * 12, 43) + 0.006 * fleck;
+      const cloud = 13 * (noise(x * 7, y * 10, 79) - 0.5)
+        + 9 * (noise(x * 21, y * 27, 21) - 0.5)
+        + 6 * (noise(x * 66, y * 58, 29) - 0.5) + 4 * fleck;
+      const distance = Math.abs(y - 0.19 - Math.round((y - 0.19) / 0.27) * 0.27);
+      const strength = smoothstep(0.24, 0.81, noise(x * 9, z * 7, 37));
+      const vein = strength * (19 * (1 - smoothstep(0, 0.005, distance))
+        + 12 * (1 - smoothstep(0, 0.026, distance)));
 
-      const n1 = periodicNoise2D(u * 4, v * 4, 4, 4, 17);
-      const n2 = periodicNoise2D(u * 8, v * 8, 8, 8, 43);
-      const n3 = periodicNoise2D(u * 16, v * 16, 16, 16, 79);
-
-      // Soft diagonal wispy marble veins
-      const veinField = Math.sin((u * 2.2 + v * 1.4 + n1 * 1.3 + n2 * 0.45) * Math.PI * 2);
-      const vein = (1.0 - smoothstep(0.0, 0.24, Math.abs(veinField))) * 0.65;
-      const cloud = (n1 * 0.6 + n2 * 0.3 + n3 * 0.1 - 0.5) * 0.25;
-      const t = Math.max(0, Math.min(1, vein * 0.65 + cloud + 0.12));
-
-      // Creamy off-white (#f4f1ea) with soft warm-greige veins (#dfd7cb)
-      const r = Math.round(lerp(244, 223, t));
-      const g = Math.round(lerp(241, 215, t));
-      const b = Math.round(lerp(234, 203, t));
-
-      const idx = (py * TEX_SIZE + px) * 4;
-      data[idx] = r;
-      data[idx + 1] = g;
-      data[idx + 2] = b;
+      const idx = (py * TEX_WIDTH + px) * 4;
+      data[idx] = Math.round(239 + cloud - vein * 0.76);
+      data[idx + 1] = Math.round(232 + cloud - vein);
+      data[idx + 2] = Math.round(223 + cloud - vein * 1.18);
       data[idx + 3] = 255;
     }
   }
 
-  const tex = new THREE.DataTexture(data, TEX_SIZE, TEX_SIZE, THREE.RGBAFormat);
+  const tex = new THREE.DataTexture(data, TEX_WIDTH, TEX_DEPTH, THREE.RGBAFormat);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
   tex.generateMipmaps = true;
@@ -129,7 +118,8 @@ function extrudePlanY(
   height: number,
   yBottom: number,
   widthForUV: number,
-  depthForUV: number
+  depthForUV: number,
+  edgeRadius = 0
 ): THREE.BufferGeometry {
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: height,
@@ -139,13 +129,17 @@ function extrudePlanY(
   geo.rotateX(-Math.PI / 2);
   geo.translate(0, yBottom, 0);
 
-  // Clean planar top/bottom UVs for marble veining
+  // Unfold the vertical edge along the rounded outline, keeping the top seam continuous.
   const pos = geo.getAttribute('position');
   const uv = geo.getAttribute('uv');
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const z = pos.getZ(i);
-    uv.setXY(i, (x + widthForUV / 2) / widthForUV, (z + depthForUV / 2) / depthForUV);
+    const dx = x - THREE.MathUtils.clamp(x, -widthForUV / 2 + edgeRadius, widthForUV / 2 - edgeRadius);
+    const dz = z - THREE.MathUtils.clamp(z, -depthForUV / 2 + edgeRadius, depthForUV / 2 - edgeRadius);
+    const scale = edgeRadius ? (yBottom + height - pos.getY(i)) / edgeRadius : 0;
+    uv.setXY(i, 0.5 + (x + dx * scale) / (widthForUV + 2 * EDGE_MARGIN),
+      0.5 + (z + dz * scale) / (depthForUV + 2 * EDGE_MARGIN));
   }
   uv.needsUpdate = true;
   geo.computeVertexNormals();
@@ -196,8 +190,8 @@ export const kitchenIslandSavinoPrefab: AssetPrefabDefinition = {
     const countertopMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
       map: marbleMap,
-      roughness: 0.56,
-      metalness: 0.02,
+      roughness: 0.84,
+      metalness: 0.01,
     });
     const interiorWhiteMat = new THREE.MeshStandardMaterial({
       color: '#f2efe9',
@@ -321,7 +315,7 @@ export const kitchenIslandSavinoPrefab: AssetPrefabDefinition = {
     topShape.holes.push(sinkHole);
 
     const countertopMesh = new THREE.Mesh(
-      extrudePlanY(topShape, topThick, topBottomY, width, depth),
+      extrudePlanY(topShape, topThick, topBottomY, width, depth, cornerR),
       countertopMat
     );
     countertopMesh.name = 'island_countertop_marble';
