@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { HouseSceneGroups } from '../geometry/houseBuilder';
+import { getZolderRoofUndersideY, type HouseSceneGroups } from '../geometry/houseBuilder';
 import { PLACED_ASSETS } from '../assets/assetRegistry';
 import { getRoomFloors } from '../model/houseData';
 
@@ -28,6 +28,24 @@ export function verifyClearances(house: HouseSceneGroups) {
   const atticStairWall = bounds('sf_int_overloop_right');
   near(atticStairWall.min.y, bounds('slab_sf_main').max.y, 'Attic stair wall/slab seam');
   near(atticStairWall.min.x, bounds('room_sf_overloop').max.x, 'Attic stair wall/landing alignment');
+
+  const atticFloor = bounds('room_sf_zolder').max.y;
+  const facadeZ = bounds('sf_wall_front_gable').min.z;
+  for (const [id, centerX, width, depth, height, gap] of [
+    ['sf_zolder_bokszak', 1.97, .52, .925, 2.30, .10],
+    ['sf_zolder_wandrek', 3.805, .79, .51, 2.30, 0],
+  ] as const) {
+    const box = bounds(id);
+    near((box.min.x + box.max.x) / 2, centerX, id + ' placement beside front window');
+    near(box.max.y - box.min.y, height, id + ' height');
+    near(box.min.y - atticFloor, gap, id + ' floor clearance');
+    near(box.max.z, facadeZ, id + ' flush wall mount');
+    near(box.max.x - box.min.x, width, id + ' width');
+    near(box.max.z - box.min.z, depth, id + ' projection');
+    for (const x of [box.min.x, box.max.x]) {
+      if (box.max.y >= getZolderRoofUndersideY(x, facadeZ)) throw new Error(id + ' intersects roof lining');
+    }
+  }
 
   // Check metadata against horizontal top triangles, including stairwell cutouts.
   for (const room of getRoomFloors()) {

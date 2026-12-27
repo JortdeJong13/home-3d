@@ -36,6 +36,7 @@ import { floorHeatingManifoldCoverPrefab } from './items/floorHeatingManifoldCov
 import { atticWtwUnitPrefab } from './items/atticWtwUnit';
 import { atticDryingRackPrefab } from './items/atticDryingRack';
 import { atticLaundryPrefab } from './items/atticLaundry';
+import { oakWallBarsPrefab, wallPunchingBagPrefab } from './items/atticGym';
 import { atticWashingConnectionCenter, atticWashingConnectionPrefab } from './items/atticWashingConnection';
 import {
   solarInverterFroniusPrefab,
@@ -145,6 +146,8 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   attic_wtw_unit: atticWtwUnitPrefab,
   attic_drying_rack: atticDryingRackPrefab,
   attic_laundry: atticLaundryPrefab,
+  oak_wall_bars: oakWallBarsPrefab,
+  wall_punching_bag: wallPunchingBagPrefab,
   attic_washing_connection: atticWashingConnectionPrefab,
   solar_inverter_fronius: solarInverterFroniusPrefab,
   pv_conduit_e14: pvConduitE14Prefab,
@@ -1752,6 +1755,18 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'sf_zolder_droogrek', prefabId: 'attic_drying_rack', floor: 'second',
     positionXZ: [5.535, -7.425], elevationOffsetY: 0.60, rotationDeg: -90, provenance: 'assumed',
     source: 'Opklapbaar droogrek aan de woningscheidende wand, 70 cm vrij tot het achterste knieschot',
+  },
+  {
+    id: 'sf_zolder_bokszak', prefabId: 'wall_punching_bag', floor: 'second',
+    positionXZ: [1.97, -.40 - wallPunchingBagPrefab.defaultDimensions.depth.metres / 2],
+    elevationOffsetY: FLOOR_FINISH_TOP + .10, rotationDeg: 180, provenance: 'assumed',
+    source: 'Sportruimte 55 · links van het voorraam, hart 75 cm uit de gevel, 10 cm boven de vloer',
+  },
+  {
+    id: 'sf_zolder_wandrek', prefabId: 'oak_wall_bars', floor: 'second',
+    positionXZ: [3.805, -.40 - oakWallBarsPrefab.defaultDimensions.depth.metres / 2],
+    elevationOffsetY: FLOOR_FINISH_TOP, rotationDeg: 180, provenance: 'assumed',
+    source: 'Sportruimte 55 · 25 cm rechts van het voorraam, zonder bankje',
   },
   {
     id: 'sf_zolder_waskast', prefabId: 'attic_laundry', floor: 'second',
