@@ -2852,7 +2852,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   console.log('\nVerifying Technical Installations, Wall Controls, Entry Details & Open 2nd Staircase:');
 
   // 18a. Standalone bounding-box checks for new technical prefabs
-  const prefabTargets: Array<[string, number, number, number]> = [
+  const prefabTargets: Array<[string, number, number, number, number?]> = [
     ['floor_heating_manifold', 0.420, 0.140, 0.660],
     ['floor_heating_manifold_cover', 0.460, 0.170, 0.700],
     ['attic_wtw_unit', 0.860, 0.580, 1.720],
@@ -2866,12 +2866,12 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     ['central_earth_point', 0.082, 0.008, 0.082],
     ['exterior_wall_lamp_front', 0.090, 0.105, 0.200],
     ['interior_wall_lamp', 0.100, 0.095, 0.160],
-    ['doorbell_push_button', 0.032, 0.016, 0.076],
+    ['aqara_doorbell_g400', 0.05297, 0.0324, 0.14097, 0.00001],
     ['house_number_plaque', 0.120, 0.010, 0.120],
     ['facade_vent_grille', 0.210, 0.018, 0.065],
     ['recessed_entrance_mat', 0.800, 0.600, 0.0045],
   ];
-  for (const [prefabId, expW, expD, expH] of prefabTargets) {
+  for (const [prefabId, expW, expD, expH, tolerance = 0.006] of prefabTargets) {
     const prefab = ASSET_PREFABS[prefabId];
     if (!prefab) throw new Error(`Missing prefab "${prefabId}" in ASSET_PREFABS`);
     const iso = prefab.build3D({
@@ -2887,9 +2887,9 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     assertClose(box.min.y, 0.000, 0.002, `${prefabId} base sits flush at local Y = 0.000 m`);
     assertClose(ctr.x, 0.000, 0.004, `${prefabId} centered in X`);
     assertClose(ctr.z, 0.000, 0.004, `${prefabId} centered in Z`);
-    assertClose(sz.x, expW, 0.006, `${prefabId} width (${(expW * 100).toFixed(1)} cm)`);
-    assertClose(sz.z, expD, 0.006, `${prefabId} depth (${(expD * 100).toFixed(1)} cm)`);
-    assertClose(sz.y, expH, 0.006, `${prefabId} height (${(expH * 100).toFixed(1)} cm)`);
+    assertClose(sz.x, expW, tolerance, `${prefabId} width (${(expW * 100).toFixed(1)} cm)`);
+    assertClose(sz.z, expD, tolerance, `${prefabId} depth (${(expD * 100).toFixed(1)} cm)`);
+    assertClose(sz.y, expH, tolerance, `${prefabId} height (${(expH * 100).toFixed(1)} cm)`);
   }
 
   // 18b. Verify manifold covers cleanly enclose Hal & Slaapkamer 2 manifolds and clear PAX wardrobe
@@ -3156,6 +3156,23 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   console.log(
     `  ✓ Verified verzonken schoonloopmat (80 × 60 cm, X=0.558..1.158 m, Z=-6.280..-5.480 m) 15 cm behind front entrance door`
   );
+
+  // 18h. Keep the push button at the old location, with the camera above it facing the driveway.
+  const bellBox = getCombinedBox('gf_voordeur_beldrukker');
+  const button = house.groundGroup.getObjectByName('g400_button');
+  const lens = house.groundGroup.getObjectByName('g400_lens');
+  const pier = house.meshRegistry.find(e => e.mesh.userData.id === 'gf_door_entrance_arch_infill')?.mesh;
+  if (!button || !lens || !pier) throw new Error('Missing Aqara G400 or entrance pier');
+  const center = button.getWorldPosition(new THREE.Vector3());
+  assertClose(center.y, 1.20, 0.0001, 'G400 button height');
+  assertClose(center.z, -5.290, 0.0001, 'G400 alongside the front door');
+  const brick = new THREE.Raycaster(center, new THREE.Vector3(1, 0, 0)).intersectObject(pier)[0];
+  if (!brick) throw new Error('G400 misses the brick pier');
+  assertClose(bellBox.max.x, brick.point.x, 0.0001, 'G400 back flush against the pier');
+  assertClose(brick.point.x - bellBox.min.x, 0.0324, 0.0001, 'G400 projection including button');
+  if (lens.getWorldPosition(new THREE.Vector3()).y <= center.y || lens.getWorldDirection(new THREE.Vector3()).x > -0.999) {
+    throw new Error('G400 camera must sit above the button and face the driveway');
+  }
 }
 
 // Mobile batching must preserve every layer and every independently moving object.

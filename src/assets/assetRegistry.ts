@@ -54,10 +54,10 @@ import {
   centralEarthPointPrefab,
   exteriorWallLampFrontPrefab,
   interiorWallLampPrefab,
-  doorbellPushButtonPrefab,
   houseNumberPlaquePrefab,
   facadeVentGrillePrefab,
 } from './items/wallTechnicalFixtures';
+import { aqaraDoorbellG400, g400ButtonY } from './items/aqaraDoorbellG400';
 import { bathroomRadiatorElectricPrefab } from './items/bathroomRadiatorElectric';
 import { showerSetChromePrefab } from './items/showerSetChrome';
 import { fortifuraCalviShowerCopperPrefab } from './items/fortifuraCalviShowerCopper';
@@ -177,7 +177,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   central_earth_point: centralEarthPointPrefab,
   exterior_wall_lamp_front: exteriorWallLampFrontPrefab,
   interior_wall_lamp: interiorWallLampPrefab,
-  doorbell_push_button: doorbellPushButtonPrefab,
+  [aqaraDoorbellG400.prefabId]: aqaraDoorbellG400,
   house_number_plaque: houseNumberPlaquePrefab,
   facade_vent_grille: facadeVentGrillePrefab,
   bathroom_radiator_electric: bathroomRadiatorElectricPrefab,
@@ -1990,15 +1990,15 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_voordeur_beldrukker',
-    prefabId: 'doorbell_push_button',
-    label: 'Beldrukker / Deurbel Voordeur (1,20 m+)',
+    prefabId: aqaraDoorbellG400.prefabId,
     floor: 'ground',
-    positionXZ: [-0.052, -5.290],
-    elevationOffsetY: 1.162,
+    // The pier projects 44 mm from the portal origin, 2 mm inside the facade.
+    positionXZ: [-0.042 - aqaraDoorbellG400.defaultDimensions.depth.metres / 2, -5.290],
+    elevationOffsetY: 1.20 - g400ButtonY,
     rotationDeg: 270,
     partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06, 55.1 & §22.4: beldrukker op ca. 1.20 m + vloer op rechter penant van het gemetselde entreeportaal',
+    provenance: 'user_supplied',
+    source: 'Aqara Doorbell Camera G400 op verzoek van de eigenaar, vlak op de rechter penant met de drukknop op de bestaande modelhoogte van 1,20 m',
   },
   {
     id: 'gf_voordeur_huisnummer_15',

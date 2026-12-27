@@ -12,9 +12,8 @@ import { cm } from '../../model/units';
  * 3. `central_earth_point`        — Centraal aardpunt (CAP) in bathroom (VK-06 / Badkamer plan)
  * 4. `exterior_wall_lamp_front`   — Minimalist up/down exterior wall sconce at front door (a, §22.1)
  * 5. `interior_wall_lamp`         — Minimalist architectural interior wall lamp (Zolder o/p)
- * 6. `doorbell_push_button`       — Front entrance doorbell push button (§22.4, 55.1)
- * 7. `house_number_plaque`        — Architectural house number plaque "15" (§14.2)
- * 8. `facade_vent_grille`         — Louvered crawlspace & berging facade ventilation grille (§9 & §12)
+ * 6. `house_number_plaque`        — Architectural house number plaque "15" (§14.2)
+ * 7. `facade_vent_grille`         — Louvered crawlspace & berging facade ventilation grille (§9 & §12)
  *
  * Local coordinate convention (exact bounding box):
  * - X spans [-width / 2, +width / 2]
@@ -440,56 +439,7 @@ export const interiorWallLampPrefab: AssetPrefabDefinition = {
 };
 
 // =============================================================================
-// 6. FRONT-DOOR BELL PUSH BUTTON (`beldrukker` — 1.20 m+ naast voordeur, §22.4)
-// =============================================================================
-export const doorbellPushButtonPrefab: AssetPrefabDefinition = {
-  prefabId: 'doorbell_push_button',
-  defaultLabel: 'Deurbel / Beldrukker Voordeur (1,20 m+)',
-  defaultDimensions: {
-    width: cm(3.2, 'verified_drawing', 'Technische omschrijving §22.4 & 55.1: beldrukker naast voordeur (3.2 × 7.6 cm)'),
-    depth: cm(1.6, 'verified_drawing', 'Opbouwdiepte beldrukker (1.6 cm)'),
-    height: cm(7.6, 'verified_drawing', 'Hoogte beldrukker op ca. 1.20 m + vloer (7.6 cm)'),
-  },
-
-  build3D: ({ width, depth, height }) => {
-    const group = new THREE.Group();
-    const pal = getTechPalette();
-    const backZ = -depth / 2;
-
-    // Dark anthracite backing collar
-    const baseD = depth * 0.55;
-    const base = new THREE.Mesh(
-      new THREE.BoxGeometry(width, height, baseD),
-      pal.darkCharcoal
-    );
-    base.position.set(0, height / 2, backZ + baseD / 2);
-    group.add(base);
-
-    // Brushed satin-steel vertical front plate
-    const plateD = depth * 0.25;
-    const plate = new THREE.Mesh(
-      new THREE.BoxGeometry(width - 0.003, height - 0.003, plateD),
-      pal.satinSteel
-    );
-    plate.position.set(0, height / 2, backZ + baseD + plateD / 2);
-    group.add(plate);
-
-    // Round tactile push button reaching exact +depth/2
-    const btnD = depth - baseD - plateD;
-    const btn = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0085, 0.009, btnD, 16),
-      pal.ralWhite
-    );
-    btn.rotation.x = Math.PI / 2;
-    btn.position.set(0, height / 2, depth / 2 - btnD / 2);
-    group.add(btn);
-
-    return group;
-  },
-};
-
-// =============================================================================
-// 7. ARCHITECTURAL HOUSE NUMBER PLAQUE ("15" — Scharwoude 15, §14.2)
+// 6. ARCHITECTURAL HOUSE NUMBER PLAQUE ("15" — Scharwoude 15, §14.2)
 // =============================================================================
 export const houseNumberPlaquePrefab: AssetPrefabDefinition = {
   prefabId: 'house_number_plaque',
@@ -565,7 +515,7 @@ export const houseNumberPlaquePrefab: AssetPrefabDefinition = {
 };
 
 // =============================================================================
-// 8. FACADE VENTILATION GRILLE (Kruipruimte & Berging gevelventilatie, §9 & §12)
+// 7. FACADE VENTILATION GRILLE (Kruipruimte & Berging gevelventilatie, §9 & §12)
 // =============================================================================
 export const facadeVentGrillePrefab: AssetPrefabDefinition = {
   prefabId: 'facade_vent_grille',
