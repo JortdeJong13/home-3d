@@ -27,6 +27,7 @@ import { diningChairNikiPrefab } from './items/diningChairNiki';
 import { kitchenTallCabinetWallPrefab } from './items/kitchenTallCabinetWall';
 import { muutoLinearPrefab } from './items/muutoLinear';
 import { kitchenIslandSavinoPrefab } from './items/kitchenIslandSavino';
+import { kitchenArches, kitchenTowelRail } from './items/kitchenWall';
 import { wallHungToiletPrefab } from './items/wallHungToilet';
 import { toiletFonteinRenovaPlanPrefab } from './items/toiletFonteinRenovaPlan';
 import { ventilationExhaustValvePrefab } from './items/ventilationExhaustValve';
@@ -140,6 +141,8 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   dining_chair_niki: diningChairNikiPrefab,
   kitchen_tall_cabinet_wall: kitchenTallCabinetWallPrefab,
   kitchen_island_savino: kitchenIslandSavinoPrefab,
+  kitchen_arches: kitchenArches,
+  kitchen_towel_rail: kitchenTowelRail,
   muuto_linear_white: muutoLinearPrefab,
   wall_hung_toilet: wallHungToiletPrefab,
   toilet_fontein_renova_plan: toiletFonteinRenovaPlanPrefab,
@@ -718,6 +721,28 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 180,
     provenance: 'user_supplied',
     source: 'User specification: Superkeukens Savino Chabrier kastenwand (240 × 60 × 224 cm) centered in 261 cm built-in nis behind toilet (Z = -7.444..-8.044 m)',
+  },
+  {
+    id: 'gf_keuken_bogen',
+    prefabId: 'kitchen_arches',
+    floor: 'ground',
+    positionXZ: [0.4085, -10.73], // 0.5 mm clear of plaster, Z = -11.40..-10.06
+    elevationOffsetY: FLOOR_FINISH_TOP + 0.035,
+    rotationDeg: 90,
+    partOfFloor: true,
+    provenance: 'assumed',
+    source: 'Drie geschilderde bogen vanaf de plint, 4 cm wit tussen de kleuren.',
+  },
+  {
+    id: 'gf_keuken_handdoekrek',
+    prefabId: 'kitchen_towel_rail',
+    floor: 'ground',
+    positionXZ: [0.408 + 0.035, -9.54],
+    elevationOffsetY: FLOOR_FINISH_TOP + 1.10 - 0.01,
+    rotationDeg: 90,
+    partOfFloor: true,
+    provenance: 'assumed',
+    source: 'Saniclear Academy SK36457 tegenover de spoelbak, hart op 110 cm boven de tegelvloer.',
   },
   {
     id: 'gf_keuken_eiland',
