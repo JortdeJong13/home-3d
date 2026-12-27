@@ -80,6 +80,7 @@ import { closetShelves } from './items/closetShelves';
 import { blossomVase } from './items/blossomVase';
 import { sideboardDecor } from './items/sideboardDecor';
 import { oakSideboard } from './items/oakSideboard';
+import { abstractWallArt } from './items/abstractWallArt';
 import { dresserMalagaOakPrefab } from './items/dresserMalagaOak';
 import { floorLampAllanGreyPrefab } from './items/floorLampAllanGrey';
 import { fiddleLeafFig } from './items/fiddleLeafFig';
@@ -204,6 +205,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   [blossomVase.prefabId]: blossomVase,
   [sideboardDecor.prefabId]: sideboardDecor,
   [oakSideboard.prefabId]: oakSideboard,
+  [abstractWallArt.prefabId]: abstractWallArt,
   dresser_malaga_oak: dresserMalagaOakPrefab,
   floor_lamp_allan_grey: floorLampAllanGreyPrefab,
   [fiddleLeafFig.prefabId]: fiddleLeafFig,
@@ -1145,6 +1147,17 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     provenance: 'assumed',
     source:
       'Calicosy MALAGA dressoir licht hout (Leen Bakker, EAN 3456850148831, 120 × 40 × 72 cm: 58 cm kast + 14 cm zwarte metalen poten, afgeronde lamellen-zijkanten, zwart dubbel blad, 2 push-to-open deuren), geplaatst tegen de voorgevel (X = 1.90..3.10 m, Z = -0.425 m), 43 cm links van het Frans balkon',
+  },
+  {
+    id: 'ff_slaapkamer_wanddecoratie',
+    prefabId: abstractWallArt.prefabId,
+    floor: 'first',
+    positionXZ: [2.50, -0.40 - abstractWallArt.defaultDimensions.depth.metres / 2],
+    rotationDeg: 180,
+    elevationOffsetY: FLOOR_FINISH_TOP + dresserMalagaOakPrefab.defaultDimensions.height.metres + .30,
+    staggerWith: 'ff_slaapkamer_dressoir_malaga',
+    provenance: 'assumed',
+    source: 'Gecentreerd boven MALAGA, met 30 cm tussen blad en wanddecoratie.',
   },
   {
     id: 'ff_slaapkamer_vloerlamp_allan',
