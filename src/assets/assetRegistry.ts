@@ -22,6 +22,7 @@ import { gardenPlanterClusterPrefab } from './items/gardenPlanterCluster';
 import { gardenPathLightPrefab } from './items/gardenPathLight';
 import { syltholmChair, syltholmSofa, syltholmTable } from './items/syltholm';
 import { loungeLanternPrefab } from './items/loungeLantern';
+import { diningPaintingPrefab } from './items/diningPainting';
 import { diningTableOakPrefab } from './items/diningTableOak';
 import { diningChairNikiPrefab } from './items/diningChairNiki';
 import { kitchenTallCabinetWallPrefab } from './items/kitchenTallCabinetWall';
@@ -145,6 +146,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   garden_planter_cluster: gardenPlanterClusterPrefab,
   garden_path_light: gardenPathLightPrefab,
   lounge_lantern: loungeLanternPrefab,
+  dining_painting: diningPaintingPrefab,
   dining_table_oak: diningTableOakPrefab,
   dining_chair_niki: diningChairNikiPrefab,
   kitchen_tall_cabinet_wall: kitchenTallCabinetWallPrefab,
@@ -636,6 +638,16 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     positionXZ: [-3.56, -3.85],
     provenance: 'user_supplied',
     source: 'Low-profile 360° garden path light along left driveway border beside rear hydrangea & beech hedge',
+  },
+  {
+    id: 'gf_eetkamer_schilderij',
+    prefabId: 'dining_painting',
+    floor: 'ground',
+    positionXZ: [5.57 - 0.04 / 2, -10.18],
+    elevationOffsetY: FLOOR_FINISH_TOP + 1.50 - 0.90 / 2,
+    rotationDeg: 270,
+    provenance: 'assumed',
+    source: 'Parallel aan de eettafel, hart op 150 cm boven de afgewerkte vloer',
   },
   {
     id: 'gf_eetkamer_eettafel',
