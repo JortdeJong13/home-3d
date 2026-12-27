@@ -28,6 +28,7 @@ import { kitchenTallCabinetWallPrefab } from './items/kitchenTallCabinetWall';
 import { muutoLinearPrefab } from './items/muutoLinear';
 import { kitchenIslandSavinoPrefab } from './items/kitchenIslandSavino';
 import { kitchenArches, kitchenTowelRail } from './items/kitchenWall';
+import { wallPlant } from './items/dbkdCut';
 import { wallHungToiletPrefab } from './items/wallHungToilet';
 import { toiletFonteinRenovaPlanPrefab } from './items/toiletFonteinRenovaPlan';
 import { ventilationExhaustValvePrefab } from './items/ventilationExhaustValve';
@@ -107,7 +108,14 @@ import {
  * 2. Import and register it in `ASSET_PREFABS` below.
  * 3. Add its placement(s) to `PLACED_ASSETS` below.
  */
+const kitchenPlants = [
+  wallPlant(0, -11.65, 1.94),
+  wallPlant(1, -12.02, 1.72),
+  wallPlant(2, -11.69, 1.38),
+];
+
 export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
+  ...Object.fromEntries(kitchenPlants.map(({ prefab }) => [prefab.prefabId, prefab])),
   susette_terra: susetteTerra(),
   terra_inbetween: susetteTerra('terra_inbetween', 'sheer'),
   susette_terra_bedside: susetteTerra('susette_terra_bedside', 'blackout', { height: .50, depth: .15 }),
@@ -722,6 +730,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     provenance: 'user_supplied',
     source: 'User specification: Superkeukens Savino Chabrier kastenwand (240 × 60 × 224 cm) centered in 261 cm built-in nis behind toilet (Z = -7.444..-8.044 m)',
   },
+  ...kitchenPlants.map(({ placement }) => placement),
   {
     id: 'gf_keuken_bogen',
     prefabId: 'kitchen_arches',
