@@ -736,7 +736,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_keuken_bogen',
     prefabId: 'kitchen_arches',
     floor: 'ground',
-    positionXZ: [0.4085, -10.73], // 0.5 mm clear of plaster, Z = -11.28..-10.18
+    positionXZ: [0.4085, -10.91], // 0.5 mm clear of plaster, Z = -11.46..-10.36
     elevationOffsetY: FLOOR_FINISH_TOP + 0.035,
     rotationDeg: 90,
     partOfFloor: true,
