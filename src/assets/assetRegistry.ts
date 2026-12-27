@@ -73,6 +73,7 @@ import { monitorCable, officeDesk, officeMonitor } from './items/officeDesk';
 import { swivelChairBrownPrefab } from './items/swivelChairBrown';
 import { wardrobePaxHasvikPrefab } from './items/wardrobePaxHasvik';
 import { closetShelves } from './items/closetShelves';
+import { blossomVase } from './items/blossomVase';
 import { sideboardDecor } from './items/sideboardDecor';
 import { oakSideboard } from './items/oakSideboard';
 import { dresserMalagaOakPrefab } from './items/dresserMalagaOak';
@@ -184,6 +185,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   swivel_chair_brown: swivelChairBrownPrefab,
   wardrobe_pax_hasvik_200: wardrobePaxHasvikPrefab,
   closet_shelves: closetShelves,
+  [blossomVase.prefabId]: blossomVase,
   [sideboardDecor.prefabId]: sideboardDecor,
   [oakSideboard.prefabId]: oakSideboard,
   dresser_malaga_oak: dresserMalagaOakPrefab,
@@ -348,6 +350,16 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 270,
     provenance: 'user_supplied',
     source: '270 cm vanaf de binnenzijde van de voorgevel tot de zijkant. Achterwand tegen de dubbele wandcontactdoos.',
+  },
+  {
+    id: 'gf_bloesemvaas',
+    prefabId: blossomVase.prefabId,
+    floor: 'ground',
+    positionXZ: [5.26, sideboardZ - oakSideboard.defaultDimensions.width.metres / 2 - .64],
+    rotationDeg: 270,
+    elevationOffsetY: FLOOR_FINISH_TOP,
+    provenance: 'assumed',
+    source: 'Links naast het dressoir met 11 cm ruimte tot de bloesem.',
   },
   {
     id: 'gf_dressoir_decor',
