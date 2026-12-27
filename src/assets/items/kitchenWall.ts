@@ -57,29 +57,29 @@ export const kitchenArches: AssetPrefabDefinition = {
 
 const hookSource = 'Matwit handdoekhaakje met afgeronde knop';
 export const hookHeight = 0.95;
-export const towelDrop = 0.48;
+export const towelDrop = 0.56;
 
 export const kitchenTowelHook: AssetPrefabDefinition = {
   prefabId: 'kitchen_towel_hook',
   defaultLabel: hookSource,
   defaultDimensions: {
-    width: cm(3.6, 'assumed', hookSource),
+    width: cm(5.2, 'assumed', hookSource),
     depth: cm(4, 'assumed', hookSource),
-    height: cm(3.6, 'assumed', hookSource),
+    height: cm(5.2, 'assumed', hookSource),
   },
   build3D({ width, depth, height }) {
     const group = new THREE.Group();
     // Radius and distance from plaster in mm. The neck supports the fabric loop.
     const profile = [
-      [0, 0], [13, 0], [13, 2], [12, 3.5], [9, 5], [7, 8],
-      [7, 27], [8, 29], [11, 30], [16, 31], [17.5, 32.5],
+      [0, 0], [13, 0], [13, 2], [12, 3.5], [9, 5], [6, 8],
+      [6, 27], [8, 29], [11, 30], [16, 31], [17.5, 32.5],
       [18, 34], [17.5, 36], [16, 37.5], [13, 39], [8, 39.7], [0, 40],
     ];
     const shape = new THREE.LatheGeometry(profile.map(([r, z]) => new THREE.Vector2(r, z)), 48);
     shape.rotateX(Math.PI / 2);
     shape.scale(width / 36, height / 36, depth / 40);
     shape.translate(0, height / 2, -depth / 2);
-    group.add(new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ color: 0xfaf9f5, roughness: 0.87 })));
+    group.add(new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ color: 0xf3f1eb, roughness: 0.87 })));
     return group;
   },
 };
@@ -89,43 +89,58 @@ export const kitchenTowel: AssetPrefabDefinition = {
   prefabId: 'kitchen_towel',
   defaultLabel: 'Keukenhanddoek · terra',
   defaultDimensions: {
-    width: cm(26, 'assumed', towelSource),
-    depth: cm(4, 'assumed', towelSource),
-    height: cm(towelDrop * 100 + 1, 'calculated', 'Val van de handdoek plus 1 cm lus boven de haak'),
+    width: cm(25, 'assumed', towelSource),
+    depth: cm(6, 'assumed', towelSource),
+    height: cm(towelDrop * 100 + 1.5, 'calculated', 'Inclusief lus om de hals van de knop'),
   },
   build3D({ width, depth, height }) {
     const group = new THREE.Group();
-    const loop = new THREE.CurvePath<THREE.Vector3>();
-    const point = (x: number, y: number) => new THREE.Vector3(x, towelDrop + y, 0);
-    loop.add(new THREE.LineCurve3(point(-0.006, -0.035), point(-0.0085, 0)));
-    loop.add(new THREE.CubicBezierCurve3(
-      point(-0.0085, 0), point(-0.0085, 0.01133), point(0.0085, 0.01133), point(0.0085, 0),
-    ));
-    loop.add(new THREE.LineCurve3(point(0.0085, 0), point(0.006, -0.035)));
-    group.add(new THREE.Mesh(new THREE.TubeGeometry(loop, 48, 0.0015, 8),
-      new THREE.MeshStandardMaterial({ color: 0xbc7054, roughness: 0.94 })));
-
-    const columns = 64;
-    const rows = 64;
+    // The terracotta tape wraps around the neck behind the white button.
+    const neckY = height - 0.015;
+    const seamY = neckY - 0.076;
+    const point = (x: number, y: number, z = -0.015) => new THREE.Vector3(x, neckY + y, z);
+    // Drape a rectangular cloth from the middle of its top edge. The distance
+    // to the suspension point determines how far each corner falls.
+    const columns = 96;
+    const rows = 72;
     const cloth = new THREE.PlaneGeometry(1, 1, columns, rows);
     const positions = cloth.attributes.position;
     const colors: number[] = [];
     for (let row = 0; row <= rows; row++) {
-      const drop = row / rows;
-      const spread = 1 - (1 - drop) ** 2;
-      const hem = row === rows - 3 || row === rows - 5;
-      const tint = new THREE.Color(hem ? 0xead0b5 : 0xbc7054);
+      const v = 0.45 * row / rows;
+      const stripe = row === rows - 3 || row === rows - 5;
+      const tint = new THREE.Color(stripe ? 0xead0b5 : 0xbc7054);
       for (let col = 0; col <= columns; col++) {
-        const u = col / columns - 0.5;
-        const wave = Math.sin(8 * Math.PI * u + 0.6 * (1 - drop));
-        const edgeLift = 0.14 * u * u + 0.006 * wave * wave;
-        positions.setXYZ(row * (columns + 1) + col,
-          u * THREE.MathUtils.lerp(0.016, width, spread),
-          (height - 0.041) * (1 - drop) + drop * edgeLift,
-          wave * depth / 2 * spread);
+        const u = 0.24 * (2 * col / columns - 1);
+        const r = Math.hypot(u, v);
+        const a = Math.atan2(u, v + 0.085);
+        const phase = 13 * a + 0.8 * Math.sin(4 * a + 3 * r) + 1.6 * r;
+        const fold = 0.78 * Math.sin(phase) + 0.22 * Math.sin(2 * phase + 0.5);
+        const x = u * (0.53 - 0.17 * Math.abs(a)) + 0.018 * r * Math.sin(phase + 0.5);
+        const z = (1 - Math.exp(-10 * r)) * (0.029 * fold + 0.006 * Math.cos(5 * a));
+        const fall = Math.sqrt(Math.max(0, r * r - x * x - z * z));
+        positions.setXYZ(row * (columns + 1) + col, x, -fall, z);
         colors.push(tint.r, tint.g, tint.b);
       }
     }
+    // Fit the hanging silhouette while keeping the gathered seam under the loop.
+    cloth.computeBoundingBox();
+    const bounds = cloth.boundingBox!;
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    cloth.translate(-center.x, -bounds.min.y, -center.z);
+    cloth.scale(width / size.x, seamY / size.y, depth / size.z);
+    // Sew both ends to the actual edge after scaling the cloth.
+    const anchor = (offset: number) => new THREE.Vector3().fromBufferAttribute(positions, columns / 2 + offset);
+    const loop = new THREE.CatmullRomCurve3([
+      anchor(-4), point(-0.014, -0.038, -0.009),
+      point(-0.012, 0), point(-0.008, 0.009), point(0, 0.012),
+      point(0.008, 0.009), point(0.012, 0),
+      point(0.014, -0.038, -0.009), anchor(4),
+    ]);
+    const tape = new THREE.TubeGeometry(loop, 64, 0.003, 12);
+    group.add(new THREE.Mesh(tape, new THREE.MeshStandardMaterial({ color: 0xad5d43, roughness: 0.94 })));
+
     cloth.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     cloth.computeVertexNormals();
     group.add(new THREE.Mesh(cloth, new THREE.MeshStandardMaterial({
