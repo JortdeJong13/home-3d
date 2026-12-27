@@ -334,10 +334,10 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: blanketBasket.prefabId,
     floor: 'ground',
-    positionXZ: [4.24, -1.608],
+    positionXZ: [4.24, -1.908],
     rotationDeg: 145,
     provenance: 'assumed',
-    source: 'Tegen de armleuning, mandhart op de kleedrand en plaid richting eetkamer.',
+    source: 'Bij de bankhoek, 30 cm verder van het voorraam, mandhart op de kleedrand en plaid richting eetkamer.',
   },
   {
     id: 'gf_dressoir_woonkamer',
