@@ -247,6 +247,11 @@ export function verifyClearances(house: HouseSceneGroups) {
     'gf_dracaena', 'gf_blanket_basket', 'gf_dressoir_woonkamer', 'gf_eetkamer_eettafel']) {
     near(bounds(id).min.y, tile, id + ' base on tile');
   }
+  const izara = bounds('gf_izara_60');
+  near(izara.min.y, tile, 'Izara on tile');
+  near(izara.max.y - tile, .60, 'Izara height');
+  near(izara.max.x - izara.min.x, .25, 'Izara diameter');
+  near(izara.min.z - bounds('gf_dressoir_woonkamer').max.z, .12, 'Izara to sideboard');
   near(bounds('gf_candle_jar').min.y, bounds('gf_salontafel_woonkamer').max.y - .025, 'Candle on tray');
   near(bounds('gf_dressoir_decor').min.y, bounds('gf_dressoir_woonkamer').max.y, 'Sideboard decor');
   near(bounds('gf_dressoir_woonkamer').max.x, bounds('gf_wcd_woonkamer_midden_rechts').min.x, 'Sideboard against outlet');

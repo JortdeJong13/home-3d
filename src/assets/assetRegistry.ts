@@ -3,6 +3,7 @@ import { candleJar, dracaena } from './items/livingRoomAccents';
 import { blanketBasket } from './items/blanketBasket';
 import { bedroomRug } from './items/bedroomRug';
 import { livingRoomRug } from './items/livingRoomRug';
+import { izara60 } from './items/izara60';
 import { amberFloorLamp } from './items/amberFloorLamp';
 import { roundCoffeeTable } from './items/roundCoffeeTable';
 import { avaSofa } from './items/avaSofa';
@@ -119,6 +120,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   [candleJar.prefabId]: candleJar,
   [dracaena.prefabId]: dracaena,
   [blanketBasket.prefabId]: blanketBasket,
+  [izara60.prefabId]: izara60,
   [amberFloorLamp.prefabId]: amberFloorLamp,
   [roundCoffeeTable.prefabId]: roundCoffeeTable,
   [avaSofa.prefabId]: avaSofa,
@@ -350,6 +352,18 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 270,
     provenance: 'user_supplied',
     source: '270 cm vanaf de binnenzijde van de voorgevel tot de zijkant. Achterwand tegen de dubbele wandcontactdoos.',
+  },
+  {
+    id: 'gf_izara_60',
+    prefabId: izara60.prefabId,
+    floor: 'ground',
+    positionXZ: [
+      sideboardX,
+      sideboardZ + oakSideboard.defaultDimensions.width.metres / 2 + .12 + izara60.defaultDimensions.depth.metres / 2,
+    ],
+    elevationOffsetY: FLOOR_FINISH_TOP,
+    provenance: 'user_supplied',
+    source: 'Kap 12 cm naast het dressoir aan de bankzijde.',
   },
   {
     id: 'gf_bloesemvaas',
