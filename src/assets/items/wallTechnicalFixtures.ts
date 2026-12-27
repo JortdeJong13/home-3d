@@ -15,7 +15,6 @@ import { cm } from '../../model/units';
  * 6. `doorbell_push_button`       — Front entrance doorbell push button (§22.4, 55.1)
  * 7. `house_number_plaque`        — Architectural house number plaque "15" (§14.2)
  * 8. `facade_vent_grille`         — Louvered crawlspace & berging facade ventilation grille (§9 & §12)
- * 9. `exterior_temp_sensor`       — Weatherproof exterior temperature sensor / buitenvoeler (§19 & §20)
  *
  * Local coordinate convention (exact bounding box):
  * - X spans [-width / 2, +width / 2]
@@ -622,50 +621,6 @@ export const facadeVentGrillePrefab: AssetPrefabDefinition = {
       slat.rotation.x = 0.35;
       group.add(slat);
     }
-
-    return group;
-  },
-};
-
-// =============================================================================
-// 9. EXTERIOR TEMPERATURE SENSOR (`buitenvoeler` — Warmtepomp / WTW, §19 & §20)
-// =============================================================================
-export const exteriorTempSensorPrefab: AssetPrefabDefinition = {
-  prefabId: 'exterior_temp_sensor',
-  defaultLabel: 'Buitenvoeler Temperatuursensor (Warmtepomp / WTW)',
-  defaultDimensions: {
-    width: cm(6.5, 'verified_drawing', 'Technische omschrijving §19 & §20: compacte gevel-buitenvoeler (6.5 × 4.5 × 8.5 cm)'),
-    depth: cm(4.5, 'verified_drawing', 'Opbouwdiepte weerbestendige buitenvoeler (4.5 cm)'),
-    height: cm(8.5, 'verified_drawing', 'Hoogte buitenvoeler incl. onderste kabelwartel (8.5 cm)'),
-  },
-
-  build3D: ({ width, depth, height }) => {
-    const group = new THREE.Group();
-    const pal = getTechPalette();
-    const backZ = -depth / 2;
-
-    const boxH = height - 0.015;
-    const boxY = height - boxH / 2;
-
-    // Grey mounting base
-    const baseD = depth * 0.38;
-    const base = new THREE.Mesh(new THREE.BoxGeometry(width * 0.96, boxH * 0.96, baseD), pal.bezelGrey);
-    base.position.set(0, boxY, backZ + baseD / 2);
-    group.add(base);
-
-    // Matte off-white weatherproof sensor cover (reaches exact ±width/2, height, +depth/2)
-    const coverD = depth - baseD;
-    const cover = new THREE.Mesh(new THREE.BoxGeometry(width, boxH, coverD), pal.ralWhite);
-    cover.position.set(0, boxY, depth / 2 - coverD / 2);
-    group.add(cover);
-
-    // Bottom cable gland reaching exact Y = 0.000
-    const gland = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.007, 0.008, 0.015, 12),
-      pal.bezelGrey
-    );
-    gland.position.set(0, 0.0075, backZ + baseD * 0.55);
-    group.add(gland);
 
     return group;
   },

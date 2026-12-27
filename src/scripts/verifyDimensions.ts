@@ -2869,7 +2869,6 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     ['doorbell_push_button', 0.032, 0.016, 0.076],
     ['house_number_plaque', 0.120, 0.010, 0.120],
     ['facade_vent_grille', 0.210, 0.018, 0.065],
-    ['exterior_temp_sensor', 0.065, 0.045, 0.085],
     ['recessed_entrance_mat', 0.800, 0.600, 0.0045],
   ];
   for (const [prefabId, expW, expD, expH] of prefabTargets) {

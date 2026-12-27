@@ -57,7 +57,6 @@ import {
   doorbellPushButtonPrefab,
   houseNumberPlaquePrefab,
   facadeVentGrillePrefab,
-  exteriorTempSensorPrefab,
 } from './items/wallTechnicalFixtures';
 import { bathroomRadiatorElectricPrefab } from './items/bathroomRadiatorElectric';
 import { showerSetChromePrefab } from './items/showerSetChrome';
@@ -181,7 +180,6 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   doorbell_push_button: doorbellPushButtonPrefab,
   house_number_plaque: houseNumberPlaquePrefab,
   facade_vent_grille: facadeVentGrillePrefab,
-  exterior_temp_sensor: exteriorTempSensorPrefab,
   bathroom_radiator_electric: bathroomRadiatorElectricPrefab,
   shower_set_chrome: showerSetChromePrefab,
   fortifura_calvi_shower_copper: fortifuraCalviShowerCopperPrefab,
@@ -2134,17 +2132,5 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     partOfFloor: true,
     provenance: 'assumed',
     source: 'Positie geschat. Technische omschrijving §12: natuurlijke gevelventilatie-opening in halfsteens achtermuur berging',
-  },
-  {
-    id: 'gf_achter_buitenvoeler',
-    prefabId: 'exterior_temp_sensor',
-    label: 'Buitenvoeler Warmtepomp / WTW (Noordgevel Uitbouw · §19/§20)',
-    floor: 'ground',
-    positionXZ: [5.200, -12.8825],
-    elevationOffsetY: 2.100,
-    rotationDeg: 180,
-    partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Technische omschrijving §19 & §20: gevelgemonteerde buitenvoeler op noordgerichte achtergevel',
   },
 ];
