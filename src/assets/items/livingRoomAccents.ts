@@ -31,12 +31,12 @@ export const candleJar: AssetPrefabDefinition = {
 
 export const dracaena: AssetPrefabDefinition = {
   prefabId: 'dracaena_marginata',
-  defaultLabel: 'Dracaena marginata in zandkleurig aardewerk',
+  defaultLabel: 'Dracaena marginata in warmwit aardewerk',
   defaultDimensions: { width: estimate(72), depth: estimate(68), height: estimate(164) },
   build3D({ width, depth, height }) {
     const group = new THREE.Group();
     group.add(turned([[0,0],[.125,0],[.139,.008],[.164,.09],[.17,.23],
-      [.161,.335],[.156,.34],[.145,.34],[.143,.33],[.145,.29],[0,.29]], matte('#c7a687')));
+      [.161,.335],[.156,.34],[.145,.34],[.143,.33],[.145,.29],[0,.29]], matte('#f2eee6')));
     group.add(turned([[0,.29],[.144,.29],[.144,.305],[0,.305]], matte('#46372d')));
     const stems: THREE.BufferGeometry[] = [];
     const positions: number[] = [], colors: number[] = [], indices: number[] = [];
