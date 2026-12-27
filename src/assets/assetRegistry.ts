@@ -109,9 +109,9 @@ import {
  * 3. Add its placement(s) to `PLACED_ASSETS` below.
  */
 const kitchenPlants = [
-  wallPlant(0, -11.65, 1.94),
-  wallPlant(1, -12.02, 1.72),
-  wallPlant(2, -11.69, 1.38),
+  wallPlant(0, -11.67, 1.89),
+  wallPlant(1, -11.95, 1.71),
+  wallPlant(2, -11.72, 1.45),
 ];
 
 export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
