@@ -27,7 +27,7 @@ import { diningChairNikiPrefab } from './items/diningChairNiki';
 import { kitchenTallCabinetWallPrefab } from './items/kitchenTallCabinetWall';
 import { muutoLinearPrefab } from './items/muutoLinear';
 import { kitchenIslandSavinoPrefab } from './items/kitchenIslandSavino';
-import { kitchenArches, kitchenTowel, kitchenTowelRail, railHeight, towelDrop } from './items/kitchenWall';
+import { kitchenArches, kitchenTowel, kitchenTowelHook, hookHeight, towelDrop } from './items/kitchenWall';
 import { wallPlant } from './items/dbkdCut';
 import { wallHungToiletPrefab } from './items/wallHungToilet';
 import { toiletFonteinRenovaPlanPrefab } from './items/toiletFonteinRenovaPlan';
@@ -150,7 +150,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   kitchen_tall_cabinet_wall: kitchenTallCabinetWallPrefab,
   kitchen_island_savino: kitchenIslandSavinoPrefab,
   kitchen_arches: kitchenArches,
-  kitchen_towel_rail: kitchenTowelRail,
+  kitchen_towel_hook: kitchenTowelHook,
   kitchen_towel: kitchenTowel,
   muuto_linear_white: muutoLinearPrefab,
   wall_hung_toilet: wallHungToiletPrefab,
@@ -744,26 +744,26 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     source: 'Drie geschilderde bogen vanaf de plint, circa 3,3 cm wit tussen de kleuren.',
   },
   {
-    id: 'gf_keuken_handdoekrek',
-    prefabId: 'kitchen_towel_rail',
+    id: 'gf_keuken_handdoekhaak',
+    prefabId: 'kitchen_towel_hook',
     floor: 'ground',
-    positionXZ: [0.408 + 0.035, -9.54],
-    elevationOffsetY: FLOOR_FINISH_TOP + railHeight - 0.01,
+    positionXZ: [0.408 + 0.02, -9.54],
+    elevationOffsetY: FLOOR_FINISH_TOP + hookHeight - 0.018,
     rotationDeg: 90,
     partOfFloor: true,
     provenance: 'assumed',
-    source: 'Saniclear Academy SK36457 tegenover de spoelbak, hart op 95 cm boven de tegelvloer.',
+    source: 'Matwitte ronde handdoekhaak tegenover de spoelbak, hart op 95 cm boven de tegelvloer.',
   },
   {
     id: 'gf_keuken_handdoek',
     prefabId: 'kitchen_towel',
     floor: 'ground',
-    positionXZ: [0.408 + 0.06, -9.54],
-    elevationOffsetY: FLOOR_FINISH_TOP + railHeight - towelDrop,
+    positionXZ: [0.408 + 0.024, -9.54],
+    elevationOffsetY: FLOOR_FINISH_TOP + hookHeight - towelDrop,
     rotationDeg: 90,
     partOfFloor: true,
     provenance: 'assumed',
-    source: 'Terracotta keukenhanddoek over het midden van de stang.',
+    source: 'Terracotta keukenhanddoek aan een lusje om de witte haak.',
   },
   {
     id: 'gf_keuken_eiland',

@@ -55,70 +55,74 @@ export const kitchenArches: AssetPrefabDefinition = {
   },
 };
 
-const academy = 'Saniclear Academy SK36457, geborsteld koper, 60 × 7 × 2 cm';
-export const railHeight = 0.95;
-export const towelDrop = 0.27;
-export const kitchenTowelRail: AssetPrefabDefinition = {
-  prefabId: 'kitchen_towel_rail',
-  defaultLabel: 'Saniclear Academy handdoekhouder',
+const hookSource = 'Matwit handdoekhaakje met afgeronde knop';
+export const hookHeight = 0.95;
+export const towelDrop = 0.48;
+
+export const kitchenTowelHook: AssetPrefabDefinition = {
+  prefabId: 'kitchen_towel_hook',
+  defaultLabel: hookSource,
   defaultDimensions: {
-    width: cm(60, 'user_supplied', academy),
-    depth: cm(7, 'user_supplied', academy),
-    height: cm(2, 'user_supplied', academy),
+    width: cm(3.6, 'assumed', hookSource),
+    depth: cm(4, 'assumed', hookSource),
+    height: cm(3.6, 'assumed', hookSource),
   },
   build3D({ width, depth, height }) {
     const group = new THREE.Group();
-    const copper = new THREE.MeshStandardMaterial({ color: 0xc08364, roughness: 0.84, metalness: 0.08 });
-    const radius = height / 2;
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 32), copper);
-    bar.rotation.z = Math.PI / 2;
-    bar.position.set(0, radius, depth / 2 - radius);
-    group.add(bar);
-    for (const side of [-1, 1]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, depth - radius, 32), copper);
-      post.rotation.x = Math.PI / 2;
-      post.position.set(side * (width / 2 - 0.04), radius, -radius / 2);
-      group.add(post);
-    }
+    // Radius and distance from plaster in mm. The neck supports the fabric loop.
+    const profile = [
+      [0, 0], [13, 0], [13, 2], [12, 3.5], [9, 5], [7, 8],
+      [7, 27], [8, 29], [11, 30], [16, 31], [17.5, 32.5],
+      [18, 34], [17.5, 36], [16, 37.5], [13, 39], [8, 39.7], [0, 40],
+    ];
+    const shape = new THREE.LatheGeometry(profile.map(([r, z]) => new THREE.Vector2(r, z)), 48);
+    shape.rotateX(Math.PI / 2);
+    shape.scale(width / 36, height / 36, depth / 40);
+    shape.translate(0, height / 2, -depth / 2);
+    group.add(new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ color: 0xfaf9f5, roughness: 0.87 })));
     return group;
   },
 };
 
-const towelSource = 'Terracotta keukenhanddoek, dubbelgevouwen over de koperen stang';
+const towelSource = 'Terracotta keukenhanddoek aan een lusje';
 export const kitchenTowel: AssetPrefabDefinition = {
   prefabId: 'kitchen_towel',
   defaultLabel: 'Keukenhanddoek · terra',
   defaultDimensions: {
     width: cm(26, 'assumed', towelSource),
-    depth: cm(3.8, 'assumed', towelSource),
-    height: cm(28.2, 'calculated', '27 cm vrije val plus 12 mm om de stang'),
+    depth: cm(4, 'assumed', towelSource),
+    height: cm(towelDrop * 100 + 1, 'calculated', 'Val van de handdoek plus 1 cm lus boven de haak'),
   },
   build3D({ width, depth, height }) {
     const group = new THREE.Group();
-    const radius = height - towelDrop;
-    const columns = 48;
-    const fall = 32;
-    const wrap = 16;
-    const rows = 2 * fall + wrap;
+    const loop = new THREE.CurvePath<THREE.Vector3>();
+    const point = (x: number, y: number) => new THREE.Vector3(x, towelDrop + y, 0);
+    loop.add(new THREE.LineCurve3(point(-0.006, -0.035), point(-0.0085, 0)));
+    loop.add(new THREE.CubicBezierCurve3(
+      point(-0.0085, 0), point(-0.0085, 0.01133), point(0.0085, 0.01133), point(0.0085, 0),
+    ));
+    loop.add(new THREE.LineCurve3(point(0.0085, 0), point(0.006, -0.035)));
+    group.add(new THREE.Mesh(new THREE.TubeGeometry(loop, 48, 0.0015, 8),
+      new THREE.MeshStandardMaterial({ color: 0xbc7054, roughness: 0.94 })));
+
+    const columns = 64;
+    const rows = 64;
     const cloth = new THREE.PlaneGeometry(1, 1, columns, rows);
     const positions = cloth.attributes.position;
     const colors: number[] = [];
     for (let row = 0; row <= rows; row++) {
-      // Follow the shorter back panel up, around the rail, then down the front.
-      const angle = Math.PI * THREE.MathUtils.clamp((row - fall) / wrap, 0, 1);
-      const drop = Math.max(0, fall - row, row - fall - wrap) / fall;
-      const front = row > fall + wrap;
+      const drop = row / rows;
+      const spread = 1 - (1 - drop) ** 2;
       const hem = row === rows - 3 || row === rows - 5;
       const tint = new THREE.Color(hem ? 0xead0b5 : 0xbc7054);
       for (let col = 0; col <= columns; col++) {
-        const u = col / columns;
-        const wave = Math.sin(8 * Math.PI * u + 0.45 * drop);
-        const length = towelDrop - (front ? 0 : 0.024) - 0.004 * (1 - wave);
-        const fold = drop * (depth / 2 - radius) * wave;
+        const u = col / columns - 0.5;
+        const wave = Math.sin(8 * Math.PI * u + 0.6 * (1 - drop));
+        const edgeLift = 0.14 * u * u + 0.006 * wave * wave;
         positions.setXYZ(row * (columns + 1) + col,
-          (u - 0.5) * width,
-          towelDrop + radius * Math.sin(angle) - length * drop,
-          -Math.cos(angle) * (radius + fold));
+          u * THREE.MathUtils.lerp(0.016, width, spread),
+          (height - 0.041) * (1 - drop) + drop * edgeLift,
+          wave * depth / 2 * spread);
         colors.push(tint.r, tint.g, tint.b);
       }
     }
