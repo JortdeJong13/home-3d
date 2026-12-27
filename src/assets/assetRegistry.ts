@@ -27,7 +27,7 @@ import { diningChairNikiPrefab } from './items/diningChairNiki';
 import { kitchenTallCabinetWallPrefab } from './items/kitchenTallCabinetWall';
 import { muutoLinearPrefab } from './items/muutoLinear';
 import { kitchenIslandSavinoPrefab } from './items/kitchenIslandSavino';
-import { kitchenArches, kitchenTowelRail } from './items/kitchenWall';
+import { kitchenArches, kitchenTowel, kitchenTowelRail, railHeight, towelDrop } from './items/kitchenWall';
 import { wallPlant } from './items/dbkdCut';
 import { wallHungToiletPrefab } from './items/wallHungToilet';
 import { toiletFonteinRenovaPlanPrefab } from './items/toiletFonteinRenovaPlan';
@@ -151,6 +151,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   kitchen_island_savino: kitchenIslandSavinoPrefab,
   kitchen_arches: kitchenArches,
   kitchen_towel_rail: kitchenTowelRail,
+  kitchen_towel: kitchenTowel,
   muuto_linear_white: muutoLinearPrefab,
   wall_hung_toilet: wallHungToiletPrefab,
   toilet_fontein_renova_plan: toiletFonteinRenovaPlanPrefab,
@@ -735,23 +736,34 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_keuken_bogen',
     prefabId: 'kitchen_arches',
     floor: 'ground',
-    positionXZ: [0.4085, -10.73], // 0.5 mm clear of plaster, Z = -11.40..-10.06
+    positionXZ: [0.4085, -10.73], // 0.5 mm clear of plaster, Z = -11.28..-10.18
     elevationOffsetY: FLOOR_FINISH_TOP + 0.035,
     rotationDeg: 90,
     partOfFloor: true,
     provenance: 'assumed',
-    source: 'Drie geschilderde bogen vanaf de plint, 4 cm wit tussen de kleuren.',
+    source: 'Drie geschilderde bogen vanaf de plint, circa 3,3 cm wit tussen de kleuren.',
   },
   {
     id: 'gf_keuken_handdoekrek',
     prefabId: 'kitchen_towel_rail',
     floor: 'ground',
     positionXZ: [0.408 + 0.035, -9.54],
-    elevationOffsetY: FLOOR_FINISH_TOP + 1.10 - 0.01,
+    elevationOffsetY: FLOOR_FINISH_TOP + railHeight - 0.01,
     rotationDeg: 90,
     partOfFloor: true,
     provenance: 'assumed',
-    source: 'Saniclear Academy SK36457 tegenover de spoelbak, hart op 110 cm boven de tegelvloer.',
+    source: 'Saniclear Academy SK36457 tegenover de spoelbak, hart op 95 cm boven de tegelvloer.',
+  },
+  {
+    id: 'gf_keuken_handdoek',
+    prefabId: 'kitchen_towel',
+    floor: 'ground',
+    positionXZ: [0.408 + 0.06, -9.54],
+    elevationOffsetY: FLOOR_FINISH_TOP + railHeight - towelDrop,
+    rotationDeg: 90,
+    partOfFloor: true,
+    provenance: 'assumed',
+    source: 'Terracotta keukenhanddoek over het midden van de stang.',
   },
   {
     id: 'gf_keuken_eiland',

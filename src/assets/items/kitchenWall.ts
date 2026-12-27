@@ -8,8 +8,8 @@ export const kitchenArches: AssetPrefabDefinition = {
   prefabId: 'kitchen_arches',
   defaultLabel: 'Geschilderde keukenbogen',
   defaultDimensions: {
-    width: cm(134, 'assumed', design),
-    height: cm(220, 'assumed', design),
+    width: cm(110, 'assumed', design),
+    height: cm(180, 'assumed', design),
     depth: cm(0, 'calculated', 'Vlakke verflaag'),
   },
   build3D({ width, height }) {
@@ -23,7 +23,7 @@ export const kitchenArches: AssetPrefabDefinition = {
     }
 
     // All three silhouettes share one plane. Cut around the next arch with
-    // its radius enlarged by 4 cm so the white plaster shows through.
+    // its radius enlarged by 4 cm before scaling (3.3 cm of visible plaster).
     const gap = 0.04;
     const halfPi = Math.PI / 2;
     const back = new THREE.Shape();
@@ -56,6 +56,8 @@ export const kitchenArches: AssetPrefabDefinition = {
 };
 
 const academy = 'Saniclear Academy SK36457, geborsteld koper, 60 × 7 × 2 cm';
+export const railHeight = 0.95;
+export const towelDrop = 0.27;
 export const kitchenTowelRail: AssetPrefabDefinition = {
   prefabId: 'kitchen_towel_rail',
   defaultLabel: 'Saniclear Academy handdoekhouder',
@@ -78,6 +80,53 @@ export const kitchenTowelRail: AssetPrefabDefinition = {
       post.position.set(side * (width / 2 - 0.04), radius, -radius / 2);
       group.add(post);
     }
+    return group;
+  },
+};
+
+const towelSource = 'Terracotta keukenhanddoek, dubbelgevouwen over de koperen stang';
+export const kitchenTowel: AssetPrefabDefinition = {
+  prefabId: 'kitchen_towel',
+  defaultLabel: 'Keukenhanddoek · terra',
+  defaultDimensions: {
+    width: cm(26, 'assumed', towelSource),
+    depth: cm(3.8, 'assumed', towelSource),
+    height: cm(28.2, 'calculated', '27 cm vrije val plus 12 mm om de stang'),
+  },
+  build3D({ width, depth, height }) {
+    const group = new THREE.Group();
+    const radius = height - towelDrop;
+    const columns = 48;
+    const fall = 32;
+    const wrap = 16;
+    const rows = 2 * fall + wrap;
+    const cloth = new THREE.PlaneGeometry(1, 1, columns, rows);
+    const positions = cloth.attributes.position;
+    const colors: number[] = [];
+    for (let row = 0; row <= rows; row++) {
+      // Follow the shorter back panel up, around the rail, then down the front.
+      const angle = Math.PI * THREE.MathUtils.clamp((row - fall) / wrap, 0, 1);
+      const drop = Math.max(0, fall - row, row - fall - wrap) / fall;
+      const front = row > fall + wrap;
+      const hem = row === rows - 3 || row === rows - 5;
+      const tint = new THREE.Color(hem ? 0xead0b5 : 0xbc7054);
+      for (let col = 0; col <= columns; col++) {
+        const u = col / columns;
+        const wave = Math.sin(8 * Math.PI * u + 0.45 * drop);
+        const length = towelDrop - (front ? 0 : 0.024) - 0.004 * (1 - wave);
+        const fold = drop * (depth / 2 - radius) * wave;
+        positions.setXYZ(row * (columns + 1) + col,
+          (u - 0.5) * width,
+          towelDrop + radius * Math.sin(angle) - length * drop,
+          -Math.cos(angle) * (radius + fold));
+        colors.push(tint.r, tint.g, tint.b);
+      }
+    }
+    cloth.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    cloth.computeVertexNormals();
+    group.add(new THREE.Mesh(cloth, new THREE.MeshStandardMaterial({
+      vertexColors: true, roughness: 0.94, side: THREE.DoubleSide,
+    })));
     return group;
   },
 };
