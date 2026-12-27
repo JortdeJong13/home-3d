@@ -111,9 +111,9 @@ import {
  * 3. Add its placement(s) to `PLACED_ASSETS` below.
  */
 const kitchenPlants = [
-  wallPlant(0, -11.67, 1.89),
-  wallPlant(1, -11.95, 1.71),
-  wallPlant(2, -11.72, 1.45),
+  wallPlant(0, -11.74, 1.87),
+  wallPlant(1, -11.97, 1.71),
+  wallPlant(2, -11.78, 1.47),
 ];
 
 export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
@@ -750,7 +750,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_keuken_bogen',
     prefabId: 'kitchen_arches',
     floor: 'ground',
-    positionXZ: [0.4085, -10.91], // 0.5 mm clear of plaster, Z = -11.35..-10.47
+    positionXZ: [0.4085, -11.01], // 0.5 mm clear of plaster, Z = -11.45..-10.57
     elevationOffsetY: FLOOR_FINISH_TOP + 0.035,
     rotationDeg: 90,
     partOfFloor: true,
