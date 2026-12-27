@@ -8,7 +8,7 @@ export const kitchenArches: AssetPrefabDefinition = {
   prefabId: 'kitchen_arches',
   defaultLabel: 'Geschilderde keukenbogen',
   defaultDimensions: {
-    width: cm(110, 'assumed', design),
+    width: cm(88, 'user_supplied', '110 cm × 0,8'),
     height: cm(180, 'assumed', design),
     depth: cm(0, 'calculated', 'Vlakke verflaag'),
   },
@@ -23,7 +23,7 @@ export const kitchenArches: AssetPrefabDefinition = {
     }
 
     // All three silhouettes share one plane. Cut around the next arch with
-    // its radius enlarged by 4 cm before scaling (3.3 cm of visible plaster).
+    // its radius enlarged by 4 cm before scaling (2.6 cm horizontally, 3.3 cm vertically).
     const gap = 0.04;
     const halfPi = Math.PI / 2;
     const back = new THREE.Shape();

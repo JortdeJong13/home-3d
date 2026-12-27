@@ -748,12 +748,12 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_keuken_bogen',
     prefabId: 'kitchen_arches',
     floor: 'ground',
-    positionXZ: [0.4085, -10.91], // 0.5 mm clear of plaster, Z = -11.46..-10.36
+    positionXZ: [0.4085, -10.91], // 0.5 mm clear of plaster, Z = -11.35..-10.47
     elevationOffsetY: FLOOR_FINISH_TOP + 0.035,
     rotationDeg: 90,
     partOfFloor: true,
     provenance: 'assumed',
-    source: 'Drie geschilderde bogen vanaf de plint, circa 3,3 cm wit tussen de kleuren.',
+    source: 'Drie geschilderde bogen vanaf de plint, 2,6–3,3 cm wit tussen de kleuren.',
   },
   {
     id: 'gf_keuken_handdoekhaak',
