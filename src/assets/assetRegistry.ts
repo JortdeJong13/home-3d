@@ -366,7 +366,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: sideboardDecor.prefabId,
     floor: 'ground',
     positionXZ: [sideboardX, sideboardZ + 0.08],
-    rotationDeg: 270,
+    rotationDeg: 90,
     elevationOffsetY: FLOOR_FINISH_TOP + oakSideboard.defaultDimensions.height.metres,
     staggerWith: 'gf_dressoir_woonkamer',
   },
