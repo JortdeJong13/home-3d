@@ -27,6 +27,8 @@ export interface InteractiveDoorRegistration {
   triggerMeshes: THREE.Object3D[];
 }
 
+export type NightShader = Pick<THREE.ShaderMaterial, 'uniforms'>;
+
 export interface AssetBuilderContext {
   /** Exact target width (X), depth (Z), and height (Y) in metres */
   width: number;
@@ -47,10 +49,10 @@ export interface AssetBuilderContext {
    */
   registerNightLight?: (light: THREE.SpotLight) => void;
   /**
-   * Optional hook to register a Night-only ShaderMaterial (e.g. volumetric spotlight beam cone)
+   * Optional hook to register night uniforms from a material (e.g. volumetric spotlight beam cone)
    * whose `uniforms.uNightStrength.value` is driven automatically in `[0, 1]` by `applyDayNightState`.
    */
-  registerNightShader?: (material: THREE.ShaderMaterial) => void;
+  registerNightShader?: (material: NightShader) => void;
 }
 
 export interface AssetPrefabDefinition {

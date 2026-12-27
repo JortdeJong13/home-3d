@@ -37,36 +37,31 @@ export const izara60: AssetPrefabDefinition = {
       color: '#d8c6b0', roughness: .93, map: linenMap(), side: THREE.DoubleSide,
     });
     const trim = new THREE.MeshStandardMaterial({ color: '#beab96', roughness: .9 });
-    // The two diffusers have separate centres of light, visible through the weave.
-    const glow = new THREE.ShaderMaterial({
-      uniforms: { uNightStrength: { value: 0 } },
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `
-        varying float vHeight;
-        void main() {
-          vHeight = uv.y;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
-        }`,
-      fragmentShader: `
-        uniform float uNightStrength;
-        varying float vHeight;
-        void main() {
-          float d = vHeight - .43;
-          float strength = .32 + .68 * exp(-12. * d * d);
-          gl_FragColor = vec4(1., .73, .43, strength * uNightStrength);
-          #include <colorspace_fragment>
-        }`,
-    });
-    registerNightShader?.(glow);
+    // Shade the fabric once, before tone mapping. A second coincident glow
+    // surface competes for depth and adds unclamped brightness to the linen.
+    const uNightStrength = { value: 0 };
+    registerNightShader?.({ uniforms: { uNightStrength } });
+    linen.customProgramCacheKey = () => 'izara-linen-v1';
+    linen.onBeforeCompile = shader => {
+      shader.uniforms.uNightStrength = uNightStrength;
+      shader.fragmentShader = 'uniform float uNightStrength;\n' + shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+          float offsetY = vMapUv.y - 0.43;
+          float glow = 0.18 + 0.82 * exp(-13.0 * offsetY * offsetY);
+          vec3 warmLinen = diffuseColor.rgb * vec3(1.38, 0.79, 0.35);
+          outgoingLight = mix(outgoingLight, outgoingLight * 0.24 + warmLinen * glow, uNightStrength);
+          #include <opaque_fragment>
+        `,
+      );
+    };
     // Foot diameter and seam height estimated from the owner's front view.
     for (const [radius, bottom, h] of [[.0875, 0, .28], [.125, .28, .32]]) {
       const wall = new THREE.CylinderGeometry(radius, radius, h, 64, 1, true);
       const shell = new THREE.Mesh(wall, linen);
       shell.position.y = bottom + h / 2;
       shell.castShadow = shell.receiveShadow = true;
-      const light = new THREE.Mesh(wall, glow);
-      light.position.copy(shell.position);
-      lamp.add(shell, light);
+      lamp.add(shell);
       for (const y of [bottom + .001, bottom + h - .001]) {
         const seam = new THREE.Mesh(new THREE.TorusGeometry(radius - .001, .001, 8, 64), trim);
         seam.rotation.x = Math.PI / 2;
@@ -74,14 +69,14 @@ export const izara60: AssetPrefabDefinition = {
         lamp.add(seam);
       }
     }
-    const diffuser = new THREE.Mesh(new THREE.CircleGeometry(.124, 64), linen);
+    // Keep the lid softly lit like the upper rim, without a third hotspot.
+    const lid = new THREE.CircleGeometry(.124, 64);
+    const uv = lid.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setY(i, .90 + .10 * uv.getY(i));
+    const diffuser = new THREE.Mesh(lid, linen);
     diffuser.rotation.x = -Math.PI / 2;
     diffuser.position.y = .597;
     lamp.add(diffuser);
-    const topGlow = new THREE.Mesh(diffuser.geometry, glow);
-    topGlow.rotation.copy(diffuser.rotation);
-    topGlow.position.copy(diffuser.position);
-    lamp.add(topGlow);
     return lamp;
   },
 };

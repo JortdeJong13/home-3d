@@ -50,6 +50,7 @@ import {
   instantiateSecondFloorStairwellBalustrade3D,
 } from './componentCatalog';
 import { connectAmberLamp } from '../assets/items/amberFloorLamp';
+import type { NightShader } from '../assets/assetTypes';
 import { ASSET_PREFABS, PLACED_ASSETS } from '../assets/assetRegistry';
 import { InteractiveDoorManager } from '../viewer/interactiveDoors';
 import { buildBushHedgeSegment } from './hedgeStyles';
@@ -116,7 +117,7 @@ export interface HouseSceneGroups {
   staggeredAssets: StaggeredAssetEntry[];
   interiorLights: THREE.PointLight[];
   exteriorSpotLights: THREE.SpotLight[];
-  nightEffectShaders: THREE.ShaderMaterial[];
+  nightEffectShaders: NightShader[];
   materialMap: Map<MaterialId, THREE.MeshStandardMaterial>;
   meshRegistry: Array<{
     mesh: THREE.Mesh;
@@ -511,7 +512,7 @@ void main() {`
   const staggeredAssets: StaggeredAssetEntry[] = [];
   const interiorLights: THREE.PointLight[] = [];
   const exteriorSpotLights: THREE.SpotLight[] = [];
-  const nightEffectShaders: THREE.ShaderMaterial[] = [];
+  const nightEffectShaders: NightShader[] = [];
   const doorManager = new InteractiveDoorManager();
 
   const registerStaggered = (
@@ -5149,7 +5150,7 @@ function buildPlacedAssets(
   ) => void,
   doorManager?: InteractiveDoorManager,
   exteriorSpotLights?: THREE.SpotLight[],
-  nightEffectShaders?: THREE.ShaderMaterial[]
+  nightEffectShaders?: NightShader[]
 ) {
   const floorBaseY: Record<FloorLayerId, number> = {
     plot: 0.0,
