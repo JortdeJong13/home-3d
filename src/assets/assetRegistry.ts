@@ -1,4 +1,5 @@
 import { susetteTerra } from './items/susetteTerra';
+import { candleJar, dracaena } from './items/livingRoomAccents';
 import { blanketBasket } from './items/blanketBasket';
 import { bedroomRug } from './items/bedroomRug';
 import { livingRoomRug } from './items/livingRoomRug';
@@ -114,6 +115,8 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   rain_pipe_hwa: rainPipeHwaPrefab,
   rain_pipe_hwa_collector: rainPipeHwaCollectorPrefab,
   rain_pipe_hwa_section: rainPipeHwaSectionPrefab,
+  [candleJar.prefabId]: candleJar,
+  [dracaena.prefabId]: dracaena,
   [blanketBasket.prefabId]: blanketBasket,
   [amberFloorLamp.prefabId]: amberFloorLamp,
   [roundCoffeeTable.prefabId]: roundCoffeeTable,
@@ -202,6 +205,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
 
 const sofaLeftX = 0.40 + 0.60;
 const sofaBackZ = -0.40 - 0.60;
+const coffeeTableXZ: [number, number] = [2.85, -2.78];
 const rugInset = 0.30;
 const sideboardX = 5.57 - wallOutletDoublePrefab.defaultDimensions.depth.metres - oakSideboard.defaultDimensions.depth.metres / 2;
 const sideboardZ = -0.40 - 2.70 - oakSideboard.defaultDimensions.width.metres / 2;
@@ -282,7 +286,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_salontafel_woonkamer',
     prefabId: roundCoffeeTable.prefabId,
     floor: 'ground',
-    positionXZ: [2.85, -2.78],
+    positionXZ: coffeeTableXZ,
     elevationOffsetY: FLOOR_FINISH_TOP + livingRoomRug.defaultDimensions.height.metres,
     provenance: 'assumed',
     source: 'Op het vloerkleed voor de korte zitplaatsen van de Ava, naast de chaise longue.',
@@ -307,14 +311,33 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     source: 'Rechtervoorhoek van de woonkamer bij de dubbele wandcontactdoos.',
   },
   {
+    id: 'gf_candle_jar',
+    prefabId: candleJar.prefabId,
+    floor: 'ground',
+    staggerWith: 'gf_salontafel_woonkamer',
+    positionXZ: [coffeeTableXZ[0] - .12, coffeeTableXZ[1] + .08],
+    elevationOffsetY: FLOOR_FINISH_TOP + livingRoomRug.defaultDimensions.height.metres + .375,
+    provenance: 'assumed',
+    source: 'Op de verzonken bodem van het eiken dienblad.',
+  },
+  {
+    id: 'gf_dracaena',
+    prefabId: dracaena.prefabId,
+    floor: 'ground',
+    positionXZ: [.85, -3.4],
+    elevationOffsetY: FLOOR_FINISH_TOP,
+    provenance: 'assumed',
+    source: 'Tussen zijraam en trapwand links van de tv.',
+  },
+  {
     id: 'gf_blanket_basket',
     elevationOffsetY: FLOOR_FINISH_TOP,
     prefabId: blanketBasket.prefabId,
     floor: 'ground',
-    positionXZ: [0.76, -3.55],
+    positionXZ: [4.46, -1.42],
     rotationDeg: 70,
     provenance: 'assumed',
-    source: 'HomeByMe: bij de wandcontactdoos in de hoek links van de tv.',
+    source: 'Naast de vrije armleuning aan de kant van de eetkamer.',
   },
   {
     id: 'gf_dressoir_woonkamer',

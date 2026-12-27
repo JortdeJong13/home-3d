@@ -447,7 +447,7 @@ applyScrollProgressToScene(house, 1.0);
   }
   assertClose(body.min.y, 0.005, 0.003, 'Basket weave reaches the floor');
   assertClose(body.getSize(new THREE.Vector3()).x, 0.40, 0.015, 'Basket weave diameter');
-  const ray = new THREE.Raycaster(new THREE.Vector3(0.7, 1, -3.57), new THREE.Vector3(0, -1, 0));
+  const ray = new THREE.Raycaster(body.getCenter(new THREE.Vector3()).setY(1), new THREE.Vector3(0, -1, 0));
   assertClose(ray.intersectObject(basket)[0]?.point.y ?? -1, 0.44, 0.05, 'Blankets visible above basket rim');
 }
 assertClose(house.groundGroup.position.y, 0.0, 0.0001, 'Ground Floor at exact Y=0.00m when assembled');

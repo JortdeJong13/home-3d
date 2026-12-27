@@ -244,9 +244,10 @@ export function verifyClearances(house: HouseSceneGroups) {
 
   const tile = bounds('room_gf_woonkamer_front').max.y;
   for (const id of ['gf_ava_woonkamer', 'gf_ficus_woonkamer', 'gf_vloerlamp_woonkamer',
-    'gf_dressoir_woonkamer', 'gf_eetkamer_eettafel']) {
+    'gf_dracaena', 'gf_blanket_basket', 'gf_dressoir_woonkamer', 'gf_eetkamer_eettafel']) {
     near(bounds(id).min.y, tile, id + ' base on tile');
   }
+  near(bounds('gf_candle_jar').min.y, bounds('gf_salontafel_woonkamer').max.y - .025, 'Candle on tray');
   near(bounds('gf_dressoir_decor').min.y, bounds('gf_dressoir_woonkamer').max.y, 'Sideboard decor');
   near(bounds('gf_dressoir_woonkamer').max.x, bounds('gf_wcd_woonkamer_midden_rechts').min.x, 'Sideboard against outlet');
 
