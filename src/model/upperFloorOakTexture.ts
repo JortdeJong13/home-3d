@@ -232,36 +232,3 @@ export function applyWorldUpperOakUVs(
   }
   uvAttr.needsUpdate = true;
 }
-
-/**
- * Scales local BoxGeometry UVs into real-metre plank repeat units (2.16 × 2.44 m)
- * for small local-space interior threshold strips inside rotated exterior door/balcony assemblies.
- */
-export function applyScaledLocalUpperOakUVs(
-  geometry: THREE.BufferGeometry,
-  sizeX: number,
-  sizeY: number,
-  sizeZ: number
-): void {
-  const posAttr = geometry.getAttribute('position');
-  const normAttr = geometry.getAttribute('normal');
-  const uvAttr = geometry.getAttribute('uv');
-  if (!posAttr || !normAttr || !uvAttr) return;
-
-  for (let i = 0; i < posAttr.count; i++) {
-    const x = posAttr.getX(i) + sizeX * 0.5;
-    const y = posAttr.getY(i) + sizeY * 0.5;
-    const z = posAttr.getZ(i) + sizeZ * 0.5;
-    const ny = Math.abs(normAttr.getY(i));
-    const nx = Math.abs(normAttr.getX(i));
-
-    if (ny > 0.75) {
-      uvAttr.setXY(i, x / UPPER_OAK_REPEAT_W_M, z / UPPER_OAK_REPEAT_H_M);
-    } else if (nx >= 0.5) {
-      uvAttr.setXY(i, z / UPPER_OAK_REPEAT_W_M, y / UPPER_OAK_REPEAT_H_M);
-    } else {
-      uvAttr.setXY(i, x / UPPER_OAK_REPEAT_W_M, y / UPPER_OAK_REPEAT_H_M);
-    }
-  }
-  uvAttr.needsUpdate = true;
-}

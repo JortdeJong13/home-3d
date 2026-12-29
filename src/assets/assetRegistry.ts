@@ -31,6 +31,7 @@ import { kitchenIslandSavinoPrefab } from './items/kitchenIslandSavino';
 import { kitchenArches, kitchenTowel, kitchenTowelHook, hookHeight, towelDrop } from './items/kitchenWall';
 import { wallPlant } from './items/dbkdCut';
 import { mindSetBrush, mindSetHolder, toiletRoll } from './items/brabantiaMindSet';
+import { pedalBin } from './items/pedalBin';
 import { wallHungToiletPrefab } from './items/wallHungToilet';
 import { toiletFonteinRenovaPlanPrefab } from './items/toiletFonteinRenovaPlan';
 import { ventilationExhaustValvePrefab } from './items/ventilationExhaustValve';
@@ -159,6 +160,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   [mindSetBrush.prefabId]: mindSetBrush,
   [mindSetHolder.prefabId]: mindSetHolder,
   [toiletRoll.prefabId]: toiletRoll,
+  [pedalBin.prefabId]: pedalBin,
   wall_hung_toilet: wallHungToiletPrefab,
   toilet_fontein_renova_plan: toiletFonteinRenovaPlanPrefab,
   ventilation_exhaust_valve: ventilationExhaustValvePrefab,
@@ -397,18 +399,6 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 270,
     provenance: 'user_supplied',
     source: '270 cm vanaf de binnenzijde van de voorgevel tot de zijkant. Achterwand tegen de dubbele wandcontactdoos.',
-  },
-  {
-    id: 'gf_izara_60',
-    prefabId: izara60.prefabId,
-    floor: 'ground',
-    positionXZ: [
-      sideboardX,
-      sideboardZ + oakSideboard.defaultDimensions.width.metres / 2 + .12 + izara60.defaultDimensions.depth.metres / 2,
-    ],
-    elevationOffsetY: FLOOR_FINISH_TOP,
-    provenance: 'user_supplied',
-    source: 'Kap 12 cm naast het dressoir aan de bankzijde.',
   },
   {
     id: 'gf_bloesemvaas',
@@ -832,6 +822,16 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   ...toiletAccessories('gf_toilet', 'ground', 1.61, -7.364, 2.20),
   {
+    id: 'gf_toilet_bin',
+    prefabId: pedalBin.prefabId,
+    floor: 'ground',
+    positionXZ: [2.785, -7.215],
+    rotationDeg: -45,
+    elevationOffsetY: FLOOR_FINISH_TOP,
+    provenance: 'assumed',
+    source: 'Rechterachterhoek bij de fontein, pedaal diagonaal de ruimte in.',
+  },
+  {
     id: 'gf_toilet_wandcloset',
     prefabId: 'wall_hung_toilet',
     label: 'Wandcloset Geberit Renova (Toiletruimte Begane Grond)',
@@ -849,9 +849,9 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     positionXZ: [2.630, -7.238],
     elevationOffsetY: 0.625,
     rotationDeg: 0,
-    provenance: 'verified_drawing',
+    provenance: 'assumed',
     source:
-      'Technische omschrijving §23 (Geberit Renova Plan fontein met overstort, witte kunststof afvoer met wandbuis & verchroomde fonteinkraan), Verkooptekening VK-06 & Tekening 55.1: achterwand rechts (X = 2.43..2.83 m, 10.4 cm uit rechter tegelwand, bovenrand +90 cm)',
+      'Technische omschrijving §23 (Geberit Renova Plan fontein met overstort, witte kunststof afvoer met wandbuis & verchroomde fonteinkraan), Verkooptekening VK-06 & Tekening 55.1: achterwand rechts (X = 2.43..2.83 m, geschat 10,4 cm uit rechter tegelwand, bovenrand +90 cm)',
   },
   {
     id: 'gf_toilet_afzuigventiel',
@@ -893,6 +893,16 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
       'Technische omschrijving §20 (WTW balansventilatie keuken), Verkooptekening VK-06 & Tekening 55.1: rechter afzuigventiel doorgetrokken in keukenkoof (Z = -8.044 m, X = 1.20 m / 80 cm uit linkerzijgevel, 25 cm h.o.h., verticaal gecentreerd op +2.422 m)',
   },
   ...toiletAccessories('ff_badkamer', 'first', 0.87, -7.204, 1.225),
+  {
+    id: 'ff_badkamer_bin',
+    prefabId: pedalBin.prefabId,
+    floor: 'first',
+    positionXZ: [2.2815, -7.78],
+    rotationDeg: 270,
+    elevationOffsetY: FLOOR_FINISH_TOP,
+    provenance: 'assumed',
+    source: 'Rechts van het wastafelmeubel op 1 cm van de tegelwand, pedaal richting looppad.',
+  },
   {
     id: 'ff_badkamer_wandcloset',
     prefabId: 'wall_hung_toilet',

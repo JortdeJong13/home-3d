@@ -10,7 +10,7 @@ import {
   pickAccentBrickColor,
 } from '../model/accentBrickPalette';
 import { applyScaledLocalTileUVs } from '../model/floorTileTexture';
-import { applyScaledLocalUpperOakUVs } from '../model/upperFloorOakTexture';
+import { applyWorldUpperOakUVs } from '../model/upperFloorOakTexture';
 import { applyScaledLocalBergingCoatingUVs } from '../model/bergingCoatingTexture';
 import { FloorLayerId, FLOOR_FINISH_TOP, FLOOR_FINISH_THICKNESS, HOUSE_DIMENSIONS, ProvenanceType } from '../model/houseData';
 import { InspectableMetadata, ElementCategory, RegisterMeshFn } from './houseBuilder';
@@ -1150,11 +1150,19 @@ export function instantiateOpeningPrefab3D(
 
     const interiorDepth = zFrameInner - zInnerStart;
     if (interiorDepth > 0.005) {
+      const interiorCenterZ = (zInnerStart + zFrameInner) / 2;
       const interiorStripGeo = new THREE.BoxGeometry(op.width, floorHeight, interiorDepth);
       if (interiorFloorMat === 'floor_ground_tile') {
         applyScaledLocalTileUVs(interiorStripGeo, op.width, floorHeight, interiorDepth);
       } else if (interiorFloorMat === 'floor_upper_oak') {
-        applyScaledLocalUpperOakUVs(interiorStripGeo, op.width, floorHeight, interiorDepth);
+        // Match the room floor in house coordinates, including rear-wall rotation.
+        const wallAngle = wallContainer.rotation.y;
+        const center = new THREE.Vector3(op.offsetAlongWall, group.position.y + centerY, interiorCenterZ)
+          .applyEuler(wallContainer.rotation)
+          .add(wallContainer.position);
+        interiorStripGeo.rotateY(wallAngle);
+        applyWorldUpperOakUVs(interiorStripGeo, center.x, center.y, center.z);
+        interiorStripGeo.rotateY(-wallAngle);
       } else if (interiorFloorMat === 'floor_berging_coating') {
         applyScaledLocalBergingCoatingUVs(interiorStripGeo, op.width, floorHeight, interiorDepth);
       }
@@ -1162,7 +1170,7 @@ export function instantiateOpeningPrefab3D(
         interiorStripGeo,
         getMat(interiorFloorMat)
       );
-      interiorStrip.position.set(0, centerY, (zInnerStart + zFrameInner) / 2);
+      interiorStrip.position.set(0, centerY, interiorCenterZ);
       interiorStrip.receiveShadow = true;
       group.add(interiorStrip);
     }

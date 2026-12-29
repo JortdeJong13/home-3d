@@ -55,6 +55,46 @@ export function verifyClearances(house: HouseSceneGroups) {
     }
   }
 
+  for (const [id, room] of [
+    ['gf_toilet_bin', 'room_gf_toilet'],
+    ['ff_badkamer_bin', 'room_ff_badkamer'],
+  ]) {
+    const bin = bounds(id);
+    near(bin.min.y, bounds(room).max.y, id + ' floor');
+    near(bin.max.y - bin.min.y, .25, id + ' height');
+    const pivots = doors.find(d => d.id === id + '_lid')?.pivots;
+    if (!pivots?.length) throw new Error(id + ' missing hinge');
+    const envelope = bin.clone();
+    for (let step = 10; step >= 0; step--) {
+      const t = step / 10;
+      for (const pivot of pivots) {
+        pivot.onUpdate?.(pivot.openAngle * t, t);
+        pivot.group.updateWorldMatrix(true, true);
+      }
+      envelope.union(bounds(id));
+    }
+    if (envelope.max.y - bin.min.y < .40) throw new Error(id + ' lid travel');
+    if (id === 'gf_toilet_bin') {
+      const sink = bounds('gf_toilet_fontein');
+      const rearGap = envelope.min.z - bounds('gf_toilet_tile_rear').max.z;
+      const sideGap = bounds('gf_toilet_tile_right').min.x - envelope.max.x;
+      near(rearGap, sideGap, 'Diagonal pedal bin in corner');
+      if (rearGap < .005 || rearGap > .03 || envelope.max.y >= sink.min.y ||
+          bin.min.x >= sink.max.x || bin.max.z > sink.max.z) {
+        throw new Error('Corner bin must clear both walls and the trap');
+      }
+    } else {
+      near(bin.max.x - bin.min.x, .225, id + ' depth');
+      near(bin.max.z - bin.min.z, .175, id + ' width');
+      const vanity = bounds('ff_badkamer_wastafelmeubel');
+      near(bounds('ff_bath_tile_right').min.x - bin.max.x, .01, 'Bathroom bin wall gap');
+      if (envelope.min.z <= vanity.max.z || envelope.max.z >= bounds('ff_badkamer_radiator').min.z ||
+          envelope.max.x >= bounds('ff_bath_tile_right').min.x || envelope.min.x < vanity.min.x) {
+        throw new Error('Pedal bin must fit between vanity and radiator, clear of the aisle');
+      }
+    }
+  }
+
   const atticStairWall = bounds('sf_int_overloop_right');
   near(atticStairWall.min.y, bounds('slab_sf_main').max.y, 'Attic stair wall/slab seam');
   near(atticStairWall.min.x, bounds('room_sf_overloop').max.x, 'Attic stair wall/landing alignment');
@@ -277,11 +317,6 @@ export function verifyClearances(house: HouseSceneGroups) {
     'gf_dracaena', 'gf_blanket_basket', 'gf_dressoir_woonkamer', 'gf_eetkamer_eettafel']) {
     near(bounds(id).min.y, tile, id + ' base on tile');
   }
-  const izara = bounds('gf_izara_60');
-  near(izara.min.y, tile, 'Izara on tile');
-  near(izara.max.y - tile, .60, 'Izara height');
-  near(izara.max.x - izara.min.x, .25, 'Izara diameter');
-  near(izara.min.z - bounds('gf_dressoir_woonkamer').max.z, .12, 'Izara to sideboard');
   near(bounds('gf_candle_jar').min.y, bounds('gf_salontafel_woonkamer').max.y - .025, 'Candle on tray');
   near(bounds('gf_dressoir_decor').min.y, bounds('gf_dressoir_woonkamer').max.y, 'Sideboard decor');
   near(bounds('gf_dressoir_woonkamer').max.x, bounds('gf_wcd_woonkamer_midden_rechts').min.x, 'Sideboard against outlet');
