@@ -3215,14 +3215,14 @@ function verifyWalkthrough() {
     { id: 'gf_door_entrance', a: point(1.35, -5.88), b: point(-1.3, -5.88) },
     { id: 'gf_door_rear_garden', a: point(2.94, -11.98), b: point(2.94, -14.5) },
   ];
-  for (const open of [false, true, false]) {
+  // Check both directions before, during and after the swing, including the handles.
+  for (const [open, frames] of [[false, 0], [true, 2], [true, 80], [false, 2], [false, 80]] as const) {
     for (const { id } of paths) house.doorManager.getDoors().find(d => d.id === id)!.isPassing = open;
-    for (let i = 0; i < 80; i++) house.doorManager.update(.05);
+    for (let i = 0; i < frames; i++) house.doorManager.update(.05);
     ground.refresh();
     for (const { id, a, b } of paths) {
-      if (!ground.routes.find(a, b)) throw new Error('No planned path through ' + id);
-      if (ground.reachable(a, b) !== open || ground.reachable(b, a) !== open) {
-        throw new Error('Walkthrough clearance: ' + id);
+      if (ground.routes.find(a, b)?.length !== 1 || !ground.reachable(b, a)) {
+        throw new Error('Walkthrough door blocked movement: ' + id);
       }
     }
   }

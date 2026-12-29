@@ -160,7 +160,10 @@ export class WalkthroughController {
     const hit = new THREE.Vector3();
     const ahead = direction ? [pos.clone().addScaledVector(direction, 1.25)] : this.path;
     for (const { door, bounds } of this.space.passages) {
-      if (door.isPassing && bounds.distanceToPoint(pos) < 1.35) continue;
+      if (bounds.containsPoint(pos) || (door.isPassing && bounds.distanceToPoint(pos) < 1.35)) {
+        door.isPassing = true;
+        continue;
+      }
       let start = pos;
       let left = direction ? 1.25 : 1.75;
       door.isPassing = false;
@@ -196,9 +199,7 @@ export class WalkthroughController {
       const next = distance <= budget ? target : pos.clone().lerp(target, budget / distance);
       if (!this.space.reachable(pos, next)) {
         this.velocity = 0;
-        const opening = this.space.passages.some(({ door }) => door.isPassing &&
-          door.pivots.some(p => Math.abs(p.openAngle - p.currentAngle) > .01));
-        if (!opening) this.path = this.retries++ < 2 ? this.space.routes.find(pos, goal) ?? [] : [];
+        this.path = this.retries++ < 2 ? this.space.routes.find(pos, goal) ?? [] : [];
         return;
       }
       pos.copy(next);

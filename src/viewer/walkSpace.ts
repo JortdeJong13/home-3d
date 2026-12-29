@@ -51,7 +51,6 @@ export class WalkSpace {
   // inspects the few meshes close enough to obstruct it.
   private fixed = new Map<number, Section[]>();
   private moving = new Map<number, Section[]>();
-  private openable = new Set<Section>();
 
   private bucket(section: Section, cells: Map<number, Section[]>) {
     const { min, max } = section.box;
@@ -66,8 +65,8 @@ export class WalkSpace {
   }
 
   readonly passages: { door: InteractiveDoor; bounds: THREE.Box3 }[] = [];
-  readonly routes = new WalkRoute((a, b) => this.reachable(a, b, undefined, true));
-  private dynamic = new Map<THREE.Mesh, { matrix: THREE.Matrix4; section?: Section; passage?: InteractiveDoor }>();
+  readonly routes = new WalkRoute((a, b) => this.reachable(a, b));
+  private dynamic = new Map<THREE.Mesh, { matrix: THREE.Matrix4; section?: Section }>();
   private down = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0), 0, .12);
 
   constructor(house: HouseSceneGroups, private index: number) {
@@ -90,10 +89,11 @@ export class WalkSpace {
         this.floors.push(mesh);
       }
       if (mesh instanceof THREE.InstancedMesh) return;
-      const section = this.collect(mesh);
+      // Passage leaves remain pickable, but never block walking or route planning.
       const door = moving.get(mesh);
-      if (door) this.dynamic.set(mesh, { matrix: mesh.matrixWorld.clone(), section,
-        passage: passages.includes(door) ? door : undefined });
+      if (door && passages.includes(door)) return;
+      const section = this.collect(mesh);
+      if (door) this.dynamic.set(mesh, { matrix: mesh.matrixWorld.clone(), section });
       else if (section) this.bucket(section, this.fixed);
     };
     for (const layer of index === 1 ? [group, house.plotGroup] : [group]) {
@@ -122,11 +122,9 @@ export class WalkSpace {
   private indexMoving() {
     this.routes.invalidate();
     this.moving.clear();
-    this.openable.clear();
-    for (const { section, passage } of this.dynamic.values()) {
+    for (const { section } of this.dynamic.values()) {
       if (!section) continue;
       this.bucket(section, this.moving);
-      if (passage?.pivots.some(p => Math.abs(p.openAngle - p.currentAngle) > .01)) this.openable.add(section);
     }
   }
 
@@ -155,7 +153,7 @@ export class WalkSpace {
     return next;
   }
 
-  reachable(from: THREE.Vector3, to: THREE.Vector3, normal?: THREE.Vector3, planning = false) {
+  reachable(from: THREE.Vector3, to: THREE.Vector3, normal?: THREE.Vector3) {
     const p = new THREE.Vector3();
     const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / .06));
     for (let i = 1; i <= steps; i++) {
@@ -168,14 +166,12 @@ export class WalkSpace {
       for (const cell of [this.fixed.get(key), this.moving.get(key)]) {
         if (!cell) continue;
         for (const section of cell) {
-          // The planner may request a door to open. Movement always checks its actual position.
-          if (planning && this.openable.has(section)) continue;
           const { min, max } = section.box;
           if (min.x > p.x + radius || max.x < p.x - radius ||
               min.z > p.z + radius || max.z < p.z - radius) continue;
           for (const b of section.edges) {
             const d = distanceSq(p, b);
-            // Let the visitor back away if a door swung into their clearance.
+            // Let the visitor back away if a moving object entered their clearance.
             if (d < closest - 1e-10 && d < distanceSq(from, b) + 1e-12) {
               if (!normal) return false;
               closest = d;
