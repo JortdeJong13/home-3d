@@ -4,6 +4,13 @@ import * as THREE from 'three';
 import { getZolderRoofUndersideY, type HouseSceneGroups } from '../geometry/houseBuilder';
 import { FLOOR_FINISH_TOP, HOUSE_DIMENSIONS } from '../model/houseData';
 
+export interface StairArrival {
+  index: number;
+  x: number;
+  z: number;
+  yaw: number;
+}
+
 export const starts = [
   { x: 3.92, z: -2.95, yaw: .09, elevation: 0 },
   { x: 3.46, z: -5.58, yaw: Math.PI, elevation: HOUSE_DIMENSIONS.firstFloorElevation.metres },
@@ -100,8 +107,27 @@ export class WalkSpace {
       layer.updateWorldMatrix(true, true);
       layer.traverseVisible(visit);
     }
+    // Look down the stairwell too. Include rails and risers for occlusion only.
+    const below = house.staggeredAssets.find(a => a.floor === ['ground', 'first'][index - 2] && a.object.userData.stairExit);
+    if (below) {
+      below.object.updateWorldMatrix(true, true);
+      below.object.traverseVisible(mesh => {
+        if (mesh instanceof THREE.Mesh && mesh.material.visible && mesh.material.opacity > 0) this.surfaces.push(mesh);
+      });
+    }
     this.indexMoving();
     this.passages = passages.map(door => ({ door, bounds: new THREE.Box3().setFromObject(door.triggerMeshes[0]) }));
+  }
+
+  stairArrival(hit: THREE.Intersection): StairArrival | undefined {
+    if (!hit.object.userData.isStairTread || !hit.face ||
+        hit.face.normal.clone().transformDirection(hit.object.matrixWorld).y < .99) return;
+    const up = hit.point.y > this.floorY;
+    const index = this.index + (up ? 1 : -1);
+    const landing = hit.object.parent?.userData[up ? 'stairExit' : 'stairEntry'];
+    if (!landing || index < 1 || index > starts.length) return;
+    // Face along the hall, towards the attic door on the top floor.
+    return { index, x: landing.x, z: landing.z, yaw: up && index === 2 ? Math.PI / 2 : -Math.PI / 2 };
   }
 
   private collect(mesh: THREE.Mesh): Section | undefined {

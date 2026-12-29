@@ -21,7 +21,7 @@ export function batchMobileMeshes(house: HouseSceneGroups) {
     mesh.updateMatrix();
     if (mesh.matrix.determinant() <= 0) return;
     const key = [mesh.parent!.id, mesh.material.id, mesh.userData.id, mesh.castShadow,
-      mesh.receiveShadow, mesh.renderOrder, mesh.layers.mask, !!mesh.geometry.index,
+      mesh.receiveShadow, mesh.renderOrder, mesh.layers.mask, mesh.userData.isStairTread, !!mesh.geometry.index,
       ...Object.keys(mesh.geometry.attributes).sort()].join('|');
     const siblings = batches.get(key);
     if (siblings) siblings.push(mesh);

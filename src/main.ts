@@ -1,4 +1,5 @@
 import { captureView, WalkTransition } from './viewer/walkTransition';
+import type { StairArrival } from './viewer/walkSpace';
 import { WalkthroughController } from './viewer/walkthroughController';
 import { batchMobileMeshes, warmMobileFloors } from './viewer/mobileScene';
 import { mobileRendering } from './model/renderProfile';
@@ -454,9 +455,9 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-function visitFloor(index: number) {
+function visitFloor(index: number, arrival?: StairArrival) {
   if (!walk) return;
-  walk.goTo(index);
+  walk.goTo(index, arrival);
   showFloorLabel(walk.index);
   syncSelector(FLOOR_STOPS[walk.index].progress,walk.index);
 }
@@ -469,17 +470,19 @@ function syncSelector(progress: number, index: number) {
 
 let transition: WalkTransition | undefined;
 
+function snapshot() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // Capture before WebGL discards its back buffer.
+  renderFrame(performance.now());
+  return captureView(canvas, skyCanvas);
+}
+
 function switchView(entering: boolean) {
   if (entering === !!walk) return;
   transition?.finish();
   transition = undefined;
   const eye = walk?.camera.position;
-  let frame: HTMLCanvasElement | undefined;
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    // Capture immediately after drawing, before WebGL discards its back buffer.
-    renderFrame(performance.now());
-    frame = captureView(canvas, skyCanvas);
-  }
+  const frame = snapshot();
   if (entering) enterWalk();
   else restoreModel();
   renderer.shadowMap.needsUpdate = needsRender = true;
@@ -495,7 +498,16 @@ function enterWalk() {
   document.documentElement.classList.add('walking');
   cameraController.controls.enabled = false;
   applyScrollProgressToScene(houseGroups,1);
-  walk = new WalkthroughController(houseGroups,canvas);
+  walk = new WalkthroughController(houseGroups, canvas, arrival => {
+    transition?.finish();
+    transition = undefined;
+    const frame = snapshot();
+    visitFloor(arrival.index, arrival);
+    if (frame) {
+      const fade = frame.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, easing: 'ease-in-out', fill: 'forwards' });
+      fade.onfinish = fade.oncancel = () => frame.remove();
+    }
+  });
   skyRenderer.camera = walk.camera;
   visitFloor(Math.round(smoothedScrollProgress*4));
 }

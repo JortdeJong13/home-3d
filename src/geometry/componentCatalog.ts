@@ -2172,6 +2172,9 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   const pivotZ = frontZ - runWidth;
   const entryZ = pivotZ - 0.34;
   const exitEndZ = pivotZ - 2 * exitStepDepth;
+  // Stand on the level floor just beyond the first or last tread.
+  stairGroup.userData.stairEntry = { x: minX + runWidth / 2, z: entryZ - .46 };
+  stairGroup.userData.stairExit = { x: maxX - runWidth / 2, z: exitEndZ - .46 };
   const totalDepth = frontZ - Math.min(entryZ, exitEndZ);
 
   const whiteTreadMat = getMat('window_frame_cream');
@@ -2258,6 +2261,8 @@ export function instantiateWhiteDoubleTurnStaircase3D(
         floor,
       });
     }
+
+    tread.userData.isStairTread = true;
 
     if (riserMode === 'closed' || step === 1) {
       // Follow both sides of the actual tread so even a narrow winder ends

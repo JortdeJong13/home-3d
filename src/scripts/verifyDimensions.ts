@@ -3179,10 +3179,37 @@ checkRightXSlant('sf_knieschot_rear_right_x');
 // Exercise actual room finishes, furniture and door pivots before and after batching.
 function verifyWalkthrough() {
   const ground = new WalkSpace(house, 1);
+  const floors = [ground, new WalkSpace(house, 2), new WalkSpace(house, 3)];
   for (const [i, start] of starts.entries()) {
-    const space = i === 0 ? ground : new WalkSpace(house, i + 1);
+    const space = floors[i];
     const eye = new THREE.Vector3(start.x, space.floorY + 1.72, start.z);
     if (!space.reachable(eye, eye)) throw new Error('Blocked walkthrough start on floor ' + i);
+  }
+  // Aim from standing height at the first tread going up and the last going down.
+  for (const [from, to] of [[1, 2], [2, 3], [3, 2], [2, 1]]) {
+    const space = floors[from - 1];
+    const up = to > from;
+    const eye = new THREE.Vector3(up ? .835 : 2.515, space.floorY + 1.72, -5.85);
+    const aim = new THREE.Vector3(eye.x, space.floorY + (up ? .185 : -.195), up ? -4.98 : -5.07);
+    const ray = new THREE.Raycaster(eye, aim.sub(eye).normalize());
+    const hit = ray.intersectObjects(space.surfaces, false)[0];
+    const arrival = hit && space.stairArrival(hit);
+    if (!arrival || arrival.index !== to) throw new Error('Missing stair link ' + from + ' to ' + to);
+    const destination = floors[to - 1];
+    const landing = new THREE.Vector3(arrival.x, destination.floorY + 1.72, arrival.z);
+    if (!destination.reachable(landing, landing)) throw new Error('Blocked stair landing on floor ' + to);
+    if (from === 3) {
+      const edge = new THREE.Raycaster(eye, new THREE.Vector3(0, -1.915, .75).normalize())
+        .intersectObjects(space.surfaces, false)[0];
+      if (edge?.object.userData.id !== 'room_sf_overloop' || space.stairArrival(edge)) {
+        throw new Error('Landing must occlude the stair below');
+      }
+    }
+    if (up) {
+      const front = new THREE.Raycaster(new THREE.Vector3(eye.x, space.floorY + .17, eye.z),
+        new THREE.Vector3(0, 0, 1)).intersectObjects(space.surfaces, false)[0];
+      if (!front || space.stairArrival(front)) throw new Error('Vertical stair face should not change floors');
+    }
   }
   const point = (x: number, z: number) => new THREE.Vector3(x, ground.floorY + 1.72, z);
   const living = point(starts[0].x, starts[0].z);

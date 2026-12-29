@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { HouseSceneGroups } from '../geometry/houseBuilder';
-import { starts, WalkSpace } from './walkSpace';
+import { starts, WalkSpace, type StairArrival } from './walkSpace';
 
 const clickSpeed = 2.5;
 const walkingSpeed = 1.6;
@@ -13,6 +13,8 @@ export class WalkthroughController {
   private space!: WalkSpace;
   private ring = new THREE.Mesh(new THREE.RingGeometry(.105, .122, 48),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: .68, depthWrite: false }));
+  private rim = new THREE.Mesh(new THREE.RingGeometry(.096, .131, 48),
+    new THREE.MeshBasicMaterial({ color: 0x413b35, transparent: true, opacity: .46, depthWrite: false }));
   private ray = new THREE.Raycaster();
   private events = new AbortController();
   private keys = new Set<string>();
@@ -24,10 +26,13 @@ export class WalkthroughController {
   private hover?: PointerEvent;
   index = 1;
 
-  constructor(private house: HouseSceneGroups, private canvas: HTMLCanvasElement) {
+  constructor(private house: HouseSceneGroups, private canvas: HTMLCanvasElement,
+    private takeStairs: (arrival: StairArrival) => void) {
     this.resize();
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.visible = false;
+    this.rim.renderOrder = -1;
+    this.ring.add(this.rim);
     house.root.add(this.ring);
     const { signal } = this.events;
     canvas.addEventListener('pointerdown', e => {
@@ -64,10 +69,10 @@ export class WalkthroughController {
     this.dirty = true;
   }
 
-  goTo(index: number) {
+  goTo(index: number, arrival?: StairArrival) {
     this.resetInput();
     this.index = THREE.MathUtils.clamp(index, 1, 3);
-    const start = starts[this.index - 1];
+    const start = arrival ?? starts[this.index - 1];
     this.space = new WalkSpace(this.house, this.index);
     this.camera.position.set(start.x, this.space.floorY + 1.72, start.z);
     this.camera.rotation.set(-.14, start.yaw, 0, 'YXZ');
@@ -94,6 +99,8 @@ export class WalkthroughController {
     this.resetInput();
     this.events.abort();
     this.ring.removeFromParent();
+    this.rim.geometry.dispose();
+    this.rim.material.dispose();
     this.ring.geometry.dispose();
     this.ring.material.dispose();
   }
@@ -117,6 +124,17 @@ export class WalkthroughController {
     this.ring.visible = false;
     this.dirty = true;
     const manager = this.house.doorManager;
+    const stairs = hit && this.space.stairArrival(hit);
+    if (hit && stairs) {
+      manager.clearHover();
+      if (click) {
+        this.takeStairs(stairs);
+      } else {
+        this.canvas.style.cursor = 'pointer';
+        this.showRing(hit.point, true);
+      }
+      return;
+    }
     this.ray.far = hit ? hit.distance + .025 : 18;
     const floor = hit && Math.abs(hit.point.y - this.space.floorY) <= .05;
     const point = floor ? hit.point.clone().setY(this.camera.position.y) : undefined;
@@ -137,11 +155,15 @@ export class WalkthroughController {
     }
     const interactive = manager.handlePointerMove(this.ray, true);
     this.canvas.style.cursor = interactive && !route ? 'pointer' : 'grab';
-    if (hit && route) {
-      this.ring.position.copy(hit.point);
-      this.ring.position.y += .004;
-      this.ring.visible = true;
-    }
+    if (hit && route) this.showRing(hit.point, false);
+  }
+
+  private showRing(point: THREE.Vector3, tread: boolean) {
+    this.ring.position.copy(point);
+    this.ring.position.y += .004;
+    this.ring.scale.setScalar(tread ? .56 : 1);
+    this.rim.visible = tread;
+    this.ring.visible = true;
   }
 
   keyDown(e: KeyboardEvent) {
