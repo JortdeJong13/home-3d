@@ -8,6 +8,8 @@ Read [AGENTS.md](./AGENTS.md) first. Use this placement map with the current mod
 
 For ceiling fixtures set `ceilingMounted: true` on the placement. Keep `floor` and `elevationOffsetY` relative to the room below and omit `staggerWith`. The fixture moves with the next slab or roof. Lights and spot targets stay in the room. See `gf_keuken_hanglamp`.
 
+In `src/model/lightingPlan.ts`, each ceiling point uses a temporary spot by default. Set `fixtureId` to a separate placement ID to replace it, or to `null` to leave the feed unused. Use `flushToCeiling: true` without an elevation offset for flush fittings. Switch letters follow VK-06 and the option sheets. Repeated letters share a group.
+
 When the user asks you to create and place a 3D object (e.g., a couch, kitchen island, dining table, bed):
 
 1. **Start with these files**:

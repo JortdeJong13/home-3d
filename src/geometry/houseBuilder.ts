@@ -50,6 +50,7 @@ import {
   instantiateSecondFloorStairwellBalustrade3D,
 } from './componentCatalog';
 import { connectAmberLamp } from '../assets/items/amberFloorLamp';
+import { groupsBySwitch, pointByFixture } from '../model/lightingPlan';
 import type { NightShader } from '../assets/assetTypes';
 import { ASSET_PREFABS, PLACED_ASSETS } from '../assets/assetRegistry';
 import { InteractiveDoorManager } from '../viewer/interactiveDoors';
@@ -5170,6 +5171,8 @@ function buildPlacedAssets(
       throw new Error(`Invalid ceiling placement: ${placed.id}`);
     }
     const visualFloor = ceiling ?? placed.floor;
+    const point = pointByFixture.get(placed.id);
+    const controls = groupsBySwitch.get(placed.id);
     const prefab = ASSET_PREFABS[placed.prefabId];
     if (!prefab) {
       console.warn(`[AssetRegistry] Unknown asset prefabId: "${placed.prefabId}"`);
@@ -5216,6 +5219,24 @@ function buildPlacedAssets(
       assetGroup.rotation.y = THREE.MathUtils.degToRad(placed.rotationDeg);
     }
 
+    if (placed.flushToCeiling) {
+      if (!ceiling || placed.elevationOffsetY !== undefined) throw new Error('Invalid flush mount ' + placed.id);
+      const [x, z] = placed.positionXZ;
+      if (placed.floor === 'second') {
+        const y = getZolderRoofUndersideY(x, z);
+        const step = 0.001;
+        const normal = new THREE.Vector3(y - getZolderRoofUndersideY(x + step, z),
+          step, y - getZolderRoofUndersideY(x, z + step)).normalize();
+        assetGroup.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(
+          new THREE.Vector3(0, 1, 0), normal));
+        assetGroup.position.set(x, y, z);
+      } else {
+        assetGroup.position.y += (placed.floor === 'ground'
+          ? HOUSE_DIMENSIONS.groundFloorCeilingHeight : HOUSE_DIMENSIONS.firstFloorCeilingHeight).metres;
+      }
+      assetGroup.translateY(-height);
+    }
+
     if (placed.id === 'gf_vloerlamp_woonkamer') {
       const outlet = PLACED_ASSETS.find(spec => spec.id === 'gf_wcd_woonkamer_voor_links');
       if (outlet) connectAmberLamp(assetGroup, outlet);
@@ -5234,7 +5255,10 @@ function buildPlacedAssets(
         if (child instanceof THREE.Light) emitters.add(child);
         if (child instanceof THREE.SpotLight) emitters.add(child.target);
       });
-      for (const emitter of emitters) floorGroups[placed.floor].attach(emitter);
+      for (const emitter of emitters) {
+        if (point && emitter instanceof THREE.Light) emitter.userData.lightGroup = point.group;
+        floorGroups[placed.floor].attach(emitter);
+      }
     }
 
     assetGroup.traverse((child) => {
@@ -5259,6 +5283,11 @@ function buildPlacedAssets(
           !isTransparent,
           !isTransparent
         );
+        if (controls) mesh.userData.switchGroups = controls;
+        if (point) {
+          mesh.userData.ceilingPoint = point.id;
+          mesh.userData.lightGroup = point.group;
+        }
       }
     });
 

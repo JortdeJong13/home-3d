@@ -89,6 +89,8 @@ export interface PlacedAssetSpec {
   partOfFloor?: boolean;
   /** Keep the room datum and lights on floor, mounting the fixture on the layer above. */
   ceilingMounted?: boolean;
+  /** Seat the top face against the ceiling or local roof slope. */
+  flushToCeiling?: boolean;
   /** Share the drop timing of the supporting furniture. */
   staggerWith?: string;
   provenance?: ProvenanceType;

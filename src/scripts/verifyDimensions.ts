@@ -1,3 +1,4 @@
+import { ceilingPoints, fixtureIdFor, groupsBySwitch, pointByFixture } from '../model/lightingPlan';
 import { verifyClearances } from './verifyClearances';
 import { mobileRendering } from '../model/renderProfile';
 import { batchMobileMeshes } from '../viewer/mobileScene';
@@ -489,7 +490,7 @@ if (solarMeshes !== SOLAR_ARRAY_SPEC.panels.length * 3 + 2) {
 }
 // The pendant follows the slab, while the island remains lit in the cutaway.
 const pendant = house.meshRegistry.find(entry => entry.mesh.userData.id === 'gf_keuken_hanglamp')!.mesh;
-const islandSpot = house.exteriorSpotLights.find(light => light.parent === house.groundGroup);
+const islandSpot = house.exteriorSpotLights.find(light => light.userData.lightGroup === 'h' && light.parent === house.groundGroup);
 for (const progress of [0.25, 0.375, 0.5, 0.25]) {
   applyScrollProgressToScene(house, progress);
   scene.updateMatrixWorld(true);
@@ -545,6 +546,37 @@ for (const asset of PLACED_ASSETS) {
   }
 }
 console.log(`  ✓ ${placements.size} unique asset placements with registered meshes and valid stagger links`);
+if (ceilingPoints.length !== 18 || new Set(ceilingPoints.map(p => p.id)).size !== 18) {
+  throw new Error('Expected 18 distinct ceiling points on VK-06 with B11a and B33');
+}
+for (const [id, groups] of groupsBySwitch) {
+  const mesh = house.meshRegistry.find(e => e.mesh.userData.id === id)?.mesh;
+  const rockers = placements.get(id)?.prefabId === 'wall_switch_double' ? 2 : 1;
+  if (mesh?.userData.switchGroups !== groups || groups.length !== rockers) {
+    throw new Error('Invalid light switch mapping: ' + id);
+  }
+}
+for (const point of ceilingPoints) {
+  const switches = [...groupsBySwitch.values()].filter(groups => groups.includes(point.group));
+  if (switches.length !== (['i', 'q'].includes(point.group) ? 2 : 1)) {
+    throw new Error('Wrong number of switches for ' + point.id);
+  }
+  const id = fixtureIdFor(point);
+  if (!id) continue;
+  const placement = placements.get(id);
+  const mesh = house.meshRegistry.find(e => e.mesh.userData.id === id)?.mesh;
+  if (!placement?.ceilingMounted || placement.floor !== point.floor || pointByFixture.get(id) !== point ||
+      !mesh || mesh.userData.ceilingPoint !== point.id || mesh.userData.lightGroup !== point.group) {
+    throw new Error('Invalid fixture link: ' + point.id);
+  }
+  if (placement.flushToCeiling) {
+    const [x, z] = point.positionXZ;
+    const y = point.floor === 'second' ? getZolderRoofUndersideY(x, z) : point.floor === 'first' ? 5.45 : 2.60;
+    const top = mesh.parent!.localToWorld(new THREE.Vector3(0, ASSET_PREFABS[placement.prefabId].defaultDimensions.height.metres, 0));
+    if (top.distanceTo(new THREE.Vector3(x, y, z)) > 0.0001) throw new Error('Detached spot: ' + id);
+  }
+}
+console.log('  ✓ Ceiling points, fixtures, switches and flush mounting positions');
 verifyClearances(house);
 if (doors.some(door => door.id === 'nb_gf_door_rear_garden') ||
     house.meshRegistry.filter(entry => entry.mesh.userData.id === 'nb_gf_door_rear_garden' &&

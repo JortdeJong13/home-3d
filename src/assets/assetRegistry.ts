@@ -1,3 +1,5 @@
+import { ceilingSpot } from './items/ceilingSpot';
+import { pointByFixture } from '../model/lightingPlan';
 import { susetteTerra } from './items/susetteTerra';
 import { candleJar, dracaena } from './items/livingRoomAccents';
 import { blanketBasket } from './items/blanketBasket';
@@ -118,6 +120,7 @@ const kitchenPlants = [
 ];
 
 export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
+  [ceilingSpot.prefabId]: ceilingSpot,
   ...Object.fromEntries(kitchenPlants.map(({ prefab }) => [prefab.prefabId, prefab])),
   susette_terra: susetteTerra(),
   terra_inbetween: susetteTerra('terra_inbetween', 'sheer'),
@@ -278,6 +281,13 @@ function toiletAccessories(
 }
 
 export const PLACED_ASSETS: PlacedAssetSpec[] = [
+  ...Array.from(pointByFixture).filter(([, point]) => point.fixtureId === undefined)
+    .map(([id, point]): PlacedAssetSpec => ({
+      id, prefabId: ceilingSpot.prefabId, floor: point.floor,
+      positionXZ: point.positionXZ, ceilingMounted: true, flushToCeiling: true,
+      provenance: 'assumed',
+      source: 'VK-06 en woonwensen 55.1–55.3, indicatief plafondpunt ' + point.group,
+    })),
   {
     id: 'gf_curtain_front', prefabId: 'susette_terra', floor: 'ground',
     label: 'Susette Terra · voorraam', positionXZ: [2.61, -0.49],
