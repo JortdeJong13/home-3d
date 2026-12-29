@@ -3190,6 +3190,21 @@ function verifyWalkthrough() {
   if (!ground.reachable(living, kitchen) || ground.reachable(kitchen, point(1.94, -10.24)) ||
       ground.reachable(living, point(1.5, -5.7))) throw new Error('Walkthrough passage, island or wall');
 
+  if (ground.routes.find(living, kitchen)?.length !== 1) throw new Error('Unnecessary walkthrough detour');
+  if (ground.routes.find(living, point(1.94, -10.24))) throw new Error('Walkthrough destination inside island');
+  for (const [a, b] of [
+    [living, point(3, -8.7)],                     // visible beyond the hall corner
+    [point(1.94, -8.5), point(1.94, -11.95)],    // around the kitchen island
+    [point(3.8, -1), point(1, -2.9)],            // around the sofa
+    [living, point(5.16, -11.98)],               // past the dining chairs
+  ]) {
+    const route = ground.routes.find(a, b);
+    if (!route || route.length < 2 || !route[route.length - 1].equals(b) ||
+        route.some((p, i) => !ground.reachable(i ? route[i - 1] : a, p))) {
+      throw new Error('Invalid walkthrough detour to ' + b.toArray());
+    }
+  }
+
   let slide = point(2.89, -9.12);
   for (let i = 0; i < 80; i++) slide = ground.move(slide, new THREE.Vector3(-.015, 0, -.02));
   if (slide.x < 2.62 || slide.x > 2.69 || slide.z > -10.65) throw new Error('Walkthrough island slide');
@@ -3205,6 +3220,7 @@ function verifyWalkthrough() {
     for (let i = 0; i < 80; i++) house.doorManager.update(.05);
     ground.refresh();
     for (const { id, a, b } of paths) {
+      if (!ground.routes.find(a, b)) throw new Error('No planned path through ' + id);
       if (ground.reachable(a, b) !== open || ground.reachable(b, a) !== open) {
         throw new Error('Walkthrough clearance: ' + id);
       }

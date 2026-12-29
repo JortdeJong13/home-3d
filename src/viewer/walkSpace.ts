@@ -1,3 +1,5 @@
+import { WalkRoute } from './walkRoute';
+import type { InteractiveDoor } from './interactiveDoors';
 import * as THREE from 'three';
 import { getZolderRoofUndersideY, type HouseSceneGroups } from '../geometry/houseBuilder';
 import { FLOOR_FINISH_TOP, HOUSE_DIMENSIONS } from '../model/houseData';
@@ -45,18 +47,39 @@ export class WalkSpace {
   readonly surfaces: THREE.Mesh[] = [];
   readonly floorY: number;
   private floors: THREE.Mesh[] = [];
-  private fixed: Section[] = [];
+  // Bucket the existing sections in half-metre cells so a grid probe only
+  // inspects the few meshes close enough to obstruct it.
+  private fixed = new Map<number, Section[]>();
+  private moving = new Map<number, Section[]>();
+  private openable = new Set<Section>();
 
-  private dynamic = new Map<THREE.Mesh, { matrix: THREE.Matrix4; section?: Section }>();
+  private bucket(section: Section, cells: Map<number, Section[]>) {
+    const { min, max } = section.box;
+    for (let x = Math.floor((min.x - radius) * 2); x <= (max.x + radius) * 2; x++) {
+      for (let z = Math.floor((min.z - radius) * 2); z <= (max.z + radius) * 2; z++) {
+        const key = x + z * 65536;
+        const cell = cells.get(key);
+        if (cell) cell.push(section);
+        else cells.set(key, [section]);
+      }
+    }
+  }
+
+  readonly passages: { door: InteractiveDoor; bounds: THREE.Box3 }[] = [];
+  readonly routes = new WalkRoute((a, b) => this.reachable(a, b, undefined, true));
+  private dynamic = new Map<THREE.Mesh, { matrix: THREE.Matrix4; section?: Section; passage?: InteractiveDoor }>();
   private down = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0), 0, .12);
 
   constructor(house: HouseSceneGroups, private index: number) {
     this.floorY = starts[index - 1].elevation + FLOOR_FINISH_TOP;
     const group = [house.groundGroup, house.firstGroup, house.secondGroup][index - 1];
-    const moving = new Set<THREE.Object3D>();
+    const moving = new Map<THREE.Object3D, InteractiveDoor>();
     for (const door of house.doorManager.getDoors()) {
-      for (const part of [...door.pivots, ...door.slides ?? []]) part.group.traverse(o => moving.add(o));
+      for (const part of [...door.pivots, ...door.slides ?? []]) part.group.traverse(o => moving.set(o, door));
     }
+    const passages = house.doorManager.getDoors().filter(d =>
+      d.floor === ['ground', 'first', 'second'][index - 1] &&
+      (/^(gf|ff|sf)_door_/.test(d.id) || d.id === 'garden_gate'));
     const visit = (mesh: THREE.Object3D) => {
       if (!(mesh instanceof THREE.Mesh) || (mesh instanceof THREE.InstancedMesh && mesh.userData.id !== 'driveway_pavers') ||
         !mesh.material.visible || mesh.material.opacity === 0) return;
@@ -68,13 +91,17 @@ export class WalkSpace {
       }
       if (mesh instanceof THREE.InstancedMesh) return;
       const section = this.collect(mesh);
-      if (moving.has(mesh)) this.dynamic.set(mesh, { matrix: mesh.matrixWorld.clone(), section });
-      else if (section) this.fixed.push(section);
+      const door = moving.get(mesh);
+      if (door) this.dynamic.set(mesh, { matrix: mesh.matrixWorld.clone(), section,
+        passage: passages.includes(door) ? door : undefined });
+      else if (section) this.bucket(section, this.fixed);
     };
     for (const layer of index === 1 ? [group, house.plotGroup] : [group]) {
       layer.updateWorldMatrix(true, true);
       layer.traverseVisible(visit);
     }
+    this.indexMoving();
+    this.passages = passages.map(door => ({ door, bounds: new THREE.Box3().setFromObject(door.triggerMeshes[0]) }));
   }
 
   private collect(mesh: THREE.Mesh): Section | undefined {
@@ -92,13 +119,27 @@ export class WalkSpace {
     return { box, edges };
   }
 
+  private indexMoving() {
+    this.routes.invalidate();
+    this.moving.clear();
+    this.openable.clear();
+    for (const { section, passage } of this.dynamic.values()) {
+      if (!section) continue;
+      this.bucket(section, this.moving);
+      if (passage?.pivots.some(p => Math.abs(p.openAngle - p.currentAngle) > .01)) this.openable.add(section);
+    }
+  }
+
   refresh() {
+    let changed = false;
     for (const [mesh, part] of this.dynamic) {
       mesh.updateWorldMatrix(true, false);
       if (part.matrix.equals(mesh.matrixWorld)) continue;
+      changed = true;
       part.matrix.copy(mesh.matrixWorld);
       part.section = this.collect(mesh);
     }
+    if (changed) this.indexMoving();
   }
 
   // Remove only the component into the obstruction, keeping tangential movement.
@@ -114,17 +155,7 @@ export class WalkSpace {
     return next;
   }
 
-  reachable(from: THREE.Vector3, to: THREE.Vector3, normal?: THREE.Vector3) {
-    // Cull once per straight path, before sampling for floor support and clearance.
-    const left = Math.min(from.x, to.x) - radius, right = Math.max(from.x, to.x) + radius;
-    const back = Math.min(from.z, to.z) - radius, front = Math.max(from.z, to.z) + radius;
-    const nearby: Section[] = [];
-    const select = (section: Section) => {
-      const { min, max } = section.box;
-      if (min.x <= right && max.x >= left && min.z <= front && max.z >= back) nearby.push(section);
-    };
-    this.fixed.forEach(select);
-    for (const { section } of this.dynamic.values()) if (section) select(section);
+  reachable(from: THREE.Vector3, to: THREE.Vector3, normal?: THREE.Vector3, planning = false) {
     const p = new THREE.Vector3();
     const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / .06));
     for (let i = 1; i <= steps; i++) {
@@ -133,14 +164,23 @@ export class WalkSpace {
       this.down.ray.origin.set(p.x, this.floorY + .06, p.z);
       if (!this.down.intersectObjects(this.floors, false).length) return false;
       let closest = radius ** 2;
-      for (const { edges } of nearby) {
-        for (const b of edges) {
-          const d = distanceSq(p, b);
-          // Let the visitor back away if a door swung into their clearance.
-          if (d < closest - 1e-10 && d < distanceSq(from, b) + 1e-12) {
-            if (!normal) return false;
-            closest = d;
-            distanceSq(p, b, normal);
+      const key = Math.floor(p.x * 2) + Math.floor(p.z * 2) * 65536;
+      for (const cell of [this.fixed.get(key), this.moving.get(key)]) {
+        if (!cell) continue;
+        for (const section of cell) {
+          // The planner may request a door to open. Movement always checks its actual position.
+          if (planning && this.openable.has(section)) continue;
+          const { min, max } = section.box;
+          if (min.x > p.x + radius || max.x < p.x - radius ||
+              min.z > p.z + radius || max.z < p.z - radius) continue;
+          for (const b of section.edges) {
+            const d = distanceSq(p, b);
+            // Let the visitor back away if a door swung into their clearance.
+            if (d < closest - 1e-10 && d < distanceSq(from, b) + 1e-12) {
+              if (!normal) return false;
+              closest = d;
+              distanceSq(p, b, normal);
+            }
           }
         }
       }
