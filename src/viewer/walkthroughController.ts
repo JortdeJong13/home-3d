@@ -92,7 +92,10 @@ export class WalkthroughController {
     this.path = [];
     this.velocity = 0;
     this.keys.clear();
-    for (const { door } of this.space?.passages ?? []) door.isPassing = false;
+    for (const passage of this.space?.passages ?? []) {
+      passage.door.isPassing = false;
+      passage.hold = 0;
+    }
   }
 
   dispose() {
@@ -146,7 +149,6 @@ export class WalkthroughController {
       if (route) {
         this.path = route;
         this.retries = 0;
-        this.approachDoors();
         this.clearHover();
       } else {
         manager.handleClick(this.ray, true);
@@ -175,37 +177,8 @@ export class WalkthroughController {
     this.clearHover();
   }
 
-  // Approach the stationary doorway, not the swinging leaf. Leave explicit pins intact.
-  private approachDoors(direction?: THREE.Vector3) {
-    const pos = this.camera.position;
-    const ray = new THREE.Ray();
-    const hit = new THREE.Vector3();
-    const ahead = direction ? [pos.clone().addScaledVector(direction, 1.25)] : this.path;
-    for (const { door, bounds } of this.space.passages) {
-      if (bounds.containsPoint(pos) || (door.isPassing && bounds.distanceToPoint(pos) < 1.35)) {
-        door.isPassing = true;
-        continue;
-      }
-      let start = pos;
-      let left = direction ? 1.25 : 1.75;
-      door.isPassing = false;
-      for (const end of ahead) {
-        ray.origin.copy(start);
-        const length = ray.direction.subVectors(end, start).length();
-        ray.direction.normalize();
-        if (ray.intersectBox(bounds, hit) && start.distanceTo(hit) <= Math.min(length, left)) {
-          door.isPassing = true;
-          break;
-        }
-        left -= length;
-        if (left <= 0) break;
-        start = end;
-      }
-    }
-  }
-
   private followPath(dt: number) {
-    this.approachDoors();
+    this.space.updatePassages(this.camera.position, this.path, dt);
     const pos = this.camera.position;
     const goal = this.path[this.path.length - 1];
     let remaining = 0;
@@ -232,6 +205,10 @@ export class WalkthroughController {
 
   update(dt: number, doorsMoved: boolean) {
     if (doorsMoved) this.space.refresh();
+    // A stationary pointer no longer identifies the same door as the camera moves.
+    if (this.velocity > 0) {
+      for (const { door } of this.space.passages) door.isHovered = false;
+    }
     if (this.hover) {
       this.pick(this.hover, false);
       this.hover = undefined;
@@ -243,6 +220,7 @@ export class WalkthroughController {
       return true;
     }
     if (!this.keys.size) {
+      this.space.updatePassages(this.camera.position, this.path, dt);
       this.velocity = 0;
       return changed;
     }
@@ -251,11 +229,12 @@ export class WalkthroughController {
     const direction = new THREE.Vector3(held('d', 'arrowright') - held('a', 'arrowleft'), 0,
       held('s', 'arrowdown') - held('w', 'arrowup')).applyAxisAngle(up, this.camera.rotation.y);
     if (direction.lengthSq() < 1e-8) {
+      this.space.updatePassages(pos, this.path, dt);
       this.velocity = 0;
       return changed;
     }
     direction.normalize();
-    this.approachDoors(direction);
+    this.space.updatePassages(pos, [pos.clone().addScaledVector(direction, 1.25)], dt);
     this.velocity = Math.min(walkingSpeed, this.velocity + acceleration * dt);
     const step = this.velocity * dt;
     const next = this.space.move(pos, direction.multiplyScalar(step));

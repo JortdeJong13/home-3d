@@ -71,7 +71,7 @@ export class WalkSpace {
     }
   }
 
-  readonly passages: { door: InteractiveDoor; bounds: THREE.Box3 }[] = [];
+  readonly passages: { door: InteractiveDoor; bounds: THREE.Box3; hold: number }[] = [];
   readonly routes = new WalkRoute((a, b) => this.reachable(a, b));
   private dynamic = new Map<THREE.Mesh, { matrix: THREE.Matrix4; section?: Section }>();
   private down = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0), 0, .12);
@@ -116,7 +116,33 @@ export class WalkSpace {
       });
     }
     this.indexMoving();
-    this.passages = passages.map(door => ({ door, bounds: new THREE.Box3().setFromObject(door.triggerMeshes[0]) }));
+    this.passages = passages.map(door => ({ door, bounds: new THREE.Box3().setFromObject(door.triggerMeshes[0]), hold: 0 }));
+  }
+
+  // Keep the doorway clear while crossing. Expire the automatic hold even if
+  // the visitor stops walking or cancels the route just beyond the threshold.
+  updatePassages(pos: THREE.Vector3, ahead: readonly THREE.Vector3[], dt: number) {
+    if (!ahead.length && !this.passages.some(p => p.door.isPassing)) return;
+    const ray = new THREE.Ray();
+    const hit = new THREE.Vector3();
+    for (const passage of this.passages) {
+      const { door, bounds } = passage;
+      if (!ahead.length && !door.isPassing) continue;
+      let needed = bounds.distanceToPoint(pos) <= radius;
+      let start = pos;
+      let left = 1.75;
+      for (const end of ahead) {
+        if (needed || left <= 0) break;
+        ray.origin.copy(start);
+        const length = ray.direction.subVectors(end, start).length();
+        ray.direction.normalize();
+        needed = !!ray.intersectBox(bounds, hit) && start.distanceTo(hit) <= Math.min(length, left);
+        left -= length;
+        start = end;
+      }
+      passage.hold = needed ? .35 : Math.max(0, passage.hold - dt);
+      door.isPassing = passage.hold > 0;
+    }
   }
 
   stairArrival(hit: THREE.Intersection): StairArrival | undefined {

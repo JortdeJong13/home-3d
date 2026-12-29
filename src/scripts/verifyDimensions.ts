@@ -3253,6 +3253,32 @@ function verifyWalkthrough() {
       }
     }
   }
+
+  // Stop in the hall doorway, then just outside it (well within the old 1.35 m hold).
+  const hall = ground.passages.find(p => p.door.id === 'gf_door_hall_to_living')!;
+  const threshold = point(2.975, -5.82);
+  const stopped = point(2.35, -5.82);
+  const idle = (pos: THREE.Vector3) => {
+    for (let i = 0; i < 50; i++) {
+      ground.updatePassages(pos, [], .05);
+      house.doorManager.update(.05);
+    }
+  };
+  ground.updatePassages(stopped, [threshold], .05);
+  idle(threshold);
+  if (!hall.door.isPassing) throw new Error('Door closed while standing in the opening');
+  idle(stopped);
+  if (hall.door.isPassing || hall.door.pivots.some(p => p.currentAngle !== p.closedAngle)) {
+    throw new Error('Door stayed open after stopping clear of the threshold');
+  }
+  hall.door.isPinned = true;
+  ground.updatePassages(stopped, [threshold], .05);
+  idle(stopped);
+  if (!hall.door.isPinned || hall.door.pivots.some(p => p.currentAngle !== p.openAngle)) {
+    throw new Error('Automatic release overrode a pinned door');
+  }
+  hall.door.isPinned = false;
+  idle(stopped);
 }
 
 // Mobile batching must preserve every layer and every independently moving object.
