@@ -351,7 +351,7 @@ export class SkyRenderer {
     const aspect = W / Hh;
     const perspective = this.camera instanceof THREE.PerspectiveCamera;
     const tanV = this.camera instanceof THREE.PerspectiveCamera
-      ? Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) : TAN_V;
+      ? Math.tan(THREE.MathUtils.degToRad(this.camera.getEffectiveFOV() / 2)) : TAN_V;
     const tanH = tanV * aspect;
     const p = THREE.MathUtils.degToRad(perspective ? -elevDeg : 14 - 0.3 * elevDeg); // sky camera pitch (up)
     const fs = fh.clone().multiplyScalar(Math.cos(p)).addScaledVector(this.Y, Math.sin(p));

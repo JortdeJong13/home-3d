@@ -3703,6 +3703,12 @@ function buildExtensionAndBergingFlatRoofs(
   const neighbourTrimInsideZ = extendedRearZ + trimInset;
   const roofReturnX = partyWallGardenX + trimInset;
 
+  // Cover both the membrane underside and the brick return under the upper rear wall.
+  const wallThickness = HOUSE_DIMENSIONS.exteriorWallThickness.metres;
+  addBox(wallThickness, partyWallGardenX,
+    ownedRearZ + wallThickness, ownedUpperRearZ + wallThickness,
+    Y_WALL_TOP - 0.001, 0.002, 'interior_wall_plaster');
+
   // Two flush membranes share the outside trim. Their colour changes at the plot boundary.
   const ownedShape = new THREE.Shape();
   ownedShape.moveTo(0, -ownedTrimInsideZ);

@@ -1,3 +1,4 @@
+import { captureView, WalkTransition } from './viewer/walkTransition';
 import { WalkthroughController } from './viewer/walkthroughController';
 import { batchMobileMeshes, warmMobileFloors } from './viewer/mobileScene';
 import { mobileRendering } from './model/renderProfile';
@@ -66,7 +67,8 @@ const weatherSystem = new WeatherSystem(houseGroups);
 // =============================================================================
 // 2. DOM ELEMENTS & UI SYNCHRONISATION
 // =============================================================================
-const skyRenderer = new SkyRenderer(document.getElementById('sky-canvas') as HTMLCanvasElement, cameraController.camera);
+const skyCanvas = document.getElementById('sky-canvas') as HTMLCanvasElement;
+const skyRenderer = new SkyRenderer(skyCanvas, cameraController.camera);
 const selectorFillEl = document.getElementById('selector-line-fill');
 const scrollHintEl = document.getElementById('scroll-hint');
 const floorDotBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.floor-dot-btn'));
@@ -431,7 +433,7 @@ btnDayNight?.addEventListener('click', () => {
 
 window.addEventListener('keydown', (e) => {
   if (walk) {
-    if (e.key === 'Escape') leaveWalk();
+    if (e.key === 'Escape') switchView(false);
     else if (e.key.toLowerCase() === 'n') btnDayNight?.click();
     else walk.keyDown(e);
     return;
@@ -465,7 +467,29 @@ function syncSelector(progress: number, index: number) {
   for (const btn of floorDotBtns) btn.classList.toggle('active', Number(btn.dataset.stopIndex) === index);
 }
 
-document.getElementById('btn-walk')?.addEventListener('click', () => {
+let transition: WalkTransition | undefined;
+
+function switchView(entering: boolean) {
+  if (entering === !!walk) return;
+  transition?.finish();
+  transition = undefined;
+  const eye = walk?.camera.position;
+  let frame: HTMLCanvasElement | undefined;
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // Capture immediately after drawing, before WebGL discards its back buffer.
+    renderFrame(performance.now());
+    frame = captureView(canvas, skyCanvas);
+  }
+  if (entering) enterWalk();
+  else restoreModel();
+  renderer.shadowMap.needsUpdate = needsRender = true;
+  lastSkyUpdate = -Infinity;
+  if (frame) {
+    transition = new WalkTransition(frame, cameraController.camera, eye ?? walk!.camera.position, walk?.camera);
+  }
+}
+
+function enterWalk() {
   cancelProgrammaticScroll();
   hasPendingUserScroll = false;
   document.documentElement.classList.add('walking');
@@ -474,11 +498,9 @@ document.getElementById('btn-walk')?.addEventListener('click', () => {
   walk = new WalkthroughController(houseGroups,canvas);
   skyRenderer.camera = walk.camera;
   visitFloor(Math.round(smoothedScrollProgress*4));
-  renderer.shadowMap.needsUpdate = needsRender = true;
-  lastSkyUpdate = -Infinity;
-});
+}
 
-function leaveWalk() {
+function restoreModel() {
   walk?.dispose();
   walk = undefined;
   skyRenderer.camera = cameraController.camera;
@@ -489,10 +511,9 @@ function leaveWalk() {
   const stop = applyScrollProgressToScene(houseGroups,smoothedScrollProgress);
   syncSelector(smoothedScrollProgress,stop.index);
   showFloorLabel(-1);
-  renderer.shadowMap.needsUpdate = needsRender = true;
-  lastSkyUpdate = -Infinity;
 }
-document.getElementById('btn-return')?.addEventListener('click', leaveWalk);
+document.getElementById('btn-walk')?.addEventListener('click', () => switchView(true));
+document.getElementById('btn-return')?.addEventListener('click', () => switchView(false));
 
 // Camera Presets & Reset
 const camPresetBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cam-preset]'));
@@ -638,11 +659,14 @@ function animate(now: number) {
     applyDayNightState(lightingRig, houseGroups, currentNightPhase, currentSeasonWeights);
   }
 
-  const cycle = ((currentNightPhase % 2) + 2) % 2;
-  const nightFactor = cycle <= 1 ? cycle : 2 - cycle;
+  const nightFactor = currentNightFactor();
 
   // 4. Update Camera Controls & skip heavy GPU passes when completely idle
   const cameraMoved = walk ? walk.update(dt, doorsMoved) : cameraController.update(dt);
+  if (transition) {
+    if (!transition.update(now)) transition = undefined;
+    needsRender = true;
+  }
   const weatherActive = weatherSystem.hasActiveWeather(currentSeasonWeights, nightFactor);
 
   if (scrollChanged || doorsMoved || lightingDirty) {
@@ -663,10 +687,19 @@ function animate(now: number) {
   }
   needsRender = false;
 
-  if (!mobileRendering || cameraMoved || lightingDirty || now - lastSkyUpdate >= 100) {
+  if (!mobileRendering || transition || cameraMoved || lightingDirty || now - lastSkyUpdate >= 100) {
     skyRenderer.update(currentNightPhase, currentSeasonWeights);
     lastSkyUpdate = now;
   }
+  renderFrame(now, nightFactor);
+}
+
+function currentNightFactor() {
+  const cycle = ((currentNightPhase % 2) + 2) % 2;
+  return cycle <= 1 ? cycle : 2 - cycle;
+}
+
+function renderFrame(now: number, nightFactor = currentNightFactor()) {
   if (walk) renderer.render(scene, walk.camera);
   else edgeBlur.render(scene, cameraController.camera);
   weatherSystem.updateAndRender(
