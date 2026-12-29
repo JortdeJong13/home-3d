@@ -4,7 +4,7 @@ import type { InteractiveDoor } from './interactiveDoors';
 import { starts, WalkSpace } from './walkSpace';
 
 const clickSpeed = 2.5;
-const walkingSpeed = 1.3;
+const walkingSpeed = 1.6;
 const acceleration = 7;
 const up = new THREE.Vector3(0, 1, 0);
 const movementKeys = ['w', 'a', 's', 'd', 'arrowup', 'arrowleft', 'arrowdown', 'arrowright'];
