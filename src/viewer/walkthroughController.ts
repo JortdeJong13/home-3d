@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { HouseSceneGroups } from '../geometry/houseBuilder';
 import { starts, WalkSpace, type StairArrival } from './walkSpace';
 
-const clickSpeed = 2.5;
+const shortClickSpeed = 2.5;
+const longClickSpeed = 3.6;
 const walkingSpeed = 1.6;
 const acceleration = 7;
 const up = new THREE.Vector3(0, 1, 0);
@@ -19,6 +20,7 @@ export class WalkthroughController {
   private events = new AbortController();
   private keys = new Set<string>();
   private path: THREE.Vector3[] = [];
+  private speedLimit = shortClickSpeed;
   private retries = 0;
   private velocity = 0;
   private dirty = true;
@@ -147,7 +149,7 @@ export class WalkthroughController {
     if (click) {
       this.hover = undefined;
       if (route) {
-        this.path = route;
+        this.setRoute(route);
         this.retries = 0;
         this.clearHover();
       } else {
@@ -177,15 +179,28 @@ export class WalkthroughController {
     this.clearHover();
   }
 
+  private routeLength() {
+    let length = 0;
+    for (let i = 0; i < this.path.length; i++) {
+      length += this.path[i].distanceTo(i ? this.path[i - 1] : this.camera.position);
+    }
+    return length;
+  }
+
+  private setRoute(route: THREE.Vector3[]) {
+    this.path = route;
+    // Use the full route including detours. Keep one cruising speed through bends.
+    const blend = THREE.MathUtils.smoothstep(this.routeLength(), 2, 9);
+    this.speedLimit = THREE.MathUtils.lerp(shortClickSpeed, longClickSpeed, blend);
+  }
+
   private followPath(dt: number) {
-    this.space.updatePassages(this.camera.position, this.path, dt);
     const pos = this.camera.position;
     const goal = this.path[this.path.length - 1];
-    let remaining = 0;
-    for (let i = 0; i < this.path.length; i++) {
-      remaining += this.path[i].distanceTo(i ? this.path[i - 1] : pos);
-    }
-    this.velocity = Math.min(clickSpeed, this.velocity + acceleration * dt, Math.sqrt(2 * acceleration * remaining));
+    // Allow the same opening time even on longer, faster walks.
+    this.space.updatePassages(pos, this.path, dt, this.speedLimit * .7);
+    const cruise = THREE.MathUtils.clamp(this.speedLimit, this.velocity - acceleration * dt, this.velocity + acceleration * dt);
+    this.velocity = Math.min(cruise, Math.sqrt(2 * acceleration * this.routeLength()));
     // Carry unused distance around a bend instead of braking at every waypoint.
     let budget = this.velocity * dt;
     while (this.path.length && budget > 0) {
@@ -194,7 +209,7 @@ export class WalkthroughController {
       const next = distance <= budget ? target : pos.clone().lerp(target, budget / distance);
       if (!this.space.reachable(pos, next)) {
         this.velocity = 0;
-        this.path = this.retries++ < 2 ? this.space.routes.find(pos, goal) ?? [] : [];
+        this.setRoute(this.retries++ < 2 ? this.space.routes.find(pos, goal) ?? [] : []);
         return;
       }
       pos.copy(next);

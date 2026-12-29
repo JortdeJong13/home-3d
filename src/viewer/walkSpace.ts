@@ -121,7 +121,7 @@ export class WalkSpace {
 
   // Keep the doorway clear while crossing. Expire the automatic hold even if
   // the visitor stops walking or cancels the route just beyond the threshold.
-  updatePassages(pos: THREE.Vector3, ahead: readonly THREE.Vector3[], dt: number) {
+  updatePassages(pos: THREE.Vector3, ahead: readonly THREE.Vector3[], dt: number, lookAhead = 1.75) {
     if (!ahead.length && !this.passages.some(p => p.door.isPassing)) return;
     const ray = new THREE.Ray();
     const hit = new THREE.Vector3();
@@ -130,7 +130,7 @@ export class WalkSpace {
       if (!ahead.length && !door.isPassing) continue;
       let needed = bounds.distanceToPoint(pos) <= radius;
       let start = pos;
-      let left = 1.75;
+      let left = lookAhead;
       for (const end of ahead) {
         if (needed || left <= 0) break;
         ray.origin.copy(start);
