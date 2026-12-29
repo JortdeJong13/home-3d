@@ -1,3 +1,4 @@
+import { starts, WalkSpace } from '../viewer/walkSpace';
 import { verifyClearances } from './verifyClearances';
 import { mobileRendering } from '../model/renderProfile';
 import { batchMobileMeshes } from '../viewer/mobileScene';
@@ -3175,6 +3176,31 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   }
 }
 
+// Exercise actual room finishes, furniture and door pivots before and after batching.
+function verifyWalkthrough() {
+  const ground = new WalkSpace(house, 1);
+  for (const [i, start] of starts.entries()) {
+    const space = i === 0 ? ground : new WalkSpace(house, i + 1);
+    const eye = new THREE.Vector3(start.x, space.floorY + 1.72, start.z);
+    if (!space.reachable(eye, eye)) throw new Error('Blocked walkthrough start on floor ' + i);
+  }
+  const point = (x: number, z: number) => new THREE.Vector3(x, ground.floorY + 1.72, z);
+  const living = point(starts[0].x, starts[0].z);
+  const kitchen = point(3.77, -8);
+  if (!ground.reachable(living, kitchen) || ground.reachable(kitchen, point(1.94, -10.24)) ||
+      ground.reachable(living, point(1.5, -5.7))) throw new Error('Walkthrough passage, island or wall');
+
+  const door = house.doorManager.getDoors().find(d => d.id === 'gf_door_hall_to_living')!;
+  const hall = point(2.625, -5.82);
+  const passage = point(3.325, -5.82);
+  for (const open of [false, true, false]) {
+    door.isPinned = open;
+    for (let i = 0; i < 80; i++) house.doorManager.update(.05);
+    ground.refresh();
+    if (ground.reachable(hall, passage) !== open) throw new Error('Walkthrough hall door clearance');
+  }
+}
+
 // Mobile batching must preserve every layer and every independently moving object.
 {
   applyScrollProgressToScene(house, 1);
@@ -3190,7 +3216,9 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     return { meshes, triangles, bounds: new THREE.Box3().setFromObject(layer, true) };
   }
   const before = house.root.children.map(layerStats);
+  verifyWalkthrough();
   batchMobileMeshes(house);
+  verifyWalkthrough();
   const after = house.root.children.map(layerStats);
   let savings = 0;
   after.forEach(({ meshes, triangles, bounds }, i) => {

@@ -124,6 +124,7 @@ export class IsometricCameraController {
     domElement.addEventListener(
       'touchstart',
       (e: TouchEvent) => {
+        if (!this.controls.enabled) return;
         if (e.touches.length === 2) {
           lastPinchDist = getPinchDistance(e.touches);
           this.animActive = false;
@@ -138,6 +139,7 @@ export class IsometricCameraController {
     domElement.addEventListener(
       'touchmove',
       (e: TouchEvent) => {
+        if (!this.controls.enabled) return;
         if (e.touches.length === 2) {
           e.preventDefault();
           const dist = getPinchDistance(e.touches);

@@ -85,13 +85,14 @@ export class InteractiveDoorManager {
     return blocker.isPinned || !!blocker.slides?.some(s => s.currentPos !== s.closedPos);
   }
 
-  private findHitDoor(raycaster: THREE.Raycaster): InteractiveDoor | null {
+  private findHitDoor(raycaster: THREE.Raycaster, walking = false): InteractiveDoor | null {
     const candidateMeshes: THREE.Object3D[] = [];
     const meshToDoor = new Map<THREE.Object3D, InteractiveDoor>();
 
     for (const door of this.doors) {
       if (!this.isDoorVisible(door) || this.isBlocked(door)) continue;
       for (const mesh of door.triggerMeshes) {
+        if (walking && door.isPinned && mesh.userData.isInteractiveTrigger && !door.clickOnly) continue;
         candidateMeshes.push(mesh);
         meshToDoor.set(mesh, door);
       }
@@ -110,8 +111,8 @@ export class InteractiveDoorManager {
   /**
    * Raycast against all visible doors to update hover state.
    */
-  public handlePointerMove(raycaster: THREE.Raycaster): boolean {
-    const hoveredDoor = this.findHitDoor(raycaster);
+  public handlePointerMove(raycaster: THREE.Raycaster, walking = false): boolean {
+    const hoveredDoor = this.findHitDoor(raycaster, walking);
     for (const door of this.doors) {
       door.isHovered = door === hoveredDoor;
     }
@@ -121,8 +122,8 @@ export class InteractiveDoorManager {
   /**
    * Clicking a door toggles its pinned-open state.
    */
-  public handleClick(raycaster: THREE.Raycaster): InteractiveDoor | null {
-    const hitDoor = this.findHitDoor(raycaster);
+  public handleClick(raycaster: THREE.Raycaster, walking = false): InteractiveDoor | null {
+    const hitDoor = this.findHitDoor(raycaster, walking);
     if (hitDoor && !hitDoor.hoverOnly) {
       hitDoor.isPinned = !hitDoor.isPinned;
       return hitDoor;
