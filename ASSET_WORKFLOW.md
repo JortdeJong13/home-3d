@@ -6,6 +6,8 @@ Read [AGENTS.md](./AGENTS.md) first. Use this placement map with the current mod
 
 ## 1. Quick Start for the AI Agent
 
+For ceiling fixtures set `ceilingMounted: true` on the placement. Keep `floor` and `elevationOffsetY` relative to the room below and omit `staggerWith`. The fixture moves with the next slab or roof. Lights and spot targets stay in the room. See `gf_keuken_hanglamp`.
+
 When the user asks you to create and place a 3D object (e.g., a couch, kitchen island, dining table, bed):
 
 1. **Start with these files**:

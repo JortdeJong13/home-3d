@@ -5160,7 +5160,16 @@ function buildPlacedAssets(
     roof: HOUSE_DIMENSIONS.roofRidgeHeight.metres,
   };
 
+  const ceilingLayers: Partial<Record<FloorLayerId, FloorLayerId>> = {
+    ground: 'first', first: 'second', second: 'roof',
+  };
+
   for (const placed of PLACED_ASSETS) {
+    const ceiling = placed.ceilingMounted ? ceilingLayers[placed.floor] : undefined;
+    if (placed.ceilingMounted && (!ceiling || placed.staggerWith)) {
+      throw new Error(`Invalid ceiling placement: ${placed.id}`);
+    }
+    const visualFloor = ceiling ?? placed.floor;
     const prefab = ASSET_PREFABS[placed.prefabId];
     if (!prefab) {
       console.warn(`[AssetRegistry] Unknown asset prefabId: "${placed.prefabId}"`);
@@ -5216,7 +5225,17 @@ function buildPlacedAssets(
     const prov = placed.provenance ?? wDim.provenance;
     const src = placed.source ?? wDim.source;
 
-    const isPartOfFloor = placed.partOfFloor === true;
+    const isPartOfFloor = placed.partOfFloor === true || !!ceiling;
+    if (ceiling) {
+      // Detach before the upper layer moves. Preserve world position and aiming
+      // even when a prefab nests the lights inside a rotated group.
+      const emitters = new Set<THREE.Object3D>();
+      assetGroup.traverse(child => {
+        if (child instanceof THREE.Light) emitters.add(child);
+        if (child instanceof THREE.SpotLight) emitters.add(child.target);
+      });
+      for (const emitter of emitters) floorGroups[placed.floor].attach(emitter);
+    }
 
     assetGroup.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
@@ -5234,7 +5253,7 @@ function buildPlacedAssets(
             dimensionsLabel: dimsLabel,
             provenance: prov,
             source: src,
-            floor: placed.floor,
+            floor: visualFloor,
             category: isPartOfFloor ? 'construction' : 'furniture',
           },
           !isTransparent,
@@ -5244,7 +5263,7 @@ function buildPlacedAssets(
     });
 
     if (isPartOfFloor) {
-      floorGroups[placed.floor].add(assetGroup);
+      floorGroups[visualFloor].add(assetGroup);
     } else {
       furnitureGroups[placed.floor].add(assetGroup);
       registerStaggered(placed.id, assetGroup, placed.floor, baseY, undefined, placed.staggerWith);

@@ -487,6 +487,23 @@ house.root.traverse(obj => {
 if (solarMeshes !== SOLAR_ARRAY_SPEC.panels.length * 3 + 2) {
   throw new Error(`Unexpected solar mesh count: ${solarMeshes}`);
 }
+// The pendant follows the slab, while the island remains lit in the cutaway.
+const pendant = house.meshRegistry.find(entry => entry.mesh.userData.id === 'gf_keuken_hanglamp')!.mesh;
+const islandSpot = house.exteriorSpotLights.find(light => light.parent === house.groundGroup);
+for (const progress of [0.25, 0.375, 0.5, 0.25]) {
+  applyScrollProgressToScene(house, progress);
+  scene.updateMatrixWorld(true);
+  let shown = false;
+  house.root.traverseVisible(obj => { if (obj === pendant) shown = true; });
+  if (shown !== (progress > 0.25)) throw new Error('Kitchen pendant visibility out of sync');
+  assertClose(new THREE.Box3().setFromObject(pendant.parent!).max.y,
+    house.firstGroup.position.y + 2.60, 0.0001, 'Pendant meets moving ceiling');
+  if (!mobileRendering) {
+    if (!islandSpot) throw new Error('Missing kitchen spot');
+    assertClose(islandSpot.getWorldPosition(new THREE.Vector3()).y, 1.81, 0.0001, 'Island light height');
+    assertClose(islandSpot.target.getWorldPosition(new THREE.Vector3()).y, 0.97, 0.0001, 'Island light target');
+  }
+}
 const nightCounts = mobileRendering ? [0, 3, 5, 6, 6] : [0, 6, 12, 16, 16];
 for (const stop of FLOOR_STOPS) {
   applyScrollProgressToScene(house, stop.progress);

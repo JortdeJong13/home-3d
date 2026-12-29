@@ -87,6 +87,8 @@ export interface PlacedAssetSpec {
    * with its floor rather than dropping in as a staggered secondary/furniture asset.
    */
   partOfFloor?: boolean;
+  /** Keep the room datum and lights on floor, mounting the fixture on the layer above. */
+  ceilingMounted?: boolean;
   /** Share the drop timing of the supporting furniture. */
   staggerWith?: string;
   provenance?: ProvenanceType;

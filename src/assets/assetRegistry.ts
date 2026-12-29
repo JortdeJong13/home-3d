@@ -816,7 +816,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     positionXZ: [1.94, -10.24],
     rotationDeg: 270,
     elevationOffsetY: 1.82,
-    staggerWith: 'gf_keuken_eiland',
+    ceilingMounted: true,
     provenance: 'assumed',
     source: 'Muuto Linear 169,2 × 10,7 × 5,4 cm in matwit op verzoek. Ophanging geschat, gecentreerd boven Savino.',
   },
