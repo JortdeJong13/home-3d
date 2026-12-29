@@ -33,7 +33,7 @@ interface CeilingPoint {
 // Indicative centres in metres. The option sheets have conflicting title blocks.
 // Assume the rear h feeds the island pendant. Attic points sit just left of the ridge.
 export const ceilingPoints: CeilingPoint[] = [
-  { id: 'gf_hal_b', floor: 'ground', group: 'b', positionXZ: [1.67, -5.87] },
+  { id: 'gf_hal_b', floor: 'ground', group: 'b', positionXZ: [1.67, -5.87], fixtureId: 'gf_hal_stacy' },
   { id: 'gf_toilet_c', floor: 'ground', group: 'c', positionXZ: [2.19, -6.91] },
   { id: 'gf_woonkamer_d', floor: 'ground', group: 'd', positionXZ: [1.62, -2.12] },
   { id: 'gf_woonkamer_e', floor: 'ground', group: 'e', positionXZ: [4.29, -2.12] },

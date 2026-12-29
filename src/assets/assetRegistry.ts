@@ -1,3 +1,4 @@
+import { oluciaStacy } from './items/oluciaStacy';
 import { ceilingSpot } from './items/ceilingSpot';
 import { pointByFixture } from '../model/lightingPlan';
 import { susetteTerra } from './items/susetteTerra';
@@ -120,6 +121,7 @@ const kitchenPlants = [
 ];
 
 export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
+  [oluciaStacy.prefabId]: oluciaStacy,
   [ceilingSpot.prefabId]: ceilingSpot,
   ...Object.fromEntries(kitchenPlants.map(({ prefab }) => [prefab.prefabId, prefab])),
   susette_terra: susetteTerra(),
@@ -288,6 +290,12 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
       provenance: 'assumed',
       source: 'VK-06 en woonwensen 55.1–55.3, indicatief plafondpunt ' + point.group,
     })),
+  {
+    id: 'gf_hal_stacy', prefabId: oluciaStacy.prefabId, floor: 'ground',
+    positionXZ: pointByFixture.get('gf_hal_stacy')!.positionXZ,
+    ceilingMounted: true, flushToCeiling: true,
+    provenance: 'assumed', source: 'Olucia STACY op indicatief halpunt b, hoogtes naar referentiefoto.',
+  },
   {
     id: 'gf_curtain_front', prefabId: 'susette_terra', floor: 'ground',
     label: 'Susette Terra · voorraam', positionXZ: [2.61, -0.49],
