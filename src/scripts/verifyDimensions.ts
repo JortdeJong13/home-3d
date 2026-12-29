@@ -3190,14 +3190,25 @@ function verifyWalkthrough() {
   if (!ground.reachable(living, kitchen) || ground.reachable(kitchen, point(1.94, -10.24)) ||
       ground.reachable(living, point(1.5, -5.7))) throw new Error('Walkthrough passage, island or wall');
 
-  const door = house.doorManager.getDoors().find(d => d.id === 'gf_door_hall_to_living')!;
-  const hall = point(2.625, -5.82);
-  const passage = point(3.325, -5.82);
+  let slide = point(2.89, -9.12);
+  for (let i = 0; i < 80; i++) slide = ground.move(slide, new THREE.Vector3(-.015, 0, -.02));
+  if (slide.x < 2.62 || slide.x > 2.69 || slide.z > -10.65) throw new Error('Walkthrough island slide');
+  if (ground.reachable(point(-1, 4), point(-1, 5.5))) throw new Error('Walkthrough left the plot');
+
+  const paths = [
+    { id: 'gf_door_hall_to_living', a: point(2.625, -5.82), b: point(3.325, -5.82) },
+    { id: 'gf_door_entrance', a: point(1.35, -5.88), b: point(-1.3, -5.88) },
+    { id: 'gf_door_rear_garden', a: point(2.94, -11.98), b: point(2.94, -14.5) },
+  ];
   for (const open of [false, true, false]) {
-    door.isPinned = open;
+    for (const { id } of paths) house.doorManager.getDoors().find(d => d.id === id)!.isPassing = open;
     for (let i = 0; i < 80; i++) house.doorManager.update(.05);
     ground.refresh();
-    if (ground.reachable(hall, passage) !== open) throw new Error('Walkthrough hall door clearance');
+    for (const { id, a, b } of paths) {
+      if (ground.reachable(a, b) !== open || ground.reachable(b, a) !== open) {
+        throw new Error('Walkthrough clearance: ' + id);
+      }
+    }
   }
 }
 

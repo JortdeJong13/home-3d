@@ -8,13 +8,14 @@ export const starts = [
   { x: 3.63, z: -5.65, yaw: .16, elevation: HOUSE_DIMENSIONS.secondFloorElevation.metres },
 ];
 
-const radius = .19;
+const radius = .15;
 type Section = { box: THREE.Box3; edges: Barrier[] };
 type Barrier = { x: number; z: number; dx: number; dz: number; lengthSq: number };
 
-function distanceSq(p: THREE.Vector3, b: Barrier) {
+function distanceSq(p: THREE.Vector3, b: Barrier, normal?: THREE.Vector3) {
   const x = p.x - b.x, z = p.z - b.z;
   const t = b.lengthSq ? THREE.MathUtils.clamp((x * b.dx + z * b.dz) / b.lengthSq, 0, 1) : 0;
+  normal?.set(x - b.dx * t, 0, z - b.dz * t);
   return (x - b.dx * t) ** 2 + (z - b.dz * t) ** 2;
 }
 
@@ -56,17 +57,24 @@ export class WalkSpace {
     for (const door of house.doorManager.getDoors()) {
       for (const part of [...door.pivots, ...door.slides ?? []]) part.group.traverse(o => moving.add(o));
     }
-    group.updateWorldMatrix(true, true);
-    group.traverseVisible(mesh => {
-      if (!(mesh instanceof THREE.Mesh) || mesh instanceof THREE.InstancedMesh ||
+    const visit = (mesh: THREE.Object3D) => {
+      if (!(mesh instanceof THREE.Mesh) || (mesh instanceof THREE.InstancedMesh && mesh.userData.id !== 'driveway_pavers') ||
         !mesh.material.visible || mesh.material.opacity === 0) return;
       this.surfaces.push(mesh);
       const id = mesh.userData.id ?? '';
-      if (id.startsWith('room_') || id.includes('_threshold_')) this.floors.push(mesh);
+      // The lawn spans the owned plot, including the gaps under paving and exterior sills.
+      if (index === 1 ? id === 'garden_trapezoidal_lawn' : id.startsWith('room_') || id.includes('_threshold_')) {
+        this.floors.push(mesh);
+      }
+      if (mesh instanceof THREE.InstancedMesh) return;
       const section = this.collect(mesh);
       if (moving.has(mesh)) this.dynamic.set(mesh, { matrix: mesh.matrixWorld.clone(), section });
       else if (section) this.fixed.push(section);
-    });
+    };
+    for (const layer of index === 1 ? [group, house.plotGroup] : [group]) {
+      layer.updateWorldMatrix(true, true);
+      layer.traverseVisible(visit);
+    }
   }
 
   private collect(mesh: THREE.Mesh): Section | undefined {
@@ -93,7 +101,20 @@ export class WalkSpace {
     }
   }
 
-  reachable(from: THREE.Vector3, to: THREE.Vector3) {
+  // Remove only the component into the obstruction, keeping tangential movement.
+  move(from: THREE.Vector3, delta: THREE.Vector3) {
+    const next = from.clone().add(delta);
+    const normal = new THREE.Vector3();
+    if (this.reachable(from, next, normal)) return next;
+    normal.normalize();
+    const inward = delta.dot(normal);
+    if (inward >= 0) return from;
+    next.addScaledVector(normal, -inward);
+    if (next.distanceToSquared(from) < 1e-10 || !this.reachable(from, next)) return from;
+    return next;
+  }
+
+  reachable(from: THREE.Vector3, to: THREE.Vector3, normal?: THREE.Vector3) {
     // Cull once per straight path, before sampling for floor support and clearance.
     const left = Math.min(from.x, to.x) - radius, right = Math.max(from.x, to.x) + radius;
     const back = Math.min(from.z, to.z) - radius, front = Math.max(from.z, to.z) + radius;
@@ -111,13 +132,19 @@ export class WalkSpace {
       if (this.index === 3 && getZolderRoofUndersideY(p.x, p.z) < this.floorY + 1.84) return false;
       this.down.ray.origin.set(p.x, this.floorY + .06, p.z);
       if (!this.down.intersectObjects(this.floors, false).length) return false;
+      let closest = radius ** 2;
       for (const { edges } of nearby) {
         for (const b of edges) {
           const d = distanceSq(p, b);
           // Let the visitor back away if a door swung into their clearance.
-          if (d < radius ** 2 && d <= distanceSq(from, b)) return false;
+          if (d < closest - 1e-10 && d < distanceSq(from, b) + 1e-12) {
+            if (!normal) return false;
+            closest = d;
+            distanceSq(p, b, normal);
+          }
         }
       }
+      if (closest < radius ** 2) return false;
     }
     return true;
   }

@@ -37,6 +37,7 @@ export interface InteractiveDoor {
   pivots: InteractiveDoorPivot[];
   slides?: InteractiveDoorSlide[];
   triggerMeshes: THREE.Object3D[];
+  isPassing?: boolean;
   isHovered: boolean;
   isPinned: boolean;
 }
@@ -92,7 +93,7 @@ export class InteractiveDoorManager {
     for (const door of this.doors) {
       if (!this.isDoorVisible(door) || this.isBlocked(door)) continue;
       for (const mesh of door.triggerMeshes) {
-        if (walking && door.isPinned && mesh.userData.isInteractiveTrigger && !door.clickOnly) continue;
+        if (walking && (door.isPinned || door.isPassing) && mesh.userData.isInteractiveTrigger && !door.clickOnly) continue;
         candidateMeshes.push(mesh);
         meshToDoor.set(mesh, door);
       }
@@ -148,7 +149,7 @@ export class InteractiveDoorManager {
       // Pinning the curtain first closes the sash via blockedBy. Delay
       // the fabric until the leaf is back inside the deep window reveal.
       const sashInWay = door.waitForSash?.pivots.some(p => Math.abs(p.currentAngle - p.closedAngle) > 0.2);
-      const wantOpen = !sashInWay && (door.isPinned || (!door.clickOnly && door.isHovered));
+      const wantOpen = !sashInWay && (door.isPassing || door.isPinned || (!door.clickOnly && door.isHovered));
 
       for (const pivot of door.pivots) {
         const target = wantOpen ? pivot.openAngle : pivot.closedAngle;

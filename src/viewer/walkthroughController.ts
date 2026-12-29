@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import type { HouseSceneGroups } from '../geometry/houseBuilder';
+import type { InteractiveDoor } from './interactiveDoors';
 import { starts, WalkSpace } from './walkSpace';
 
-const speed = 1.3;
-const acceleration = 3;
+const clickSpeed = 2.5;
+const walkingSpeed = 1.3;
+const acceleration = 7;
 const up = new THREE.Vector3(0, 1, 0);
 const movementKeys = ['w', 'a', 's', 'd', 'arrowup', 'arrowleft', 'arrowdown', 'arrowright'];
 
@@ -17,6 +19,7 @@ export class WalkthroughController {
   private keys = new Set<string>();
   private target?: THREE.Vector3;
   private velocity = 0;
+  private passages: { door: InteractiveDoor; bounds: THREE.Box3 }[] = [];
   private dirty = true;
   private drag?: { id: number; x: number; y: number; yaw: number; pitch: number; moved: boolean };
   private hover?: PointerEvent;
@@ -67,6 +70,10 @@ export class WalkthroughController {
     this.index = THREE.MathUtils.clamp(index, 1, 3);
     const start = starts[this.index - 1];
     this.space = new WalkSpace(this.house, this.index);
+    this.passages = this.house.doorManager.getDoors()
+      .filter(d => d.floor === ['ground', 'first', 'second'][this.index - 1] &&
+        (/^(gf|ff|sf)_door_/.test(d.id) || d.id === 'garden_gate'))
+      .map(door => ({ door, bounds: new THREE.Box3().setFromObject(door.triggerMeshes[0]) }));
     this.camera.position.set(start.x, this.space.floorY + 1.72, start.z);
     this.camera.rotation.set(-.14, start.yaw, 0, 'YXZ');
   }
@@ -85,6 +92,7 @@ export class WalkthroughController {
     this.target = undefined;
     this.velocity = 0;
     this.keys.clear();
+    for (const { door } of this.passages) door.isPassing = false;
   }
 
   dispose() {
@@ -113,20 +121,28 @@ export class WalkthroughController {
     const hit = this.ray.intersectObjects(this.space.surfaces, false)[0];
     this.ring.visible = false;
     this.dirty = true;
-    // Limit door picking to the first visible surface. A pinned doorway stays passable.
-    this.ray.far = hit ? hit.distance + .025 : 18;
     const manager = this.house.doorManager;
-    const interactive = click ? manager.handleClick(this.ray, true) : manager.handlePointerMove(this.ray, true);
-    this.canvas.style.cursor = interactive ? 'pointer' : 'grab';
-    if (interactive || !hit || Math.abs(hit.point.y - this.space.floorY) > .05) return;
-    const point = hit.point.clone();
-    point.y = this.camera.position.y;
-    if (!this.space.reachable(this.camera.position, point)) return;
+    this.ray.far = hit ? hit.distance + .025 : 18;
+    const floor = hit && Math.abs(hit.point.y - this.space.floorY) <= .05;
+    const point = floor ? hit.point.clone().setY(this.camera.position.y) : undefined;
+    // A visible, reachable floor takes precedence over an invisible doorway trigger.
+    // Keep hover active until the user commits to walking through the opening.
+    const reachable = point && this.space.reachable(this.camera.position, point);
     if (click) {
       this.hover = undefined;
-      this.target = point;
+      if (point && reachable) {
+        this.target = point;
+        const path = point.clone().sub(this.camera.position);
+        this.approachDoors(path.clone().normalize(), path.length());
+        this.clearHover();
+      } else {
+        manager.handleClick(this.ray, true);
+      }
+      return;
     }
-    else {
+    const interactive = manager.handlePointerMove(this.ray, true);
+    this.canvas.style.cursor = interactive && !reachable ? 'pointer' : 'grab';
+    if (hit && reachable) {
       this.ring.position.copy(hit.point);
       this.ring.position.y += .004;
       this.ring.visible = true;
@@ -140,6 +156,18 @@ export class WalkthroughController {
     this.keys.add(key);
     this.target = undefined;
     this.clearHover();
+  }
+
+  // Approach the stationary doorway, not the swinging leaf. Leave explicit pins intact.
+  private approachDoors(direction: THREE.Vector3, remaining: number) {
+    const pos = this.camera.position;
+    const ahead = new THREE.Ray(pos, direction);
+    const hit = new THREE.Vector3();
+    for (const { door, bounds } of this.passages) {
+      const distance = bounds.distanceToPoint(pos);
+      if (door.isPassing && (distance < 1.35 || (this.target && ahead.intersectsBox(bounds)))) continue;
+      door.isPassing = !!ahead.intersectBox(bounds, hit) && pos.distanceTo(hit) <= Math.min(door.isHovered && this.target ? Infinity : 1.25, remaining);
+    }
   }
 
   update(dt: number, doorsMoved: boolean) {
@@ -170,10 +198,13 @@ export class WalkthroughController {
       this.target = undefined;
       return changed;
     }
-    this.velocity = Math.min(speed, this.velocity + acceleration * dt, Math.sqrt(2 * acceleration * remaining));
+    direction.normalize();
+    this.approachDoors(direction, remaining);
+    const limit = this.target ? clickSpeed : walkingSpeed;
+    this.velocity = Math.min(limit, this.velocity + acceleration * dt, Math.sqrt(2 * acceleration * remaining));
     const step = Math.min(remaining, this.velocity * dt);
-    const next = pos.clone().addScaledVector(direction.normalize(), step);
-    if (!this.space.reachable(pos, next)) {
+    const next = this.space.move(pos, direction.multiplyScalar(step));
+    if (next === pos) {
       this.target = undefined;
       this.velocity = 0;
       return changed;
