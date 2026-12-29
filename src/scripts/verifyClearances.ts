@@ -25,6 +25,36 @@ export function verifyClearances(house: HouseSceneGroups) {
     near(slab.max.y, bounds(finish).min.y, `${layer} slab/finish seam`);
   }
 
+  for (const [prefix, wallId, room] of [
+    ['gf_toilet', 'gf_toilet_tile_rear', 'room_gf_toilet'],
+    ['ff_badkamer', 'ff_bath_tile_divider_toilet', 'room_ff_badkamer'],
+  ]) {
+    const wall = bounds(wallId);
+    const brush = bounds(prefix + '_brush');
+    const holder = bounds(prefix + '_holder');
+    const paper = bounds(prefix + '_paper');
+    const pan = bounds(prefix + '_wandcloset');
+    const drop = (suffix: string) => house.staggeredAssets.find(a => a.id === prefix + suffix);
+    const holderDrop = drop('_holder');
+    if (!drop('_brush') || !holderDrop || drop('_paper')?.staggerRatio !== holderDrop.staggerRatio) {
+      throw new Error(prefix + ' accessory drop timing');
+    }
+    if (prefix === 'gf_toilet') {
+      near((holder.min.x + holder.max.x) / 2 - pan.max.x, .05, 'Holder centre ahead of pan');
+    }
+    near(brush.min.x, bounds(prefix + '_cistern_body').max.x, prefix + ' brush mounting');
+    near((brush.min.z + brush.max.z) / 2 - wall.max.z, .16, prefix + ' brush centre from side wall');
+    near(brush.min.y, bounds(room).max.y + .075, prefix + ' brush floor gap');
+    near(holder.min.z, wall.max.z, prefix + ' holder mounting');
+    near(holder.max.y - bounds(room).max.y, .6555, prefix + ' holder height');
+    near(paper.min.z - wall.max.z, .030, prefix + ' paper clearance');
+    if (holder.min.x < wall.min.x || holder.max.x > wall.max.x ||
+        brush.max.z >= pan.min.z || brush.min.z <= wall.max.z ||
+        paper.min.x <= brush.max.x || paper.max.z >= pan.min.z) {
+      throw new Error(prefix + ' toilet accessory clearance');
+    }
+  }
+
   const atticStairWall = bounds('sf_int_overloop_right');
   near(atticStairWall.min.y, bounds('slab_sf_main').max.y, 'Attic stair wall/slab seam');
   near(atticStairWall.min.x, bounds('room_sf_overloop').max.x, 'Attic stair wall/landing alignment');

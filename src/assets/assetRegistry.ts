@@ -30,6 +30,7 @@ import { muutoLinearPrefab } from './items/muutoLinear';
 import { kitchenIslandSavinoPrefab } from './items/kitchenIslandSavino';
 import { kitchenArches, kitchenTowel, kitchenTowelHook, hookHeight, towelDrop } from './items/kitchenWall';
 import { wallPlant } from './items/dbkdCut';
+import { mindSetBrush, mindSetHolder, toiletRoll } from './items/brabantiaMindSet';
 import { wallHungToiletPrefab } from './items/wallHungToilet';
 import { toiletFonteinRenovaPlanPrefab } from './items/toiletFonteinRenovaPlan';
 import { ventilationExhaustValvePrefab } from './items/ventilationExhaustValve';
@@ -155,6 +156,9 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   kitchen_towel_hook: kitchenTowelHook,
   kitchen_towel: kitchenTowel,
   muuto_linear_white: muutoLinearPrefab,
+  [mindSetBrush.prefabId]: mindSetBrush,
+  [mindSetHolder.prefabId]: mindSetHolder,
+  [toiletRoll.prefabId]: toiletRoll,
   wall_hung_toilet: wallHungToiletPrefab,
   toilet_fontein_renova_plan: toiletFonteinRenovaPlanPrefab,
   ventilation_exhaust_valve: ventilationExhaustValvePrefab,
@@ -243,6 +247,33 @@ const cabinetSize = officeCabinet.defaultDimensions;
 const officeSkirting = .012;
 const cabinetX = 5.57 - officeSkirting - cabinetSize.depth.metres / 2;
 const cabinetStartZ = -6.30 - officeSkirting - 2 * cabinetSize.width.metres;
+
+// Both pans face +X. Viewed from in front of the pan, right is -Z.
+function toiletAccessories(
+  prefix: string, floor: 'ground' | 'first', cisternX: number, tileZ: number, holderX: number,
+): PlacedAssetSpec[] {
+  const accessory = { floor, provenance: 'assumed' } as const;
+  const axisY = FLOOR_FINISH_TOP + .65;
+  return [
+    {
+      ...accessory, id: prefix + '_brush', prefabId: mindSetBrush.prefabId,
+      positionXZ: [cisternX + .055, tileZ + .16], rotationDeg: 90,
+      elevationOffsetY: FLOOR_FINISH_TOP + .075,
+      source: 'Rechts op het reservoir, laag naast de pot met vrije ruimte voor de greep.',
+    },
+    {
+      ...accessory, id: prefix + '_holder', prefabId: mindSetHolder.prefabId,
+      positionXZ: [holderX, tileZ + .043], elevationOffsetY: axisY - .0365,
+      source: 'Hart beugel 65 cm boven de vloer, open einde naar de voorkant van de pot.',
+    },
+    {
+      ...accessory, id: prefix + '_paper', prefabId: toiletRoll.prefabId,
+      staggerWith: prefix + '_holder',
+      positionXZ: [holderX, tileZ + .085], elevationOffsetY: axisY - .015 - .055,
+      source: 'Koker met binnenstraal 20 mm hangt op de 10 mm hoge beugel.',
+    },
+  ];
+}
 
 export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
@@ -799,6 +830,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     provenance: 'assumed',
     source: 'Muuto Linear 169,2 × 10,7 × 5,4 cm in matwit op verzoek. Ophanging geschat, gecentreerd boven Savino.',
   },
+  ...toiletAccessories('gf_toilet', 'ground', 1.61, -7.364, 2.20),
   {
     id: 'gf_toilet_wandcloset',
     prefabId: 'wall_hung_toilet',
@@ -860,6 +892,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     source:
       'Technische omschrijving §20 (WTW balansventilatie keuken), Verkooptekening VK-06 & Tekening 55.1: rechter afzuigventiel doorgetrokken in keukenkoof (Z = -8.044 m, X = 1.20 m / 80 cm uit linkerzijgevel, 25 cm h.o.h., verticaal gecentreerd op +2.422 m)',
   },
+  ...toiletAccessories('ff_badkamer', 'first', 0.87, -7.204, 1.225),
   {
     id: 'ff_badkamer_wandcloset',
     prefabId: 'wall_hung_toilet',
