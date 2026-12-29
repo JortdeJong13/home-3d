@@ -1,3 +1,6 @@
+import { captureView, WalkTransition } from './viewer/walkTransition';
+import type { StairArrival } from './viewer/walkSpace';
+import { WalkthroughController } from './viewer/walkthroughController';
 import { batchMobileMeshes, warmMobileFloors } from './viewer/mobileScene';
 import { mobileRendering } from './model/renderProfile';
 import * as THREE from 'three';
@@ -38,6 +41,7 @@ renderer.toneMappingExposure = 1.04;
 const scene = new THREE.Scene();
 const edgeBlur = new EdgeBlurPass(renderer);
 const lightingRig = createLightingRig(scene);
+let walk: WalkthroughController | undefined;
 const cameraController = new IsometricCameraController(canvas);
 
 // State
@@ -64,7 +68,8 @@ const weatherSystem = new WeatherSystem(houseGroups);
 // =============================================================================
 // 2. DOM ELEMENTS & UI SYNCHRONISATION
 // =============================================================================
-const skyRenderer = new SkyRenderer(document.getElementById('sky-canvas') as HTMLCanvasElement, cameraController.camera);
+const skyCanvas = document.getElementById('sky-canvas') as HTMLCanvasElement;
+const skyRenderer = new SkyRenderer(skyCanvas, cameraController.camera);
 const selectorFillEl = document.getElementById('selector-line-fill');
 const scrollHintEl = document.getElementById('scroll-hint');
 const floorDotBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.floor-dot-btn'));
@@ -192,6 +197,7 @@ function tryMagneticSnap() {
 }
 
 function onWindowScroll() {
+  if (walk) return;
   syncScrollFromWindow();
   if (activeScrollAnimKind !== 'none' || performance.now() < suppressSnapUntilMs) return;
 
@@ -225,6 +231,7 @@ canvas.addEventListener(
   (e: WheelEvent) => {
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault();
+      if (walk) return;
       const factor = e.deltaY < 0 ? 1.06 : 0.94;
       cameraController.zoomByFactor(factor);
     }
@@ -335,6 +342,7 @@ if (floorSelectorEl) {
   let swipeStartY = 0;
 
   const getCurrentStopIndex = (): number => {
+    if (walk) return walk.index;
     if (programmaticTargetIndex !== null) return programmaticTargetIndex;
     let closestIdx = 0;
     let closestDist = Infinity;
@@ -369,7 +377,8 @@ if (floorSelectorEl) {
         : Math.max(0, currentIdx - 1);
       const stop = FLOOR_STOPS[nextIdx];
       if (stop) {
-        animateScrollTo(stop.progress * getMaxScrollPx(), nextIdx);
+        if (walk) visitFloor(nextIdx);
+        else animateScrollTo(stop.progress * getMaxScrollPx(), nextIdx);
       }
     }
   });
@@ -387,6 +396,7 @@ for (const btn of floorDotBtns) {
     const idx = Number(btn.dataset.stopIndex ?? 0);
     const stop = FLOOR_STOPS[idx];
     if (!stop) return;
+    if (walk) return visitFloor(idx);
     const targetScrollY = stop.progress * getMaxScrollPx();
     animateScrollTo(targetScrollY, idx);
   });
@@ -423,6 +433,12 @@ btnDayNight?.addEventListener('click', () => {
 });
 
 window.addEventListener('keydown', (e) => {
+  if (walk) {
+    if (e.key === 'Escape') switchView(false);
+    else if (e.key.toLowerCase() === 'n') btnDayNight?.click();
+    else walk.keyDown(e);
+    return;
+  }
   if (SCROLL_KEYS.has(e.key)) {
     cancelProgrammaticScroll(true);
     return;
@@ -438,6 +454,78 @@ window.addEventListener('keydown', (e) => {
     cameraController.resetToDefault();
   }
 });
+
+function visitFloor(index: number, arrival?: StairArrival) {
+  if (!walk) return;
+  walk.goTo(index, arrival);
+  showFloorLabel(walk.index);
+  syncSelector(FLOOR_STOPS[walk.index].progress,walk.index);
+}
+
+function syncSelector(progress: number, index: number) {
+  if (selectorFillEl) selectorFillEl.style.height = (progress*100).toFixed(1)+'%';
+  scrollHintEl?.classList.toggle('hidden', progress > .05);
+  for (const btn of floorDotBtns) btn.classList.toggle('active', Number(btn.dataset.stopIndex) === index);
+}
+
+let transition: WalkTransition | undefined;
+
+function snapshot() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // Capture before WebGL discards its back buffer.
+  renderFrame(performance.now());
+  return captureView(canvas, skyCanvas);
+}
+
+function switchView(entering: boolean) {
+  if (entering === !!walk) return;
+  transition?.finish();
+  transition = undefined;
+  const eye = walk?.camera.position;
+  const frame = snapshot();
+  if (entering) enterWalk();
+  else restoreModel();
+  renderer.shadowMap.needsUpdate = needsRender = true;
+  lastSkyUpdate = -Infinity;
+  if (frame) {
+    transition = new WalkTransition(frame, cameraController.camera, eye ?? walk!.camera.position, walk?.camera);
+  }
+}
+
+function enterWalk() {
+  cancelProgrammaticScroll();
+  hasPendingUserScroll = false;
+  document.documentElement.classList.add('walking');
+  cameraController.controls.enabled = false;
+  applyScrollProgressToScene(houseGroups,1);
+  walk = new WalkthroughController(houseGroups, canvas, arrival => {
+    transition?.finish();
+    transition = undefined;
+    const frame = snapshot();
+    visitFloor(arrival.index, arrival);
+    if (frame) {
+      const fade = frame.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, easing: 'ease-in-out', fill: 'forwards' });
+      fade.onfinish = fade.oncancel = () => frame.remove();
+    }
+  });
+  skyRenderer.camera = walk.camera;
+  visitFloor(Math.round(smoothedScrollProgress*4));
+}
+
+function restoreModel() {
+  walk?.dispose();
+  walk = undefined;
+  skyRenderer.camera = cameraController.camera;
+  cameraController.controls.enabled = true;
+  document.documentElement.classList.remove('walking');
+  suppressSnapUntilMs = performance.now()+200;
+  window.scrollTo(0,rawScrollProgress*getMaxScrollPx());
+  const stop = applyScrollProgressToScene(houseGroups,smoothedScrollProgress);
+  syncSelector(smoothedScrollProgress,stop.index);
+  showFloorLabel(-1);
+}
+document.getElementById('btn-walk')?.addEventListener('click', () => switchView(true));
+document.getElementById('btn-return')?.addEventListener('click', () => switchView(false));
 
 // Camera Presets & Reset
 const camPresetBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cam-preset]'));
@@ -478,7 +566,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 canvas.addEventListener('pointermove', (e) => {
-  if (e.buttons === 0) {
+  if (!walk && e.buttons === 0) {
     updatePointerRay(e.clientX, e.clientY);
     const hasDoorHover = houseGroups.doorManager.handlePointerMove(raycaster);
     canvas.style.cursor = hasDoorHover ? 'pointer' : 'default';
@@ -491,6 +579,7 @@ canvas.addEventListener('pointerleave', () => {
 });
 
 canvas.addEventListener('click', (e) => {
+  if (walk) return;
   const dragDist = Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY);
   if (dragDist > 5) return;
 
@@ -501,7 +590,8 @@ canvas.addEventListener('click', (e) => {
 window.addEventListener('resize', () => {
   suppressSnapUntilMs = Math.max(suppressSnapUntilMs, performance.now() + 180);
   clearSnapIdleTimer();
-  syncScrollFromWindow();
+  if (walk) walk.resize();
+  else syncScrollFromWindow();
   lastSkyUpdate = -Infinity;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobileRendering ? 1.25 : 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -529,10 +619,10 @@ function animate(now: number) {
   // 1. Smoothly damp scroll progress toward actual scroll bar position
   const diffScroll = rawScrollProgress - smoothedScrollProgress;
   let scrollChanged = false;
-  if (Math.abs(diffScroll) > 0.0001) {
+  if (!walk && Math.abs(diffScroll) > 0.0001) {
     smoothedScrollProgress += diffScroll * (1 - Math.exp(-dt * 4.8));
     scrollChanged = true;
-  } else if (smoothedScrollProgress !== rawScrollProgress) {
+  } else if (!walk && smoothedScrollProgress !== rawScrollProgress) {
     smoothedScrollProgress = rawScrollProgress;
     scrollChanged = true;
   }
@@ -547,17 +637,7 @@ function animate(now: number) {
   // Sync Floor Selector UI only when scroll progress changes
   if (activeStop && Math.abs(smoothedScrollProgress - lastUiScrollProgress) > 0.0001) {
     lastUiScrollProgress = smoothedScrollProgress;
-    if (selectorFillEl) {
-      const clampedProgress = Math.max(0, Math.min(1, smoothedScrollProgress));
-      selectorFillEl.style.height = `${(clampedProgress * 100).toFixed(1)}%`;
-    }
-    if (scrollHintEl) {
-      scrollHintEl.classList.toggle('hidden', smoothedScrollProgress > 0.05);
-    }
-    for (const btn of floorDotBtns) {
-      const idx = Number(btn.dataset.stopIndex ?? -1);
-      btn.classList.toggle('active', idx === activeStop.index);
-    }
+    syncSelector(smoothedScrollProgress,activeStop.index);
     if (lastTrackedStopIndex === -1) {
       lastTrackedStopIndex = activeStop.index;
     } else if (activeStop.index !== lastTrackedStopIndex) {
@@ -591,11 +671,14 @@ function animate(now: number) {
     applyDayNightState(lightingRig, houseGroups, currentNightPhase, currentSeasonWeights);
   }
 
-  const cycle = ((currentNightPhase % 2) + 2) % 2;
-  const nightFactor = cycle <= 1 ? cycle : 2 - cycle;
+  const nightFactor = currentNightFactor();
 
   // 4. Update Camera Controls & skip heavy GPU passes when completely idle
-  const cameraMoved = cameraController.update(dt);
+  const cameraMoved = walk ? walk.update(dt, doorsMoved) : cameraController.update(dt);
+  if (transition) {
+    if (!transition.update(now)) transition = undefined;
+    needsRender = true;
+  }
   const weatherActive = weatherSystem.hasActiveWeather(currentSeasonWeights, nightFactor);
 
   if (scrollChanged || doorsMoved || lightingDirty) {
@@ -616,19 +699,29 @@ function animate(now: number) {
   }
   needsRender = false;
 
-  if (!mobileRendering || cameraMoved || lightingDirty || now - lastSkyUpdate >= 100) {
+  if (!mobileRendering || transition || cameraMoved || lightingDirty || now - lastSkyUpdate >= 100) {
     skyRenderer.update(currentNightPhase, currentSeasonWeights);
     lastSkyUpdate = now;
   }
-  edgeBlur.render(scene, cameraController.camera);
+  renderFrame(now, nightFactor);
+}
+
+function currentNightFactor() {
+  const cycle = ((currentNightPhase % 2) + 2) % 2;
+  return cycle <= 1 ? cycle : 2 - cycle;
+}
+
+function renderFrame(now: number, nightFactor = currentNightFactor()) {
+  if (walk) renderer.render(scene, walk.camera);
+  else edgeBlur.render(scene, cameraController.camera);
   weatherSystem.updateAndRender(
     renderer,
-    cameraController.camera,
-    edgeBlur,
+    walk?.camera ?? cameraController.camera,
+    walk ? null : edgeBlur,
     now * 0.001,
     currentSeasonWeights,
     nightFactor,
-    smoothedScrollProgress
+    walk ? 1 : smoothedScrollProgress
   );
 }
 

@@ -302,7 +302,7 @@ export class SkyRenderer {
   private v = new THREE.Vector3();
   private v_cloud = new THREE.Vector3();
 
-  constructor(private canvas: HTMLCanvasElement, private camera: THREE.Camera) {
+  constructor(private canvas: HTMLCanvasElement, public camera: THREE.Camera) {
     this.ctx = canvas.getContext('2d')!;
     this.low.width = 112;
     this.low.height = 64;
@@ -349,8 +349,11 @@ export class SkyRenderer {
     const H = this.H;
     const H_moon = this.H_moon!;
     const aspect = W / Hh;
-    const tanH = TAN_V * aspect;
-    const p = THREE.MathUtils.degToRad(14 - 0.3 * elevDeg); // sky camera pitch (up)
+    const perspective = this.camera instanceof THREE.PerspectiveCamera;
+    const tanV = this.camera instanceof THREE.PerspectiveCamera
+      ? Math.tan(THREE.MathUtils.degToRad(this.camera.getEffectiveFOV() / 2)) : TAN_V;
+    const tanH = tanV * aspect;
+    const p = THREE.MathUtils.degToRad(perspective ? -elevDeg : 14 - 0.3 * elevDeg); // sky camera pitch (up)
     const fs = fh.clone().multiplyScalar(Math.cos(p)).addScaledVector(this.Y, Math.sin(p));
     const us = fh.clone().multiplyScalar(-Math.sin(p)).addScaledVector(this.Y, Math.cos(p));
 
@@ -374,7 +377,7 @@ export class SkyRenderer {
       const ny = 1 - ((j + 0.5) / lh) * 2;
       for (let i = 0; i < lw; i++) {
         const nx = ((i + 0.5) / lw) * 2 - 1;
-        d.copy(fs).addScaledVector(r, nx * tanH).addScaledVector(us, ny * TAN_V).normalize();
+        d.copy(fs).addScaledVector(r, nx * tanH).addScaledVector(us, ny * tanV).normalize();
         skyColor(dayness(d), this.c);
         const k = (j * lw + i) * 4;
         this.lowImg.data[k] = this.c.r * 255;
@@ -392,7 +395,7 @@ export class SkyRenderer {
       const z = dir.dot(fs);
       if (z < 0.05) return null;
       const x = dir.dot(r) / (z * tanH);
-      const y = dir.dot(us) / (z * TAN_V);
+      const y = dir.dot(us) / (z * tanV);
       if (Math.abs(x) > 1.3 || Math.abs(y) > 1.3) return null;
       return [(x * 0.5 + 0.5) * W, (0.5 - y * 0.5) * Hh];
     };
@@ -426,7 +429,7 @@ export class SkyRenderer {
       const baseG = Math.round(THREE.MathUtils.lerp(THREE.MathUtils.lerp(232, 206, sunsetFactor), 190, autumnW));
       const baseB = Math.round(THREE.MathUtils.lerp(THREE.MathUtils.lerp(244, 212, sunsetFactor), 198, autumnW));
 
-      const pxPerRadY = (0.5 * Hh) / TAN_V;
+      const pxPerRadY = (0.5 * Hh) / tanV;
       const pxPerRadX = (0.5 * W) / tanH;
 
       for (const cloud of CLOUD_DEFS) {

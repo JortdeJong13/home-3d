@@ -905,8 +905,8 @@ export class WeatherSystem {
    */
   updateAndRender(
     renderer: THREE.WebGLRenderer,
-    camera: THREE.OrthographicCamera,
-    edgeBlur: EdgeBlurPass,
+    camera: THREE.Camera,
+    edgeBlur: EdgeBlurPass | null,
     nowSec: number,
     seasonWeights: SeasonWeights,
     nightFactor: number,
@@ -917,8 +917,8 @@ export class WeatherSystem {
 
     this.sharedUniforms.uTime.value = nowSec;
     this.sharedUniforms.uNightFactor.value = nightFactor;
-    this.sharedUniforms.uUseDepthTex.value = edgeBlur.enabled ? 1.0 : 0.0;
-    if (edgeBlur.enabled) {
+    this.sharedUniforms.uUseDepthTex.value = edgeBlur?.enabled ? 1.0 : 0.0;
+    if (edgeBlur?.enabled) {
       this.sharedUniforms.tSceneDepth.value = edgeBlur.getSceneDepthTexture();
       this.sharedUniforms.uResolution.value.copy(edgeBlur.getDrawingSize());
     }
@@ -950,7 +950,7 @@ export class WeatherSystem {
     this.petalsMesh.visible = springW > 0.003;
     this.firefliesMesh.visible = summerW > 0.003 && nightFactor > 0.32;
 
-    const depthTestMode = !edgeBlur.enabled;
+    const depthTestMode = !edgeBlur?.enabled;
     for (const mesh of [
       this.rainMesh,
       this.snowMesh,

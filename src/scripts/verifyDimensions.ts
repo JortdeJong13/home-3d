@@ -1,4 +1,5 @@
 import { ceilingPoints, fixtureIdFor, groupsBySwitch, pointByFixture } from '../model/lightingPlan';
+import { starts, WalkSpace } from '../viewer/walkSpace';
 import { verifyClearances } from './verifyClearances';
 import { mobileRendering } from '../model/renderProfile';
 import { batchMobileMeshes } from '../viewer/mobileScene';
@@ -3224,6 +3225,111 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   }
 }
 
+// Exercise actual room finishes, furniture and door pivots before and after batching.
+function verifyWalkthrough() {
+  const ground = new WalkSpace(house, 1);
+  const floors = [ground, new WalkSpace(house, 2), new WalkSpace(house, 3)];
+  for (const [i, start] of starts.entries()) {
+    const space = floors[i];
+    const eye = new THREE.Vector3(start.x, space.floorY + 1.72, start.z);
+    if (!space.reachable(eye, eye)) throw new Error('Blocked walkthrough start on floor ' + i);
+  }
+  // Aim from standing height at the first tread going up and the last going down.
+  for (const [from, to] of [[1, 2], [2, 3], [3, 2], [2, 1]]) {
+    const space = floors[from - 1];
+    const up = to > from;
+    const eye = new THREE.Vector3(up ? .835 : 2.515, space.floorY + 1.72, -5.85);
+    const aim = new THREE.Vector3(eye.x, space.floorY + (up ? .185 : -.195), up ? -4.98 : -5.07);
+    const ray = new THREE.Raycaster(eye, aim.sub(eye).normalize());
+    const hit = ray.intersectObjects(space.surfaces, false)[0];
+    const arrival = hit && space.stairArrival(hit);
+    if (!arrival || arrival.index !== to) throw new Error('Missing stair link ' + from + ' to ' + to);
+    const destination = floors[to - 1];
+    const landing = new THREE.Vector3(arrival.x, destination.floorY + 1.72, arrival.z);
+    if (!destination.reachable(landing, landing)) throw new Error('Blocked stair landing on floor ' + to);
+    if (from === 3) {
+      const edge = new THREE.Raycaster(eye, new THREE.Vector3(0, -1.915, .75).normalize())
+        .intersectObjects(space.surfaces, false)[0];
+      if (edge?.object.userData.id !== 'room_sf_overloop' || space.stairArrival(edge)) {
+        throw new Error('Landing must occlude the stair below');
+      }
+    }
+    if (up) {
+      const front = new THREE.Raycaster(new THREE.Vector3(eye.x, space.floorY + .17, eye.z),
+        new THREE.Vector3(0, 0, 1)).intersectObjects(space.surfaces, false)[0];
+      if (!front || space.stairArrival(front)) throw new Error('Vertical stair face should not change floors');
+    }
+  }
+  const point = (x: number, z: number) => new THREE.Vector3(x, ground.floorY + 1.72, z);
+  const living = point(starts[0].x, starts[0].z);
+  const kitchen = point(3.77, -8);
+  if (!ground.reachable(living, kitchen) || ground.reachable(kitchen, point(1.94, -10.24)) ||
+      ground.reachable(living, point(1.5, -5.7))) throw new Error('Walkthrough passage, island or wall');
+
+  if (ground.routes.find(living, kitchen)?.length !== 1) throw new Error('Unnecessary walkthrough detour');
+  if (ground.routes.find(living, point(1.94, -10.24))) throw new Error('Walkthrough destination inside island');
+  for (const [a, b] of [
+    [living, point(3, -8.7)],                     // visible beyond the hall corner
+    [point(1.94, -8.5), point(1.94, -11.95)],    // around the kitchen island
+    [point(3.8, -1), point(1, -2.9)],            // around the sofa
+    [living, point(5.16, -11.98)],               // past the dining chairs
+  ]) {
+    const route = ground.routes.find(a, b);
+    if (!route || route.length < 2 || !route[route.length - 1].equals(b) ||
+        route.some((p, i) => !ground.reachable(i ? route[i - 1] : a, p))) {
+      throw new Error('Invalid walkthrough detour to ' + b.toArray());
+    }
+  }
+
+  let slide = point(2.89, -9.12);
+  for (let i = 0; i < 80; i++) slide = ground.move(slide, new THREE.Vector3(-.015, 0, -.02));
+  if (slide.x < 2.62 || slide.x > 2.69 || slide.z > -10.65) throw new Error('Walkthrough island slide');
+  if (ground.reachable(point(-1, 4), point(-1, 5.5))) throw new Error('Walkthrough left the plot');
+
+  const paths = [
+    { id: 'gf_door_hall_to_living', a: point(2.625, -5.82), b: point(3.325, -5.82) },
+    { id: 'gf_door_entrance', a: point(1.35, -5.88), b: point(-1.3, -5.88) },
+    { id: 'gf_door_rear_garden', a: point(2.94, -11.98), b: point(2.94, -14.5) },
+  ];
+  // Check both directions before, during and after the swing, including the handles.
+  for (const [open, frames] of [[false, 0], [true, 2], [true, 80], [false, 2], [false, 80]] as const) {
+    for (const { id } of paths) house.doorManager.getDoors().find(d => d.id === id)!.isPassing = open;
+    for (let i = 0; i < frames; i++) house.doorManager.update(.05);
+    ground.refresh();
+    for (const { id, a, b } of paths) {
+      if (ground.routes.find(a, b)?.length !== 1 || !ground.reachable(b, a)) {
+        throw new Error('Walkthrough door blocked movement: ' + id);
+      }
+    }
+  }
+
+  // Stop in the hall doorway, then just outside it (well within the old 1.35 m hold).
+  const hall = ground.passages.find(p => p.door.id === 'gf_door_hall_to_living')!;
+  const threshold = point(2.975, -5.82);
+  const stopped = point(2.35, -5.82);
+  const idle = (pos: THREE.Vector3) => {
+    for (let i = 0; i < 50; i++) {
+      ground.updatePassages(pos, [], .05);
+      house.doorManager.update(.05);
+    }
+  };
+  ground.updatePassages(stopped, [threshold], .05);
+  idle(threshold);
+  if (!hall.door.isPassing) throw new Error('Door closed while standing in the opening');
+  idle(stopped);
+  if (hall.door.isPassing || hall.door.pivots.some(p => p.currentAngle !== p.closedAngle)) {
+    throw new Error('Door stayed open after stopping clear of the threshold');
+  }
+  hall.door.isPinned = true;
+  ground.updatePassages(stopped, [threshold], .05);
+  idle(stopped);
+  if (!hall.door.isPinned || hall.door.pivots.some(p => p.currentAngle !== p.openAngle)) {
+    throw new Error('Automatic release overrode a pinned door');
+  }
+  hall.door.isPinned = false;
+  idle(stopped);
+}
+
 // Mobile batching must preserve every layer and every independently moving object.
 {
   applyScrollProgressToScene(house, 1);
@@ -3239,7 +3345,9 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     return { meshes, triangles, bounds: new THREE.Box3().setFromObject(layer, true) };
   }
   const before = house.root.children.map(layerStats);
+  verifyWalkthrough();
   batchMobileMeshes(house);
+  verifyWalkthrough();
   const after = house.root.children.map(layerStats);
   let savings = 0;
   after.forEach(({ meshes, triangles, bounds }, i) => {
