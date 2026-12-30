@@ -194,7 +194,9 @@ export const wallPunchingBagPrefab: AssetPrefabDefinition = {
     const omega = 2.65, damping = .86;
     const frequency = Math.sqrt(omega ** 2 - damping ** 2);
     function punch() {
-      const direction = Math.random() * Math.PI * 2;
+      // The bag is struck from the room side, so the initial impulse must
+      // always point toward the wall bracket. Keep some lateral variation.
+      const direction = (Math.random() - .5) * Math.PI;
       const speed = .21 + Math.random() * .15;
       velocity.x += Math.cos(direction) * speed;
       velocity.y += Math.sin(direction) * speed;
