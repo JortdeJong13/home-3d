@@ -197,7 +197,7 @@ export const wallPunchingBagPrefab: AssetPrefabDefinition = {
       // Keep the impulse toward the wall bracket and move laterally away from
       // the side of the bag that was clicked.
       const impact = swing.worldToLocal(hit.point.clone());
-      const direction = Math.sign(impact.x) * Math.random() * Math.PI / 2;
+      const direction = -Math.sign(impact.x) * Math.random() * Math.PI / 2;
       const speed = .21 + Math.random() * .15;
       velocity.x += Math.cos(direction) * speed;
       velocity.y += Math.sin(direction) * speed;
