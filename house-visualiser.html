@@ -4477,6 +4477,8 @@ float coverage(vec3 p, float rear) {
 }
 
 vec4 houseLight(vec3 p, vec3 n, bool reveal) {
+  // Below the assembly, keep only the live sky, sun and moon lighting.
+  if (p.y <= -.25) return vec4(0., 0., 1., 1.);
   vec3 query = p + n * vec3(.083, .115, .083);
   // Blend across the actual slab thickness, including the exposed stair edges.
   float upper = smoothstep(2.60, 2.85, p.y);
@@ -4547,7 +4549,9 @@ vec4 houseLight(vec3 p, vec3 n, bool reveal) {
     {
       if (hp.y >= 5.63 + uLayerLift.z) hp.y -= uLayerLift.z;
       else if (hp.y >= 2.78 + uLayerLift.y) hp.y -= uLayerLift.y;
-      else if (hp.y >= uLayerLift.x - .25) hp.y -= uLayerLift.x;
+      // The ground, garage and garden fields travel with the ground floor.
+      // Stationary terrain falls below them as the building lifts away.
+      else hp.y -= uLayerLift.x;
     }
     vec4 light = houseLight(hp, hn, receiver > 1.5);
     // Sun and moon use real shadow visibility. Only diffuse sky depends on
@@ -4560,7 +4564,7 @@ vec4 houseLight(vec3 p, vec3 n, bool reveal) {
     reflectedLight.indirectDiffuse += material.diffuseColor * RECIPROCAL_PI
       * energy * uLightMix.y * mix(.35, 1., contact);
   }
-`,sg=new WeakMap;function YM(o,e,t,n,s,i){const r=og(e.corners),a=og(""),c={uMovingLight:{value:i},uDayField:{value:e.day.map},uNightField:{value:e.night.map},uContactField:{value:e.contact.map},uLightMix:{value:t},uLayerLift:{value:n},uOpenSky:{value:s}},l=new Set;o.traverse(d=>{if(d instanceof P)for(const u of Array.isArray(d.material)?d.material:[d.material])u instanceof $&&!u.defines.EXTERIOR_ROOF&&l.add(u)});for(const d of l){const u=sg.get(d)??{compile:d.onBeforeCompile,key:d.customProgramCacheKey()};sg.set(d,u),d.customProgramCacheKey=()=>u.key+"-house-surfaces-v4",d.onBeforeCompile=(h,f)=>{u.compile.call(d,h,f),Object.assign(h.uniforms,c),d.defines.HOUSE_SURFACE&&(h.vertexShader=`attribute vec4 houseSurface;
+`,sg=new WeakMap;function YM(o,e,t,n,s,i){const r=og(e.corners),a=og(""),c={uMovingLight:{value:i},uDayField:{value:e.day.map},uNightField:{value:e.night.map},uContactField:{value:e.contact.map},uLightMix:{value:t},uLayerLift:{value:n},uOpenSky:{value:s}},l=new Set;o.traverse(d=>{if(d instanceof P)for(const u of Array.isArray(d.material)?d.material:[d.material])u instanceof $&&!u.defines.EXTERIOR_ROOF&&l.add(u)});for(const d of l){const u=sg.get(d)??{compile:d.onBeforeCompile,key:d.customProgramCacheKey()};sg.set(d,u),d.customProgramCacheKey=()=>u.key+"-house-surfaces-v5",d.onBeforeCompile=(h,f)=>{u.compile.call(d,h,f),Object.assign(h.uniforms,c),d.defines.HOUSE_SURFACE&&(h.vertexShader=`attribute vec4 houseSurface;
 varying vec4 vHouseSurface;
 `+h.vertexShader.replace("#include <begin_vertex>",`#include <begin_vertex>
 vHouseSurface = houseSurface;`)),h.fragmentShader=h.fragmentShader.replace("void main() {",(d.defines.HOUSE_SURFACE?r:a)+`

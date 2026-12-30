@@ -59,6 +59,14 @@ function verifySurfaces(house: HouseSceneGroups) {
   for (const { index, progress } of FLOOR_STOPS) {
     applyScrollProgressToScene(house, progress);
     house.root.updateMatrixWorld(true);
+    if (index === 0) {
+      const top = new THREE.Box3().setFromObject(house.plotGroup).max.y;
+      if (house.groundGroup.visible || top > house.lighting.lift.x - .25) {
+        throw new Error('Empty plot still overlaps the ground-floor light field');
+      }
+    } else if (house.lighting.lift.x !== 0) {
+      throw new Error('Ground-floor lighting did not settle with the house');
+    }
     const casters: THREE.Mesh[] = [];
     house.root.traverseVisible(obj => {
       if (obj instanceof THREE.Mesh && obj.castShadow) casters.push(obj);

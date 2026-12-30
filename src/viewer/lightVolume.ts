@@ -504,6 +504,8 @@ float coverage(vec3 p, float rear) {
 }
 
 vec4 houseLight(vec3 p, vec3 n, bool reveal) {
+  // Below the assembly, keep only the live sky, sun and moon lighting.
+  if (p.y <= -.25) return vec4(0., 0., 1., 1.);
   vec3 query = p + n * vec3(.083, .115, .083);
   // Blend across the actual slab thickness, including the exposed stair edges.
   float upper = smoothstep(2.60, 2.85, p.y);
@@ -576,7 +578,9 @@ const shading = `
     {
       if (hp.y >= 5.63 + uLayerLift.z) hp.y -= uLayerLift.z;
       else if (hp.y >= 2.78 + uLayerLift.y) hp.y -= uLayerLift.y;
-      else if (hp.y >= uLayerLift.x - .25) hp.y -= uLayerLift.x;
+      // The ground, garage and garden fields travel with the ground floor.
+      // Stationary terrain falls below them as the building lifts away.
+      else hp.y -= uLayerLift.x;
     }
     vec4 light = houseLight(hp, hn, receiver > 1.5);
     // Sun and moon use real shadow visibility. Only diffuse sky depends on
@@ -612,7 +616,7 @@ export function installLightField(root: THREE.Group, field: LightVolume, mix: TH
   for (const mat of materials) {
     const original = hooks.get(mat) ?? { compile: mat.onBeforeCompile, key: mat.customProgramCacheKey() };
     hooks.set(mat, original);
-    mat.customProgramCacheKey = () => original.key + '-house-surfaces-v4';
+    mat.customProgramCacheKey = () => original.key + '-house-surfaces-v5';
     mat.onBeforeCompile = (shader, renderer) => {
       original.compile.call(mat, shader, renderer);
       Object.assign(shader.uniforms, uniforms);
