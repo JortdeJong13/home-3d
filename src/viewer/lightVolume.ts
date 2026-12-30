@@ -65,9 +65,14 @@ function blockers(r: Region, walls: WallSpec[], fixed: FixedBlock[]): Block[] {
     if (w.isNeighbour || w.floor !== (r.zone === 'garage' || r.zone === 'outside' ? 'ground' : r.zone)) continue;
     const [x, z] = w.start, [u, v] = w.end;
     const pad = w.thickness / 2;
+    // Facade endpoints already include the full length. Extending them by
+    // half the thickness casts a phantom 20 cm return into the garage.
+    // Keep the overlap at interior partition joints for closed-room bakes.
+    const padX = w.isExterior && x !== u ? 0 : pad;
+    const padZ = w.isExterior && z !== v ? 0 : pad;
     result.push({
-      min: new THREE.Vector3(Math.min(x, u) - pad, w.baseY, Math.min(z, v) - pad),
-      max: new THREE.Vector3(Math.max(x, u) + pad, w.baseY + w.height, Math.max(z, v) + pad),
+      min: new THREE.Vector3(Math.min(x, u) - padX, w.baseY, Math.min(z, v) - padZ),
+      max: new THREE.Vector3(Math.max(x, u) + padX, w.baseY + w.height, Math.max(z, v) + padZ),
       wall: true,
     });
   }

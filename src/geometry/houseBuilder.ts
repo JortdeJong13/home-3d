@@ -16,7 +16,7 @@ import {
 } from '../model/houseData';
 import { MaterialId, MATERIAL_PALETTE } from '../model/materials';
 import { MATERIAL_SURFACE_WEATHER } from '../model/seasons';
-import { getAccentBrickMap, getExteriorBrickTextures, applyWorldBrickUVs } from '../model/brickTexture';
+import { getAccentBrickMap, getExteriorBrickTextures, applyWorldBrickUVs, BRICK_TILE_WIDTH_M } from '../model/brickTexture';
 import { getGroundFloorTileTextures, applyWorldFloorTileUVs } from '../model/floorTileTexture';
 import { getDrivewayPaverTextures } from '../model/drivewayPaverTexture';
 import { getFlatRoofBitumenTextures, getRoofGravelTextures } from '../model/flatRoofBitumenTexture';
@@ -3384,6 +3384,16 @@ function buildWallWithOpenings(
     const split = splitWallTopCapGeometry(baseWallGeo, openingRects);
     mainWallGeo = split.mainGeo;
     applyWorldBrickUVs(mainWallGeo, 0, wall.baseY, 0);
+    if (wall.id === 'gf_wall_rear') {
+      // In the garage this end face continues the side facade. Its inner
+      // edge meets the start of gf_wall_left at U=0, with local Z reversed.
+      const { position, normal, uv } = mainWallGeo.attributes;
+      for (let i = 0; i < position.count; i++) {
+        if (normal.getX(i) > .99 && Math.abs(position.getX(i) - length) < .0001) {
+          uv.setX(i, -(position.getZ(i) + wall.thickness / 2) / BRICK_TILE_WIDTH_M);
+        }
+      }
+    }
     if (split.topCapGeo) {
       const topCapMat = wall.interiorMaterial === 'interior_wall_plaster'
         ? getMat('interior_wall_plaster')

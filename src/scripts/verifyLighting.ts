@@ -126,6 +126,15 @@ function verifyPartitions({ lighting }: HouseSceneGroups) {
       }
     }
     if (!lit) throw new Error('Unlit room with lamps on ' + circuits.join(','));
+    if (zone === 'garage') {
+      // The end of the rear facade and the side wall form one flat face
+      // at X=0. Sample at the shader's 83 mm normal offset on both sides.
+      for (const z of [-12.66, -12.50, -12.42, -12.26]) {
+        if (field.energy(zone, -.083, 1.3, z, false) !== 0 || field.energy(zone, -.083, 1.3, z) <= .05) {
+          throw new Error('Garage wall must receive light only from its own lamp at Z=' + z);
+        }
+      }
+    }
   }
   field.compose(false, lighting.day);
 }
