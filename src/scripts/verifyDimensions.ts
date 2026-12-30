@@ -3125,6 +3125,11 @@ checkRightXSlant('sf_knieschot_rear_right_x');
       }
     }
     const last = bounds('riser_15');
+    if (!open) {
+      const endBoard = bounds('outer_stringer_15');
+      assertClose(endBoard.max.y, bounds('tread_14').max.y, 0.0001, 'Stringer ends flush with tread 14');
+      assertClose(last.max.x, endBoard.max.x, 0.0001, 'Landing riser covers the outer stringer');
+    }
     assertClose(last.min.z, exitZ, 0.0001, 'Last stootbord backs onto the landing edge');
     assertClose(last.min.y, bounds('tread_14').max.y, 0.0001, 'Landing riser starts on tread 14');
     assertClose(last.max.y, baseY + 2.85, 0.0001, 'Landing riser ends at floor level');

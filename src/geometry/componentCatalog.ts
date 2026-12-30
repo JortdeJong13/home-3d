@@ -2285,8 +2285,10 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   // The fifteenth rise is the landing face. Keep the gap between the last
   // two free treads open on the attic stair (§14.1, first and last risers).
   const exit = sections[totalSteps];
+  // At the open landing, cap the level stringer with one full-width riser.
+  const landingX = floor === 'ground' ? maxX : right;
   plate('riser_15', [
-    exit.inner, exit.outer, [right, exitEndZ + riserThickness], [rx + h, exitEndZ + riserThickness],
+    exit.inner, [landingX, exitEndZ], [landingX, exitEndZ + riserThickness], [rx + h, exitEndZ + riserThickness],
   ], y(totalSteps), topY, whiteRiserMat);
 
   // A board is a box with two plumb end cuts. Moving the four corners at
@@ -2332,6 +2334,12 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   const outerEnds = sections.map(({ outer }, i) => {
     const [x, z] = outer;
     const wallX = x === left ? minX : x === right ? maxX : x;
+    // Finish flush with tread 14 below the balustrade, without a second
+    // sloping edge against the exposed side of the first-floor slab.
+    if (floor === 'ground' && i >= totalSteps - 1) {
+      const top = y(totalSteps);
+      return { a: outer, b: [wallX, z], top, bottom: top - boardH } satisfies End;
+    }
     return outerEnd(outer, [wallX, z === front ? frontZ : z], i + 1);
   });
   // Treads 3 and 4 each wrap around half the return. The stringer crosses
