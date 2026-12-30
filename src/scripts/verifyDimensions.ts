@@ -10,7 +10,7 @@ import { formatDimension } from '../model/units';
 import { OPENING_PREFABS } from '../geometry/componentCatalog';
 import { ASSET_PREFABS, PLACED_ASSETS } from '../assets/assetRegistry';
 import { SOLAR_ARRAY_SPEC } from '../assets/items/solarPanelsArray';
-import { ATTIC_WINDOW, buildHouseScene, getZolderRoofTopY, getZolderRoofUndersideY, ROOF_SPEC } from '../geometry/houseBuilder';
+import { ATTIC_WINDOW, buildHouseStages, getZolderRoofTopY, getZolderRoofUndersideY, ROOF_SPEC } from '../geometry/houseBuilder';
 import {
   FLOOR_STOPS,
   MAGNETIC_SNAP_RADIUS,
@@ -399,7 +399,19 @@ console.log(
 // 3. Verify 3D Scene Graph, Scroll Animation Invariants & Day/Night Lighting in Node
 const scene = new THREE.Scene();
 const rig = createLightingRig(scene);
-const house = buildHouseScene();
+const stages = buildHouseStages();
+const initial = stages.next();
+const house = initial.value;
+const plot = house.plotGroup;
+if (initial.done || !plot.children.some(child => child instanceof THREE.Mesh)
+    || house.firstGroup.getObjectByProperty('isMesh', true)) {
+  throw new Error('Expected the plot before the upper floors');
+}
+const completed = stages.next();
+if (!completed.done || completed.value !== house || house.plotGroup !== plot
+    || !house.firstGroup.getObjectByProperty('isMesh', true)) {
+  throw new Error('Expected the completed house to reuse the initial plot');
+}
 scene.add(house.root);
 
 // The end post meets the neighbour's rear corner with both garden-side faces in one plane.

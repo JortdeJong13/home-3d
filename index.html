@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="nl" class="building">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -48,29 +48,10 @@
         -webkit-font-smoothing: antialiased;
       }
 
-      #viewer-status {
-        position: fixed;
-        z-index: 20;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 12px 18px;
-        white-space: nowrap;
-        border: 1px solid var(--panel-border);
-        border-radius: 24px;
-        box-shadow: var(--shadow-soft);
-        background: var(--panel-bg);
-        color: var(--text-primary);
-        font-size: 14px;
-        font-weight: 500;
-        pointer-events: none;
-      }
-
-      #viewer-status[hidden] { display: none; }
-      #viewer-status::before {
+      html.building { overflow: hidden; }
+      .building .scroll-hint-pill { animation: none; }
+      .building .scroll-hint-arrow { display: none; }
+      .building .scroll-hint-pill::after {
         content: '';
         width: 14px;
         height: 14px;
@@ -83,7 +64,7 @@
 
       @keyframes viewer-spin { to { transform: rotate(360deg); } }
       @media (prefers-reduced-motion: reduce) {
-        #viewer-status::before { animation: none; }
+        .building .scroll-hint-pill::after { animation: none; }
       }
 
       /* Scroll track creates the physical scroll height that scrubs the 3D building construction */
@@ -558,12 +539,11 @@
     </style>
   </head>
   <body>
-    <div id="viewer-status" role="status" aria-live="polite">Huis laden…</div>
     <!-- Invisible scroll track driving the deterministic building assembly -->
     <div id="scroll-spacer"></div>
 
     <!-- Fixed 3D Viewport & Architectural UI -->
-    <div id="viewport-fixed">
+    <div id="viewport-fixed" inert>
       <!-- Rotating Celestial Day/Night Backdrop -->
       <div id="celestial-backdrop">
         <canvas id="sky-canvas"></canvas>
@@ -606,9 +586,9 @@
       </nav>
 
       <!-- Subtle Scroll Hint -->
-      <div id="scroll-hint">
+      <div id="scroll-hint" role="status" aria-live="polite">
         <span class="scroll-hint-pill">
-          <span>Scroll naar beneden</span>
+          <span id="hint-label">Huis bouwen</span>
           <span class="scroll-hint-arrow" aria-hidden="true">
             <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
               <line x1="7" y1="2.5" x2="7" y2="11.5" />

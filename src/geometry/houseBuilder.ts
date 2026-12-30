@@ -215,6 +215,13 @@ export const ATTIC_WINDOW = { lowerX: 0.68, width: 0.82, slopeLength: 1.18, cent
  * Create the complete, dimensionally accurate 3D house and site scene graph.
  */
 export function buildHouseScene(): HouseSceneGroups {
+  const stages = buildHouseStages();
+  stages.next();
+  return stages.next().value;
+}
+
+// Pause once so the viewer can paint the plot before building the floors.
+export function* buildHouseStages(): Generator<HouseSceneGroups, HouseSceneGroups> {
   const root = new THREE.Group();
   root.name = 'Bouwnummer55_Root';
 
@@ -509,6 +516,24 @@ roughnessFactor = mix(roughnessFactor, 0.92, snowMaskR);`
     doorManager
   );
 
+  const groups: HouseSceneGroups = {
+    root,
+    plotGroup,
+    groundGroup,
+    firstGroup,
+    secondGroup,
+    roofGroup,
+    furnitureGroups,
+    staggeredAssets,
+    lighting,
+    materialMap,
+    meshRegistry,
+    backdropFadeMaterial: null,
+    doorManager,
+    seasonUniforms,
+  };
+  yield groups;
+
   // ===========================================================================
   // 2. ROOM FLOOR SLABS (Ground, 1st, 2nd Floors)
   // ===========================================================================
@@ -732,22 +757,7 @@ roughnessFactor = mix(roughnessFactor, 0.92, snowMaskR);`
   lighting.bake(walls, new THREE.Vector3(skyX,
     getZolderRoofUndersideY(skyX, ATTIC_WINDOW.centerZ) - .08, ATTIC_WINDOW.centerZ));
 
-  return {
-    root,
-    plotGroup,
-    groundGroup,
-    firstGroup,
-    secondGroup,
-    roofGroup,
-    furnitureGroups,
-    staggeredAssets,
-    lighting,
-    materialMap,
-    meshRegistry,
-    backdropFadeMaterial: null,
-    doorManager,
-    seasonUniforms,
-  };
+  return groups;
 }
 
 /**

@@ -4,7 +4,7 @@ import { WalkthroughController } from './viewer/walkthroughController';
 import { batchMobileMeshes, warmHouse } from './viewer/mobileScene';
 import { mobileRendering } from './model/renderProfile';
 import * as THREE from 'three';
-import { buildHouseScene, HouseSceneGroups } from './geometry/houseBuilder';
+import { buildHouseStages } from './geometry/houseBuilder';
 import { IsometricCameraController, CameraPreset } from './viewer/cameraController';
 import { EdgeBlurPass } from './viewer/edgeBlur';
 import { SkyRenderer } from './viewer/skyRenderer';
@@ -22,13 +22,10 @@ import { SEASON_ORDER, SeasonId, SeasonWeights, createSeasonWeights } from './mo
 // 1. INITIALISE THREE.JS SCENE & SOFT ARCHITECTURAL DIORAMA RENDERER
 // =============================================================================
 const canvas = document.getElementById('webgl-canvas') as HTMLCanvasElement;
-const viewerStatus = document.getElementById('viewer-status')!;
-// Let the browser paint the status before starting synchronous work.
 function paintStatus() {
   return new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 }
 
-await paintStatus();
 performance.mark('huis-start');
 
 const renderer = new THREE.WebGLRenderer({
@@ -65,21 +62,59 @@ const currentSeasonWeights: SeasonWeights = createSeasonWeights(activeSeason);
 let rawScrollProgress = 0.0;
 let smoothedScrollProgress = 0.0;
 
-const houseGroups: HouseSceneGroups = buildHouseScene();
-performance.measure('Huis opbouwen', 'huis-start');
-if (mobileRendering) batchMobileMeshes(houseGroups);
-scene.add(houseGroups.root);
-const walkPreview = new THREE.PerspectiveCamera();
-let warmup: Generator<void> | null = warmHouse(houseGroups, renderer,
-  mesh => edgeBlur.compileMesh(mesh, scene, cameraController.camera),
-  mesh => renderer.compile(mesh, walkPreview, scene));
-const weatherSystem = new WeatherSystem(houseGroups);
-
-// =============================================================================
-// 2. DOM ELEMENTS & UI SYNCHRONISATION
-// =============================================================================
 const skyCanvas = document.getElementById('sky-canvas') as HTMLCanvasElement;
 const skyRenderer = new SkyRenderer(skyCanvas, cameraController.camera);
+const stages = buildHouseStages();
+const houseGroups = stages.next().value;
+// The plot builder also creates paving in the ground floor. Only show the stationary plot.
+scene.add(houseGroups.root);
+houseGroups.groundGroup.visible = false;
+applyDayNightState(lightingRig, houseGroups, 0, currentSeasonWeights);
+cameraController.update(0);
+skyRenderer.update(0, currentSeasonWeights);
+edgeBlur.render(scene, cameraController.camera);
+performance.measure('Kavel tot eerste frame', 'huis-start');
+await paintStatus();
+
+houseGroups.groundGroup.visible = true;
+stages.next();
+if (mobileRendering) batchMobileMeshes(houseGroups);
+const weatherSystem = new WeatherSystem(houseGroups);
+applyDayNightState(lightingRig, houseGroups, 0, currentSeasonWeights);
+applyScrollProgressToScene(houseGroups, 1);
+performance.measure('Huis opbouwen', 'huis-start');
+
+// Finish both shader sets before enabling navigation, even on busy devices.
+const preview = new WalkthroughController(houseGroups, canvas, () => {});
+let deadline = performance.now() + 16;
+for (const _ of warmHouse(houseGroups, renderer,
+  mesh => edgeBlur.compileMesh(mesh, scene, cameraController.camera),
+  mesh => renderer.compile(mesh, preview.camera, scene))) {
+  if (performance.now() >= deadline) {
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    deadline = performance.now() + 16;
+  }
+}
+// Upload geometry and draw each arrival view. Restore the plot in the same
+// frame so the browser never presents the interior during startup.
+renderer.shadowMap.needsUpdate = true;
+for (const floor of [1, 2, 3]) {
+  preview.goTo(floor);
+  renderer.render(scene, preview.camera);
+}
+preview.dispose();
+applyScrollProgressToScene(houseGroups, 0);
+renderer.shadowMap.needsUpdate = true;
+edgeBlur.render(scene, cameraController.camera);
+document.getElementById('viewport-fixed')!.inert = false;
+document.documentElement.classList.remove('building');
+if (canvas.clientWidth !== window.innerWidth || canvas.clientHeight !== window.innerHeight) {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  cameraController.handleResize(window.innerWidth, window.innerHeight);
+}
+document.getElementById('hint-label')!.textContent = 'Scroll naar beneden';
+performance.measure('Huis en binnenkijken gereed', 'huis-start');
+
 const selectorFillEl = document.getElementById('selector-line-fill');
 const scrollHintEl = document.getElementById('scroll-hint');
 const floorDotBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.floor-dot-btn'));
@@ -534,20 +569,7 @@ function restoreModel() {
   syncSelector(smoothedScrollProgress,stop.index);
   showFloorLabel(-1);
 }
-let firstWalk = true;
-let preparingWalk = false;
-document.getElementById('btn-walk')?.addEventListener('click', async () => {
-  if (preparingWalk || walk) return;
-  if (!firstWalk) return switchView(true);
-  preparingWalk = true;
-  viewerStatus.textContent = 'Binnenkijken voorbereiden…';
-  viewerStatus.hidden = false;
-  await paintStatus();
-  performance.mark('binnenkijken-start');
-  switchView(true);
-  firstWalk = false;
-  preparingWalk = false;
-});
+document.getElementById('btn-walk')?.addEventListener('click', () => switchView(true));
 document.getElementById('btn-return')?.addEventListener('click', () => switchView(false));
 
 // Camera Presets & Reset
@@ -642,8 +664,6 @@ let lastTrackedStopIndex = -1;
 let lastUiScrollProgress = -1;
 let needsRender = true;
 let lastSkyUpdate = -Infinity;
-applyDayNightState(lightingRig, houseGroups, 0, currentSeasonWeights);
-applyScrollProgressToScene(houseGroups, 0);
 
 function animate(now: number) {
   requestAnimationFrame(animate);
@@ -723,17 +743,6 @@ function animate(now: number) {
   }
 
   if (!needsRender && !scrollChanged && !doorsMoved && !lightingDirty && !cameraMoved) {
-    // Weather can animate continuously. Allow a smaller slice when the
-    // previous frame finished comfortably, even during snow or fireflies.
-    if (warmup && !walk && !preparingWalk && (!weatherActive || dt < .019)) {
-      const deadline = performance.now() + (weatherActive ? .6 : 2);
-      while (performance.now() < deadline) {
-        if (warmup.next().done) {
-          warmup = null;
-          break;
-        }
-      }
-    }
     if (!weatherActive) return;
   }
   needsRender = false;
@@ -743,11 +752,6 @@ function animate(now: number) {
     lastSkyUpdate = now;
   }
   renderFrame(now, nightFactor);
-  if (!viewerStatus.hidden && !preparingWalk) {
-    if (firstWalk) performance.measure('Huis tot eerste frame', 'huis-start');
-    else performance.measure('Binnenkijken tot eerste frame', 'binnenkijken-start');
-    viewerStatus.hidden = true;
-  }
 }
 
 function currentNightFactor() {
