@@ -798,33 +798,21 @@ export const wardrobePaxHasvikPrefab: AssetPrefabDefinition = {
     // =========================================================================
     const topRailH = 0.034;     // 3.4 cm top fascia + double roller track
     const bottomRailH = 0.022;  // 2.2 cm bottom floor guide rail
-    const railDepth = doorZoneDepth + 0.004; // overlaps front edge of carcass slightly
-    const railCenterZ = halfD - railDepth / 2;
-
-    // Top anodized aluminum rail fascia & double track housing (caps at exact Y = height)
-    addBox(
-      group,
-      'hasvik_top_rail_housing',
-      width,
-      topRailH,
-      railDepth,
-      0,
-      height - topRailH / 2,
-      railCenterZ,
-      aluminumMat
-    );
-    // Recessed dark twin roller channel under top rail
-    addBox(
-      group,
-      'hasvik_top_rail_channel',
-      width - 0.012,
-      0.006,
-      doorZoneDepth - 0.016,
-      0,
-      height - topRailH + 0.003,
-      carcassFrontZ + doorZoneDepth / 2,
-      trackRecessMat
-    );
+    // Open underside between the guide lips. The doors enter 4 mm into
+    // the 6 mm recess, leaving 2 mm below the dark channel ceiling.
+    const railBaseY = height - topRailH;
+    const recessH = 0.006;
+    const lipH = recessH + 0.002;
+    const housingH = topRailH - lipH;
+    const railZ = carcassFrontZ + doorZoneDepth / 2;
+    addBox(group, 'hasvik_top_rail_housing', width, housingH, doorZoneDepth,
+      0, height - housingH / 2, railZ, aluminumMat);
+    addBox(group, 'hasvik_top_rail_channel', width, 0.002, doorZoneDepth - 0.010,
+      0, railBaseY + recessH + 0.001, railZ + 0.003, trackRecessMat);
+    addBox(group, 'hasvik_top_rail_rear_lip', width, lipH, 0.008,
+      0, railBaseY + lipH / 2, carcassFrontZ + 0.004, aluminumMat);
+    addBox(group, 'hasvik_top_rail_front_lip', width, lipH, 0.002,
+      0, railBaseY + lipH / 2, halfD - 0.001, aluminumMat);
 
     // Bottom anodized aluminum guide rail (sits flush at Y = 0)
     addBox(
@@ -868,14 +856,14 @@ export const wardrobePaxHasvikPrefab: AssetPrefabDefinition = {
     const doorOverlap = 0.028; // 2.8 cm center overlap so aluminum stiles pass cleanly
     const doorW = width / 2 + doorOverlap / 2; // 1.014 m per door on 200 cm wardrobe
     const doorBottomY = bottomRailH + 0.002;   // 0.024 m
-    const doorTopY = height - topRailH + 0.004; // 1.980 m (tucks 4 mm up into top rail)
+    const doorTopY = railBaseY + 0.004; // 1.980 m (tucks 4 mm up into top rail)
     const doorH = doorTopY - doorBottomY;       // 1.956 m
     const doorCY = (doorBottomY + doorTopY) / 2;
     const doorThick = 0.020; // 20 mm slab thickness
 
     // Rear track door (Right bay) & Front track door (Left bay)
     const rearDoorZ = carcassFrontZ + doorZoneDepth * 0.30; // +0.274 m (back +0.264, front +0.284)
-    const frontDoorZ = halfD - doorThick / 2 - 0.003;       // +0.317 m (front face +0.327, alu handle +0.330)
+    const frontDoorZ = halfD - doorThick / 2 - 0.006; // 1 mm clearance between handle and front lip
 
     const slideTravel = width / 2 - 0.055; // 0.945 m smooth slide distance exposing the full bay
 
