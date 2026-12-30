@@ -2,7 +2,7 @@ import { verifyLighting } from './verifyLighting';
 import { ceilingPoints, fixtureIdFor, groupsBySwitch, pointByFixture } from '../model/lightingPlan';
 import { starts, WalkSpace } from '../viewer/walkSpace';
 import { verifyClearances } from './verifyClearances';
-import { batchMobileMeshes } from '../viewer/mobileScene';
+import { batchMobileMeshes, warmHouse } from '../viewer/mobileScene';
 import * as THREE from 'three';
 import { HOUSE_DIMENSIONS, getHouseWalls, getRoomFloors } from '../model/houseData';
 import { WALL_TILE_W_M, WALL_TILE_H_M } from '../model/wallTileTexture';
@@ -3380,9 +3380,28 @@ function verifyWalkthrough() {
     });
     return { meshes, triangles, bounds: new THREE.Box3().setFromObject(layer, true) };
   }
+  // The idle iterator must yield between GPU operations, leave hidden
+  // layers alone and prepare both output formats for the walking surfaces.
+  function verifyWarmup() {
+    const model = new Set<THREE.Mesh>(), walk = new Set<THREE.Mesh>();
+    const uploads = new Set<THREE.Texture>();
+    const layers = house.root.children.map(layer => layer.visible);
+    let steps = 0;
+    const queue = warmHouse(house, { initTexture: t => uploads.add(t) },
+      mesh => model.add(mesh), mesh => walk.add(mesh));
+    for (const _ of queue) steps++;
+    if (steps !== model.size + walk.size + uploads.size || !uploads.size ||
+        ![...model].every(mesh => walk.has(mesh)) ||
+        ![...model].some(mesh => mesh.material === house.materialMap.get('floor_ground_tile')) ||
+        house.root.children.some((layer, i) => layer.visible !== layers[i])) {
+      throw new Error('Invalid idle material preparation');
+    }
+  }
+  verifyWarmup();
   const before = house.root.children.map(layerStats);
   verifyWalkthrough();
   batchMobileMeshes(house);
+  verifyWarmup();
   verifyLighting(house);
   verifyWalkthrough();
   const after = house.root.children.map(layerStats);

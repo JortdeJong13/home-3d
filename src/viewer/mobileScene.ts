@@ -49,24 +49,29 @@ export function batchMobileMeshes(house: HouseSceneGroups) {
   house.meshRegistry = house.meshRegistry.filter(entry => !removed.has(entry.mesh));
 }
 
-// Prepare hidden floors in assembly order. Yield between uploads and compiles
-// so the animation loop can suspend this work as soon as the user interacts.
-export function* warmMobileFloors(house: HouseSceneGroups, renderer: THREE.WebGLRenderer,
-  compile: (mesh: THREE.Mesh) => void) {
-  const materials = new Set<THREE.Material>();
+// The maquette draws into a linear render target. Binnenkijken draws to
+// the screen, which needs a second set of tone-mapped shader programs.
+// Prepare both in small steps and upload shared textures only once.
+export function* warmHouse(house: HouseSceneGroups, renderer: Pick<THREE.WebGLRenderer, 'initTexture'>,
+  compileModel: (mesh: THREE.Mesh) => void, compileWalk: (mesh: THREE.Mesh) => void) {
+  const ordinary = new Set<THREE.Material>(), instanced = new Set<THREE.Material>();
   const textures = new Set<THREE.Texture>();
-  for (const floor of [house.groundGroup, house.firstGroup, house.secondGroup, house.roofGroup]) {
+  for (const floor of [house.groundGroup, house.firstGroup, house.secondGroup, house.roofGroup, house.plotGroup]) {
     const meshes: THREE.Mesh[] = [];
     floor.traverse(obj => {
-      if (obj instanceof THREE.Mesh && !obj.children.length && !Array.isArray(obj.material) &&
-          !materials.has(obj.material)) {
-        materials.add(obj.material);
-        meshes.push(obj);
-      }
+      if (!(obj instanceof THREE.Mesh) || obj.children.length || Array.isArray(obj.material) || !obj.material.visible) return;
+      const seen = obj instanceof THREE.InstancedMesh ? instanced : ordinary;
+      if (seen.has(obj.material)) return;
+      seen.add(obj.material);
+      meshes.push(obj);
     });
     for (const mesh of meshes) {
-      compile(mesh);
+      compileWalk(mesh);
       yield;
+      if (floor !== house.plotGroup) {
+        compileModel(mesh);
+        yield;
+      }
       for (const value of Object.values(mesh.material)) {
         if (value instanceof THREE.DataTexture && !textures.has(value)) {
           textures.add(value);

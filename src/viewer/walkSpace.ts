@@ -29,16 +29,19 @@ function distanceSq(p: THREE.Vector3, b: Barrier, normal?: THREE.Vector3) {
 }
 
 // Horizontal cross sections preserve doorways, rotated leaves and gaps in mobile batches.
-function slice(mesh: THREE.Mesh, y: number, out: Barrier[]) {
+function slice(mesh: THREE.Mesh, heights: Float64Array, y: number, out: Barrier[]) {
   const { index, attributes: { position } } = mesh.geometry;
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-  const read = (v: THREE.Vector3, i: number) =>
-    v.fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(mesh.matrixWorld);
+  const read = (v: THREE.Vector3, i: number) => v.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld);
   const cut = (v: THREE.Vector3, w: THREE.Vector3) => v.lerp(w, (y - v.y) / (w.y - v.y));
   for (let i = 0, n = index?.count ?? position.count; i < n; i += 3) {
-    read(a, i); read(b, i + 1); read(c, i + 2);
+    const ia = index ? index.getX(i) : i;
+    const ib = index ? index.getX(i + 1) : i + 1;
+    const ic = index ? index.getX(i + 2) : i + 2;
+    const below = heights[ia] < y;
+    if (below === (heights[ib] < y) && below === (heights[ic] < y)) continue;
+    read(a, ia); read(b, ib); read(c, ic);
     if ((a.y < y) === (b.y < y)) {
-      if ((a.y < y) === (c.y < y)) continue;
       cut(a, c); cut(b, c);
     } else if ((a.y < y) === (c.y < y)) {
       cut(a, b); cut(c, b); b.copy(c);
@@ -156,18 +159,28 @@ export class WalkSpace {
     return { index, x: landing.x, z: landing.z, yaw: up && index === 2 ? Math.PI / 2 : -Math.PI / 2 };
   }
 
+  private heights = new Float64Array(0);
+
   private collect(mesh: THREE.Mesh): Section | undefined {
     const geo = mesh.geometry;
     if (!geo.boundingBox) geo.computeBoundingBox();
     const box = geo.boundingBox!.clone().applyMatrix4(mesh.matrixWorld);
     if (box.max.y < this.floorY + .15 || box.min.y > this.floorY + 1.8) return;
+    // Reuse world heights across all slices. Transform a whole triangle
+    // only when it actually intersects a walking cross section.
+    const pos = geo.attributes.position;
+    if (this.heights.length < pos.count) this.heights = new Float64Array(pos.count);
+    const m = mesh.matrixWorld.elements;
+    for (let i = 0; i < pos.count; i++) {
+      this.heights[i] = m[1] * pos.getX(i) + m[5] * pos.getY(i) + m[9] * pos.getZ(i) + m[13];
+    }
     // Include thin tabletops and seats even when between the main slices.
     const edges: Barrier[] = [];
     for (const h of [.31, .73, 1.05, 1.69]) {
       const y = this.floorY + h;
-      if (box.min.y < y && box.max.y > y) slice(mesh, y, edges);
+      if (box.min.y < y && box.max.y > y) slice(mesh, this.heights, y, edges);
     }
-    if (!edges.length) slice(mesh, (box.min.y + box.max.y) / 2, edges);
+    if (!edges.length) slice(mesh, this.heights, (box.min.y + box.max.y) / 2, edges);
     return { box, edges };
   }
 

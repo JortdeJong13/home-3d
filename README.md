@@ -12,6 +12,10 @@ The viewer precomputes each circuit's contribution to a shared 3D light field. A
 
 In cutaway views the ceiling fixtures disappear with the slab above, but their light remains. The open storey gets direct sunlight and diffuse skylight from above. As the next floor or roof descends, it gradually shades the rooms below. In Binnenkijken the building is fully assembled. Exposed wall sections have a uniform matte finish. Beam angles, colour temperatures and brightness are illustrative.
 
+## Loading
+
+The viewer prepares materials for both views in short idle intervals. A status indicator appears during construction and the first switch to Binnenkijken. The browser Performance panel records `Huis opbouwen`, `Huis tot eerste frame` and `Binnenkijken tot eerste frame`. These measure elapsed time through JavaScript render submission. They exclude the time the GPU and display need to present that frame.
+
 ## Build and check
 
 With Node.js and npm installed, run the following in a fresh checkout.

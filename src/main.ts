@@ -1,7 +1,7 @@
 import { captureView, WalkTransition } from './viewer/walkTransition';
 import type { StairArrival } from './viewer/walkSpace';
 import { WalkthroughController } from './viewer/walkthroughController';
-import { batchMobileMeshes, warmMobileFloors } from './viewer/mobileScene';
+import { batchMobileMeshes, warmHouse } from './viewer/mobileScene';
 import { mobileRendering } from './model/renderProfile';
 import * as THREE from 'three';
 import { buildHouseScene, HouseSceneGroups } from './geometry/houseBuilder';
@@ -22,6 +22,14 @@ import { SEASON_ORDER, SeasonId, SeasonWeights, createSeasonWeights } from './mo
 // 1. INITIALISE THREE.JS SCENE & SOFT ARCHITECTURAL DIORAMA RENDERER
 // =============================================================================
 const canvas = document.getElementById('webgl-canvas') as HTMLCanvasElement;
+const viewerStatus = document.getElementById('viewer-status')!;
+// Let the browser paint the status before starting synchronous work.
+function paintStatus() {
+  return new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+}
+
+await paintStatus();
+performance.mark('huis-start');
 
 const renderer = new THREE.WebGLRenderer({
   canvas,
@@ -58,11 +66,13 @@ let rawScrollProgress = 0.0;
 let smoothedScrollProgress = 0.0;
 
 const houseGroups: HouseSceneGroups = buildHouseScene();
+performance.measure('Huis opbouwen', 'huis-start');
 if (mobileRendering) batchMobileMeshes(houseGroups);
 scene.add(houseGroups.root);
-let warmup = mobileRendering
-  ? warmMobileFloors(houseGroups, renderer, mesh => edgeBlur.compileMesh(mesh, scene, cameraController.camera))
-  : null;
+const walkPreview = new THREE.PerspectiveCamera();
+let warmup: Generator<void> | null = warmHouse(houseGroups, renderer,
+  mesh => edgeBlur.compileMesh(mesh, scene, cameraController.camera),
+  mesh => renderer.compile(mesh, walkPreview, scene));
 const weatherSystem = new WeatherSystem(houseGroups);
 
 // =============================================================================
@@ -524,7 +534,20 @@ function restoreModel() {
   syncSelector(smoothedScrollProgress,stop.index);
   showFloorLabel(-1);
 }
-document.getElementById('btn-walk')?.addEventListener('click', () => switchView(true));
+let firstWalk = true;
+let preparingWalk = false;
+document.getElementById('btn-walk')?.addEventListener('click', async () => {
+  if (preparingWalk || walk) return;
+  if (!firstWalk) return switchView(true);
+  preparingWalk = true;
+  viewerStatus.textContent = 'Binnenkijken voorbereiden…';
+  viewerStatus.hidden = false;
+  await paintStatus();
+  performance.mark('binnenkijken-start');
+  switchView(true);
+  firstWalk = false;
+  preparingWalk = false;
+});
 document.getElementById('btn-return')?.addEventListener('click', () => switchView(false));
 
 // Camera Presets & Reset
@@ -699,9 +722,11 @@ function animate(now: number) {
     renderer.shadowMap.needsUpdate = true;
   }
 
-  if (!needsRender && !scrollChanged && !doorsMoved && !lightingDirty && !cameraMoved && !weatherActive) {
-    if (warmup && nightFactor === 0) {
-      const deadline = performance.now() + 2;
+  if (!needsRender && !scrollChanged && !doorsMoved && !lightingDirty && !cameraMoved) {
+    // Weather can animate continuously. Allow a smaller slice when the
+    // previous frame finished comfortably, even during snow or fireflies.
+    if (warmup && !walk && !preparingWalk && (!weatherActive || dt < .019)) {
+      const deadline = performance.now() + (weatherActive ? .6 : 2);
       while (performance.now() < deadline) {
         if (warmup.next().done) {
           warmup = null;
@@ -709,7 +734,7 @@ function animate(now: number) {
         }
       }
     }
-    return;
+    if (!weatherActive) return;
   }
   needsRender = false;
 
@@ -718,6 +743,11 @@ function animate(now: number) {
     lastSkyUpdate = now;
   }
   renderFrame(now, nightFactor);
+  if (!viewerStatus.hidden && !preparingWalk) {
+    if (firstWalk) performance.measure('Huis tot eerste frame', 'huis-start');
+    else performance.measure('Binnenkijken tot eerste frame', 'binnenkijken-start');
+    viewerStatus.hidden = true;
+  }
 }
 
 function currentNightFactor() {

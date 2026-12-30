@@ -26,11 +26,10 @@ function periodicNoise(u: number, v: number, cells: number, seed: number): numbe
   const fy = y - iy;
   const sx = fx * fx * (3 - 2 * fx);
   const sy = fy * fy * (3 - 2 * fy);
-  const wrap = (value: number) => ((value % cells) + cells) % cells;
-  const x0 = wrap(ix);
-  const x1 = wrap(ix + 1);
-  const y0 = wrap(iy);
-  const y1 = wrap(iy + 1);
+  // The texel centres are in [0, 1), so only the next cell can wrap.
+  const x0 = ix, y0 = iy;
+  const x1 = ix + 1 === cells ? 0 : ix + 1;
+  const y1 = iy + 1 === cells ? 0 : iy + 1;
   const a = hash2D(x0, y0, seed);
   const b = hash2D(x1, y0, seed);
   const c = hash2D(x0, y1, seed);
@@ -106,7 +105,10 @@ export function getRoofGravelTextures() {
     [202, 189, 169], [183, 166, 146], [159, 141, 125],
   ];
   for (let i = 0; i < albedo.length; i += 4) {
-    albedo.set([126, 118, 108, 255], i);
+    albedo[i] = 126;
+    albedo[i + 1] = 118;
+    albedo[i + 2] = 108;
+    albedo[i + 3] = 255;
     relief[i + 3] = 255;
   }
 
