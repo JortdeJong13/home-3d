@@ -1992,9 +1992,9 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'sf_zolder_bokszak', prefabId: 'wall_punching_bag', floor: 'second',
-    positionXZ: [1.97, -.40 - wallPunchingBagPrefab.defaultDimensions.depth.metres / 2],
+    positionXZ: [2.12, -.40 - wallPunchingBagPrefab.defaultDimensions.depth.metres / 2],
     elevationOffsetY: FLOOR_FINISH_TOP + .10, rotationDeg: 180, provenance: 'assumed',
-    source: 'Sportruimte 55 · links van het voorraam, hart 75 cm uit de gevel, 10 cm boven de vloer',
+    source: 'Sportruimte 55 · links van het voorraam, 15 cm dichterbij, hart 75 cm uit de gevel, 10 cm boven de vloer',
   },
   {
     id: 'sf_zolder_wandrek', prefabId: 'oak_wall_bars', floor: 'second',

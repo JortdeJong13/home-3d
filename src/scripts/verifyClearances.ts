@@ -102,7 +102,7 @@ export function verifyClearances(house: HouseSceneGroups) {
   const atticFloor = bounds('room_sf_zolder').max.y;
   const facadeZ = bounds('sf_wall_front_gable').min.z;
   for (const [id, centerX, width, depth, height, gap] of [
-    ['sf_zolder_bokszak', 1.97, .52, .925, 2.30, .10],
+    ['sf_zolder_bokszak', 2.12, .52, .925, 2.30, .10],
     ['sf_zolder_wandrek', 3.805, .79, .51, 2.30, 0],
   ] as const) {
     const box = bounds(id);
