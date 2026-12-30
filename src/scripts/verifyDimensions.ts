@@ -3080,6 +3080,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     }
     // Probe both raised strips and the recessed centre from three viewing angles.
     const centre = new THREE.Box3().setFromObject(corner).getCenter(new THREE.Vector3());
+    centre.x += 0.004; // exclude the 8 mm hidden return
     const normal = new THREE.Vector3(1, 0, -1).normalize();
     const tangent = new THREE.Vector3(1, 0, 1).normalize();
     for (const offset of [-0.15, 0, 0.15]) {
@@ -3092,6 +3093,15 @@ checkRightXSlant('sf_knieschot_rear_right_x');
         assertClose(hits[0].point.sub(centre).dot(normal), offset ? 0.002 : 0, 0.0001, 'Stair corner relief');
       }
     }
+  }
+  for (const [lower, upper, wallId, slabId] of [
+    [house.groundGroup, house.firstGroup, 'ff_int_bedroom2_overloop', 'slab_ff_main'],
+    [house.firstGroup, house.secondGroup, 'sf_int_overloop_front', 'slab_sf_main'],
+  ] as const) {
+    const bounds = (id: string) => new THREE.Box3().setFromObject(house.meshRegistry.find(e => e.mesh.userData.id === id)!.mesh);
+    assertClose(bounds(wallId).min.y, bounds(slabId).max.y, 0.0001, wallId + ' rests on slab');
+    const cornerBox = (group: THREE.Object3D) => new THREE.Box3().setFromObject(group.getObjectByName('stair_corner_casing')!);
+    assertClose(cornerBox(lower).max.y, cornerBox(upper).min.y, 0.0001, 'Continuous stair casing');
   }
   const countWoodRails = (parent: THREE.Object3D) =>
     parent.children.filter(

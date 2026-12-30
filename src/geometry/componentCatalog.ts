@@ -2175,7 +2175,8 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   exitStepDepth = 0.205,
   riserMode: 'closed' | 'open_first_last' = 'closed',
   upperLandingAssetGroup?: THREE.Group,
-  registerCupboardDoor?: (door: InteractiveDoor) => void
+  registerCupboardDoor?: (door: InteractiveDoor) => void,
+  attic?: { group: THREE.Group; roofY: (x: number, z: number) => number }
 ): THREE.Group {
   const stairGroup = new THREE.Group();
   const totalRise = topY - baseY; // 2.85 m
@@ -2342,9 +2343,25 @@ export function instantiateWhiteDoubleTurnStaircase3D(
     const inner = relief + 0.038;
     return [start, raised(relief), raised(inner), towards(start, end, inner + 0.004)];
   };
-  targetGroup.add(plate('stair_corner_casing', [
-    [minX, frontZ], ...edgeProfile(cornerA, cornerB), ...edgeProfile(cornerB, cornerA).reverse(),
-  ], cornerBottom, cornerTop, getMat('interior_wall_plaster')));
+  // Bridge the 8 mm stringer clearance behind the visible bevel.
+  const profile: XZ[] = [
+    [0.40, frontZ], [0.40, cornerA[1]], ...edgeProfile(cornerA, cornerB), ...edgeProfile(cornerB, cornerA).reverse(),
+  ];
+  const casing = (bottom: number, top: number) =>
+    plate('stair_corner_casing', profile, bottom, top, getMat('interior_wall_plaster'));
+  targetGroup.add(casing(cornerBottom, cornerTop));
+  if (attic) {
+    // The entire profile lies under one planar roof slope.
+    const cap = casing(cornerTop, topY);
+    const pos = cap.geometry.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      if (pos.getY(i) > slab / 2) {
+        pos.setY(i, attic.roofY(pos.getX(i), pos.getZ(i)) - cornerTop);
+      }
+    }
+    cap.geometry.computeVertexNormals();
+    attic.group.add(cap);
+  }
   const outerEnds = sections.map(({ outer }, i) => {
     const [x, z] = outer;
     const wallX = x === left ? minX : x === right ? maxX : x;

@@ -624,7 +624,9 @@ roughnessFactor = mix(roughnessFactor, 0.92, snowMaskR);`
     HOUSE_DIMENSIONS.stairFlightWidth.metres,
     0.175,
     'open_first_last',
-    furnitureGroups.second
+    furnitureGroups.second,
+    undefined,
+    { group: secondGroup, roofY: getZolderRoofUndersideY }
   );
 
   const zolderStairWallHandrail = furnitureGroups.second.getObjectByName('sf_stair_wall_handrail_right');
@@ -3273,8 +3275,9 @@ function buildWallWithOpenings(
   // Exterior & party walls extend 25 cm downward (bottomY = -0.25 m) so the wall sits NEXT to the
   // structural floor slab, covering the slab edge and stairwell gap with continuous exterior brick!
   const extendsDownBesideSlab = wall.isExterior || wall.id.includes('_wall_party');
-  // The stairwell exposes the gap below the attic partition where there is no finish.
-  const restsOnSlab = wall.id === 'sf_int_overloop_right';
+  // The stairwell exposes the gap below the partitions where there is no finish.
+  const restsOnSlab = wall.id === 'sf_int_overloop_right'
+    || wall.id === 'sf_int_overloop_front' || wall.id === 'ff_int_bedroom2_overloop';
   const bottomY = extendsDownBesideSlab ? -HOUSE_DIMENSIONS.floorSlabThickness.metres
     : restsOnSlab ? FLOOR_FINISH_TOP - FLOOR_FINISH_THICKNESS : 0;
 
