@@ -109,12 +109,12 @@ export class RoomLighting {
 
     // A rail can have independently aimed heads sharing one physical switch.
     if (!emitters.length) throw new Error('No emitter registered for fixture ' + id);
-    for (const { anchor, offset, axis, power, reach, halfAngle = 180, kelvin = 2700 } of emitters) {
+    for (const { anchor, offset, axis, power, reach, softRadius, halfAngle = 180, kelvin = 2700 } of emitters) {
       if (!(halfAngle === 180 || (halfAngle > 0 && halfAngle < 90)) || power <= 0 || reach <= 0) {
         throw new Error('Invalid emitter profile for ' + id);
       }
       this.sources.push({
-        circuit, zone, power, reach, halfAngle, kelvin,
+        circuit, zone, power, reach, softRadius, halfAngle, kelvin,
         position: new THREE.Vector3(...(offset ?? [0, 0, 0])).applyMatrix4(anchor.matrixWorld),
         axis: new THREE.Vector3(...(axis ?? [0, -1, 0])).transformDirection(anchor.matrixWorld),
       });

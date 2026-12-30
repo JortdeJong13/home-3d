@@ -35,6 +35,7 @@ export interface FixtureEmitter {
   anchor: THREE.Object3D;
   offset?: [number, number, number];
   axis?: [number, number, number]; // local down by default
+  softRadius?: number; // near-field diffusion radius in metres for paired wall lenses
   halfAngle?: number; // degrees at half power, omitted for omnidirectional light
   power: number; // illustrative intensity at one metre
   reach: number;

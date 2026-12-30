@@ -12,6 +12,7 @@ export interface Emitter {
   position: THREE.Vector3;
   axis: THREE.Vector3;
   /** Scene-linear intensity at one metre, half-power cone angle and finite reach. */
+  softRadius?: number;
   power: number;
   halfAngle: number;
   reach: number;
@@ -80,6 +81,10 @@ function blockers(r: Region, walls: WallSpec[], fixed: FixedBlock[]): Block[] {
 // Each light is traced only during construction, never while dragging or walking.
 function bakeEmitter(r: Region, source: Omit<Emitter, 'circuit' | 'kelvin'>, blocks: Block[], field: Float32Array) {
   const { position: p, axis, reach, power, halfAngle } = source;
+  // The opposing lenses of a sconce are closer than one vertical grid
+  // interval. Resolve their near field as a soft source to avoid a band
+  // where two nearly opposite directions would cancel between probes.
+  const radiusSq = (source.softRadius ?? 0) ** 2;
   const exponent = halfAngle >= 180 ? 0 : -Math.LN2 / Math.log(Math.cos(halfAngle * Math.PI / 180));
   const vertical = new Float32Array(r.layers);
   const dy = (r.y1 - r.y0) / (r.layers - 1);
@@ -121,7 +126,9 @@ function bakeEmitter(r: Region, source: Omit<Emitter, 'circuit' | 'kelvin'>, blo
         const cosine = (dx * axis.x + ry * axis.y + dz * axis.z) * inv;
         const cone = exponent ? Math.pow(Math.max(0, cosine), exponent) : 1;
         const fade = Math.max(0, 1 - (d2 / (reach * reach)) ** 2) ** 2;
-        const direct = visibility * cone * power * fade / (d2 + .22);
+        const near = radiusSq ? radiusSq / (radiusSq + d2) : 0;
+        const direct = visibility * cone * power * fade / (d2 + .22) * (1 - near);
+        const scatter = near * visibility * power * fade * .42 / (1 + 15 * flat);
         // Residual diffuse light from surfaces outside the main beam.
         const bounce = r.zone === 'outside' ? 0 :
           .038 * power * fade / (1 + flat * .48 + (y - r.y0) ** 2 * .23);
@@ -129,39 +136,51 @@ function bakeEmitter(r: Region, source: Omit<Emitter, 'circuit' | 'kelvin'>, blo
         field[index] -= dx * inv * direct;
         field[index + 1] -= ry * inv * direct;
         field[index + 2] -= dz * inv * direct;
-        field[index + 3] += direct + bounce;
+        field[index + 3] += direct + bounce + scatter;
       }
     }
   }
 }
 
-// Approximate one diffuse bounce off horizontal surfaces. For every column
-// find the first lit receiver (floor, table, worktop, etc.). Its upward-facing
-// irradiance contributes a broad lobe to probes above it in the same room.
+// Feed reflected light into the first air layer above floors and furniture.
+// Spread it sideways as it rises so a table cannot project its exact outline
+// onto the ceiling. Only propagate within the emitter's visible region.
 function bounceUp(r: Region, blocks: Block[], field: Float32Array) {
   if (r.zone === 'outside') return;
   const dy = (r.y1 - r.y0) / (r.layers - 1);
-  for (let k = 0; k < depth; k++) {
-    const z = r.z0 + k * (r.z1 - r.z0) / (depth - 1);
-    for (let i = 0; i < width; i++) {
-      const col = i + k * width;
-      const x = r.x0 + i * (r.x1 - r.x0) / (width - 1);
-      let surface = r.y0;
-      for (const { min, max, wall } of blocks) {
-        if (!wall && x >= min.x && x <= max.x && z >= min.z && z <= max.z) surface = Math.max(surface, max.y);
-      }
-      const floor = Math.floor((surface - r.y0) / dy) + 1;
-      if (floor >= r.layers) continue;
-      const reflected = Math.min(1.25, .31 * Math.max(0, field[(col + floor * stride) * 4 + 1]));
-      if (reflected === 0) continue;
-      for (let j = floor; j < r.layers; j++) {
-        const at = (col + j * stride) * 4;
-        if (!field[at + 3]) continue;
-        const energy = reflected / (1 + ((j - floor) * dy) ** 2 * .55);
-        field[at + 1] -= .38 * energy;
-        field[at + 3] += energy;
-      }
+  const surface = new Uint8Array(stride).fill(1);
+  for (const { min, max, wall } of blocks) {
+    if (wall) continue;
+    const sx = (width - 1) / (r.x1 - r.x0), sz = (depth - 1) / (r.z1 - r.z0);
+    const x0 = Math.max(0, Math.ceil((min.x - r.x0) * sx));
+    const x1 = Math.min(width - 1, Math.floor((max.x - r.x0) * sx));
+    const z0 = Math.max(0, Math.ceil((min.z - r.z0) * sz));
+    const z1 = Math.min(depth - 1, Math.floor((max.z - r.z0) * sz));
+    const level = Math.floor((max.y - r.y0) / dy) + 1;
+    for (let z = z0; z <= z1; z++) {
+      for (let i = z * width + x0; i <= z * width + x1; i++) surface[i] = Math.max(surface[i], level);
     }
+  }
+  let prev = new Float32Array(stride), next = new Float32Array(stride);
+  const attenuation = Math.exp(-.59 * dy);
+  for (let j = 1; j < r.layers; j++) {
+    for (let i = 0; i < stride; i++) {
+      const at = (i + j * stride) * 4;
+      if (j < surface[i] || !field[at + 3]) {
+        next[i] = 0;
+        continue;
+      }
+      const sides = (i % width ? prev[i - 1] : 0) + ((i + 1) % width ? prev[i + 1] : 0)
+        + (i >= width ? prev[i - width] : 0) + (i < stride - width ? prev[i + width] : 0);
+      const energy = j === surface[i] ? Math.min(1.25, .31 * Math.max(0, field[at + 1]))
+        : attenuation * (.4 * prev[i] + .15 * sides);
+      next[i] = energy;
+      field[at + 1] -= .38 * energy;
+      field[at + 3] += energy;
+    }
+    const tmp = prev;
+    prev = next;
+    next = tmp;
   }
 }
 
@@ -389,11 +408,14 @@ vec4 sampleStorey(vec3 p, vec3 query, vec3 n, float storey, bool reveal) {
   // Look into the room from the finished surface. Sampling the opaque core
   // of the wall would put a black band on every sill and window return.
   query.xz = clamp(query.xz, vec2(.48, rear + .08), vec2(5.49, -.48));
+  // The down-beam starts just below the ceiling. Keep its underside
+  // near the last probe layer, out of the spot's forward cone.
+  float above = p.y - storey * 2.85;
+  if (storey < 1.5 && n.y < 0.) query.y += .09 * -n.y * smoothstep(2.48, 2.60, above);
   vec3 uv = storey < .5 ? uv_ground(query) : (storey < 1.5 ? uv_first(query) : uv_second(query));
   vec4 lit = sampleHouse(uv, n);
   float opening = storey < .5 ? uOpenSky.x : (storey < 1.5 ? uOpenSky.y : uOpenSky.z);
   lit.a = mix(lit.a, 1., opening);
-  float above = p.y - storey * 2.85;
   if (above < .65) {
     vec3 movingLight = texture2D(uMovingLight, vec2(p.x / 6., (storey - p.z / 13.) / 3.)).rgb;
     float falloff = 1. - smoothstep(.02, .65, above);

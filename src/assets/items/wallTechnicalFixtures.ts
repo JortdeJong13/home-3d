@@ -326,8 +326,8 @@ export const exteriorWallLampFrontPrefab: AssetPrefabDefinition = {
     const botLens = new THREE.Mesh(new THREE.BoxGeometry(lensW, 0.006, lensD), glowMat);
     botLens.position.set(0, 0.003, bodyZ);
     group.add(botLens);
-    registerEmitter?.({ anchor: botLens, power: 3.2, halfAngle: 48, reach: 3.7 });
-    registerEmitter?.({ anchor: topLens, axis: [0, 1, 0], power: 1.55, halfAngle: 42, reach: 2.5 });
+    registerEmitter?.({ anchor: botLens, power: 3.2, softRadius: .24, halfAngle: 48, reach: 3.7 });
+    registerEmitter?.({ anchor: topLens, axis: [0, 1, 0], power: 1.55, softRadius: .24, halfAngle: 42, reach: 2.5 });
 
     // Subtle front vertical accent slit glowing softly at night
     const frontSlit = new THREE.Mesh(
@@ -403,8 +403,8 @@ export const interiorWallLampPrefab: AssetPrefabDefinition = {
       );
       cap.scale.z = shadeBody.scale.z;
       registerEmitter?.(ly < height / 2
-        ? { anchor: cap, power: 3.2, halfAngle: 48, reach: 3.7 }
-        : { anchor: cap, axis: [0, 1, 0], power: 1.55, halfAngle: 42, reach: 2.5 });
+        ? { anchor: cap, power: 3.2, softRadius: .24, halfAngle: 48, reach: 3.7 }
+        : { anchor: cap, axis: [0, 1, 0], power: 1.55, softRadius: .24, halfAngle: 42, reach: 2.5 });
       cap.position.set(0, ly, shadeZ);
       group.add(cap);
     }
