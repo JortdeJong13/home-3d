@@ -1,5 +1,6 @@
 import { oluciaStacy } from './items/oluciaStacy';
 import { bergingPlafondlamp } from './items/bergingPlafondlamp';
+import { spotRail } from './items/spotRail';
 import { ceilingSpot } from './items/ceilingSpot';
 import { diningPendant, ceilingCover } from './items/diningPendant';
 import { ceilingPoints, pointByFixture } from '../model/lightingPlan';
@@ -125,6 +126,7 @@ const kitchenPlants = [
 export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   [oluciaStacy.prefabId]: oluciaStacy,
   [bergingPlafondlamp.prefabId]: bergingPlafondlamp,
+  [spotRail.prefabId]: spotRail,
   [ceilingSpot.prefabId]: ceilingSpot,
   ...Object.fromEntries(kitchenPlants.map(({ prefab }) => [prefab.prefabId, prefab])),
   susette_terra: susetteTerra(),
@@ -295,6 +297,12 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
       provenance: 'assumed',
       source: 'VK-06 en woonwensen 55.1–55.3, indicatief plafondpunt ' + point.group,
     })),
+  ...['gf_woonkamer_rail_d', 'gf_woonkamer_rail_e'].map((id): PlacedAssetSpec => ({
+    id, prefabId: spotRail.prefabId, floor: 'ground',
+    positionXZ: pointByFixture.get(id)!.positionXZ,
+    ceilingMounted: true, flushToCeiling: true, provenance: 'assumed',
+    source: 'Witte rail met middenvoeding, 2 m parallel aan de voorgevel geschat.',
+  })),
   {
     id: 'gf_berging_plafondlamp', prefabId: bergingPlafondlamp.prefabId, floor: 'ground',
     positionXZ: pointByFixture.get('gf_berging_plafondlamp')!.positionXZ,

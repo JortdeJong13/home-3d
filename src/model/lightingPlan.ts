@@ -35,8 +35,8 @@ interface CeilingPoint {
 export const ceilingPoints: CeilingPoint[] = [
   { id: 'gf_hal_b', floor: 'ground', group: 'b', positionXZ: [1.67, -5.87], fixtureId: 'gf_hal_stacy' },
   { id: 'gf_toilet_c', floor: 'ground', group: 'c', positionXZ: [2.19, -6.91] },
-  { id: 'gf_woonkamer_d', floor: 'ground', group: 'd', positionXZ: [1.62, -2.12] },
-  { id: 'gf_woonkamer_e', floor: 'ground', group: 'e', positionXZ: [4.29, -2.12] },
+  { id: 'gf_woonkamer_d', floor: 'ground', group: 'd', positionXZ: [1.62, -2.12], fixtureId: 'gf_woonkamer_rail_d' },
+  { id: 'gf_woonkamer_e', floor: 'ground', group: 'e', positionXZ: [4.29, -2.12], fixtureId: 'gf_woonkamer_rail_e' },
   { id: 'gf_doorgang_f', floor: 'ground', group: 'f', positionXZ: [4.29, -5.78] },
   { id: 'gf_eetkamer_g', floor: 'ground', group: 'g', positionXZ: [4.29, -8.75], fixtureId: null },
   { id: 'gf_eetkamer_g_uitbouw', floor: 'ground', group: 'g', positionXZ: [4.29, -11.15], fixtureId: 'gf_eetkamer_hanglamp' },

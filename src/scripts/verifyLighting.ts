@@ -229,6 +229,11 @@ export function verifyLighting(house: HouseSceneGroups) {
     }
   }
   const stacy = house.meshRegistry.some(e => e.mesh.userData.id === 'gf_hal_stacy');
+  for (const circuit of ['d', 'e']) {
+    if (lighting.sources.filter(s => s.circuit === circuit).length !== 3) {
+      throw new Error('Expected three living room spots on ' + circuit);
+    }
+  }
   if (stacy && lighting.sources.filter(s => s.circuit === 'b').length !== 5) throw new Error('Stacy needs five bulbs');
   if (lighting.sources.filter(s => s.circuit === 'garden').length !== 8) throw new Error('Garden lights missing');
   for (const key of lighting.rockers) {
