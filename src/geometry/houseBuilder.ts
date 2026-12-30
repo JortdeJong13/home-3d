@@ -2789,7 +2789,7 @@ function buildRoomSlab(
   targetGroup.add(finishMesh);
 }
 
-// §15.3 gypsum spray. One texel per millimetre, filtered at walking distance.
+// §15.3 gypsum spray. 1.25 mm per texel, filtered at walking distance.
 function sprayedPlaster() {
   const size = 512;
   const pixels = new Uint8Array(size * size * 4);
@@ -2827,7 +2827,7 @@ function grooveCeiling(base: THREE.ExtrudeGeometry, exitDepth: number) {
   function vertex(x: number, depth: number) {
     const apex = joints.includes(depth);
     xyz.push(x, apex ? 0.005 : 0, -depth);
-    uv.push(x / 0.512, depth / 0.512);
+    uv.push(x / 0.640, depth / 0.640);
     const shade = apex ? 0.58 : 1;
     colors.push(shade, shade, shade);
   }
