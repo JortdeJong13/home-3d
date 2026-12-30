@@ -300,18 +300,17 @@ export function verifyLighting(house: HouseSceneGroups) {
     }
   }
   lighting.setDayNight(0, 1);
-  const defaults = [...lighting.day];
-  for (const { circuit, zone } of lighting.sources) {
-    if (lighting.strength(circuit) !== Number(zone !== 'outside')) throw new Error('Wrong daylight preset ' + circuit);
+  for (const { circuit } of lighting.sources) {
+    if (lighting.strength(circuit) !== 0 || !lighting.night.has(circuit)) throw new Error('Wrong daylight preset ' + circuit);
   }
   const kitchen = lighting.rockers.find(key => key.circuit === 'h')!;
   const islandDay = () => field.energy('ground', 1.94, 1.08, -10.24, false);
   const upstairsDay = () => field.energy('first', 1.94, 3, -9, false);
   const island = islandDay(), upstairs = upstairsDay();
   lighting.toggle({ circuit: kitchen.circuit, rocker: kitchen });
-  if (island < 1 || islandDay() >= island || upstairsDay() !== upstairs) throw new Error('Day override missing or crossing slab');
+  if (island !== 0 || islandDay() <= island || upstairsDay() !== upstairs) throw new Error('Day override missing or crossing slab');
   lighting.setDayNight(.5, 1);
-  if (lighting.strength('h') !== .5 || lighting.strength('garden') !== .5) throw new Error('Incorrect dusk blend');
+  if (lighting.strength('h') !== 1 || lighting.strength('garden') !== .5) throw new Error('Incorrect dusk blend');
   lighting.setDayNight(0, 1);
   lighting.toggle({ circuit: kitchen.circuit, rocker: kitchen });
   lighting.setDayNight(1, 1);
@@ -323,7 +322,6 @@ export function verifyLighting(house: HouseSceneGroups) {
   // With a single lamp on, spill must stop immediately when the lamp is
   // switched off, even if the door has stopped moving in its open position.
   lighting.setDayNight(0, 1);
-  for (const circuit of defaults) lighting.toggle({ circuit });
   const pixels = lighting.moving.pixels;
   const baseline = pixels.slice();
   const movingCases: [string, Circuit?][] = [
@@ -366,7 +364,6 @@ export function verifyLighting(house: HouseSceneGroups) {
     }
     toggle();
   }
-  for (const circuit of defaults) lighting.toggle({ circuit });
   lighting.setDayNight(1, 1);
   lighting.update(1);
   console.log('  ✓ Casing shadows, open floors, day presets, closed rooms, rapid switching, outlets, two-way controls, lamps, moving contacts and seven doorways');

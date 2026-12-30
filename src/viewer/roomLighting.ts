@@ -84,7 +84,6 @@ export class RoomLighting {
       return;
     }
 
-    if (zone !== 'outside') this.day.add(circuit);
     this.night.add(circuit);
     this.effects.set(circuit, [...(this.effects.get(circuit) ?? []), ...shaders]);
     const glow = this.glow.get(circuit) ?? new Set<THREE.MeshStandardMaterial>();
