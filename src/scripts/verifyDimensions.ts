@@ -3070,6 +3070,13 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   const stairFfEntry = house.meshRegistry.find((e) => e.mesh.userData.id === 'stair_ff_to_sf')!;
   const gfStairParent = stairGfEntry.mesh.parent!;
   const ffStairParent = stairFfEntry.mesh.parent!;
+  for (const group of [house.groundGroup, house.firstGroup]) {
+    const corner = group.children.filter(c => c.name === 'stair_corner_casing' || c.name === 'stair_corner_trim');
+    if (corner.length !== 3 || corner.some(c =>
+      !(c instanceof THREE.Mesh) || c.material !== house.materialMap.get('interior_wall_plaster'))) {
+      throw new Error('Stair corner and both trims must follow the interior wall palette');
+    }
+  }
   const countWoodRails = (parent: THREE.Object3D) =>
     parent.children.filter(
       (c) => c instanceof THREE.Mesh && (c.material as THREE.Material).name === 'stair_wall_handrail_natural'

@@ -2321,11 +2321,13 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   const slab = HOUSE_DIMENSIONS.floorSlabThickness.metres;
   const cornerBottom = floor === 'ground' ? baseY : baseY - slab;
   const cornerTop = topY - slab;
-  targetGroup.add(plate('stair_corner_casing', [[minX, frontZ], cornerA, cornerB], cornerBottom, cornerTop, whiteTreadMat));
+  // Match the adjoining walls in both palettes, including the raised strips.
+  const cornerMat = getMat('interior_wall_plaster');
+  targetGroup.add(plate('stair_corner_casing', [[minX, frontZ], cornerA, cornerB], cornerBottom, cornerTop, cornerMat));
   const diagonalNormal = new THREE.Vector3(Math.SQRT1_2, 0, -Math.SQRT1_2);
   for (const [start, end] of [[cornerA, cornerB], [cornerB, cornerA]] as const) {
     const [x, z] = towards(start, end, 0.021);
-    const trim = addPart('stair_corner_trim', new THREE.BoxGeometry(0.038, cornerTop - cornerBottom, 0.002));
+    const trim = addPart('stair_corner_trim', new THREE.BoxGeometry(0.038, cornerTop - cornerBottom, 0.002), cornerMat);
     trim.rotation.y = -Math.PI / 4;
     targetGroup.add(trim);
     trim.position.set(x, (cornerBottom + cornerTop) / 2, z).addScaledVector(diagonalNormal, 0.001);
