@@ -30,7 +30,7 @@ performance.mark('huis-start');
 
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: !mobileRendering,
+  antialias: true,
   alpha: true,
   powerPreference: 'high-performance',
 });
