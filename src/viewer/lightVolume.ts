@@ -268,6 +268,7 @@ function compact(circuit: Circuit, r: Region, field: Float32Array, kelvin: numbe
 }
 
 export class LightVolume {
+  readonly corners: string;
   readonly day = texture();
   readonly night = texture();
   // R contact, G diffuse daylight, B/A intensity-weighted day/night tint.
@@ -276,6 +277,7 @@ export class LightVolume {
   private scratch = new Float32Array(stride * Math.max(...regions.map(r => r.layers)) * 5);
 
   constructor(sources: Emitter[], walls: WallSpec[], fixed: FixedBlock[], skylight: THREE.Vector3) {
+    this.corners = cornerShader(walls);
     for (const r of regions) {
       const blocks = blockers(r, walls, fixed);
       bakeContact(r, blocks, this.contact.data);
@@ -367,7 +369,56 @@ vec3 uv_${r.zone}(vec3 p) {
 }`;
 }).join('\n');
 
-const declarations = `
+// Fixed vertical surfaces already sample a little way along their normal.
+// At a junction, offset tangentially as well so trilinear filtering cannot
+// include the dark core of the perpendicular wall. Generate only the spans
+// for the relevant storey and orientation, with no extra texture reads.
+function cornerShader(walls: WallSpec[]) {
+  const floors = regions.slice(0, 3).map((region, level) => {
+    const partitions = walls.filter(w => w.floor === region.zone && !w.isExterior && !w.isNeighbour);
+    function spans(axis: 0 | 1) {
+      const alongMin = axis === 0 ? region.x0 : region.z0;
+      const alongMax = axis === 0 ? region.x1 : region.z1;
+      const acrossMin = axis === 0 ? region.z0 : region.x0;
+      const acrossMax = axis === 0 ? region.z1 : region.x1;
+      const cell = (acrossMax - acrossMin) / ((axis === 0 ? depth : width) - 1);
+      const rules = [];
+      for (const w of partitions) {
+        const lo = Math.min(w.start[axis], w.end[axis]);
+        const hi = Math.max(w.start[axis], w.end[axis]);
+        const centre = w.start[1 - axis];
+        // Outer and party wall limits are already handled by sampleStorey.
+        if (hi === lo || hi < alongMin || lo > alongMax || centre <= acrossMin || centre >= acrossMax) continue;
+        const lower = vector(lo, w.baseY, centre - w.thickness / 2);
+        const upper = vector(hi, w.baseY + w.height, centre + w.thickness / 2);
+        rules.push(`contactEdge(point, ${lower}, ${upper}, cell, shift);`);
+      }
+      return `float cell = ${cell.toFixed(7)};\n${rules.join('\n')}`;
+    }
+    return `if (storey == ${level}.0) {
+      if (xNormal) { ${spans(0)} } else { ${spans(1)} }
+    }`;
+  });
+  return `
+void contactEdge(vec3 point, vec3 lo, vec3 hi, float cell, inout float shift) {
+  if (point.x < lo.x || point.x > hi.x || point.y < lo.y || point.y > hi.y) return;
+  float gap = max(lo.z - point.z, point.z - hi.z);
+  if (gap < -.001 || gap >= 2. * cell) return;
+  // Fade across two cells to avoid a new seam at the end of the correction.
+  float inset = cell * (1. - smoothstep(0., 2. * cell, gap));
+  if (inset > abs(shift)) shift = point.z < .5 * (lo.z + hi.z) ? -inset : inset;
+}
+float wallClearance(vec3 query, vec3 n, float storey) {
+  bool xNormal = abs(n.x) > .99;
+  vec3 point = xNormal ? query.xyz : query.zyx;
+  float shift = 0.;
+  ${floors.join('\n')}
+  return shift;
+}
+`;
+}
+
+const declarations = (corners: string) => `
 uniform highp sampler3D uDayField;
 uniform highp sampler3D uNightField;
 uniform highp sampler3D uContactField;
@@ -379,6 +430,7 @@ uniform vec3 uOpenSky;
   varying vec4 vHouseSurface;
 #endif
 ${transforms}
+${corners}
 
 // Decode BEFORE combining floors or switching presets. The two components
 // are irradiance and irradiance times tint, so an unlit layer adds no colour.
@@ -412,8 +464,18 @@ vec4 sampleStorey(vec3 p, vec3 query, vec3 n, float storey, bool reveal) {
   // near the last probe layer, out of the spot's forward cone.
   float above = p.y - storey * 2.85;
   if (storey < 1.5 && n.y < 0.) query.y += .09 * -n.y * smoothstep(2.48, 2.60, above);
+  float shift = 0.;
+  #ifdef HOUSE_SURFACE
+    if (vHouseSurface.w > .5 && vHouseSurface.w < 1.5 && max(abs(n.x), abs(n.z)) > .99) {
+      shift = wallClearance(query, n, storey);
+      if (abs(n.x) > .99) query.z += shift;
+      else query.x += shift;
+    }
+  #endif
   vec3 uv = storey < .5 ? uv_ground(query) : (storey < 1.5 ? uv_first(query) : uv_second(query));
   vec4 lit = sampleHouse(uv, n);
+  // Retain a soft contact shadow at the seam.
+  lit.b *= 1. - 1.4 * abs(shift);
   float opening = storey < .5 ? uOpenSky.x : (storey < 1.5 ? uOpenSky.y : uOpenSky.z);
   lit.a = mix(lit.a, 1., opening);
   if (above < .65) {
@@ -533,6 +595,8 @@ const shading = `
 // between scene builds, so never wrap a previous volume's shader twice.
 const hooks = new WeakMap<THREE.Material, { compile: THREE.Material['onBeforeCompile']; key: string }>();
 export function installLightField(root: THREE.Group, field: LightVolume, mix: THREE.Vector3, lift: THREE.Vector3, openSky: THREE.Vector3, moving: THREE.DataTexture) {
+  const header = declarations(field.corners);
+  const ordinaryHeader = declarations('');
   const uniforms = {
     uMovingLight: { value: moving },
     uDayField: { value: field.day.map }, uNightField: { value: field.night.map },
@@ -548,7 +612,7 @@ export function installLightField(root: THREE.Group, field: LightVolume, mix: TH
   for (const mat of materials) {
     const original = hooks.get(mat) ?? { compile: mat.onBeforeCompile, key: mat.customProgramCacheKey() };
     hooks.set(mat, original);
-    mat.customProgramCacheKey = () => original.key + '-house-surfaces-v3';
+    mat.customProgramCacheKey = () => original.key + '-house-surfaces-v4';
     mat.onBeforeCompile = (shader, renderer) => {
       original.compile.call(mat, shader, renderer);
       Object.assign(shader.uniforms, uniforms);
@@ -557,7 +621,7 @@ export function installLightField(root: THREE.Group, field: LightVolume, mix: TH
           shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHouseSurface = houseSurface;');
       }
       shader.fragmentShader = shader.fragmentShader
-        .replace('void main() {', declarations + '\nvoid main() {')
+        .replace('void main() {', (mat.defines.HOUSE_SURFACE ? header : ordinaryHeader) + '\nvoid main() {')
         .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + shading);
     };
   }
