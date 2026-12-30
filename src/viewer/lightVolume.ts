@@ -489,9 +489,12 @@ vec4 sampleStorey(vec3 p, vec3 query, vec3 n, float storey, bool reveal) {
   float opening = storey < .5 ? uOpenSky.x : (storey < 1.5 ? uOpenSky.y : uOpenSky.z);
   lit.a = mix(lit.a, 1., opening);
   if (above < .65) {
-    vec3 movingLight = texture2D(uMovingLight, vec2(p.x / 6., (storey - p.z / 13.) / 3.)).rgb;
+    vec4 movingLight = texture2D(uMovingLight, vec2(p.x / 6., (storey - p.z / 13.) / 3.));
     float falloff = 1. - smoothstep(.02, .65, above);
-    lit.b *= 1. - movingLight.r * falloff;
+    // Project the swinging leaf onto floors, rugs and thresholds only.
+    // Keep the taller spill through open doors independent of this mask.
+    float floorMask = smoothstep(.5, .9, n.y) * (1. - smoothstep(.03, .07, above));
+    lit.b *= 1. - max(movingLight.r * falloff, movingLight.a * floorMask);
     lit.rg += vec2(1., .35) * mix(movingLight.g, movingLight.b, uLightMix.x) * falloff;
   }
   // Fade incident room light through the reveal towards the glass. The
@@ -626,7 +629,7 @@ export function installLightField(root: THREE.Group, field: LightVolume, mix: TH
   for (const mat of materials) {
     const original = hooks.get(mat) ?? { compile: mat.onBeforeCompile, key: mat.customProgramCacheKey() };
     hooks.set(mat, original);
-    mat.customProgramCacheKey = () => original.key + '-house-surfaces-v5';
+    mat.customProgramCacheKey = () => original.key + '-house-surfaces-v6';
     mat.onBeforeCompile = (shader, renderer) => {
       original.compile.call(mat, shader, renderer);
       Object.assign(shader.uniforms, uniforms);

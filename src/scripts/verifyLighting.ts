@@ -332,13 +332,17 @@ export function verifyLighting(house: HouseSceneGroups) {
       for (let layer = 0; layer < 3; layer++) {
         const start = layer * pixels.length / 3;
         const end = start + pixels.length / 3;
-        let contact = false, spill = false;
+        let furniture = false, leaf = false, spill = false;
         for (let i = start; i < end; i += 4) {
-          contact ||= pixels[i] !== baseline[i];
+          furniture ||= pixels[i] !== baseline[i];
+          leaf ||= pixels[i + 3] !== baseline[i + 3];
           spill ||= pixels[i + 1] > 0;
         }
         const moved = open && layer === floor;
-        if (contact !== moved || spill !== (moved && !!circuit)) throw new Error('Moving light failed for ' + id);
+        const doorMoved = moved && !!circuit;
+        if (furniture !== (moved && !circuit) || leaf !== doorMoved || spill !== doorMoved) {
+          throw new Error('Moving light failed for ' + id);
+        }
       }
       if (open && circuit) {
         toggle();

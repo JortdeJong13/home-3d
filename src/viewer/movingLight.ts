@@ -16,7 +16,8 @@ interface Footprint {
 }
 
 // These contacts live on a small floor atlas separate from the baked probes.
-// Red tracks moving shadows, green/blue carry day/night spill through doorways.
+// Red tracks furniture contacts, green/blue carry day/night spill through
+// doorways, and alpha keeps swinging door shadows separate from furniture.
 export class MovingLight {
   readonly pixels = new Uint8Array(width * rows * 3 * 4);
   readonly texture = new THREE.DataTexture(this.pixels, width, rows * 3);
@@ -67,11 +68,12 @@ export class MovingLight {
       const span = Math.hypot(half.x, half.z) + .25;
       const blur = .13 + .15 * h;
       const strength = 96 / (1 + 4 * h);
+      const channel = portal ? 3 : 0;
       this.paint(floor, p, span, (i, x, z) => {
         const a = Math.max(0, Math.abs(x * m[0] + z * m[2]) - half.x * .8);
         const b = Math.max(0, Math.abs(x * m[8] + z * m[10]) - half.z * .8);
         const weight = Math.max(0, 1 - (a * a + b * b) / (blur * blur));
-        this.pixels[i] = Math.max(this.pixels[i], strength * weight * weight);
+        this.pixels[i + channel] = Math.max(this.pixels[i + channel], strength * weight * weight);
       });
       if (!portal) continue;
       const { pivot, centre, alongX } = portal;
