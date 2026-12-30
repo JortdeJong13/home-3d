@@ -3071,10 +3071,24 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   const gfStairParent = stairGfEntry.mesh.parent!;
   const ffStairParent = stairFfEntry.mesh.parent!;
   for (const group of [house.groundGroup, house.firstGroup]) {
-    const corner = group.children.filter(c => c.name === 'stair_corner_casing' || c.name === 'stair_corner_trim');
-    if (corner.length !== 3 || corner.some(c =>
-      !(c instanceof THREE.Mesh) || c.material !== house.materialMap.get('interior_wall_plaster'))) {
-      throw new Error('Stair corner and both trims must follow the interior wall palette');
+    const corner = group.getObjectByName('stair_corner_casing');
+    if (!(corner instanceof THREE.Mesh) || corner.material !== house.materialMap.get('interior_wall_plaster')
+      || group.getObjectByName('stair_corner_trim')) {
+      throw new Error('Stair corner must include both trims in a single wall profile');
+    }
+    // Probe both raised strips and the recessed centre from three viewing angles.
+    const centre = new THREE.Box3().setFromObject(corner).getCenter(new THREE.Vector3());
+    const normal = new THREE.Vector3(1, 0, -1).normalize();
+    const tangent = new THREE.Vector3(1, 0, 1).normalize();
+    for (const offset of [-0.15, 0, 0.15]) {
+      const point = centre.clone().addScaledVector(tangent, offset);
+      for (const slope of [-1, 0, 1]) {
+        const direction = normal.clone().negate().addScaledVector(tangent, slope).normalize();
+        const origin = point.clone().addScaledVector(direction, -0.3);
+        const hits = new THREE.Raycaster(origin, direction, 0, 0.31).intersectObject(corner);
+        if (hits.length !== 1) throw new Error('Missing or overlapping stair corner surface');
+        assertClose(hits[0].point.sub(centre).dot(normal), offset ? 0.002 : 0, 0.0001, 'Stair corner relief');
+      }
     }
   }
   const countWoodRails = (parent: THREE.Object3D) =>

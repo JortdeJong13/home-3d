@@ -2314,24 +2314,28 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   const mitre = boardW * (Math.SQRT2 - 1);
   // HomeDNA reference: white casing with narrow raised edge strips.
   // Follow the back face of the mitred stringer, leaving 2 mm for the trim.
-  const cornerLeg = cut + boardW - mitre - 0.002 * Math.SQRT2;
+  const relief = 0.002;
+  const cornerLeg = cut + boardW - mitre - relief * Math.SQRT2;
   const cornerA: XZ = [minX, frontZ - cornerLeg];
   const cornerB: XZ = [minX + cornerLeg, frontZ];
   // The casing follows the walls. The next storey fills the slab depth inside the stairwell.
   const slab = HOUSE_DIMENSIONS.floorSlabThickness.metres;
   const cornerBottom = floor === 'ground' ? baseY : baseY - slab;
   const cornerTop = topY - slab;
-  // Match the adjoining walls in both palettes, including the raised strips.
-  const cornerMat = getMat('interior_wall_plaster');
-  targetGroup.add(plate('stair_corner_casing', [[minX, frontZ], cornerA, cornerB], cornerBottom, cornerTop, cornerMat));
+  // Extrude the two 38 mm strips with the casing so there are no hidden
+  // coplanar faces. A short bevel softens the reveal at grazing angles.
   const diagonalNormal = new THREE.Vector3(Math.SQRT1_2, 0, -Math.SQRT1_2);
-  for (const [start, end] of [[cornerA, cornerB], [cornerB, cornerA]] as const) {
-    const [x, z] = towards(start, end, 0.021);
-    const trim = addPart('stair_corner_trim', new THREE.BoxGeometry(0.038, cornerTop - cornerBottom, 0.002), cornerMat);
-    trim.rotation.y = -Math.PI / 4;
-    targetGroup.add(trim);
-    trim.position.set(x, (cornerBottom + cornerTop) / 2, z).addScaledVector(diagonalNormal, 0.001);
-  }
+  const edgeProfile = (start: XZ, end: XZ): XZ[] => {
+    const raised = (distance: number): XZ => {
+      const [x, z] = towards(start, end, distance);
+      return [x + relief * diagonalNormal.x, z + relief * diagonalNormal.z];
+    };
+    const inner = relief + 0.038;
+    return [start, raised(relief), raised(inner), towards(start, end, inner + 0.004)];
+  };
+  targetGroup.add(plate('stair_corner_casing', [
+    [minX, frontZ], ...edgeProfile(cornerA, cornerB), ...edgeProfile(cornerB, cornerA).reverse(),
+  ], cornerBottom, cornerTop, getMat('interior_wall_plaster')));
   const outerEnds = sections.map(({ outer }, i) => {
     const [x, z] = outer;
     const wallX = x === left ? minX : x === right ? maxX : x;
