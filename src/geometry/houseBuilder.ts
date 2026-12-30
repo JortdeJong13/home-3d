@@ -294,6 +294,7 @@ export function* buildHouseStages(): Generator<HouseSceneGroups, HouseSceneGroup
       // Slope bias can pull floor finishes through thin rugs at grazing angles.
       polygonOffsetFactor: id.includes('floor') && id !== 'floor_ground_tile' && id !== 'floor_upper_oak' ? -1 : 0,
       polygonOffsetUnits: id.includes('floor') ? -1 : 0,
+      ...(id === 'slab_sprayed_ceiling' ? sprayedPlaster() : {}),
       ...(id === 'exterior_brick_main'
         ? {
             map: exteriorBrickTextures.map,
@@ -2788,6 +2789,67 @@ function buildRoomSlab(
   targetGroup.add(finishMesh);
 }
 
+// §15.3 gypsum spray. One texel per millimetre, filtered at walking distance.
+function sprayedPlaster() {
+  const size = 512;
+  const pixels = new Uint8Array(size * size * 4);
+  let seed = 55;
+  for (let i = 0; i < pixels.length; i += 4) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const tone = 255 - Math.floor(24 * (seed / 2 ** 32) ** 3);
+    pixels[i] = pixels[i + 1] = pixels[i + 2] = tone;
+    pixels[i + 3] = 255;
+  }
+  pixels.fill(255, 0, 4);
+  const map = new THREE.DataTexture(pixels, size, size);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.generateMipmaps = true;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.magFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  return { map, bumpMap: map, bumpScale: 0.002, vertexColors: true };
+}
+
+// Replace only the underside. Assumed transverse panels on 1.20 m centres,
+// with 10 mm wide, 5 mm deep V joints. No supplier layout is available.
+function grooveCeiling(base: THREE.ExtrudeGeometry, exitDepth: number) {
+  const { position, normal } = base.attributes;
+  const xyz: number[] = [], uv: number[] = [], colors: number[] = [];
+  for (let i = 0; i < position.count; i++) {
+    if (normal.getY(i) < -0.99) continue;
+    xyz.push(position.getX(i), position.getY(i), position.getZ(i));
+    uv.push(0.5 / 512, 0.5 / 512);
+    colors.push(1, 1, 1);
+  }
+  const joints = Array.from({ length: 7 }, (_, i) => 5.23 + (i - 3) * 1.2);
+  const cuts = [0.40, 3.96, 4.81, exitDepth, 10.06,
+    ...joints.flatMap(d => [d - 0.005, d, d + 0.005])].sort((a, b) => a - b);
+  function vertex(x: number, depth: number) {
+    const apex = joints.includes(depth);
+    xyz.push(x, apex ? 0.005 : 0, -depth);
+    uv.push(x / 0.512, depth / 0.512);
+    const shade = apex ? 0.58 : 1;
+    colors.push(shade, shade, shade);
+  }
+  for (let i = 1; i < cuts.length; i++) {
+    const a = cuts[i - 1], b = cuts[i];
+    function strip(left: number, right: number) {
+      vertex(left, a); vertex(left, b); vertex(right, b);
+      vertex(left, a); vertex(right, b); vertex(right, a);
+    }
+    if (a >= 3.96 && a < exitDepth) {
+      if (a >= 4.81) strip(0.40, 2.09);
+      strip(2.94, 5.57);
+    } else strip(0.40, 5.57);
+  }
+  const result = new THREE.BufferGeometry();
+  result.setAttribute('position', new THREE.Float32BufferAttribute(xyz, 3));
+  result.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  result.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  result.computeVertexNormals();
+  return result;
+}
+
 /**
  * Build structural floor slabs strictly INSIDE the exterior walls (X: 0.40..5.57 m)
  * while the exterior walls extend 25 cm down around them, so the white floor slab
@@ -2851,9 +2913,11 @@ function buildStructuralSlabCollars(
       bevelEnabled: false,
     });
     geo.rotateX(-Math.PI / 2);
-    const mesh = new THREE.Mesh(geo, getMat('slab_structural_edge'));
+    const materialId = floor === 'second' ? 'slab_sprayed_ceiling' : 'slab_structural_edge';
+    const slab = floor === 'second' ? grooveCeiling(geo, -exitMinZ) : geo;
+    const mesh = new THREE.Mesh(slab, getMat(materialId));
     mesh.position.y = elevationY - buildUp;
-    registerMesh(mesh, 'slab_structural_edge', {
+    registerMesh(mesh, materialId, {
       id,
       label,
       dimensionsLabel: `5.17 × 9.66 × ${slabThickness.toFixed(3)} m`,
@@ -2878,7 +2942,7 @@ function buildStructuralSlabCollars(
   buildUpperStructuralSlab(
     secondGroup,
     'slab_sf_main',
-    'Breedplaatvloer 2e Verdieping / Zolder (+5.70 m)',
+    'Betonnen systeemvloer zolder met spuitwerk (+5.70 m)',
     'second',
     Y2,
     -5.16

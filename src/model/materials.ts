@@ -23,6 +23,7 @@ export type MaterialId =
   | 'floor_berging_coating'
   | 'floor_upper_oak'
   | 'slab_structural_edge'
+  | 'slab_sprayed_ceiling'
   | 'roof_tile_anthracite'
   | 'roof_tile_ceramic'
   | 'roof_gravel'
@@ -228,6 +229,12 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     colorNight: '#cfc3b2',
     roughness: 0.87,
     metalness: 0.0,
+  },
+  slab_sprayed_ceiling: {
+    colorDay: '#faf9f6',
+    colorNight: '#aca9a4',
+    roughness: 0.94,
+    metalness: 0,
   },
   slab_structural_edge: {
     colorDay: '#f5f3ef',
