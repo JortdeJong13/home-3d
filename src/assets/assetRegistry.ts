@@ -864,6 +864,13 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     source: 'Leidingschema 47359_1_1 & User specification: 252 × 108 × 97 cm island parallel to left wall (100 cm from X=0.40 m) and 960 mm from rear garden doors (Z=-12.46 m)',
   },
   {
+    id: 'gf_keuken_afdekplaat', prefabId: 'ceiling_cover',
+    label: 'Witte afdekplaat keuken', floor: 'ground',
+    positionXZ: ceilingPoints.find(p => p.id === 'gf_keuken_h')!.positionXZ,
+    rotationDeg: 0, ceilingMounted: true, flushToCeiling: true,
+    provenance: 'assumed', source: 'Ongebruikt lichtpunt, diameter geschat.',
+  },
+  {
     id: 'gf_keuken_hanglamp',
     prefabId: 'muuto_linear_white',
     label: 'Muuto Linear L169 · matwit · 85 cm boven werkblad',
