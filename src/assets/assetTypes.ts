@@ -18,6 +18,7 @@ export interface AssetDimensions {
 }
 
 export interface InteractiveDoorRegistration {
+  onClick?: () => void;
   clickOnly?: boolean;
   hoverOnly?: boolean;
   /** Optional suffix if an asset has multiple interactive doors or sliding drawers (e.g. 'left', 'drawer_tl') */

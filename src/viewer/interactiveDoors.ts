@@ -3,6 +3,8 @@ import { FloorLayerId } from '../model/houseData';
 
 export interface InteractiveDoorPivot {
   group: THREE.Group;
+  /** Independent motion driven by impulses instead of an open angle. */
+  onAnimate?: (dt: number) => boolean;
   openAngle: number;
   closedAngle: number;
   currentAngle: number;
@@ -27,6 +29,7 @@ export interface InteractiveDoorSlide {
 }
 
 export interface InteractiveDoor {
+  onClick?: () => void;
   clickOnly?: boolean;
   hoverOnly?: boolean;
   blockedBy?: InteractiveDoor;
@@ -126,7 +129,8 @@ export class InteractiveDoorManager {
   public handleClick(raycaster: THREE.Raycaster, walking = false): InteractiveDoor | null {
     const hitDoor = this.findHitDoor(raycaster, walking);
     if (hitDoor && !hitDoor.hoverOnly) {
-      hitDoor.isPinned = !hitDoor.isPinned;
+      if (hitDoor.onClick) hitDoor.onClick();
+      else hitDoor.isPinned = !hitDoor.isPinned;
       return hitDoor;
     }
     return null;
@@ -152,6 +156,10 @@ export class InteractiveDoorManager {
       const wantOpen = !sashInWay && (door.isPassing || door.isPinned || (!door.clickOnly && door.isHovered));
 
       for (const pivot of door.pivots) {
+        if (pivot.onAnimate) {
+          if (pivot.onAnimate(dt)) moved = true;
+          continue;
+        }
         const target = wantOpen ? pivot.openAngle : pivot.closedAngle;
         const diff = target - pivot.currentAngle;
 

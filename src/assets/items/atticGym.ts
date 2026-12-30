@@ -122,7 +122,7 @@ export const wallPunchingBagPrefab: AssetPrefabDefinition = {
     depth: cm(92.5, 'calculated', '75 cm tot ophangoog + 17,5 cm straal · ' + bagSource),
     height: cm(230, 'assumed', bagSource + ' plus 50 cm voor kettingen, veer, oog en arm'),
   },
-  build3D({ depth, height }) {
+  build3D({ depth, height, registerInteractiveDoor }) {
     const { group, box, add, brace } = fittings(depth);
     const metal = matte('#343337');
     const vinyl = matte('#29282c');
@@ -143,6 +143,7 @@ export const wallPunchingBagPrefab: AssetPrefabDefinition = {
       ink.alphaTest = .5;
       add(new THREE.CylinderGeometry(.1736, .1736, 1.31, 48, 1, true, -1.02, 2.04), ink, 0, .805, axis);
     }
+    const body = group.children.slice();
     // T-shaped wall plate with diagonal strut and eye below the free end.
     box(metal, .52, .042, .04, 0, height - .021, .02);
     box(metal, .042, .576, .04, 0, height - .33, .02);
@@ -160,6 +161,7 @@ export const wallPunchingBagPrefab: AssetPrefabDefinition = {
     add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coil), 144, .0035, 6), zinc, 0, 2.124, axis);
     add(eye, zinc, 0, 2.092, axis).rotation.y = Math.PI / 2;
 
+    const chainStart = group.children.length;
     const links: THREE.BufferGeometry[] = [];
     const link = new THREE.TorusGeometry(.009, .0024, 6, 16);
     link.scale(1, 1.65, 1);
@@ -180,6 +182,45 @@ export const wallPunchingBagPrefab: AssetPrefabDefinition = {
       }
     }
     add(mergeGeometries(links), zinc, 0, 0, axis);
+
+    const swing = new THREE.Group();
+    swing.position.set(0, 2.092, axis - depth / 2);
+    group.add(swing);
+    for (const part of [...body, ...group.children.slice(chainStart, -1)]) swing.attach(part);
+
+    // Damped small-angle pendulum in two axes. Limit total energy so
+    // repeated punches cannot drive the base more than ~29 cm sideways.
+    const angle = new THREE.Vector2(), velocity = new THREE.Vector2();
+    const omega = 2.65, damping = .86;
+    const frequency = Math.sqrt(omega ** 2 - damping ** 2);
+    function punch() {
+      const direction = Math.random() * Math.PI * 2;
+      const speed = .21 + Math.random() * .15;
+      velocity.x += Math.cos(direction) * speed;
+      velocity.y += Math.sin(direction) * speed;
+      const limit = omega * Math.sqrt(Math.max(0, .14 ** 2 - angle.lengthSq()));
+      velocity.clampLength(0, limit);
+    }
+    function animate(dt: number) {
+      if (!angle.lengthSq() && !velocity.lengthSq()) return false;
+      // Exact damped oscillator step, independent of render frame rate.
+      const decay = Math.exp(-damping * dt);
+      const c = decay * Math.cos(frequency * dt);
+      const s = decay * Math.sin(frequency * dt) / frequency;
+      const previous = angle.clone();
+      angle.multiplyScalar(c + damping * s).addScaledVector(velocity, s);
+      velocity.multiplyScalar(c - damping * s).addScaledVector(previous, -omega * omega * s);
+      if (angle.lengthSq() + velocity.lengthSq() / omega ** 2 < 1e-7) {
+        angle.set(0, 0);
+        velocity.set(0, 0);
+      }
+      swing.rotation.set(angle.x, 0, angle.y);
+      return true;
+    }
+    registerInteractiveDoor?.({
+      clickOnly: true, onClick: punch, triggerMeshes: body,
+      pivots: [{ group: swing, openAngle: 0, closedAngle: 0, currentAngle: 0, onAnimate: animate }],
+    });
     return group;
   },
 };
