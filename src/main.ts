@@ -567,7 +567,11 @@ function enterWalk() {
     }
   });
   skyRenderer.camera = walk.camera;
-  visitFloor(Math.round(smoothedScrollProgress*4));
+  const currentStopIndex = Math.round(smoothedScrollProgress * (FLOOR_STOPS.length - 1));
+  const interiorStopIndex = currentStopIndex === 0 || currentStopIndex === FLOOR_STOPS.length - 1
+    ? 1
+    : currentStopIndex;
+  visitFloor(interiorStopIndex);
 }
 
 function restoreModel() {
