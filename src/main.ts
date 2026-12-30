@@ -62,39 +62,65 @@ const currentSeasonWeights: SeasonWeights = createSeasonWeights(activeSeason);
 let rawScrollProgress = 0.0;
 let smoothedScrollProgress = 0.0;
 
+// Support trackpad pinch-to-zoom (ctrlKey + wheel) on canvas while letting regular wheel scroll the page
+canvas.addEventListener(
+  'wheel',
+  (e: WheelEvent) => {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      if (walk) return;
+      const factor = e.deltaY < 0 ? 1.06 : 0.94;
+      cameraController.zoomByFactor(factor);
+    }
+  },
+  { passive: false }
+);
+
 const skyCanvas = document.getElementById('sky-canvas') as HTMLCanvasElement;
 const skyRenderer = new SkyRenderer(skyCanvas, cameraController.camera);
 const stages = buildHouseStages();
 const houseGroups = stages.next().value;
-// The plot builder also creates paving in the ground floor. Only show the stationary plot.
 scene.add(houseGroups.root);
-houseGroups.groundGroup.visible = false;
 applyDayNightState(lightingRig, houseGroups, 0, currentSeasonWeights);
-cameraController.update(0);
-skyRenderer.update(0, currentSeasonWeights);
-edgeBlur.render(scene, cameraController.camera);
+
+// Keep unfinished floors out of the picture without moving them during the lighting bake.
+const floors = [houseGroups.groundGroup, houseGroups.firstGroup, houseGroups.secondGroup, houseGroups.roofGroup];
+let lastPlotFrame = performance.now();
+function drawPlot(now: number) {
+  for (const floor of floors) floor.visible = false;
+  cameraController.update(Math.min(.05, (now - lastPlotFrame) / 1000));
+  lastPlotFrame = now;
+  skyRenderer.update(0, currentSeasonWeights);
+  edgeBlur.render(scene, cameraController.camera);
+  for (const floor of floors) floor.visible = true;
+}
+
+async function prepareWithCamera(steps: Iterable<unknown>) {
+  let deadline = performance.now() + 8;
+  for (const _ of steps) {
+    if (performance.now() < deadline) continue;
+    const now = await new Promise<number>(resolve => requestAnimationFrame(resolve));
+    drawPlot(now);
+    deadline = performance.now() + 8;
+  }
+}
+
+drawPlot(lastPlotFrame);
 performance.measure('Kavel tot eerste frame', 'huis-start');
 await paintStatus();
-
-houseGroups.groundGroup.visible = true;
-stages.next();
+await prepareWithCamera(stages);
 if (mobileRendering) batchMobileMeshes(houseGroups);
 const weatherSystem = new WeatherSystem(houseGroups);
 applyDayNightState(lightingRig, houseGroups, 0, currentSeasonWeights);
-applyScrollProgressToScene(houseGroups, 1);
+applyScrollProgressToScene(houseGroups, 0);
 performance.measure('Huis opbouwen', 'huis-start');
 
-// Finish both shader sets before enabling navigation, even on busy devices.
-const preview = new WalkthroughController(houseGroups, canvas, () => {});
-let deadline = performance.now() + 16;
-for (const _ of warmHouse(houseGroups, renderer,
+// Keep walkthrough pointer handlers off the interactive plot during warmup.
+const preview = new WalkthroughController(houseGroups, document.createElement('canvas'), () => {});
+await prepareWithCamera(warmHouse(houseGroups, renderer,
   mesh => edgeBlur.compileMesh(mesh, scene, cameraController.camera),
-  mesh => renderer.compile(mesh, preview.camera, scene))) {
-  if (performance.now() >= deadline) {
-    await new Promise(resolve => requestAnimationFrame(resolve));
-    deadline = performance.now() + 16;
-  }
-}
+  mesh => renderer.compile(mesh, preview.camera, scene)));
+applyScrollProgressToScene(houseGroups, 1);
 // Upload geometry and draw each arrival view. Restore the plot in the same
 // frame so the browser never presents the interior during startup.
 renderer.shadowMap.needsUpdate = true;
@@ -106,7 +132,8 @@ preview.dispose();
 applyScrollProgressToScene(houseGroups, 0);
 renderer.shadowMap.needsUpdate = true;
 edgeBlur.render(scene, cameraController.camera);
-document.getElementById('viewport-fixed')!.inert = false;
+document.getElementById('floor-selector')!.inert = false;
+document.getElementById('bottom-bar')!.inert = false;
 document.documentElement.classList.remove('building');
 if (canvas.clientWidth !== window.innerWidth || canvas.clientHeight !== window.innerHeight) {
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -269,20 +296,6 @@ window.addEventListener(
   { passive: true }
 );
 syncScrollFromWindow();
-
-// Support trackpad pinch-to-zoom (ctrlKey + wheel) on canvas while letting regular wheel scroll the page
-canvas.addEventListener(
-  'wheel',
-  (e: WheelEvent) => {
-    if (e.ctrlKey || e.metaKey) {
-      e.preventDefault();
-      if (walk) return;
-      const factor = e.deltaY < 0 ? 1.06 : 0.94;
-      cameraController.zoomByFactor(factor);
-    }
-  },
-  { passive: false }
-);
 
 function showFloorLabel(index: number, durationMs = 1800) {
   for (const btn of floorDotBtns) {

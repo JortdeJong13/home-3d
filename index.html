@@ -543,7 +543,7 @@
     <div id="scroll-spacer"></div>
 
     <!-- Fixed 3D Viewport & Architectural UI -->
-    <div id="viewport-fixed" inert>
+    <div id="viewport-fixed">
       <!-- Rotating Celestial Day/Night Backdrop -->
       <div id="celestial-backdrop">
         <canvas id="sky-canvas"></canvas>
@@ -556,7 +556,7 @@
 
 
       <!-- Right-Side Vertical Manual Floor Selector (Section 5.4) -->
-      <nav id="floor-selector" aria-label="Woonlaag selector">
+      <nav id="floor-selector" inert aria-label="Woonlaag selector">
         <div class="selector-track-wrapper">
           <div class="selector-line-bg">
             <div class="selector-line-fill" id="selector-line-fill"></div>
@@ -599,7 +599,7 @@
       </div>
 
       <!-- Bottom Bar: Camera Bar (Left) + Atmosphere Controls (Right) -->
-      <div id="bottom-bar">
+      <div id="bottom-bar" inert>
         <div class="interactive-panel" id="camera-toolbar">
           <button class="cam-btn active" data-cam-preset="default_iso">Voorzijde</button>
           <button class="cam-btn" data-cam-preset="garden_iso">Tuinzijde</button>

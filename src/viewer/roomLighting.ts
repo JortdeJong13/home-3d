@@ -121,8 +121,9 @@ export class RoomLighting {
     }
   }
 
-  bake(walls: WallSpec[], skylight: THREE.Vector3) {
-    this.field = new LightVolume(this.sources, walls, this.fixed, skylight);
+  *bake(walls: WallSpec[], skylight: THREE.Vector3) {
+    this.field = new LightVolume(walls);
+    yield* this.field.bake(this.sources, walls, this.fixed, skylight);
     this.fixed.length = 0;
     this.field.compose(false, this.day);
     this.field.compose(true, this.night);

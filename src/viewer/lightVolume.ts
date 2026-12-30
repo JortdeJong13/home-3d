@@ -276,11 +276,15 @@ export class LightVolume {
   private fields: Contribution[] = [];
   private scratch = new Float32Array(stride * Math.max(...regions.map(r => r.layers)) * 5);
 
-  constructor(sources: Emitter[], walls: WallSpec[], fixed: FixedBlock[], skylight: THREE.Vector3) {
+  constructor(walls: WallSpec[]) {
     this.corners = cornerShader(walls);
+  }
+
+  *bake(sources: Emitter[], walls: WallSpec[], fixed: FixedBlock[], skylight: THREE.Vector3) {
     for (const r of regions) {
       const blocks = blockers(r, walls, fixed);
       bakeContact(r, blocks, this.contact.data);
+      yield;
       const local = sources.filter(s => s.zone === r.zone);
       const field = new Float32Array(stride * r.layers * 4);
       bakeSky(r, walls, blocks, field, this.contact.data, skylight);
@@ -292,6 +296,7 @@ export class LightVolume {
         batches.set(key, batch);
       }
       for (const batch of batches.values()) {
+        yield;
         field.fill(0);
         for (const s of batch) bakeEmitter(r, s, blocks, field);
         bounceUp(r, blocks, field);

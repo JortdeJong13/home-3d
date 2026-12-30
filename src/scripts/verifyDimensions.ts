@@ -407,8 +407,12 @@ if (initial.done || !plot.children.some(child => child instanceof THREE.Mesh)
     || house.firstGroup.getObjectByProperty('isMesh', true)) {
   throw new Error('Expected the plot before the upper floors');
 }
-const completed = stages.next();
-if (!completed.done || completed.value !== house || house.plotGroup !== plot
+let checkpoints = 0;
+for (const stage of stages) {
+  if (stage !== house || stage.plotGroup !== plot) throw new Error('Plot replaced during loading');
+  checkpoints++;
+}
+if (checkpoints < 2 || house.plotGroup !== plot
     || !house.firstGroup.getObjectByProperty('isMesh', true)) {
   throw new Error('Expected the completed house to reuse the initial plot');
 }

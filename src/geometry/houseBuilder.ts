@@ -216,11 +216,12 @@ export const ATTIC_WINDOW = { lowerX: 0.68, width: 0.82, slopeLength: 1.18, cent
  */
 export function buildHouseScene(): HouseSceneGroups {
   const stages = buildHouseStages();
-  stages.next();
-  return stages.next().value;
+  let stage = stages.next();
+  while (!stage.done) stage = stages.next();
+  return stage.value;
 }
 
-// Pause once so the viewer can paint the plot before building the floors.
+// Yield the same scene throughout construction so the viewer can redraw the plot.
 export function* buildHouseStages(): Generator<HouseSceneGroups, HouseSceneGroups> {
   const root = new THREE.Group();
   root.name = 'Bouwnummer55_Root';
@@ -557,6 +558,7 @@ roughnessFactor = mix(roughnessFactor, 0.92, snowMaskR);`
   // ===========================================================================
   const walls = getHouseWalls();
   for (const wall of walls) {
+    yield groups;
     const targetGroup =
       wall.floor === 'ground'
         ? groundGroup
@@ -584,6 +586,7 @@ roughnessFactor = mix(roughnessFactor, 0.92, snowMaskR);`
   // ===========================================================================
   // Ground -> 1st fits strictly inside Ground Floor Hal (X: 0.408 plaster..2.940 right wall, Z <= -3.960)
   // Optie B61.1: closed risers on every tread + natural wood wall handrail
+  yield groups;
   const stairGfGroup = instantiateWhiteDoubleTurnStaircase3D(
     groundGroup,
     getMat,
@@ -714,6 +717,7 @@ roughnessFactor = mix(roughnessFactor, 0.92, snowMaskR);`
   // ===========================================================================
   // 7. PITCHED INTERSECTING ROOF (Dwarskap bnr. 55 + Langskap Context bnr. 56)
   // ===========================================================================
+  yield groups;
   buildPitchedRoofSystem(roofGroup, doorManager, getMat, registerMesh);
 
   // ===========================================================================
@@ -726,7 +730,7 @@ roughnessFactor = mix(roughnessFactor, 0.92, snowMaskR);`
     second: secondGroup,
     roof: roofGroup,
   };
-  buildPlacedAssets(
+  for (const _ of buildPlacedAssets(
     floorGroups,
     furnitureGroups,
     getMat,
@@ -734,7 +738,7 @@ roughnessFactor = mix(roughnessFactor, 0.92, snowMaskR);`
     registerStaggered,
     doorManager,
     lighting
-  );
+  )) yield groups;
 
   // Inward-opening leaves need their curtains fully drawn aside.
   const interactions = doorManager.getDoors();
@@ -754,8 +758,8 @@ roughnessFactor = mix(roughnessFactor, 0.92, snowMaskR);`
   // ===========================================================================
   // 9. Bake once in assembled room coordinates, before scroll transforms.
   const skyX = ATTIC_WINDOW.lowerX + .5 * ATTIC_WINDOW.slopeLength / Math.hypot(1, innerLeftSlope);
-  lighting.bake(walls, new THREE.Vector3(skyX,
-    getZolderRoofUndersideY(skyX, ATTIC_WINDOW.centerZ) - .08, ATTIC_WINDOW.centerZ));
+  for (const _ of lighting.bake(walls, new THREE.Vector3(skyX,
+    getZolderRoofUndersideY(skyX, ATTIC_WINDOW.centerZ) - .08, ATTIC_WINDOW.centerZ))) yield groups;
 
   return groups;
 }
@@ -5069,7 +5073,7 @@ function buildGutterBrickCorbels(
 /**
  * Instantiate all placed 3D assets from `src/assets/assetRegistry.ts` onto their respective floor furniture sub-groups.
  */
-function buildPlacedAssets(
+function* buildPlacedAssets(
   floorGroups: Record<FloorLayerId, THREE.Group>,
   furnitureGroups: Record<FloorLayerId, THREE.Group>,
   getMat: (id: MaterialId) => THREE.MeshStandardMaterial,
@@ -5098,6 +5102,7 @@ function buildPlacedAssets(
   };
 
   for (const placed of PLACED_ASSETS) {
+    yield;
     const ceiling = placed.ceilingMounted ? ceilingLayers[placed.floor] : undefined;
     if (placed.ceilingMounted && (!ceiling || placed.staggerWith)) {
       throw new Error(`Invalid ceiling placement: ${placed.id}`);
