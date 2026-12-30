@@ -79,8 +79,8 @@ export function susetteTerra(
       const weave = curtainWeave();
       // The rear inbetween should soften the view while retaining daylight,
       // with more coverage than the previous very sheer setting.
-      const sheerOpacity = .68;
-      const sheerClosedOpacity = .94;
+      const sheerOpacity = .78;
+      const sheerClosedOpacity = .98;
       const fabric = new THREE.MeshStandardMaterial({
         transparent: sheer, depthWrite: !sheer, opacity: sheer ? sheerClosedOpacity : 1,
         color: 0xd6a580, roughness: .93, map: weave,
