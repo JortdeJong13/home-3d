@@ -1,7 +1,8 @@
 import { oluciaStacy } from './items/oluciaStacy';
 import { bergingPlafondlamp } from './items/bergingPlafondlamp';
 import { ceilingSpot } from './items/ceilingSpot';
-import { pointByFixture } from '../model/lightingPlan';
+import { diningPendant, ceilingCover } from './items/diningPendant';
+import { ceilingPoints, pointByFixture } from '../model/lightingPlan';
 import { susetteTerra } from './items/susetteTerra';
 import { candleJar, dracaena } from './items/livingRoomAccents';
 import { blanketBasket } from './items/blanketBasket';
@@ -156,6 +157,8 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   garden_path_light: gardenPathLightPrefab,
   lounge_lantern: loungeLanternPrefab,
   dining_painting: diningPaintingPrefab,
+  dining_pendant: diningPendant,
+  ceiling_cover: ceilingCover,
   dining_table_oak: diningTableOakPrefab,
   dining_chair_niki: diningChairNikiPrefab,
   kitchen_tall_cabinet_wall: kitchenTallCabinetWallPrefab,
@@ -707,6 +710,20 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 270,
     provenance: 'assumed',
     source: 'Parallel aan de eettafel, hart op 150 cm boven de afgewerkte vloer',
+  },
+  {
+    id: 'gf_eetkamer_afdekplaat', prefabId: 'ceiling_cover',
+    label: 'Witte afdekplaat eetkamer', floor: 'ground',
+    positionXZ: ceilingPoints.find(p => p.id === 'gf_eetkamer_g')!.positionXZ,
+    rotationDeg: 0, ceilingMounted: true, flushToCeiling: true,
+    provenance: 'assumed', source: 'Ongebruikt lichtpunt, diameter geschat.',
+  },
+  {
+    id: 'gf_eetkamer_hanglamp', prefabId: 'dining_pendant',
+    label: 'Negenvoudige hanglamp boven eettafel', floor: 'ground',
+    positionXZ: [4.215, -10.18], rotationDeg: 270,
+    ceilingMounted: true, elevationOffsetY: 1.30,
+    provenance: 'assumed', source: 'Maatfoto, volle lengte boven tafel. Voeding uitbouw weggewerkt aangenomen.',
   },
   {
     id: 'gf_eetkamer_eettafel',

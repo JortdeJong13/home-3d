@@ -511,6 +511,14 @@ house.root.traverse(obj => {
 if (solarMeshes !== SOLAR_ARRAY_SPEC.panels.length * 3 + 2) {
   throw new Error(`Unexpected solar mesh count: ${solarMeshes}`);
 }
+const diningLamp = house.meshRegistry.find(e => e.mesh.userData.id === 'gf_eetkamer_hanglamp')!.mesh.parent!;
+const diningBounds = new THREE.Box3().setFromObject(diningLamp, true);
+assertClose(diningBounds.max.y, house.firstGroup.position.y + 2.60, .0001, 'Dining canopy meets ceiling');
+assertClose(diningBounds.min.y, house.firstGroup.position.y + 1.30, .0001, 'Dining lamp drop');
+if (house.lighting.sources.filter(s => s.circuit === 'g').length !== 9) {
+  throw new Error('Dining circuit needs five bulbs and four downlights');
+}
+
 // The pendant follows the slab, while the island remains lit in the cutaway.
 const pendant = house.meshRegistry.find(entry => entry.mesh.userData.id === 'gf_keuken_hanglamp')!.mesh;
 const islandSpot = house.lighting.sources.find(light => light.circuit === 'h' && light.position.y < 2);
