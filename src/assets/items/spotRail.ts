@@ -5,8 +5,13 @@ import type { AssetPrefabDefinition } from '../assetTypes';
 const spot = cm(12.5, 'user_supplied', 'Van railonderzijde tot spotrand in verticale stand').metres;
 const r = cm(6.5, 'user_supplied', 'Spotdiameter').metres / 2;
 const pivot = spot - .038;
-const tilt = THREE.MathUtils.degToRad(22);
-const drop = pivot * Math.cos(tilt) + r * Math.sin(tilt);
+// Fan the beams along the wall while retaining the same sideways reach.
+const aims = [[-.73, -.68], [-.16, .12], [.73, .54]].map(([x, along]) => ({
+  x,
+  yaw: Math.atan2(-along, 1.025),
+  tilt: Math.atan2(Math.hypot(along, 1.025), 2.539),
+}));
+const drop = Math.max(...aims.map(({ tilt }) => pivot * Math.cos(tilt) + r * Math.sin(tilt)));
 
 export const spotRail: AssetPrefabDefinition = {
   prefabId: 'spot_rail',
@@ -42,14 +47,14 @@ export const spotRail: AssetPrefabDefinition = {
     ].map(([x, y]) => new THREE.Vector2(x, y)), 40);
     const lens = new THREE.CircleGeometry(.019, 32);
     // Keep the middle adapter clear of the junction box cover.
-    for (const x of [-.73, -.16, .73]) {
+    for (const { x, yaw, tilt } of aims) {
       box(.046, .025, .032, x, drop + .0255, 0);
       const joint = new THREE.Mesh(new THREE.CylinderGeometry(.011, .011, .028, 24), white);
       joint.position.set(x, drop + .001, 0);
       group.add(joint);
       const head = new THREE.Group();
       head.position.set(x, drop, 0);
-      head.rotation.x = tilt;
+      head.rotation.set(tilt, yaw, 0, 'YXZ');
       const light = new THREE.Mesh(lens, getMat('garden_lamp_glow'));
       light.rotation.x = Math.PI / 2;
       light.position.y = -.0761;

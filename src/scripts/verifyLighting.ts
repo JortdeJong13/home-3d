@@ -234,6 +234,10 @@ export function verifyLighting(house: HouseSceneGroups) {
     if (spots.length !== 3) {
       throw new Error('Expected three living room spots on ' + circuit);
     }
+    const directions = spots.map(s => s.axis.z).sort((a, b) => a - b);
+    if (directions[1] - directions[0] < .1 || directions[2] - directions[1] < .1) {
+      throw new Error('Expected three distinct spot directions on ' + circuit);
+    }
     for (const { position, axis } of spots) {
       const floorX = position.x + axis.x * (.005 - position.y) / axis.y;
       const gap = circuit === 'd' ? floorX - .40 : 5.57 - floorX;
