@@ -29,7 +29,7 @@ export interface InteractiveDoorSlide {
 }
 
 export interface InteractiveDoor {
-  onClick?: () => void;
+  onClick?: (hit: THREE.Intersection) => void;
   clickOnly?: boolean;
   hoverOnly?: boolean;
   blockedBy?: InteractiveDoor;
@@ -89,7 +89,7 @@ export class InteractiveDoorManager {
     return blocker.isPinned || !!blocker.slides?.some(s => s.currentPos !== s.closedPos);
   }
 
-  private findHitDoor(raycaster: THREE.Raycaster, walking = false): InteractiveDoor | null {
+  private findHitDoor(raycaster: THREE.Raycaster, walking = false): { door: InteractiveDoor; hit: THREE.Intersection } | null {
     const candidateMeshes: THREE.Object3D[] = [];
     const meshToDoor = new Map<THREE.Object3D, InteractiveDoor>();
 
@@ -107,7 +107,7 @@ export class InteractiveDoorManager {
     const hits = raycaster.intersectObjects(candidateMeshes, false);
     for (const hit of hits) {
       const match = meshToDoor.get(hit.object);
-      if (match) return match;
+      if (match) return { door: match, hit };
     }
     return null;
   }
@@ -116,7 +116,7 @@ export class InteractiveDoorManager {
    * Raycast against all visible doors to update hover state.
    */
   public handlePointerMove(raycaster: THREE.Raycaster, walking = false): boolean {
-    const hoveredDoor = this.findHitDoor(raycaster, walking);
+    const hoveredDoor = this.findHitDoor(raycaster, walking)?.door ?? null;
     for (const door of this.doors) {
       door.isHovered = door === hoveredDoor;
     }
@@ -127,11 +127,11 @@ export class InteractiveDoorManager {
    * Clicking a door toggles its pinned-open state.
    */
   public handleClick(raycaster: THREE.Raycaster, walking = false): InteractiveDoor | null {
-    const hitDoor = this.findHitDoor(raycaster, walking);
-    if (hitDoor && !hitDoor.hoverOnly) {
-      if (hitDoor.onClick) hitDoor.onClick();
-      else hitDoor.isPinned = !hitDoor.isPinned;
-      return hitDoor;
+    const hit = this.findHitDoor(raycaster, walking);
+    if (hit && !hit.door.hoverOnly) {
+      if (hit.door.onClick) hit.door.onClick(hit.hit);
+      else hit.door.isPinned = !hit.door.isPinned;
+      return hit.door;
     }
     return null;
   }

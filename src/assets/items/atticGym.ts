@@ -193,10 +193,11 @@ export const wallPunchingBagPrefab: AssetPrefabDefinition = {
     const angle = new THREE.Vector2(), velocity = new THREE.Vector2();
     const omega = 2.65, damping = .86;
     const frequency = Math.sqrt(omega ** 2 - damping ** 2);
-    function punch() {
-      // The bag is struck from the room side, so the initial impulse must
-      // always point toward the wall bracket. Keep some lateral variation.
-      const direction = (Math.random() - .5) * Math.PI;
+    function punch(hit: THREE.Intersection) {
+      // Keep the impulse toward the wall bracket and move laterally away from
+      // the side of the bag that was clicked.
+      const impact = swing.worldToLocal(hit.point.clone());
+      const direction = Math.sign(impact.x) * Math.random() * Math.PI / 2;
       const speed = .21 + Math.random() * .15;
       velocity.x += Math.cos(direction) * speed;
       velocity.y += Math.sin(direction) * speed;
