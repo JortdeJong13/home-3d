@@ -1,7 +1,7 @@
+import { verifyLighting } from './verifyLighting';
 import { ceilingPoints, fixtureIdFor, groupsBySwitch, pointByFixture } from '../model/lightingPlan';
 import { starts, WalkSpace } from '../viewer/walkSpace';
 import { verifyClearances } from './verifyClearances';
-import { mobileRendering } from '../model/renderProfile';
 import { batchMobileMeshes } from '../viewer/mobileScene';
 import * as THREE from 'three';
 import { HOUSE_DIMENSIONS, getHouseWalls, getRoomFloors } from '../model/houseData';
@@ -470,7 +470,13 @@ console.log(
 
 applyDayNightState(rig, house, 0.0);
 const bboxDay = new THREE.Box3().setFromObject(house.root);
+const finishes = ['interior_wall_plaster', 'interior_wall_light_greige', 'floor_ground_tile',
+  'floor_upper_oak', 'attic_roof_board', 'exterior_brick_main'] as const;
+const albedos = finishes.map(id => house.materialMap.get(id)!.color.clone());
 applyDayNightState(rig, house, 1.0);
+finishes.forEach((id, i) => {
+  if (!albedos[i].equals(house.materialMap.get(id)!.color)) throw new Error('Day/night repaints ' + id);
+});
 const bboxNight = new THREE.Box3().setFromObject(house.root);
 for (const id of ['roof_gravel', 'roof_flat_bitumen', 'roof_tile_ceramic', 'roof_tile_anthracite', 'attic_roof_board'] as const) {
   const material = house.materialMap.get(id);
@@ -491,7 +497,7 @@ if (solarMeshes !== SOLAR_ARRAY_SPEC.panels.length * 3 + 2) {
 }
 // The pendant follows the slab, while the island remains lit in the cutaway.
 const pendant = house.meshRegistry.find(entry => entry.mesh.userData.id === 'gf_keuken_hanglamp')!.mesh;
-const islandSpot = house.exteriorSpotLights.find(light => light.userData.lightGroup === 'h' && light.parent === house.groundGroup);
+const islandSpot = house.lighting.sources.find(light => light.circuit === 'h' && light.position.y < 2);
 for (const progress of [0.25, 0.375, 0.5, 0.25]) {
   applyScrollProgressToScene(house, progress);
   scene.updateMatrixWorld(true);
@@ -500,33 +506,11 @@ for (const progress of [0.25, 0.375, 0.5, 0.25]) {
   if (shown !== (progress > 0.25)) throw new Error('Kitchen pendant visibility out of sync');
   assertClose(new THREE.Box3().setFromObject(pendant.parent!).max.y,
     house.firstGroup.position.y + 2.60, 0.0001, 'Pendant meets moving ceiling');
-  if (!mobileRendering) {
-    if (!islandSpot) throw new Error('Missing kitchen spot');
-    assertClose(islandSpot.getWorldPosition(new THREE.Vector3()).y, 1.81, 0.0001, 'Island light height');
-    assertClose(islandSpot.target.getWorldPosition(new THREE.Vector3()).y, 0.97, 0.0001, 'Island light target');
-  }
+  if (!islandSpot || house.lighting.field.energy('ground',1.94,1.08,-10.24) < 1) throw new Error('Missing island lighting');
+  assertClose(islandSpot.position.y, 1.81, .0001, 'Island light height');
+  assertClose(islandSpot.axis.y, -1, .0001, 'Island light aimed at counter');
 }
-const nightCounts = mobileRendering ? [0, 3, 5, 6, 6] : [0, 6, 12, 16, 16];
-for (const stop of FLOOR_STOPS) {
-  applyScrollProgressToScene(house, stop.progress);
-  let count = 0;
-  house.root.traverseVisible(obj => {
-    if ((obj instanceof THREE.PointLight || obj instanceof THREE.SpotLight) && obj.intensity > 0) count++;
-  });
-  if (count !== nightCounts[stop.index]) {
-    throw new Error(`Expected ${nightCounts[stop.index]} night lights at ${stop.id}, got ${count}`);
-  }
-  console.log(`  ✓ Night lights at ${stop.id}: ${count}`);
-}
-if (mobileRendering) {
-  applyDayNightState(rig, house, 0);
-  house.root.traverseVisible(obj => {
-    if (obj instanceof THREE.PointLight || obj instanceof THREE.SpotLight) {
-      throw new Error('Mobile daylight still includes local lights');
-    }
-  });
-  applyDayNightState(rig, house, 1);
-}
+verifyLighting(house);
 assertClose(
   bboxDay.max.y - bboxDay.min.y,
   bboxNight.max.y - bboxNight.min.y,
@@ -572,7 +556,9 @@ for (const point of ceilingPoints) {
   }
   if (placement.flushToCeiling) {
     const [x, z] = point.positionXZ;
-    const y = point.floor === 'second' ? getZolderRoofUndersideY(x, z) : point.floor === 'first' ? 5.45 : 2.60;
+    const y = point.id === 'gf_berging_q'
+      ? new THREE.Box3().setFromObject(house.root.getObjectByName('berging_balk_5')!).min.y
+      : point.floor === 'second' ? getZolderRoofUndersideY(x, z) : point.floor === 'first' ? 5.45 : 2.60;
     const top = mesh.parent!.localToWorld(new THREE.Vector3(0, ASSET_PREFABS[placement.prefabId].defaultDimensions.height.metres, 0));
     if (top.distanceTo(new THREE.Vector3(x, y, z)) > 0.0001) throw new Error('Detached spot: ' + id);
   }
@@ -3260,6 +3246,30 @@ function verifyWalkthrough() {
     const eye = new THREE.Vector3(start.x, space.floorY + 1.72, start.z);
     if (!space.reachable(eye, eye)) throw new Error('Blocked walkthrough start on floor ' + i);
   }
+  // Start at a point the visitor can actually reach. The toilet switch is
+  // viewed diagonally because there is no standing room straight in front.
+  for (const key of house.lighting.rockers) {
+    const index = ['ground', 'first', 'second'].indexOf(key.mesh.userData.floor) + 1;
+    const space = floors[index - 1];
+    const c = key.mesh.getWorldPosition(new THREE.Vector3());
+    const dir = new THREE.Vector3(0, 0, 1).transformDirection(key.mesh.parent!.matrixWorld);
+    const start = starts[index - 1];
+    const entry = new THREE.Vector3(start.x, space.floorY + 1.72, start.z);
+    const eye = c.clone().addScaledVector(dir, .53).setY(entry.y);
+    if (key.circuit === 'c') eye.x += .65;
+    if (!space.routes.find(entry, eye)?.length) {
+      throw new Error('No walking route to ' + key.mesh.userData.id);
+    }
+    const ray = new THREE.Raycaster(eye, c.clone().sub(eye).normalize());
+    const hit = ray.intersectObjects(space.surfaces, false)[0];
+    if (hit?.object !== key.mesh) throw new Error('Obstructed rocker ' + key.mesh.userData.id);
+    ray.far = hit.distance + .012;
+    if (house.lighting.pick(ray, index)?.rocker !== key || house.lighting.pick(ray, index % 3 + 1)) {
+      throw new Error('Walkthrough switch hit test failed for ' + key.mesh.userData.id);
+    }
+    ray.far = hit.distance - .05;
+    if (house.lighting.pick(ray, index)) throw new Error('Switch picked through a nearer surface');
+  }
   // Aim from standing height at the first tread going up and the last going down.
   for (const [from, to] of [[1, 2], [2, 3], [3, 2], [2, 1]]) {
     const space = floors[from - 1];
@@ -3373,6 +3383,7 @@ function verifyWalkthrough() {
   const before = house.root.children.map(layerStats);
   verifyWalkthrough();
   batchMobileMeshes(house);
+  verifyLighting(house);
   verifyWalkthrough();
   const after = house.root.children.map(layerStats);
   let savings = 0;

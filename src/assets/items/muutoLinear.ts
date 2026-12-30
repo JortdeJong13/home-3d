@@ -31,7 +31,7 @@ export const muutoLinearPrefab: AssetPrefabDefinition = {
     depth: cm(10.7, 'verified_drawing', 'Muuto Linear Pendant Lamp L169'),
     height: cm(78, 'calculated', '260 cm plafond − 97 cm blad − 85 cm vrije ruimte'),
   },
-  build3D: ({ width, depth, height, getMat, registerNightLight }) => {
+  build3D: ({ width, depth, height, getMat, registerEmitter }) => {
     const group = new THREE.Group();
     const white = new THREE.MeshStandardMaterial({ color: '#faf9f5', roughness: 0.88 });
     const radius = depth / 2;
@@ -43,6 +43,11 @@ export const muutoLinearPrefab: AssetPrefabDefinition = {
       getMat('garden_lamp_glow'),
     );
     group.add(shell, diffuser);
+    // Five samples along the diffuser spread the light across the island.
+    for (let i = -2; i <= 2; i++) {
+      registerEmitter?.({ anchor: diffuser, offset: [i * width / 5, -.01, 0],
+        power: .76, halfAngle: 52, reach: 2.8, kelvin: 3000 });
+    }
 
     for (const side of [-1, 1]) {
       const x = side * span / 2;
@@ -57,14 +62,6 @@ export const muutoLinearPrefab: AssetPrefabDefinition = {
       group.add(cap, cord);
     }
 
-    if (registerNightLight) {
-      const light = new THREE.SpotLight('#ffe3bc', 0, 1.55, 1.02, 0.75);
-      light.position.set(0, -0.01, 0);
-      light.target.position.set(0, -0.85, 0);
-      light.userData.maxNightIntensity = 1.8;
-      group.add(light, light.target);
-      registerNightLight(light);
-    }
     return group;
   },
 };

@@ -1,3 +1,4 @@
+import { bindSurface } from '../viewer/lightingSurfaces';
 import { buildFrontScreen, SOUTH_GLASS_ORDER } from './frontScreen';
 import { cupboardPullFactory } from './cupboardPull';
 import * as THREE from 'three';
@@ -853,13 +854,21 @@ export function instantiateOpeningPrefab3D(
 
   // 1. Standard Window / Door Casing Frame (omitted for the frameless kanteldeur garage door)
   if (op.prefabId !== 'door_berging_garage_double') {
+    // The casing is part of the opening. It must receive the same sunlight
+    // and shadows as the wall and door leaf, including in the cutaway view.
+    const addCasing = (bar: THREE.Mesh) => {
+      bar.name = 'opening_casing';
+      bar.castShadow = bar.receiveShadow = true;
+      if (!op.prefabId.startsWith('neighbour_')) bindSurface(bar);
+      group.add(bar);
+    };
     const casingW = isThinExteriorWall ? op.width - 0.002 : op.width;
     const topBar = new THREE.Mesh(
       new THREE.BoxGeometry(casingW, frameThick, frameDepth),
       getMat(op.frameMaterial)
     );
     topBar.position.set(0, op.height / 2 - frameThick / 2, frameCenterZ);
-    group.add(topBar);
+    addCasing(topBar);
 
     // End the jambs beneath the header instead of overlapping its end faces.
     const jambH = op.height - frameThick - rearDoorSillTopY;
@@ -871,14 +880,14 @@ export function instantiateOpeningPrefab3D(
       getMat(op.frameMaterial)
     );
     leftBar.position.set(-jambX, jambCenterY, frameCenterZ);
-    group.add(leftBar);
+    addCasing(leftBar);
 
     const rightBar = new THREE.Mesh(
       new THREE.BoxGeometry(frameThick, jambH, frameDepth),
       getMat(op.frameMaterial)
     );
     rightBar.position.set(jambX, jambCenterY, frameCenterZ);
-    group.add(rightBar);
+    addCasing(rightBar);
 
     if (op.sillHeight > 0.05) {
       const sillBar = new THREE.Mesh(
@@ -886,7 +895,7 @@ export function instantiateOpeningPrefab3D(
         getMat(op.frameMaterial)
       );
       sillBar.position.set(0, -op.height / 2 + frameThick / 2, frameCenterZ + 0.01);
-      group.add(sillBar);
+      addCasing(sillBar);
 
       // Architectural window sills for owned exterior windows (§10.1, §14.2, §25):
       // - Exterior: Orange-red ceramic glazed sill tiles ("keramisch geglazuurde raamdorpelstenen")

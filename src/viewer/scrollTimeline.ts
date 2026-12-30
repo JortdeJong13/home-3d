@@ -65,6 +65,16 @@ export function applyScrollProgressToScene(groups: HouseSceneGroups, progress: n
     floorLocalT[stop.id] = state.localT;
   }
 
+  groups.lighting.lift.set(groups.groundGroup.position.y, groups.firstGroup.position.y, groups.secondGroup.position.y);
+  // The actual slabs and roof cast sunlight shadows. Diffuse sky returns
+  // smoothly as each ceiling rises, independent of the camera or zoom.
+  const exposed = (floor: THREE.Group, above: THREE.Group) => floor.visible
+    ? THREE.MathUtils.smoothstep(above.position.y - floor.position.y, 0, 2.6) : 0;
+  groups.lighting.openSky.set(
+    exposed(groups.groundGroup, groups.firstGroup),
+    exposed(groups.firstGroup, groups.secondGroup),
+    exposed(groups.secondGroup, groups.roofGroup),
+  );
   const dirtyInstancedMeshes = new Set<THREE.InstancedMesh>();
 
   for (const item of groups.staggeredAssets) {
@@ -103,6 +113,7 @@ export function applyScrollProgressToScene(groups: HouseSceneGroups, progress: n
     mesh.instanceMatrix.needsUpdate = true;
   }
 
+  groups.lighting.moving.update();
   return nearestStop(p);
 }
 

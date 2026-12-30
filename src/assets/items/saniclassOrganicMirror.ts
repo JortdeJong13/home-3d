@@ -314,7 +314,7 @@ function getOrganicHaloTexture(
  *   perimeter + continuous indirect warm LED diffuser strip + `4 mm` frameless beveled silvered glass).
  * - Subtle twin-dot IR wave sensor mark near bottom (`u = 0.4550, v = 0.1522`).
  * - Soft feathered warm indirect LED wall-wash halo shader following the exact organic contour,
- *   subtle in Day mode and warmly luminous in Night mode.
+ *   driven by the separate mirror lighting circuit.
  *
  * Local coordinate system (140.0 × 3.4 × 93.3 cm, placed at elevationOffsetY = 1.167 m):
  * - X spans [-0.700, +0.700 m] (exact 140.0 cm)
@@ -329,9 +329,13 @@ export const saniclassOrganicMirrorPrefab: AssetPrefabDefinition = {
     depth: cm(3.4, 'user_supplied', 'Saniclass Organic PM-01-14093 totale diepte incl. 30 mm chassis + 4 mm glas = 3.4 cm'),
     height: cm(93.3, 'user_supplied', 'Saniclass Organic PM-01-14093 spiegel hoogte 93.3 cm'),
   },
-  build3D: ({ width, depth, height, registerNightShader }) => {
+  build3D: ({ width, depth, height, registerNightShader, registerEmitter }) => {
     const group = new THREE.Group();
     const mirrorTex = getMirrorGlassTexture();
+    for (const x of [-.35, 0, .35]) {
+      registerEmitter?.({ anchor: group, offset: [x * width, height / 2, .075],
+        power: .63, reach: 2.1, kelvin: 3000 });
+    }
 
     const halfD = depth / 2; // 0.017 m
     const glassTotalT = 0.004; // 4 mm frameless mirror glass plate per CAD drawing
@@ -356,6 +360,7 @@ export const saniclassOrganicMirrorPrefab: AssetPrefabDefinition = {
       roughness: 0.36,
       metalness: 0.0,
     });
+    ledDiffuserMat.name = 'mirror_led';
     const mirrorBackingMat = new THREE.MeshStandardMaterial({
       color: '#5a5f64',
       roughness: 0.52,
@@ -530,7 +535,7 @@ export const saniclassOrganicMirrorPrefab: AssetPrefabDefinition = {
             vec3 dayCol = vec3(1.0, 0.90, 0.72);
             vec3 nightCol = vec3(1.0, 0.81, 0.50);
             vec3 col = mix(dayCol, nightCol, uNightStrength);
-            float peakAlpha = mix(0.44, 0.86, uNightStrength);
+            float peakAlpha = 0.86 * uNightStrength;
             gl_FragColor = vec4(col, halo * peakAlpha);
           }
         `,

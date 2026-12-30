@@ -149,24 +149,18 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     colorNight: '#ede7dc',
     roughness: 0.94,
     metalness: 0.0,
-    emissiveNight: '#fff2cf',
-    emissiveIntensityNight: 0.16,
   },
   interior_wall_light_greige: {
     colorDay: '#e9e3d7',
     colorNight: '#dfd5c4',
     roughness: 0.94,
     metalness: 0,
-    emissiveNight: '#fff2cf',
-    emissiveIntensityNight: 0.16,
   },
   interior_skirting_white: {
     colorDay: '#fcfbf8',
     colorNight: '#f1ebe2',
     roughness: 0.88,
     metalness: 0,
-    emissiveNight: '#fff2cf',
-    emissiveIntensityNight: 0.15,
   },
   // Bathroom & Toilet Wall Tiles (T21c Motto Lake 450×225 White Mat, silver-grey grout)
   wall_tile_bathroom: {
@@ -174,8 +168,6 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     colorNight: '#e6e0d6',
     roughness: 0.84,
     metalness: 0.0,
-    emissiveNight: '#fff2cf',
-    emissiveIntensityNight: 0.15,
   },
 
   // Floors & Slabs
@@ -184,8 +176,6 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     colorNight: '#d6cfc2',
     roughness: 0.85,
     metalness: 0.0,
-    emissiveNight: '#ffebc4',
-    emissiveIntensityNight: 0.12,
   },
   // Bathroom & Ground Toilet Floor Tiles (T11b Terra Maestricht 300×300 Mat Lichtbeige 266v)
   floor_bathroom_tile: {
@@ -193,8 +183,6 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     colorNight: '#d0c9bc',
     roughness: 0.84,
     metalness: 0.01,
-    emissiveNight: '#ffecd0',
-    emissiveIntensityNight: 0.12,
   },
   // Bathroom Shower Zone Floor Tiles (T11b Terra Maestricht 150×150 Mat Lichtbeige 266v)
   floor_bathroom_shower_tile: {
@@ -202,16 +190,12 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     colorNight: '#d0c9bc',
     roughness: 0.84,
     metalness: 0.01,
-    emissiveNight: '#ffecd0',
-    emissiveIntensityNight: 0.12,
   },
   floor_tile_beige: {
     colorDay: '#dfd9ce',
     colorNight: '#b5afa4',
     roughness: 0.8,
     metalness: 0.02,
-    emissiveNight: '#ffd6a1',
-    emissiveIntensityNight: 0.12,
   },
   floor_berging_concrete: {
     colorDay: '#e3e1dc',
@@ -244,8 +228,6 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     colorNight: '#cfc3b2',
     roughness: 0.87,
     metalness: 0.0,
-    emissiveNight: '#ffcf94',
-    emissiveIntensityNight: 0.13,
   },
   slab_structural_edge: {
     colorDay: '#f5f3ef',
@@ -368,8 +350,6 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     opacityNight: 0.24,
     transparent: true,
     depthWrite: false,
-    emissiveNight: '#ffbe6b',
-    emissiveIntensityNight: 0.18,
   },
   window_glass_unlit: {
     colorDay: '#8fbcd4',
@@ -399,8 +379,6 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
     colorNight: '#eae4da',
     roughness: 0.48,
     metalness: 0.02,
-    emissiveNight: '#fff2cf',
-    emissiveIntensityNight: 0.12,
   },
   door_interior_wood: {
     colorDay: '#d1b08a',

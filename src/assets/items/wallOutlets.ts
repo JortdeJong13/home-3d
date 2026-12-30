@@ -184,7 +184,7 @@ function addRockerSwitch(
   faceZ: number,
   zFront: number,
   pal: OutletPalette
-): void {
+): THREE.Mesh {
   const proud = Math.max(0.002, zFront - faceZ);
 
   const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.054, proud * 0.4), pal.seam);
@@ -196,7 +196,9 @@ function addRockerSwitch(
   const paddle = new THREE.Mesh(new THREE.BoxGeometry(0.050, 0.050, paddleT), pal.frame);
   paddle.position.set(0, centerY, faceZ + proud - paddleT / 2 - 0.0004);
   paddle.rotation.x = -0.05; // Gentle tilt toward top
+  paddle.name = 'light_rocker';
   group.add(paddle);
+  return paddle;
 }
 
 // =============================================================================
@@ -474,6 +476,7 @@ export const wallSwitchDoublePrefab: AssetPrefabDefinition = {
       const paddle = new THREE.Mesh(new THREE.BoxGeometry(paddleW, 0.050, paddleT), pal.frame);
       paddle.position.set(sx, cy, faceZ + proud - paddleT / 2 - 0.0004);
       paddle.rotation.x = -0.05;
+      paddle.name = 'light_rocker';
       group.add(paddle);
     }
 
@@ -496,12 +499,14 @@ export const wallSwitchIndicatorPrefab: AssetPrefabDefinition = {
     const group = new THREE.Group();
     const pal = getOutletPalette();
     const faceZ = addSwitchHousing(group, width, depth, height, pal);
-    addRockerSwitch(group, height / 2, faceZ, depth / 2, pal);
+    const paddle = addRockerSwitch(group, height / 2, faceZ, depth / 2, pal);
 
     // Subtle warm amber indicator lens centered near top of rocker paddle
     const lens = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.0035, 0.0012), pal.indicatorGlow);
-    lens.position.set(0, height / 2 + 0.015, depth / 2 - 0.001);
-    group.add(lens);
+    lens.material = pal.indicatorGlow.clone();
+    lens.name = 'switch_pilot';
+    lens.position.set(0, 0.015, 0.0017);
+    paddle.add(lens);
 
     return group;
   },

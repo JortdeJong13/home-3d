@@ -561,6 +561,7 @@ let pointerDownX = 0;
 let pointerDownY = 0;
 
 canvas.addEventListener('pointerdown', (e) => {
+  canvas.title = '';
   pointerDownX = e.clientX;
   pointerDownY = e.clientY;
 });
@@ -568,12 +569,21 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   if (!walk && e.buttons === 0) {
     updatePointerRay(e.clientX, e.clientY);
+    const control = houseGroups.lighting.pick(raycaster);
+    const label = control ? houseGroups.lighting.label(control) : '';
+    if (canvas.title !== label) canvas.title = label;
+    if (control) {
+      houseGroups.doorManager.clearHover();
+      canvas.style.cursor = 'pointer';
+      return;
+    }
     const hasDoorHover = houseGroups.doorManager.handlePointerMove(raycaster);
     canvas.style.cursor = hasDoorHover ? 'pointer' : 'default';
   }
 });
 
 canvas.addEventListener('pointerleave', () => {
+  canvas.title = '';
   houseGroups.doorManager.clearHover();
   canvas.style.cursor = 'default';
 });
@@ -584,7 +594,9 @@ canvas.addEventListener('click', (e) => {
   if (dragDist > 5) return;
 
   updatePointerRay(e.clientX, e.clientY);
-  houseGroups.doorManager.handleClick(raycaster);
+  const control = houseGroups.lighting.pick(raycaster);
+  if (control) houseGroups.lighting.toggle(control);
+  else houseGroups.doorManager.handleClick(raycaster);
 });
 
 window.addEventListener('resize', () => {
@@ -633,6 +645,7 @@ function animate(now: number) {
 
   // 2. Smoothly animate interactive doors & assets
   const doorsMoved = houseGroups.doorManager.update(dt);
+  if (doorsMoved) houseGroups.lighting.moving.update();
 
   // Sync Floor Selector UI only when scroll progress changes
   if (activeStop && Math.abs(smoothedScrollProgress - lastUiScrollProgress) > 0.0001) {
@@ -671,6 +684,7 @@ function animate(now: number) {
     applyDayNightState(lightingRig, houseGroups, currentNightPhase, currentSeasonWeights);
   }
 
+  if (houseGroups.lighting.update(dt)) needsRender = true;
   const nightFactor = currentNightFactor();
 
   // 4. Update Camera Controls & skip heavy GPU passes when completely idle

@@ -81,6 +81,7 @@ export class WalkthroughController {
   }
 
   private clearHover() {
+    this.canvas.title = '';
     this.hover = undefined;
     this.house.doorManager.clearHover();
     this.ring.visible = false;
@@ -129,6 +130,19 @@ export class WalkthroughController {
     this.ring.visible = false;
     this.dirty = true;
     const manager = this.house.doorManager;
+    this.ray.far = hit ? hit.distance + .012 : 18;
+    const control = this.house.lighting.pick(this.ray, this.index);
+    const label = control ? this.house.lighting.label(control) : '';
+    if (this.canvas.title !== label) this.canvas.title = label;
+    if (control) {
+      manager.clearHover();
+      this.canvas.style.cursor = 'pointer';
+      if (click) {
+        this.house.lighting.toggle(control);
+        this.hover = undefined;
+      }
+      return;
+    }
     const stairs = hit && this.space.stairArrival(hit);
     if (hit && stairs) {
       manager.clearHover();
@@ -222,6 +236,7 @@ export class WalkthroughController {
     if (doorsMoved) this.space.refresh();
     // A stationary pointer no longer identifies the same door as the camera moves.
     if (this.velocity > 0) {
+      if (this.canvas.title) this.canvas.title = '';
       for (const { door } of this.space.passages) door.isHovered = false;
     }
     if (this.hover) {

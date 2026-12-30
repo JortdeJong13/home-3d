@@ -4,6 +4,14 @@ An interactive Three.js model of the semi-detached house in Scharwoude, its gard
 
 Open [house-visualiser.html](./house-visualiser.html) directly for offline use. Scroll through the plot, three storeys and roof. Drag to orbit. Hover over doors and windows to open them, then click to keep them open. Click curtains and the front screen to move them. Dining chairs move on hover. The viewer also includes seasons and day/night lighting.
 
+## Lighting
+
+Press **N** to switch between day and evening. Click a wall switch in the model or in **Binnenkijken**. Each half of a double rocker operates a separate group. On desktop, pause over a switch to see its room and drawing letter. Click the two floor lamps and the garden lantern directly. The eight path lights follow dusk. Indoor lights start on in both modes. Outdoor lights start off by day and on in the evening. Each mode remembers its settings until reload.
+
+The viewer precomputes each circuit's contribution to a shared 3D light field. Architectural surfaces sample it at their assembled positions. Moving objects use their current positions. Window reveals blend indoor light and sky across the depth of the wall. Soft floor shadows and spill through open doors update separately.
+
+In cutaway views the ceiling fixtures disappear with the slab above, but their light remains. The open storey gets direct sunlight and diffuse skylight from above. As the next floor or roof descends, it gradually shades the rooms below. In Binnenkijken the building is fully assembled. Exposed wall sections have a uniform matte finish. Beam angles, colour temperatures and brightness are illustrative.
+
 ## Build and check
 
 With Node.js and npm installed, run the following in a fresh checkout.

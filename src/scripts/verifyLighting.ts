@@ -1,0 +1,338 @@
+import * as THREE from 'three';
+import type { HouseSceneGroups } from '../geometry/houseBuilder';
+import { FIXED, REVEAL, SECTION } from '../viewer/lightingSurfaces';
+import { groupsBySwitch, type Circuit } from '../model/lightingPlan';
+import type { Zone } from '../viewer/lightVolume';
+import { applyScrollProgressToScene, FLOOR_STOPS } from '../viewer/scrollTimeline';
+
+// Exercise the actual geometry again after mobile geometry merging.
+function verifySurfaces(house: HouseSceneGroups) {
+  const receivers: THREE.Mesh[] = [];
+  const point = new THREE.Vector3(), anchor = new THREE.Vector3();
+  house.root.traverse(obj => {
+    if (!(obj instanceof THREE.Mesh) || !obj.material.defines?.HOUSE_SURFACE) return;
+    const { houseSurface, position } = obj.geometry.attributes;
+    if (!houseSurface || houseSurface.count !== position.count) throw new Error('Missing lighting coordinates');
+    receivers.push(obj);
+    for (let i = 0; i < position.count; i++) {
+      if (!houseSurface.getW(i)) continue;
+      point.fromBufferAttribute(position, i).applyMatrix4(obj.matrixWorld);
+      anchor.fromBufferAttribute(houseSurface, i);
+      if (point.distanceTo(anchor) > .00001) throw new Error('Detached lighting coordinates on ' + obj.material.name);
+    }
+  });
+
+  function check(x: number, y: number, z: number, expected: number) {
+    const ray = new THREE.Raycaster(new THREE.Vector3(x, y + .01, z), new THREE.Vector3(0, -1, 0), 0, .011);
+    const hit = ray.intersectObjects(receivers, false)[0];
+    const face = hit?.face;
+    if (!face || [face.a, face.b, face.c].some(i =>
+      (hit.object as THREE.Mesh).geometry.attributes.houseSurface.getW(i) !== expected)) {
+      throw new Error('Wrong lighting surface at ' + [x, y, z]);
+    }
+  }
+  // Opposite sides of the old hard boundary on both living room facades.
+  for (const u of [.349, .351]) {
+    check(u, 2.60, -.8, SECTION);
+    check(1.7, 2.60, -u, SECTION);
+    check(u, .522, -1.7, REVEAL);
+    check(2, .522, -u, REVEAL);
+  }
+  check(2.975, 2.60, -5.4, SECTION);
+  check(-3.23, 2.60, -11, SECTION);
+  check(.35, 5.45, -.8, SECTION);
+  check(2, .005, -2, FIXED);
+
+  let frames = 0;
+  house.root.traverse(obj => {
+    if (!(obj instanceof THREE.Mesh) || obj.name !== 'opening_casing') return;
+    if (!obj.castShadow || !obj.receiveShadow || obj.material.emissive.getHex() !== 0) {
+      throw new Error('Unshaded opening frame');
+    }
+    frames++;
+  });
+  if (!frames) throw new Error('No opening frames found');
+
+  // Probe unobstructed patches on each level. Only ceilings physically
+  // present in the model should intercept direct overhead light.
+  const { openSky } = house.lighting;
+  for (const { index, progress } of FLOOR_STOPS) {
+    applyScrollProgressToScene(house, progress);
+    house.root.updateMatrixWorld(true);
+    const casters: THREE.Mesh[] = [];
+    house.root.traverseVisible(obj => {
+      if (obj instanceof THREE.Mesh && obj.castShadow) casters.push(obj);
+    });
+    for (let i = 0; i < 3; i++) {
+      if (openSky.getComponent(i) !== Number(index === i + 1)) throw new Error('Sky exposure at step ' + index);
+      if (index <= i) continue;
+      const ray = new THREE.Raycaster(new THREE.Vector3(1.67, 1 + 2.85 * i, -2), new THREE.Vector3(0, 1, 0));
+      if (Boolean(ray.intersectObjects(casters, false).length) !== (index > i + 1)) {
+        throw new Error('Incorrect overhead shadow on storey ' + i);
+      }
+    }
+  }
+  for (let i = 0; i < 3; i++) {
+    applyScrollProgressToScene(house, FLOOR_STOPS[i + 1].progress + .14);
+    const sky = openSky.getComponent(i);
+    if (!(sky > 0 && sky < 1)) throw new Error('Abrupt sky transition on storey ' + i);
+  }
+  applyScrollProgressToScene(house, 1);
+  house.root.updateMatrixWorld(true);
+}
+
+// Sample each closed room with all its own lamps disabled and all other
+// circuits on. Include the open-plan passage and both sides of the attic.
+function verifyPartitions({ lighting }: HouseSceneGroups) {
+  const { field } = lighting;
+  const rooms: [Zone, Circuit[], number, number, number, number][] = [
+    ['ground', ['b'], .5, 2.88, -6.32, -4.05],
+    ['ground', ['c'], 1.49, 2.88, -7.31, -6.5],
+    ['ground', ['amber', 'd', 'e', 'f', 'g', 'h'], .5, 5.5, -3.78, -.46],
+    ['ground', ['amber', 'd', 'e', 'f', 'g', 'h'], 3.07, 5.5, -7.48, -3.78],
+    ['ground', ['amber', 'd', 'e', 'f', 'g', 'h'], .5, 5.5, -12.4, -7.49],
+    ['first', ['m', 'n', 'allan'], .46, 5.5, -3.78, -.46],
+    ['first', ['i'], .46, 3.94, -6.17, -4.02],
+    ['first', ['u'], 4.13, 5.5, -6.17, -4.01],
+    ['first', ['j', 'k'], .46, 2.35, -10, -6.36],
+    ['first', ['l'], 2.54, 5.5, -10, -6.36],
+    ['second', ['o'], 1.05, 2.88, -6.17, -4.05],
+    ['second', ['p'], 1.05, 4.7, -3.8, -.46],
+    ['second', ['p'], 3.15, 5.5, -6.42, -3.8],
+    ['second', ['p'], 1.05, 4.7, -10, -6.42],
+    ['garage', ['q'], -3.1, -.1, -13.5, -7.75],
+    ['outside', ['a', 'garden', 'lantern'], -4.9, 5.7, -20.5, 4.9],
+  ];
+  for (const [zone, circuits, x0, x1, z0, z1] of rooms) {
+    const others = new Set(lighting.night);
+    for (const circuit of circuits) others.delete(circuit);
+    field.compose(false, others);
+    const floor = zone === 'second' ? 5.7 : zone === 'first' ? 2.85 : 0;
+    let lit = false;
+    for (let x = x0; x <= x1; x += .12) {
+      for (let z = z0; z <= z1; z += .12) {
+        for (const y of [floor + .02, floor + .9, floor + 1.72, floor + 2.54]) {
+          if (field.energy(zone, x, y, z, false) !== 0) throw new Error(`Light leak in ${zone} at ${x},${y},${z}`);
+          if (field.energy(zone, x, y, z) > .05) lit = true;
+        }
+      }
+    }
+    if (!lit) throw new Error('Unlit room with lamps on ' + circuits.join(','));
+  }
+  field.compose(false, lighting.day);
+}
+
+function verifyRapidSwitching({ lighting }: HouseSceneGroups) {
+  const { field, rockers } = lighting;
+  const maps = [field.day.data, field.night.data, field.contact.data, lighting.moving.pixels];
+  const original = maps.map(m => m.slice());
+  const keys = rockers.map(k => [k.mesh.rotation.x, k.mesh.position.z]);
+  // Reverse each paddle before it has finished its travel.
+  for (const rocker of rockers) {
+    for (let press = 0; press < 4; press++) {
+      lighting.toggle({ circuit: rocker.circuit, rocker });
+      lighting.update(.025);
+      if (lighting.strength(rocker.circuit) !== press % 2) throw new Error('Dropped repeat press ' + rocker.circuit);
+    }
+  }
+  // Interrupt the 145 ms press while switching between day and evening.
+  // Two passes return both presets and both ends of a two-way switch to rest.
+  for (let pass = 0; pass < 2; pass++) {
+    for (const mode of [0, 1]) {
+      lighting.setDayNight(mode, 1);
+      for (const rocker of rockers) {
+        const { circuit } = rocker;
+        const previous = lighting.strength(circuit);
+        lighting.toggle({ circuit, rocker });
+        lighting.update(.012);
+        if (lighting.strength(circuit) !== 1 - previous) throw new Error('Lost press on ' + circuit);
+      }
+    }
+  }
+  lighting.update(.2);
+  if (lighting.update(.016) || rockers.some(({ mesh }, i) =>
+    mesh.rotation.x !== keys[i][0] || mesh.position.z !== keys[i][1])) throw new Error('Rocker did not settle');
+  if (maps.some((map, i) => map.some((v, j) => v !== original[i][j]))) {
+    throw new Error('Rapid toggling left stale light, colour or contact data');
+  }
+}
+
+export function verifyLighting(house: HouseSceneGroups) {
+  const lighting = house.lighting;
+  const { field } = lighting;
+  applyScrollProgressToScene(house, 1);
+  house.root.updateMatrixWorld(true);
+  lighting.setDayNight(1, 1);
+  lighting.update(1);
+  verifySurfaces(house);
+  verifyPartitions(house);
+  verifyRapidSwitching(house);
+  const energy = () => field.energy('ground', 2.19, .12, -6.91);
+  const before = energy();
+  if (before < .2) throw new Error('Toilet spotlight missing');
+  for (const id of ['interior_wall_plaster', 'interior_wall_light_greige', 'floor_ground_tile', 'floor_berging_coating',
+    'floor_upper_oak', 'door_interior_white', 'window_glass_day'] as const) {
+    if (house.materialMap.get(id)!.emissive.getHex() !== 0) throw new Error('Self-lit finish ' + id);
+  }
+  for (const groups of groupsBySwitch.values()) {
+    for (const c of groups) {
+      if (!lighting.sources.some(s => s.circuit === c)) throw new Error('Missing source ' + c);
+    }
+  }
+  if (field.skyExposure('ground', 2, 1.3, -1) < .7 || field.skyExposure('ground', 2.19, 1.3, -6.91) > .01 ||
+    field.skyExposure('first', 4, 4, -9.6) < .6 || field.skyExposure('second', 3, 8, -9.6) < .05) {
+    throw new Error('Window exposure missing or crossing a partition');
+  }
+  // Check that the actual material hooks feed the same volume into the shader
+  // used by floor surfaces and moving items while leaving the roof skin alone.
+  for (const id of ['interior_wall_plaster', 'floor_ground_tile', 'attic_roof_board', 'roof_tile_ceramic'] as const) {
+    const mat = house.materialMap.get(id)!;
+    const shader = { ...THREE.ShaderLib.standard, uniforms: {} } as Parameters<typeof mat.onBeforeCompile>[0];
+    mat.onBeforeCompile(shader, {} as THREE.WebGLRenderer);
+    const receives = shader.uniforms.uNightField?.value === field.night.map &&
+      shader.uniforms.uOpenSky?.value === lighting.openSky &&
+      shader.fragmentShader.includes('texture(uNightField, huv)');
+    if (receives && !shader.vertexShader.includes('vHouseSurface = houseSurface;')) throw new Error('Missing surface shader on ' + id);
+    if (receives !== (id !== 'roof_tile_ceramic')) throw new Error('Incorrect light shader on ' + id);
+  }
+  const lenses = new Map<Circuit, Set<THREE.MeshStandardMaterial>>();
+  for (const { mesh } of house.meshRegistry) {
+    const circuit = mesh.userData.lightGroup;
+    const mat = mesh.material;
+    if (!circuit || !(mat instanceof THREE.MeshStandardMaterial) ||
+      !['fixture_lens', 'mirror_led', 'amber_bulb'].includes(mat.name)) continue;
+    if (!lenses.has(circuit)) lenses.set(circuit, new Set());
+    lenses.get(circuit)!.add(mat);
+  }
+  function checkLenses(off?: Circuit) {
+    for (const [circuit, materials] of lenses) {
+      for (const mat of materials) {
+        if ((mat.emissiveIntensity === 0) !== (circuit === off)) throw new Error('Incorrect lens state ' + circuit);
+      }
+    }
+  }
+  const stacy = house.meshRegistry.some(e => e.mesh.userData.id === 'gf_hal_stacy');
+  if (stacy && lighting.sources.filter(s => s.circuit === 'b').length !== 5) throw new Error('Stacy needs five bulbs');
+  if (lighting.sources.filter(s => s.circuit === 'garden').length !== 8) throw new Error('Garden lights missing');
+  for (const key of lighting.rockers) {
+    const { mesh, circuit } = key;
+    const c = mesh.getWorldPosition(new THREE.Vector3());
+    const dir = new THREE.Vector3(0, 0, 1).transformDirection(mesh.parent!.matrixWorld);
+    const ray = new THREE.Raycaster(c.clone().addScaledVector(dir, .4), dir.negate());
+    const hit = lighting.pick(ray);
+    const index = FLOOR_STOPS.find(stop => stop.id === mesh.userData.floor)!.index;
+    if (!hit || hit.rocker !== key || lighting.pick(ray, index)?.rocker !== key) {
+      throw new Error('Cannot reach rocker ' + circuit);
+    }
+    if (mesh.userData.id.endsWith('_combo')) {
+      const socket = new THREE.Raycaster(ray.ray.origin.clone(), ray.ray.direction);
+      socket.ray.origin.y -= .07;
+      if (lighting.pick(socket, index)) throw new Error('Outlet toggles a light ' + circuit);
+    }
+    const start = mesh.rotation.x;
+    lighting.toggle(hit);
+    lighting.update(.06);
+    if (mesh.rotation.x === start || !lighting.update(.15) || lighting.strength(circuit) !== 0) {
+      throw new Error('Switch did not animate and turn off ' + circuit);
+    }
+    if (circuit === 'c' && energy() !== 0) throw new Error('Light crosses toilet wall or slab');
+    checkLenses(circuit);
+    const pilot = mesh.getObjectByName('switch_pilot') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
+    if (circuit === 'u' && (!pilot || pilot.material.emissiveIntensity !== 0)) throw new Error('Pilot stayed on');
+    lighting.toggle(hit);
+    lighting.update(1);
+    if (pilot && !pilot.material.emissiveIntensity) throw new Error('Pilot stayed off');
+    if (mesh.rotation.x !== start || !lighting.strength(circuit)) throw new Error('Switch failed to return ' + circuit);
+  }
+  for (const circuit of ['amber', 'allan', 'lantern'] as const) {
+    const target = lighting.sources.find(s => s.circuit === circuit)!.position;
+    const dir = circuit === 'lantern' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+    const ray = new THREE.Raycaster(target.clone().addScaledVector(dir, .6), dir.negate());
+    const hit = lighting.pick(ray);
+    if (hit?.circuit !== circuit) throw new Error('Cannot click lamp ' + circuit);
+    lighting.toggle(hit);
+    checkLenses(circuit);
+    lighting.toggle(hit);
+    checkLenses();
+  }
+  for (const circuit of ['i', 'o', 'q'] as const) {
+    const [a, b] = lighting.rockers.filter(r => r.circuit === circuit);
+    for (const key of [a, b, a, b]) {
+      lighting.toggle({ circuit, rocker: key });
+      if (circuit === 'q') {
+        for (const z of [-8.2, -10.65, -13.1]) {
+          const level = field.energy('garage', -1.6, .12, z);
+          if (key === b ? level < .3 : level !== 0) throw new Error('Berging light at ' + z + ': ' + level);
+        }
+      }
+      if (lighting.night.has(circuit) !== (key === b)) throw new Error('Two-way switch ' + circuit);
+    }
+  }
+  lighting.setDayNight(0, 1);
+  const defaults = [...lighting.day];
+  for (const { circuit, zone } of lighting.sources) {
+    if (lighting.strength(circuit) !== Number(zone !== 'outside')) throw new Error('Wrong daylight preset ' + circuit);
+  }
+  const kitchen = lighting.rockers.find(key => key.circuit === 'h')!;
+  const islandDay = () => field.energy('ground', 1.94, 1.08, -10.24, false);
+  const upstairsDay = () => field.energy('first', 1.94, 3, -9, false);
+  const island = islandDay(), upstairs = upstairsDay();
+  lighting.toggle({ circuit: kitchen.circuit, rocker: kitchen });
+  if (island < 1 || islandDay() >= island || upstairsDay() !== upstairs) throw new Error('Day override missing or crossing slab');
+  lighting.setDayNight(.5, 1);
+  if (lighting.strength('h') !== .5 || lighting.strength('garden') !== .5) throw new Error('Incorrect dusk blend');
+  lighting.setDayNight(0, 1);
+  lighting.toggle({ circuit: kitchen.circuit, rocker: kitchen });
+  lighting.setDayNight(1, 1);
+  lighting.update(1);
+  if (energy() !== before || islandDay() !== island || lighting.update(.01)) throw new Error('Lighting did not settle');
+  house.root.traverse(m => {
+    if (m instanceof THREE.PointLight || m instanceof THREE.SpotLight) throw new Error('Unbounded local light');
+  });
+  // With a single lamp on, spill must stop immediately when the lamp is
+  // switched off, even if the door has stopped moving in its open position.
+  lighting.setDayNight(0, 1);
+  for (const circuit of defaults) lighting.toggle({ circuit });
+  const pixels = lighting.moving.pixels;
+  const baseline = pixels.slice();
+  const movingCases: [string, Circuit?][] = [
+    ['gf_eetkamer_stoel_links_voor'], ['gf_keuken_eiland_drawer_cook_lower'],
+    ['gf_door_hall_to_living', 'b'], ['gf_door_toilet', 'c'],
+    ['ff_door_bedroom2', 'n'], ['ff_door_kast', 'u'], ['ff_door_badkamer', 'j'],
+    ['ff_door_kantoor', 'l'], ['sf_door_overloop_to_zolder', 'o'],
+  ];
+  for (const [id, circuit] of movingCases) {
+    const door = house.doorManager.getDoors().find(d => d.id === id)!;
+    const floor = ['ground', 'first', 'second'].indexOf(door.floor);
+    const toggle = () => {
+      if (circuit) lighting.toggle({ circuit, rocker: lighting.rockers.find(k => k.circuit === circuit)! });
+    };
+    toggle();
+    for (const open of [true, false]) {
+      door.isHovered = open;
+      for (let step = 0; step < 30; step++) house.doorManager.update(.1);
+      lighting.moving.update();
+      for (let layer = 0; layer < 3; layer++) {
+        const start = layer * pixels.length / 3;
+        const end = start + pixels.length / 3;
+        let contact = false, spill = false;
+        for (let i = start; i < end; i += 4) {
+          contact ||= pixels[i] !== baseline[i];
+          spill ||= pixels[i + 1] > 0;
+        }
+        const moved = open && layer === floor;
+        if (contact !== moved || spill !== (moved && !!circuit)) throw new Error('Moving light failed for ' + id);
+      }
+      if (open && circuit) {
+        toggle();
+        if (pixels.some((v, i) => i % 4 === 1 && v)) throw new Error('Residual light at ' + id);
+        toggle();
+      }
+    }
+    toggle();
+  }
+  for (const circuit of defaults) lighting.toggle({ circuit });
+  lighting.setDayNight(1, 1);
+  lighting.update(1);
+  console.log('  ✓ Casing shadows, open floors, day presets, closed rooms, rapid switching, outlets, two-way controls, lamps, moving contacts and seven doorways');
+}

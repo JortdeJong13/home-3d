@@ -11,7 +11,7 @@ export const amberFloorLamp: AssetPrefabDefinition = {
     depth: cm(25, 'assumed', 'Ronde voet op de referentiefoto'),
     height: cm(160, 'user_supplied', 'Hoogte inclusief bovenste bol'),
   },
-  build3D({ width, depth, height }) {
+  build3D({ width, depth, height, registerEmitter }) {
     const lamp = new THREE.Group();
     const black = new THREE.MeshStandardMaterial({ color: 0x242123, roughness: 0.88 });
     const brass = new THREE.MeshStandardMaterial({ color: 0xb47c42, roughness: 0.85 });
@@ -22,6 +22,8 @@ export const amberFloorLamp: AssetPrefabDefinition = {
     const bulb = new THREE.MeshStandardMaterial({
       color: 0xfff3d9, emissive: 0xffce81, emissiveIntensity: 1.5, roughness: 0.9,
     });
+
+    bulb.name = 'amber_bulb';
 
     function cylinder(parent: THREE.Group, radius: number, bottom: number, top: number, material = black) {
       const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, top - bottom, 48), material);
@@ -65,6 +67,7 @@ export const amberFloorLamp: AssetPrefabDefinition = {
       cylinder(head, 0.009, -0.051, -0.032);
       cylinder(head, 0.011, -0.032, -0.018, brass);
       lamp.add(head);
+      registerEmitter?.({ anchor: head, power: .44, reach: 3.2, kelvin: 2250 });
       const shade = new THREE.Mesh(globe, glass);
       shade.position.copy(centre);
       lamp.add(shade);

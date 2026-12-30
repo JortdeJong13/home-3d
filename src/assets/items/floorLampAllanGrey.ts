@@ -281,7 +281,7 @@ export const floorLampAllanGreyPrefab: AssetPrefabDefinition = {
     depth: cm(50.5, 'user_supplied', 'Lampgigant Allan Q51932 totale lengte / overhang 50,5 cm'),
     height: cm(170, 'user_supplied', 'Lampgigant Allan Q51932 totale hoogte 170 cm'),
   },
-  build3D: ({ width, depth, height, getMat, registerNightLight, registerNightShader }) => {
+  build3D: ({ width, depth, height, getMat, registerNightShader, registerEmitter }) => {
     const group = new THREE.Group();
     const { melangeMap, melangeBumpMap } = getAllanMelangeTextures();
 
@@ -572,6 +572,8 @@ export const floorLampAllanGreyPrefab: AssetPrefabDefinition = {
     bulbMesh.name = 'allan_led_bulb';
     bulbMesh.position.set(0, bulbCenterY, shadeCenterZ);
     group.add(bulbMesh);
+    registerEmitter?.({ anchor: bulbMesh, power: 2.55, halfAngle: 47, reach: 2.9 });
+    registerEmitter?.({ anchor: bulbMesh, power: .35, reach: 2.1 });
 
     // =========================================================================
     // 4. TAPERED GREY MELANGE FABRIC LAMPSHADE + ROLLED TOP/BOTTOM RIM TRIMS
@@ -778,17 +780,6 @@ export const floorLampAllanGreyPrefab: AssetPrefabDefinition = {
       glowShadeMesh.userData.isLightBeam = true;
       group.add(glowShadeMesh);
       registerNightShader(glowShadeMat);
-    }
-
-    if (registerNightLight) {
-      const readingSpot = new THREE.SpotLight('#ffd699', 0, 2.8, Math.PI / 2.7, 0.78, 1.6);
-      readingSpot.position.set(0, shadeMidY - 0.04, shadeCenterZ);
-      readingSpot.castShadow = false;
-      readingSpot.userData = { maxNightIntensity: 2.4 };
-      readingSpot.target.position.set(0, 0, shadeCenterZ);
-      group.add(readingSpot);
-      group.add(readingSpot.target);
-      registerNightLight(readingSpot);
     }
 
     return group;

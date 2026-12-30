@@ -14,7 +14,7 @@ export const loungeLanternPrefab: AssetPrefabDefinition = {
     depth: cm(22, 'user_supplied', 'Lounge terrace floor lantern depth 22 cm'),
     height: cm(36, 'user_supplied', 'Lounge terrace floor lantern height 36 cm'),
   },
-  build3D: ({ width, depth, height, getMat }) => {
+  build3D: ({ width, depth, height, getMat, registerEmitter }) => {
     const group = new THREE.Group();
 
     const frameMat = new THREE.MeshStandardMaterial({
@@ -60,6 +60,7 @@ export const loungeLanternPrefab: AssetPrefabDefinition = {
     const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.045, candleH, 12), glowMat);
     candle.position.y = baseH + candleH / 2 + 0.01;
     group.add(candle);
+    registerEmitter?.({ anchor: candle, power: 1.1, reach: 1.65, kelvin: 2250 });
 
     return group;
   },

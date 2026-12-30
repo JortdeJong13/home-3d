@@ -29,6 +29,18 @@ export interface InteractiveDoorRegistration {
 
 export type NightShader = Pick<THREE.ShaderMaterial, 'uniforms'>;
 
+// Source relative to an existing fixture part. Position and direction are
+// resolved once, after mounting and before the scroll animation starts.
+export interface FixtureEmitter {
+  anchor: THREE.Object3D;
+  offset?: [number, number, number];
+  axis?: [number, number, number]; // local down by default
+  halfAngle?: number; // degrees at half power, omitted for omnidirectional light
+  power: number; // illustrative intensity at one metre
+  reach: number;
+  kelvin?: number;
+}
+
 export interface AssetBuilderContext {
   /** Exact target width (X), depth (Z), and height (Y) in metres */
   width: number;
@@ -43,15 +55,10 @@ export interface AssetBuilderContext {
    * `mesh.userData.isInteractiveTrigger = true` so they are excluded from shadow and mesh registration.
    */
   registerInteractiveDoor?: (registration: InteractiveDoorRegistration) => void;
-  /**
-   * Optional hook to register a Night-mode SpotLight owned by an asset.
-   * Intensity is driven automatically by `applyDayNightState` via `light.userData.maxNightIntensity`.
-   */
-  registerNightLight?: (light: THREE.SpotLight) => void;
-  /**
-   * Optional hook to register night uniforms from a material (e.g. volumetric spotlight beam cone)
-   * whose `uniforms.uNightStrength.value` is driven automatically in `[0, 1]` by `applyDayNightState`.
-   */
+  /** Supplied when the asset is placed in the house. */
+  floor?: FloorLayerId;
+  registerEmitter?: (source: FixtureEmitter) => void;
+  /** Drive a lens or halo's uNightStrength or uNightFactor with its circuit. */
   registerNightShader?: (material: NightShader) => void;
 }
 

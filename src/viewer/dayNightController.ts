@@ -70,7 +70,7 @@ export function createLightingRig(scene: THREE.Scene): SceneLightingRig {
 }
 
 /**
- * Update the 3D lighting, material colours, window glow and outer ground diffusion for a continuous phase `nightPhase`
+ * Update the 3D lighting, material colours, fixture glow and outer ground diffusion for a continuous phase `nightPhase`
  * (0, 2, 4... = Day; 1, 3, 5... = Evening), always advancing forward by +1 per toggle.
  */
 export function applyDayNightState(
@@ -172,35 +172,21 @@ export function applyDayNightState(
     currentSunColor.lerpColors(duskSunColor, nightMoonColor, (t - 0.5) * 2);
   }
   rig.sunLight.color.copy(currentSunColor);
-  rig.sunLight.intensity = THREE.MathUtils.lerp(sunIntDay, sunIntNight, t) * (1 - dip * 0.35);
+  rig.sunLight.intensity = THREE.MathUtils.lerp(sunIntDay, sunIntNight * .47, t) * (1 - dip * 0.35);
 
   rig.hemiLight.color.lerpColors(dayHemiSky, nightHemiSky, t);
   rig.hemiLight.groundColor.lerpColors(dayHemiGround, nightHemiGround, t);
-  rig.hemiLight.intensity = THREE.MathUtils.lerp(hemiIntDay, hemiIntNight, t);
+  rig.hemiLight.intensity = THREE.MathUtils.lerp(hemiIntDay, hemiIntNight * .52, t);
 
   rig.ambientLight.color.lerpColors(dayAmb, nightAmb, t);
-  rig.ambientLight.intensity = THREE.MathUtils.lerp(ambIntDay, ambIntNight, t);
+  rig.ambientLight.intensity = THREE.MathUtils.lerp(ambIntDay, ambIntNight * .38, t);
 
   rig.rimLight.color.lerpColors(dayRim, nightRim, t);
-  rig.rimLight.intensity = THREE.MathUtils.lerp(rimIntDay, rimIntNight, t);
+  rig.rimLight.intensity = THREE.MathUtils.lerp(rimIntDay, rimIntNight * .55, t);
 
   // 4. Fade in local lights and night effects at dusk
   const interiorFactor = THREE.MathUtils.smoothstep(t, 0.25, 0.85);
-  for (const pt of groups.interiorLights) {
-    const maxI = (pt.userData.maxNightIntensity as number) ?? 4.0;
-    pt.intensity = maxI * interiorFactor * interiorGlowBoost;
-    if (mobileRendering) pt.visible = interiorFactor > 0;
-  }
-  for (const spot of groups.exteriorSpotLights) {
-    const maxI = (spot.userData.maxNightIntensity as number) ?? 3.8;
-    spot.intensity = maxI * interiorFactor * interiorGlowBoost;
-    if (mobileRendering) spot.visible = interiorFactor > 0;
-  }
-  for (const shaderMat of groups.nightEffectShaders) {
-    if (shaderMat.uniforms.uNightStrength) {
-      shaderMat.uniforms.uNightStrength.value = interiorFactor;
-    }
-  }
+  groups.lighting.setDayNight(interiorFactor, interiorGlowBoost);
 
   // 5. Outer Ground Diffusion Shader Colour & Surface Snow/Wet Uniforms
   groups.seasonUniforms.uSeasonSnow.value = seasonWeights.winter;
@@ -223,7 +209,7 @@ export function applyDayNightState(
     groups.backdropFadeMaterial.uniforms.uColor.value.lerpColors(cDay, cNight, t);
   }
 
-  // 6. Interpolate Material Palette Colours, Seasonal Foliage/Ground, & Emissive Window Glow
+  // 6. Interpolate Material Palette Colours, Seasonal Foliage/Ground and Accent Materials
   const tempDay = new THREE.Color();
   const tempNight = new THREE.Color();
   const ZeroColor = new THREE.Color('#000000');
@@ -234,7 +220,13 @@ export function applyDayNightState(
     if (!def) continue;
 
     const seasonal = evaluateSeasonalMaterial(matId, seasonWeights, tempDay, tempNight);
-    mat.color.lerpColors(tempDay, tempNight, t);
+    // Keep architectural finishes at their actual albedo. Lighting supplies
+    // the colour shift at dusk, including on the soffits, glass and stairs.
+    if (def.isNeighbourContext || id.startsWith('plot_') || id.startsWith('neighbour_')) {
+      mat.color.lerpColors(tempDay, tempNight, t);
+    } else {
+      mat.color.copy(tempDay);
+    }
     mat.roughness = seasonal.roughness;
 
     if (seasonal.opacity !== undefined) {

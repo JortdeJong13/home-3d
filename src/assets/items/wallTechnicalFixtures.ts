@@ -11,7 +11,7 @@ import { cm } from '../../model/units';
  * 2. `wtw_control_switch`         — Brink RF 3-position WTW switch in bathroom (mv, §20)
  * 3. `central_earth_point`        — Centraal aardpunt (CAP) in bathroom (VK-06 / Badkamer plan)
  * 4. `exterior_wall_lamp_front`   — Minimalist up/down exterior wall sconce at front door (a, §22.1)
- * 5. `interior_wall_lamp`         — Minimalist architectural interior wall lamp (Zolder o/p)
+ * 5. `interior_wall_lamp`         — Minimalist architectural interior wall lamp (overloop o, inloopkast u)
  * 6. `house_number_plaque`        — Architectural house number plaque "15" (§14.2)
  * 7. `facade_vent_grille`         — Louvered crawlspace & berging facade ventilation grille (§9 & §12)
  *
@@ -103,34 +103,6 @@ function getTechPalette(): TechnicalPalette {
     }),
   };
   return cachedTechPalette;
-}
-
-/**
- * Helper: creates a gentle night-activated warm glow shader material for lamps
- * (matches `gardenPathLight.ts` / `loungeLantern.ts` convention via `uNightFactor`).
- */
-function createWarmNightGlowMaterial(dayHex: string, nightHex: string): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    uniforms: {
-      uNightFactor: { value: 0 },
-      uDayColor: { value: new THREE.Color(dayHex) },
-      uNightColor: { value: new THREE.Color(nightHex) },
-    },
-    vertexShader: `
-      void main() {
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      uniform float uNightFactor;
-      uniform vec3 uDayColor;
-      uniform vec3 uNightColor;
-      void main() {
-        vec3 col = mix(uDayColor, uNightColor, uNightFactor);
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `,
-  });
 }
 
 // =============================================================================
@@ -318,13 +290,12 @@ export const exteriorWallLampFrontPrefab: AssetPrefabDefinition = {
     height: cm(20.0, 'assumed', 'Hoogte buitenwandlamp (20 cm, hart op +2.00 m conform §22.1)'),
   },
 
-  build3D: ({ width, depth, height, registerNightShader }) => {
+  build3D: ({ width, depth, height, getMat, registerEmitter }) => {
     const group = new THREE.Group();
     const pal = getTechPalette();
     const backZ = -depth / 2;
 
-    const glowMat = createWarmNightGlowMaterial('#e6dfd0', '#ffdc9e');
-    registerNightShader?.(glowMat);
+    const glowMat = getMat('garden_lamp_glow');
 
     // Slim mounting backplate flush against brick facade
     const mountD = 0.018;
@@ -355,6 +326,8 @@ export const exteriorWallLampFrontPrefab: AssetPrefabDefinition = {
     const botLens = new THREE.Mesh(new THREE.BoxGeometry(lensW, 0.006, lensD), glowMat);
     botLens.position.set(0, 0.003, bodyZ);
     group.add(botLens);
+    registerEmitter?.({ anchor: botLens, power: 3.2, halfAngle: 48, reach: 3.7 });
+    registerEmitter?.({ anchor: topLens, axis: [0, 1, 0], power: 1.55, halfAngle: 42, reach: 2.5 });
 
     // Subtle front vertical accent slit glowing softly at night
     const frontSlit = new THREE.Mesh(
@@ -369,7 +342,7 @@ export const exteriorWallLampFrontPrefab: AssetPrefabDefinition = {
 };
 
 // =============================================================================
-// 5. INTERIOR WALL LAMP (`o`/`p` Zolder wandarmaturen)
+// 5. INTERIOR WALL LAMP (`o` overloop, `u` inloopkast)
 // =============================================================================
 export const interiorWallLampPrefab: AssetPrefabDefinition = {
   prefabId: 'interior_wall_lamp',
@@ -380,13 +353,12 @@ export const interiorWallLampPrefab: AssetPrefabDefinition = {
     height: cm(16.0, 'assumed', 'Hoogte wandarmatuur (16 cm)'),
   },
 
-  build3D: ({ width, depth, height, registerNightShader }) => {
+  build3D: ({ width, depth, height, getMat, registerEmitter }) => {
     const group = new THREE.Group();
     const pal = getTechPalette();
     const backZ = -depth / 2;
 
-    const glowMat = createWarmNightGlowMaterial('#f5f0e4', '#ffe1a8');
-    registerNightShader?.(glowMat);
+    const glowMat = getMat('garden_lamp_glow');
 
     // Matte-white circular wall canopy flush at backZ
     const canopyD = 0.022;
@@ -430,6 +402,9 @@ export const interiorWallLampPrefab: AssetPrefabDefinition = {
         glowMat
       );
       cap.scale.z = shadeBody.scale.z;
+      registerEmitter?.(ly < height / 2
+        ? { anchor: cap, power: 3.2, halfAngle: 48, reach: 3.7 }
+        : { anchor: cap, axis: [0, 1, 0], power: 1.55, halfAngle: 42, reach: 2.5 });
       cap.position.set(0, ly, shadeZ);
       group.add(cap);
     }

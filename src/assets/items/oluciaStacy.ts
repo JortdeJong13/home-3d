@@ -9,7 +9,7 @@ export const oluciaStacy: AssetPrefabDefinition = {
   prefabId: 'olucia_stacy',
   defaultLabel: 'Olucia STACY · amber / zwart',
   defaultDimensions: { width: diameter, depth: diameter, height: cm(45, 'assumed', source) },
-  build3D: ({ width, height, getMat }) => {
+  build3D: ({ width, height, getMat, registerEmitter }) => {
     const group = new THREE.Group();
     const black = new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.88 });
     const amber = new THREE.MeshStandardMaterial({
@@ -42,6 +42,7 @@ export const oluciaStacy: AssetPrefabDefinition = {
       cylinder(0.011, 0.018, 0.051);
       arm.add(new THREE.Mesh(globe, amber), new THREE.Mesh(bulb, getMat('garden_lamp_glow')));
       group.add(arm);
+      registerEmitter?.({ anchor: arm, power: .85, reach: 4.1, kelvin: 2250 });
     }
     return group;
   },

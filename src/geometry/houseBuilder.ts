@@ -1,4 +1,5 @@
-import { mobileRendering } from '../model/renderProfile';
+import { bindSurface, FIXED, REVEAL, SECTION } from '../viewer/lightingSurfaces';
+import { RoomLighting } from '../viewer/roomLighting';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
@@ -50,8 +51,8 @@ import {
   instantiateSecondFloorStairwellBalustrade3D,
 } from './componentCatalog';
 import { connectAmberLamp } from '../assets/items/amberFloorLamp';
-import { groupsBySwitch, pointByFixture } from '../model/lightingPlan';
-import type { NightShader } from '../assets/assetTypes';
+import { groupsBySwitch, pointByFixture, circuitFor } from '../model/lightingPlan';
+import type { FixtureEmitter, NightShader } from '../assets/assetTypes';
 import { ASSET_PREFABS, PLACED_ASSETS } from '../assets/assetRegistry';
 import { InteractiveDoorManager } from '../viewer/interactiveDoors';
 import { buildBushHedgeSegment } from './hedgeStyles';
@@ -116,9 +117,7 @@ export interface HouseSceneGroups {
   furnitureGroups: Record<FloorLayerId, THREE.Group>;
   /** Individual staggered items (Oprit tiles, Tuinpoort, installations, and placed furniture) */
   staggeredAssets: StaggeredAssetEntry[];
-  interiorLights: THREE.PointLight[];
-  exteriorSpotLights: THREE.SpotLight[];
-  nightEffectShaders: NightShader[];
+  lighting: RoomLighting;
   materialMap: Map<MaterialId, THREE.MeshStandardMaterial>;
   meshRegistry: Array<{
     mesh: THREE.Mesh;
@@ -367,41 +366,11 @@ export function buildHouseScene(): HouseSceneGroups {
         : {}),
     });
 
-    // Local lights have no shadow maps. Keep them off the outer roof skin,
-    // including gravel and tile normals facing lights below the deck.
-    // Three includes material defines in its shader program cache key.
+    // Only the interior roof lining samples indoor light.
     if (id.startsWith('roof_') || id === 'neighbour_roof_grey') {
       mat.defines.EXTERIOR_ROOF = 1;
     }
     const weatherSurf = MATERIAL_SURFACE_WEATHER[id];
-    const maskedLightsBegin = THREE.ShaderChunk.lights_fragment_begin
-      .replace(
-        'IncidentLight directLight;',
-        `IncidentLight directLight;
-	float zMinInterior = (vHouseWorldPos.y < 2.85) ? -12.51 : -10.11;
-	float inHouseInterior = step(0.35, vHouseWorldPos.x) * step(vHouseWorldPos.x, 5.62)
-		* step(-0.05, vHouseWorldPos.y)
-		* step(zMinInterior, vHouseWorldPos.z) * step(vHouseWorldPos.z, -0.35);`
-      )
-      .replace(
-        'getPointLightInfo( pointLight, geometryPosition, directLight );',
-        `getPointLightInfo( pointLight, geometryPosition, directLight );
-#ifdef EXTERIOR_ROOF
-		directLight.color = vec3(0.0);
-#else
-		directLight.color *= inHouseInterior;
-#endif`
-      )
-      .replace(
-        'getSpotLightInfo( spotLight, geometryPosition, directLight );',
-        `getSpotLightInfo( spotLight, geometryPosition, directLight );
-#ifdef EXTERIOR_ROOF
-		directLight.color = vec3(0.0);
-#else
-		directLight.color *= (1.0 - inHouseInterior);
-#endif`
-      );
-
     if (weatherSurf) {
       const snowStrength = weatherSurf.snow ?? 0;
       const wetStrength = weatherSurf.wet ?? 0;
@@ -473,35 +442,7 @@ float wetMaskR = clamp(uSeasonWet * uWetStrength * sUpR, 0.0, 1.0);
 float snowMaskR = clamp(uSeasonSnow * uSnowStrength * sUpR, 0.0, 1.0);
 roughnessFactor = mix(roughnessFactor, 0.68, wetMaskR);
 roughnessFactor = mix(roughnessFactor, 0.92, snowMaskR);`
-          )
-          .replace('#include <lights_fragment_begin>', maskedLightsBegin);
-      };
-    } else {
-      mat.customProgramCacheKey = () => 'house-mat-interior-clip-v1';
-      mat.onBeforeCompile = (shader) => {
-        shader.vertexShader = shader.vertexShader
-          .replace(
-            'void main() {',
-            `varying vec3 vHouseWorldPos;
-void main() {`
-          )
-          .replace(
-            '#include <project_vertex>',
-            `#include <project_vertex>
-#ifdef USE_INSTANCING
-vHouseWorldPos = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
-#else
-vHouseWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
-#endif`
           );
-
-        shader.fragmentShader = shader.fragmentShader
-          .replace(
-            'void main() {',
-            `varying vec3 vHouseWorldPos;
-void main() {`
-          )
-          .replace('#include <lights_fragment_begin>', maskedLightsBegin);
       };
     }
 
@@ -511,10 +452,8 @@ void main() {`
 
   const meshRegistry: HouseSceneGroups['meshRegistry'] = [];
   const staggeredAssets: StaggeredAssetEntry[] = [];
-  const interiorLights: THREE.PointLight[] = [];
-  const exteriorSpotLights: THREE.SpotLight[] = [];
-  const nightEffectShaders: NightShader[] = [];
   const doorManager = new InteractiveDoorManager();
+  const lighting = new RoomLighting(root, doorManager);
 
   const registerStaggered = (
     id: string,
@@ -769,8 +708,7 @@ void main() {`
     registerMesh,
     registerStaggered,
     doorManager,
-    exteriorSpotLights,
-    nightEffectShaders
+    lighting
   );
 
   // Inward-opening leaves need their curtains fully drawn aside.
@@ -789,41 +727,10 @@ void main() {`
   }
 
   // ===========================================================================
-  // 9. WARM INTERIOR LIGHTS (For Night Mode — balanced 3000K warm-white coverage across all rooms)
-  // ===========================================================================
-  // On mobile, use broader pools of warm light at the front, middle and rear.
-  // These lights have no wall occlusion, so adjacent rooms share their coverage.
-  const lightPositions: Array<{ pos: [number, number, number]; group: THREE.Group; intensity: number }> = mobileRendering ? [
-    { pos: [2.98, 2.30, -2.10], group: groundGroup, intensity: 6.0 },
-    { pos: [3.18, 2.30, -5.75], group: groundGroup, intensity: 6.6 },
-    { pos: [3.20, 2.30, -9.80], group: groundGroup, intensity: 6.5 },
-    { pos: [2.98, 5.15, -2.85], group: firstGroup, intensity: 7.5 },
-    { pos: [3.05, 5.15, -7.65], group: firstGroup, intensity: 8.5 },
-    { pos: [3.25, 7.85, -5.20], group: secondGroup, intensity: 8.5 },
-  ] : [
-    { pos: [2.98, 2.30, -2.10], group: groundGroup, intensity: 5.5 },  // Woonkamer front
-    { pos: [4.25, 2.30, -5.60], group: groundGroup, intensity: 3.6 },  // Woonkamer passage
-    { pos: [3.20, 2.30, -9.80], group: groundGroup, intensity: 5.8 },  // Woonkeuken / Eetkamer
-    { pos: [1.65, 2.30, -5.15], group: groundGroup, intensity: 3.4 },  // Hal
-    { pos: [2.19, 2.30, -6.91], group: groundGroup, intensity: 2.0 },  // Toilet
-    { pos: [2.98, 5.15, -2.10], group: firstGroup, intensity: 5.2 },   // Slaapkamer 2 front
-    { pos: [2.40, 5.15, -5.10], group: firstGroup, intensity: 3.2 },   // Overloop 1e verdieping
-    { pos: [4.82, 5.15, -5.07], group: firstGroup, intensity: 2.8 },   // Inloopkast
-    { pos: [4.00, 5.15, -8.20], group: firstGroup, intensity: 5.2 },   // Kantoor / Slaapkamer 1 rear
-    { pos: [1.40, 5.15, -8.20], group: firstGroup, intensity: 3.6 },   // Badkamer
-    { pos: [2.98, 7.85, -2.10], group: secondGroup, intensity: 3.6 },  // Zolder front
-    { pos: [1.85, 7.85, -5.10], group: secondGroup, intensity: 2.6 },  // Zolder Overloop
-    { pos: [4.35, 7.85, -5.10], group: secondGroup, intensity: 3.4 },  // Zolder right-mid
-    { pos: [3.25, 7.85, -8.15], group: secondGroup, intensity: 3.8 },  // Zolder rear
-  ];
-
-  for (const lp of lightPositions) {
-    const pt = new THREE.PointLight('#ffeac4', 0, 11.5, 1.5);
-    pt.position.set(lp.pos[0], lp.pos[1], lp.pos[2]);
-    pt.userData = { maxNightIntensity: lp.intensity };
-    lp.group.add(pt);
-    interiorLights.push(pt);
-  }
+  // 9. Bake once in assembled room coordinates, before scroll transforms.
+  const skyX = ATTIC_WINDOW.lowerX + .5 * ATTIC_WINDOW.slopeLength / Math.hypot(1, innerLeftSlope);
+  lighting.bake(walls, new THREE.Vector3(skyX,
+    getZolderRoofUndersideY(skyX, ATTIC_WINDOW.centerZ) - .08, ATTIC_WINDOW.centerZ));
 
   return {
     root,
@@ -834,9 +741,7 @@ void main() {`
     roofGroup,
     furnitureGroups,
     staggeredAssets,
-    interiorLights,
-    exteriorSpotLights,
-    nightEffectShaders,
+    lighting,
     materialMap,
     meshRegistry,
     backdropFadeMaterial: null,
@@ -3374,6 +3279,7 @@ function buildWallWithOpenings(
         if (material === 'floor_upper_oak') applyWorldUpperOakUVs(geo, cx, cy, cz);
         const mesh = new THREE.Mesh(geo, getMat(material));
         mesh.position.set(cx, cy, cz);
+        bindSurface(mesh);
         registerMesh(mesh, material, {
           id: resolved.id.replace('_door_', '_threshold_'),
           label: (stone ? 'Kunststenen dorpel · ' : 'Doorlopende vloer · ') + resolved.label,
@@ -3469,6 +3375,7 @@ function buildWallWithOpenings(
         ? getMat('interior_wall_plaster')
         : getMat('slab_structural_edge');
       const topCapMesh = new THREE.Mesh(split.topCapGeo, topCapMat);
+      if (!wall.isNeighbour) bindSurface(topCapMesh, SECTION);
       topCapMesh.castShadow = true;
       topCapMesh.receiveShadow = true;
       wallContainer.add(topCapMesh);
@@ -3489,6 +3396,7 @@ function buildWallWithOpenings(
     true,
     true
   );
+  if (!wall.isNeighbour && !wall.isExterior) bindSurface(wallMesh, FIXED, openingRects);
   wallContainer.add(wallMesh);
 
   if (wall.id === 'gf_wall_party') {
@@ -3509,6 +3417,7 @@ function buildWallWithOpenings(
       provenance: 'user_supplied',
       source: 'Gekozen lichte greigetint uit het wandaanzicht',
     }, false, true);
+    bindSurface(finish);
     wallContainer.add(finish);
   }
 
@@ -3554,6 +3463,7 @@ function buildWallWithOpenings(
     const innerMesh = new THREE.Mesh(innerGeo, getMat('interior_wall_plaster'));
     innerMesh.castShadow = false;
     innerMesh.receiveShadow = true;
+    bindSurface(innerMesh, FIXED, openingRects);
     wallContainer.add(innerMesh);
 
     if (openingRects.length > 0) {
@@ -3592,6 +3502,7 @@ function buildWallWithOpenings(
         const revealMesh = new THREE.Mesh(mergedReveals, getMat('interior_wall_plaster'));
         revealMesh.castShadow = false;
         revealMesh.receiveShadow = true;
+        bindSurface(revealMesh, REVEAL);
         wallContainer.add(revealMesh);
       }
     }
@@ -3652,6 +3563,10 @@ function buildBergingHatch(
   });
 }
 
+const bergingDeckBottom = (z: number) => 2.71 + (z + 13.66) * 0.01;
+const bergingJoistZ = (i: number) => -13.59 + i * 0.587;
+const bergingJoistHeight = 0.18;
+
 /**
  * Build the flat roofs of both rear extensions and the attached Berging
  * as part of the 1st Floor layer (`firstGroup`, step 2) so that when viewing `1 · Begane Grond`,
@@ -3706,9 +3621,10 @@ function buildExtensionAndBergingFlatRoofs(
 
   // Cover both the membrane underside and the brick return under the upper rear wall.
   const wallThickness = HOUSE_DIMENSIONS.exteriorWallThickness.metres;
-  addBox(wallThickness, partyWallGardenX,
+  const soffit = addBox(wallThickness, partyWallGardenX,
     ownedRearZ + wallThickness, ownedUpperRearZ + wallThickness,
     Y_WALL_TOP - 0.001, 0.002, 'interior_wall_plaster');
+  bindSurface(soffit);
 
   // Two flush membranes share the outside trim. Their colour changes at the plot boundary.
   const ownedShape = new THREE.Shape();
@@ -3764,7 +3680,7 @@ function buildExtensionAndBergingFlatRoofs(
 
   // §12. Keep the exposed timber soffit with its roof when the first floor lifts.
   // Illustrative joist spacing and fall towards the rear HWA, not construction dimensions.
-  const deckBottom = (z: number) => 2.71 + (z + 13.66) * 0.01;
+  const deckBottom = bergingDeckBottom;
   const roofStrip = (x1: number, x2: number, z1: number, z2: number) => {
     const middle = (z1 + z2) / 2;
     const layers = [
@@ -3772,6 +3688,7 @@ function buildExtensionAndBergingFlatRoofs(
       addBox(x1, x2, z1, z2, deckBottom(middle) + 0.026, 0.008, 'roof_flat_bitumen'),
       addBox(x1, x2, z1, z2, deckBottom(middle) + 0.050, 0.040, 'roof_gravel'),
     ];
+    bindSurface(layers[0]);
     for (const layer of layers) {
       const { position, uv } = layer.geometry.attributes;
       for (let i = 0; i < position.count; i++) {
@@ -3785,9 +3702,9 @@ function buildExtensionAndBergingFlatRoofs(
   const bergingRoof = roofStrip(-3.21, 0, -13.66, -7.51);
   roofStrip(0, 0.27, -13.66, -12.80);
   for (let i = 0; i < 11; i++) {
-    const z = -13.59 + i * 0.587;
+    const z = bergingJoistZ(i);
     const joist = addBox(-3.19, z < -12.90 ? 0.25 : 0, z - 0.032, z + 0.032,
-      deckBottom(z) - 0.09, 0.18, 'stair_wood_oak');
+      deckBottom(z) - bergingJoistHeight / 2, bergingJoistHeight, 'stair_wood_oak');
     joist.name = `berging_balk_${i}`;
   }
   registerMesh(bergingRoof, 'roof_gravel', {
@@ -5155,9 +5072,8 @@ function buildPlacedAssets(
     instancedTarget?: { mesh: THREE.InstancedMesh; index: number },
     staggerWith?: string
   ) => void,
-  doorManager?: InteractiveDoorManager,
-  exteriorSpotLights?: THREE.SpotLight[],
-  nightEffectShaders?: NightShader[]
+  doorManager: InteractiveDoorManager,
+  lighting: RoomLighting
 ) {
   const floorBaseY: Record<FloorLayerId, number> = {
     plot: 0.0,
@@ -5194,30 +5110,32 @@ function buildPlacedAssets(
     const height = hDim.metres;
 
     const label = placed.label ?? prefab.defaultLabel;
+    const shaders: NightShader[] = [];
+    const emitters: FixtureEmitter[] = [];
+    const circuit = circuitFor(placed.id, placed.prefabId);
     const assetGroup = prefab.build3D({
       width,
       depth,
       height,
       hoverTurnDeg: placed.hoverTurnDeg,
       getMat,
-      registerInteractiveDoor: doorManager
-        ? (reg) => {
-            doorManager.register({
-              id: reg.subId ? `${placed.id}_${reg.subId}` : placed.id,
-              label,
-              floor: placed.floor,
-              pivots: reg.pivots ?? [],
-              slides: reg.slides,
-              clickOnly: reg.clickOnly,
-              hoverOnly: reg.hoverOnly,
-              triggerMeshes: reg.triggerMeshes,
-              isHovered: false,
-              isPinned: false,
-            });
-          }
-        : undefined,
-      registerNightLight: exteriorSpotLights && !mobileRendering ? (light) => exteriorSpotLights.push(light) : undefined,
-      registerNightShader: nightEffectShaders ? (mat) => nightEffectShaders.push(mat) : undefined,
+      registerInteractiveDoor: reg => {
+        doorManager.register({
+          id: reg.subId ? `${placed.id}_${reg.subId}` : placed.id,
+          label,
+          floor: placed.floor,
+          pivots: reg.pivots ?? [],
+          slides: reg.slides,
+          clickOnly: reg.clickOnly,
+          hoverOnly: reg.hoverOnly,
+          triggerMeshes: reg.triggerMeshes,
+          isHovered: false,
+          isPinned: false,
+        });
+      },
+      floor: placed.floor,
+      registerEmitter: source => emitters.push(source),
+      registerNightShader: mat => shaders.push(mat),
     });
     const baseY = floorBaseY[placed.floor] + (placed.elevationOffsetY ?? 0.0);
     assetGroup.position.set(placed.positionXZ[0], baseY, placed.positionXZ[1]);
@@ -5236,6 +5154,8 @@ function buildPlacedAssets(
         assetGroup.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(
           new THREE.Vector3(0, 1, 0), normal));
         assetGroup.position.set(x, y, z);
+      } else if (point?.id === 'gf_berging_q') {
+        assetGroup.position.y = bergingDeckBottom(bergingJoistZ(5)) - bergingJoistHeight;
       } else {
         assetGroup.position.y += (placed.floor === 'ground'
           ? HOUSE_DIMENSIONS.groundFloorCeilingHeight : HOUSE_DIMENSIONS.firstFloorCeilingHeight).metres;
@@ -5253,20 +5173,6 @@ function buildPlacedAssets(
     const src = placed.source ?? wDim.source;
 
     const isPartOfFloor = placed.partOfFloor === true || !!ceiling;
-    if (ceiling) {
-      // Detach before the upper layer moves. Preserve world position and aiming
-      // even when a prefab nests the lights inside a rotated group.
-      const emitters = new Set<THREE.Object3D>();
-      assetGroup.traverse(child => {
-        if (child instanceof THREE.Light) emitters.add(child);
-        if (child instanceof THREE.SpotLight) emitters.add(child.target);
-      });
-      for (const emitter of emitters) {
-        if (point && emitter instanceof THREE.Light) emitter.userData.lightGroup = point.group;
-        floorGroups[placed.floor].attach(emitter);
-      }
-    }
-
     assetGroup.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh;
@@ -5290,10 +5196,8 @@ function buildPlacedAssets(
           !isTransparent
         );
         if (controls) mesh.userData.switchGroups = controls;
-        if (point) {
-          mesh.userData.ceilingPoint = point.id;
-          mesh.userData.lightGroup = point.group;
-        }
+        if (point) mesh.userData.ceilingPoint = point.id;
+        if (circuit) mesh.userData.lightGroup = circuit;
       }
     });
 
@@ -5303,6 +5207,7 @@ function buildPlacedAssets(
       furnitureGroups[placed.floor].add(assetGroup);
       registerStaggered(placed.id, assetGroup, placed.floor, baseY, undefined, placed.staggerWith);
     }
+    lighting.register(placed, assetGroup, emitters, shaders);
   }
 }
 

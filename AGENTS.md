@@ -122,7 +122,7 @@ Use `src/model/houseData.ts` for dimension values and provenance, and `src/scrip
 - By default a placement gets `category: 'furniture'` and a staggered drop. Use `staggerWith` to share another placement’s timing. Set `partOfFloor: true` for fixed components that should move with construction. These go directly into the floor group and get `category: 'construction'`.
 - **Ceiling lights**. Start in [lightingPlan.ts](./src/model/lightingPlan.ts). Match the room and switch letter, preserve the point ID, feed position and switch group, and set `fixtureId` to the new **placement ID** in `assetRegistry.ts`. This replaces the temporary spot automatically. Omit `fixtureId` for a placeholder or set it to `null` for an explicitly unused feed. Multiple points can share a switch letter. Model a multi-spot rail on one feed as one fixture. Drawing positions and attic mounting near the ridge are estimates.
   - Set `ceilingMounted: true` on the room’s floor and omit `staggerWith`. For flush mounts use `flushToCeiling: true` without `elevationOffsetY` (follows the roof slope). For pendants include the suspension and set the bottom elevation relative to the room floor. See `gf_keuken_hanglamp`. The fixture moves with the slab or roof, stays visible in the assembled walkthrough and leaves its light in the room.
-  - For fixture modelling, preserve the existing lighting budget and switch links. Switch letters are metadata only. Treat click controls and changes to room lighting as separate work unless requested. Verify the fixture replaces its placeholder and meets the ceiling.
+  - Switch letters drive real controls. Register the light sources on the prefab with `registerEmitter` as described in [ASSET_WORKFLOW.md](./ASSET_WORKFLOW.md). Keep lenses, halos and light output on the same circuit. Verify the new fixture replaces its placeholder, meets the ceiling and responds to the right switch.
 - When moving walls, doors or built-ins, also review the explicit finished-face paths and reveal returns in `src/geometry/skirtingBoards.ts`. White skirting is 35 mm high and 9 mm deep downstairs, 12 mm deep upstairs.
 ---
 
@@ -140,6 +140,7 @@ Use `src/model/houseData.ts` for dimension values and provenance, and `src/scrip
 - `src/assets/assetTypes.ts` & `src/assets/assetRegistry.ts` — Modular 3D furniture/asset registry (`ASSET_PREFABS`, `PLACED_ASSETS`).
 - `src/viewer/scrollTimeline.ts` — Scroll-driven floor & staggered furniture drop animation.
 - `src/viewer/interactiveDoors.ts` — Hover-to-open and click-to-pin animation manager for doors, gate, and interactive furniture.
+- `src/model/lightingPlan.ts` maps switches, feeds and lamps. `src/viewer/roomLighting.ts` handles picking, controls and emitter placement. `lightVolume.ts` precomputes light per circuit and `movingLight.ts` tracks contact shadows and door spill. See `src/scripts/verifyLighting.ts`.
 - `src/viewer/dayNightController.ts` — Day/Night lighting transition and 180° rotating celestial backdrop wheel.
 - `src/viewer/cameraController.ts` — Orthographic isometric diorama camera controller.
 - `src/scripts/verifyDimensions.ts` — Automated dimensional chain, wall orientation, roof intersection, and 3D scene verification suite.

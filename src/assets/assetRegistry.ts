@@ -1,4 +1,5 @@
 import { oluciaStacy } from './items/oluciaStacy';
+import { bergingPlafondlamp } from './items/bergingPlafondlamp';
 import { ceilingSpot } from './items/ceilingSpot';
 import { pointByFixture } from '../model/lightingPlan';
 import { susetteTerra } from './items/susetteTerra';
@@ -122,6 +123,7 @@ const kitchenPlants = [
 
 export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   [oluciaStacy.prefabId]: oluciaStacy,
+  [bergingPlafondlamp.prefabId]: bergingPlafondlamp,
   [ceilingSpot.prefabId]: ceilingSpot,
   ...Object.fromEntries(kitchenPlants.map(({ prefab }) => [prefab.prefabId, prefab])),
   susette_terra: susetteTerra(),
@@ -290,6 +292,24 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
       provenance: 'assumed',
       source: 'VK-06 en woonwensen 55.1–55.3, indicatief plafondpunt ' + point.group,
     })),
+  {
+    id: 'gf_berging_plafondlamp', prefabId: bergingPlafondlamp.prefabId, floor: 'ground',
+    positionXZ: pointByFixture.get('gf_berging_plafondlamp')!.positionXZ,
+    ceilingMounted: true, flushToCeiling: true, provenance: 'assumed',
+    source: 'VK-06 · lichtpunt q, indicatieve opbouwlamp onder de middelste dakbalk.',
+  },
+  {
+    id: 'ff_inloopkast_wandlamp', prefabId: 'interior_wall_lamp', floor: 'first',
+    positionXZ: [5.5225, -5.07], rotationDeg: -90, elevationOffsetY: 1.92,
+    partOfFloor: true, provenance: 'assumed',
+    source: '55.2 B33 · wandlichtpunt u, tijdelijk armatuur op 2 m hartmaat.',
+  },
+  {
+    id: 'sf_overloop_wandlamp', prefabId: 'interior_wall_lamp', floor: 'second',
+    positionXZ: [2.8925, -4.72], rotationDeg: -90, elevationOffsetY: 1.92,
+    partOfFloor: true, provenance: 'assumed',
+    source: 'VK-06 / 55.3 · wandlichtpunt o aan trapzijde, tijdelijk armatuur op 2 m hartmaat.',
+  },
   {
     id: 'gf_hal_stacy', prefabId: oluciaStacy.prefabId, floor: 'ground',
     positionXZ: pointByFixture.get('gf_hal_stacy')!.positionXZ,

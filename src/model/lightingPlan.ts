@@ -42,7 +42,7 @@ export const ceilingPoints: CeilingPoint[] = [
   { id: 'gf_eetkamer_g_uitbouw', floor: 'ground', group: 'g', positionXZ: [4.29, -11.15] },
   { id: 'gf_keuken_h', floor: 'ground', group: 'h', positionXZ: [1.70, -8.75] },
   { id: 'gf_keuken_h_uitbouw', floor: 'ground', group: 'h', positionXZ: [1.70, -11.15], fixtureId: 'gf_keuken_hanglamp' },
-  { id: 'gf_berging_q', floor: 'ground', group: 'q', positionXZ: [-1.60, -10.65] },
+  { id: 'gf_berging_q', floor: 'ground', group: 'q', positionXZ: [-1.60, -10.65], fixtureId: 'gf_berging_plafondlamp' },
   { id: 'ff_overloop_i', floor: 'first', group: 'i', positionXZ: [2.34, -5.72] },
   { id: 'ff_badkamer_j_voor', floor: 'first', group: 'j', positionXZ: [1.67, -6.76] },
   { id: 'ff_badkamer_j_achter', floor: 'first', group: 'j', positionXZ: [1.67, -8.57] },
@@ -61,4 +61,32 @@ export const pointByFixture = new Map<string, CeilingPoint>();
 for (const point of ceilingPoints) {
   const id = fixtureIdFor(point);
   if (id) pointByFixture.set(id, point);
+}
+
+// Free-standing lights have their own controls. Outdoor path lights follow dusk.
+export type Circuit = LightGroup | 'amber' | 'allan' | 'garden' | 'lantern';
+export const lightLabels: Record<Circuit, string> = {
+  a: 'Buitenlamp bij de voordeur', b: 'Hal', c: 'Toilet',
+  d: 'Woonkamer links', e: 'Woonkamer rechts', f: 'Doorgang woonkamer',
+  g: 'Eetkamer', h: 'Keuken en kookeiland', i: 'Overloop eerste verdieping',
+  j: 'Badkamerplafond', k: 'Badkamerspiegel', l: 'Kantoor',
+  m: 'Slaapkamer rechts', n: 'Slaapkamer links', o: 'Overloop zolder',
+  p: 'Zolder', q: 'Berging', u: 'Inloopkast',
+  amber: 'Vloerlamp woonkamer', allan: 'Leeslamp slaapkamer',
+  lantern: 'Tuinlantaarn', garden: 'Tuinverlichting',
+};
+
+const otherLights: ReadonlyMap<string, Circuit> = new Map([
+  ['gf_buitenlamp_voordeur', 'a'],
+  ['ff_badkamer_spiegel', 'k'],
+  ['ff_inloopkast_wandlamp', 'u'],
+  ['sf_overloop_wandlamp', 'o'],
+  ['gf_vloerlamp_woonkamer', 'amber'],
+  ['ff_slaapkamer_vloerlamp_allan', 'allan'],
+  ['back_garden_lounge_lantern', 'lantern'],
+]);
+
+export function circuitFor(id: string, prefabId: string): Circuit | undefined {
+  return pointByFixture.get(id)?.group ?? otherLights.get(id)
+    ?? (prefabId === 'garden_path_light' ? 'garden' : undefined);
 }

@@ -12,6 +12,8 @@ export function batchMobileMeshes(house: HouseSceneGroups) {
     for (const slide of door.slides ?? []) independent.add(slide.group);
   }
 
+  for (const rocker of house.lighting.rockers) independent.add(rocker.mesh);
+  for (const lamp of house.lighting.clickableLamps) independent.add(lamp);
   const batches = new Map<string, THREE.Mesh[]>();
   house.root.traverse(mesh => {
     if (!(mesh instanceof THREE.Mesh) || mesh instanceof THREE.InstancedMesh ||
