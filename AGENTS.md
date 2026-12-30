@@ -62,7 +62,7 @@ Use `src/model/houseData.ts` for dimension values and provenance, and `src/scrip
   - Shared neighbour wall (*woningscheidende wand*): **`30 cm` (`0.30 m`)**
   - Load-bearing wall in front of stairs (Ground & 1st floor): **`12 cm` (`0.12 m`)**
   - Standard inner walls (Ground & 1st floor): **`7 cm` (`0.07 m`)**
-  - Attic (*Zolder*) stair-hall (*Overloop*) inner walls: **`12.5 cm` (`0.125 m`)**
+  - Attic (*Zolder*) stair-hall (*Overloop*) inner walls: **`12.5 cm` (`0.125 m`)** except the front wall (10 cm assumed to align with the stair edge)
   - *Berging* front wall (with garage door): **`20 cm` (`0.20 m`)**; other *Berging* walls: **`8 cm` (`0.08 m`)**
 - **Total Building Width (`914 cm`)**:
   `8 cm` (Berging left wall) + `319 cm` (Berging) + `40 cm` (Left outer wall) + `517 cm` (Main interior) + `30 cm` (Shared wall) = **`914 cm` (`9.14 m`)**.
@@ -76,7 +76,7 @@ Use `src/model/houseData.ts` for dimension values and provenance, and `src/scrip
   - Middle Width: `360 cm` (Overloop) + `7 cm` (Wand) + `150 cm` (Inloopkast) = **`517 cm`**.
   - Rear Width: `201 cm` (Badkamer) + `7 cm` (Wand) + `309 cm` (Kantoor) = **`517 cm`**.
 - **2nd Floor (*Zolder*) Chains**:
-  - Depth: `346 cm` (Zolder voor) + `12.5 cm` (Wand) + `225 cm` (Overloop) + `12.5 cm` (Wand) + `370 cm` (Zolder achter) = **`966 cm`**.
+  - Depth: `346 cm` (Zolder voor) + `10 cm` (Voorwand, assumed) + `227.5 cm` (Overloop) + `12.5 cm` (Wand) + `370 cm` (Zolder achter) = **`966 cm`**.
   - Right-side Party Wall & `H = 1.50 m` Contour Depth: `157.5 cm` (Front `1.50 m` contour zone) + `651 cm` (Middle party wall span) + `157.5 cm` (Rear `1.50 m` contour zone) = **`966 cm`**.
   - At 1.50 m headroom the left and right contour lines are at X = 1.14 and 4.78 m. They are 3.64 m apart, with 4.43 m from the left line to the party wall. The 74 cm from X = 0.40 to 1.14 m includes usable floor in front of the knee wall.
   - The overloop partition spans X = 2.94..3.065 m. This gives 1.80 m from the left contour to the partition (drawing dimension 1.78 m, 2 cm difference retained at the stair edge) and 2.505 m from the partition to the party wall (drawing 2.53 m, difference −25 mm).

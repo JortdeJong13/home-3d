@@ -107,7 +107,7 @@ export const HOUSE_DIMENSIONS = {
   bedroom1RearDepth: m(3.76, 'verified_drawing', 'Verkooptekening VK-06 & HomeByMe 1st Floor Kantoor / Slaapkamer 1 depth (3.76 m)'),
 
   // 4. Second Floor Dimensions (2e Verdieping / Zolder)
-  // Exact front-to-back interior chain: 346 + 12.5 + 225 + 12.5 + 370 = 966 cm (9.66 m)!
+  // Drawing chain (model shifts the stair face 25 mm): 346 + 12.5 + 225 + 12.5 + 370 = 966 cm (9.66 m)!
   zolderFrontZoneDepth: m(3.46, 'verified_drawing', 'Verkooptekening VK-06 & HomeByMe Zolder front zone depth (3.46 m)'),
   zolderOverloopDepth: m(2.25, 'verified_drawing', 'Verkooptekening VK-06 & HomeByMe Zolder Overloop depth (2.25 m)'),
   zolderRearZoneDepth: m(3.70, 'verified_drawing', 'Verkooptekening VK-06 & HomeByMe Zolder rear zone depth (3.70 m; 3.46 + 0.125 + 2.25 + 0.125 + 3.70 = 9.66 m!)'),
@@ -248,7 +248,7 @@ export const ATTIC_GABLE = { eaves: 0.42, peak: 5.08, rightRun: 2.885 } as const
  *     • 1st Floor Depth   : 344 + 12 + 227 + 7 + 376 = 966 cm!
  *     • 1st Floor Widths  : 360 + 7 + 150 = 517 cm (Middle), 201 + 7 + 309 = 517 cm (Rear)!
  * - Attic stair-hall (Overloop) inner walls: 12.5 cm (0.125 m)
- *     • Attic Depth       : 346 + 12.5 + 225 + 12.5 + 370 = 966 cm!
+ *     • Attic Depth       : 346 + 10 + 227.5 + 12.5 + 370 = 966 cm!
  */
 export function getHouseWalls(): WallSpec[] {
   const H0 = HOUSE_DIMENSIONS.groundFloorCeilingHeight.metres; // 2.60 m
@@ -951,10 +951,10 @@ export function getHouseWalls(): WallSpec[] {
     // Exact Z-chain (966 cm interior, 1046 cm exterior):
     //   0.00..-0.40     : Front exterior gable wall (40 cm)
     //  -0.40..-3.86     : Zolder voorzijde (346 cm)
-    //  -3.86..-3.985    : Voorwand Overloop (12.5 cm)
-    //  -3.985..-6.235   : Overloop (225 cm)
+    //  -3.86..-3.960    : Voorwand Overloop (10 cm assumed flush with stair)
+    //  -3.960..-6.235   : Overloop (227.5 cm)
     //  -6.235..-6.36    : Achterwand Overloop (12.5 cm)
-    //  -6.36..-10.06    : Zolder achterzijde (370 cm) -> 346 + 12.5 + 225 + 12.5 + 370 = 966 cm!
+    //  -6.36..-10.06    : Zolder achterzijde (370 cm) -> 346 + 10 + 227.5 + 12.5 + 370 = 966 cm!
     // -10.06..-10.46    : Rear exterior gable wall (40 cm)
     // =========================================================================
 
@@ -1173,21 +1173,21 @@ export function getHouseWalls(): WallSpec[] {
       source: 'User specification: Shared wall with neighbours (30 cm thick) with pointy gable shape following the roof',
     },
 
-    // 5. Attic Stair Hall (Overloop) Inner Walls — All 12.5 cm (0.125 m) thick, clipped directly to roof underside!
+    // 5. Attic Stair Hall (Overloop) Inner Walls — clipped directly to roof underside!
     {
       id: 'sf_int_overloop_front',
-      label: 'Voorwand Overloop Zolder (2.54 m incl. dakvoet — 12.5 cm dik)',
+      label: 'Voorwand Overloop Zolder (2.54 m incl. dakvoet — 10 cm dik)',
       floor: 'second',
-      start: [0.40, -3.9225],
-      end: [2.94, -3.9225],
-      thickness: 0.125,
+      start: [0.40, -3.91],
+      end: [2.94, -3.91],
+      thickness: 0.10,
       baseY: Y2,
       height: 4.95,
       clipToRoof: true,
       exteriorMaterial: 'interior_wall_plaster',
       interiorMaterial: 'interior_wall_plaster',
-      provenance: 'user_supplied',
-      source: 'User specification (12.5 cm inner walls, aligned to 2.54 m stairwell) + VK-06 Doorsnede AA',
+      provenance: 'assumed',
+      source: 'Assumed 10 cm to align stair face with slab and wall below while retaining the attic room face',
     },
     {
       id: 'sf_int_overloop_rear',
@@ -1680,7 +1680,7 @@ export function getRoomFloors(): RoomFloorSpec[] {
     },
     {
       id: 'room_sf_overloop',
-      label: 'Overloop (2e Verdieping — 12.5 cm wanden)',
+      label: 'Overloop (2e Verdieping)',
       floor: 'second',
       bounds: [0.802, -6.235, 2.94, -4.81],
       polygon: [

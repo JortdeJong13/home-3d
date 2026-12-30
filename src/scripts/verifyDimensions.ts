@@ -177,7 +177,7 @@ assertClose(
     HOUSE_DIMENSIONS.zolderRearZoneDepth.metres,
   HOUSE_DIMENSIONS.upperFloorInteriorLength.metres,
   0.001,
-  '2nd Floor (Zolder) Exact Depth Chain (346 + 12.5 + 225 + 12.5 + 370 == 966 cm)'
+  '2nd Floor (Zolder) Drawing Depth Chain (346 + 12.5 + 225 + 12.5 + 370 == 966 cm)'
 );
 
 // 2nd Floor (Zolder) right-side party wall & corner knieschot depth chain:
@@ -3100,6 +3100,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
   ] as const) {
     const bounds = (id: string) => new THREE.Box3().setFromObject(house.meshRegistry.find(e => e.mesh.userData.id === id)!.mesh);
     assertClose(bounds(wallId).min.y, bounds(slabId).max.y, 0.0001, wallId + ' rests on slab');
+    assertClose(bounds(wallId).min.z, -3.96, 0.0001, wallId + ' flush with long stairwell edge');
     const cornerBox = (group: THREE.Object3D) => new THREE.Box3().setFromObject(group.getObjectByName('stair_corner_casing')!);
     assertClose(cornerBox(lower).max.y, cornerBox(upper).min.y, 0.0001, 'Continuous stair casing');
   }
