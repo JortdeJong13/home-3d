@@ -1,6 +1,6 @@
 import { oluciaStacy } from './items/oluciaStacy';
 import { bergingPlafondlamp } from './items/bergingPlafondlamp';
-import { spotRail } from './items/spotRail';
+import { rightSpotRail, spotRail } from './items/spotRail';
 import { ceilingSpot } from './items/ceilingSpot';
 import { diningPendant, ceilingCover } from './items/diningPendant';
 import { ceilingPoints, pointByFixture } from '../model/lightingPlan';
@@ -127,6 +127,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   [oluciaStacy.prefabId]: oluciaStacy,
   [bergingPlafondlamp.prefabId]: bergingPlafondlamp,
   [spotRail.prefabId]: spotRail,
+  [rightSpotRail.prefabId]: rightSpotRail,
   [ceilingSpot.prefabId]: ceilingSpot,
   ...Object.fromEntries(kitchenPlants.map(({ prefab }) => [prefab.prefabId, prefab])),
   susette_terra: susetteTerra(),
@@ -298,9 +299,9 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
       source: 'VK-06 en woonwensen 55.1–55.3, indicatief plafondpunt ' + point.group,
     })),
   ...['gf_woonkamer_rail_d', 'gf_woonkamer_rail_e'].map((id): PlacedAssetSpec => ({
-    id, prefabId: spotRail.prefabId, floor: 'ground',
+    id, prefabId: id === 'gf_woonkamer_rail_d' ? spotRail.prefabId : rightSpotRail.prefabId, floor: 'ground',
     positionXZ: pointByFixture.get(id)!.positionXZ,
-    // Turn the right rail around so both sets of heads face the nearest side wall.
+    // Opposite rotations and mirrored head positions keep both table beams aligned.
     rotationDeg: id === 'gf_woonkamer_rail_d' ? 90 : -90,
     ceilingMounted: true, flushToCeiling: true, provenance: 'assumed',
     source: 'Witte rail met middenvoeding, 2 m in de lengterichting van de woonkamer geschat.',

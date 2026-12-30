@@ -186,6 +186,7 @@ export function verifyLighting(house: HouseSceneGroups) {
   verifyRapidSwitching(house);
   const energy = () => field.energy('ground', 2.19, .12, -6.91);
   const before = energy();
+  if (field.energy('ground', 2.85, .45, -2.78) < 2) throw new Error('Coffee table too dim');
   if (before < .2) throw new Error('Toilet spotlight missing');
   for (const id of ['interior_wall_plaster', 'interior_wall_light_greige', 'floor_ground_tile', 'floor_berging_coating',
     'floor_upper_oak', 'door_interior_white', 'window_glass_day'] as const) {
@@ -234,15 +235,13 @@ export function verifyLighting(house: HouseSceneGroups) {
     if (spots.length !== 3) {
       throw new Error('Expected three living room spots on ' + circuit);
     }
-    const directions = spots.map(s => s.axis.z).sort((a, b) => a - b);
-    if (directions[1] - directions[0] < .1 || directions[2] - directions[1] < .1) {
-      throw new Error('Expected three distinct spot directions on ' + circuit);
-    }
-    for (const { position, axis } of spots) {
-      const floorX = position.x + axis.x * (.005 - position.y) / axis.y;
-      const gap = circuit === 'd' ? floorX - .40 : 5.57 - floorX;
-      if (!(axis.y < 0 && gap > .15 && gap < .30)) throw new Error('Check spot aim on ' + circuit);
-    }
+    const targets = spots.map(({ position, axis }) => {
+      if (axis.y >= 0) throw new Error('Upward living room spot');
+      return position.clone().addScaledVector(axis, (.45 - position.y) / axis.y);
+    });
+    const inward = targets.filter(p => circuit === 'd' ? p.x > 1.62 : p.x < 4.29);
+    if (inward.length !== 2 || !inward.some(p => Math.hypot(p.x - 2.85, p.z + 2.78) < .25) ||
+        !inward.some(p => p.z < -3.1)) throw new Error('Check table and rug beams on ' + circuit);
   }
   if (stacy && lighting.sources.filter(s => s.circuit === 'b').length !== 5) throw new Error('Stacy needs five bulbs');
   if (lighting.sources.filter(s => s.circuit === 'garden').length !== 8) throw new Error('Garden lights missing');
