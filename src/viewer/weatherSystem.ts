@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HouseSceneGroups, ROOF_SPEC, getZolderRoofTopY } from '../geometry/houseBuilder';
+import { HOUSE_DIMENSIONS as dims, NEIGHBOUR_CONTEXT as neighbour } from '../model/houseData';
 import { SeasonWeights } from '../model/seasons';
 import { EdgeBlurPass } from './edgeBlur';
 
@@ -10,6 +11,45 @@ function createDeterministicRng(seedInit: number) {
     return s / 4294967296;
   };
 }
+
+// Clip animated particle centres in the assembled walkthrough only. The diorama
+// can show an empty plot or lifted floors, where a fixed volume would leave a hole.
+const roof = ROOF_SPEC;
+const storageLeft = roof.rightPartyX - dims.totalBuildingWidth.metres;
+const storageRear = -dims.groundExteriorLengthWithBerging.metres;
+const flatRear = -dims.groundExteriorLengthExtended.metres;
+const WALK_WEATHER_CHUNK = /* glsl */ `
+uniform bool uWalk;
+
+bool insideBuilding(vec3 p) {
+  if (p.y <= ${dims.bergingRoofHeight.metres}) {
+    if (p.x >= ${storageLeft} && p.z >= ${storageRear} &&
+        p.z <= ${storageRear + dims.bergingExteriorLength.metres} &&
+        p.x <= (p.z < ${flatRear} ? ${storageLeft + dims.bergingExteriorWidth.metres} : 0.0)) return true;
+    if (p.x >= ${neighbour.partyWallGardenX} && p.x <= ${neighbour.maxX} &&
+        p.z >= ${neighbour.extendedRearZ} && p.z <= ${neighbour.frontZ}) return true;
+    if (p.x >= 0.0 && p.x <= ${roof.rightPartyX} && p.z >= ${flatRear} && p.z <= 0.0) return true;
+  }
+
+  bool mainHouse = p.x >= 0.0 && p.x <= ${roof.rightPartyX} &&
+                   p.z >= ${-dims.upperFloorExteriorLength.metres} && p.z <= 0.0;
+  bool nextDoor = p.x >= ${neighbour.minX} && p.x <= ${neighbour.maxX} &&
+                  p.z >= ${neighbour.baseRearZ} && p.z <= ${neighbour.frontZ};
+  if (!mainHouse && !nextDoor) return false;
+
+  // Same intersecting roof planes as getZolderRoofTopY.
+  float dx = p.x - ${roof.ridgeX};
+  float dz = abs(p.z - (${roof.nbRidgeZ})) / ${roof.nbFrontEavesZ - roof.nbRidgeZ};
+  float slope = dx < 0.0 ? -dx / ${roof.ridgeX - roof.leftWallOuterX}
+                         : min(1.0, min(dx / ${roof.rightPartyX - roof.ridgeX}, dz));
+  return p.y <= ${roof.yRidge} - slope * ${roof.yRidge - roof.yEavesTop};
+}
+
+vec4 weatherPosition(vec3 centre, vec3 offset) {
+  if (uWalk && insideBuilding(centre)) return vec4(2.0, 0.0, 0.0, 1.0);
+  return projectionMatrix * modelViewMatrix * vec4(centre + offset, 1.0);
+}
+`;
 
 const SHARED_DEPTH_CHUNK = /* glsl */ `
 uniform sampler2D tSceneDepth;
@@ -250,6 +290,7 @@ export class WeatherSystem {
     uCamUp: { value: THREE.Vector3 };
     tSceneDepth: { value: THREE.Texture | null };
     uResolution: { value: THREE.Vector2 };
+    uWalk: { value: boolean };
     uUseDepthTex: { value: number };
   };
 
@@ -279,6 +320,7 @@ export class WeatherSystem {
       uCamUp: { value: this.sharedCamUp },
       tSceneDepth: { value: null },
       uResolution: { value: new THREE.Vector2(1, 1) },
+      uWalk: { value: false },
       uUseDepthTex: { value: 1 },
     };
 
@@ -339,6 +381,7 @@ export class WeatherSystem {
         uAlpha: this.rainAlphaUniform,
       },
       vertexShader: /* glsl */ `
+        ${WALK_WEATHER_CHUNK}
         attribute vec2 aCorner;
         attribute vec3 aOrigin;
         attribute vec4 aParams; // speed, length, phase, swayAmp
@@ -377,7 +420,7 @@ export class WeatherSystem {
           vUv = aCorner * 0.5 + 0.5;
           vHeightFade = smoothstep(0.05, 0.80, y) * smoothstep(14.0, 11.8, y);
 
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(worldCenter + offset, 1.0);
+          gl_Position = weatherPosition(worldCenter, offset);
         }
       `,
       fragmentShader: /* glsl */ `
@@ -434,6 +477,7 @@ export class WeatherSystem {
         uAlpha: this.snowAlphaUniform,
       },
       vertexShader: /* glsl */ `
+        ${WALK_WEATHER_CHUNK}
         attribute vec2 aCorner;
         attribute vec3 aOrigin;
         attribute vec4 aParams; // speed, radius, phase, swayAmp
@@ -462,7 +506,7 @@ export class WeatherSystem {
           vCorner = aCorner;
           vFade = smoothstep(0.08, 0.90, y) * smoothstep(14.0, 11.6, y);
 
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(worldCenter + offset, 1.0);
+          gl_Position = weatherPosition(worldCenter, offset);
         }
       `,
       fragmentShader: /* glsl */ `
@@ -506,6 +550,7 @@ export class WeatherSystem {
         uAlpha: this.petalAlphaUniform,
       },
       vertexShader: /* glsl */ `
+        ${WALK_WEATHER_CHUNK}
         attribute vec2 aCorner;
         attribute vec3 aOrigin;
         attribute vec4 aParams; // speed, size, phase, swayAmp
@@ -560,7 +605,7 @@ export class WeatherSystem {
           float fadeY = smoothstep(0.22, 0.75, wy) * smoothstep(5.8, 4.7, wy);
           vFade = fadeX * fadeZ * fadeY;
 
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(worldCenter + offset, 1.0);
+          gl_Position = weatherPosition(worldCenter, offset);
         }
       `,
       fragmentShader: /* glsl */ `
@@ -657,6 +702,7 @@ export class WeatherSystem {
         uAlpha: this.fireflyAlphaUniform,
       },
       vertexShader: /* glsl */ `
+        ${WALK_WEATHER_CHUNK}
         attribute vec2 aCorner;
         attribute vec3 aOrigin;
         attribute vec4 aParams; // pulseFreq, radius, phase, driftAmp
@@ -682,7 +728,7 @@ export class WeatherSystem {
           vCorner = aCorner;
           vPulse = pow(0.5 + 0.5 * sin(uTime * freq + phase * 2.0), 2.4);
 
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(center + offset, 1.0);
+          gl_Position = weatherPosition(center, offset);
         }
       `,
       fragmentShader: /* glsl */ `
@@ -915,6 +961,7 @@ export class WeatherSystem {
     camera.updateMatrixWorld();
     camera.matrixWorld.extractBasis(this.sharedCamRight, this.sharedCamUp, this.sharedCamBack);
 
+    this.sharedUniforms.uWalk.value = edgeBlur === null;
     this.sharedUniforms.uTime.value = nowSec;
     this.sharedUniforms.uNightFactor.value = nightFactor;
     this.sharedUniforms.uUseDepthTex.value = edgeBlur?.enabled ? 1.0 : 0.0;
