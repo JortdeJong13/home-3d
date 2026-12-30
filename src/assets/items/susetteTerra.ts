@@ -77,9 +77,12 @@ export function susetteTerra(
         group.add(plate, arm);
       }
       const weave = curtainWeave();
-      const sheerOpacity = .56;
+      // The rear inbetween should soften the view while retaining daylight,
+      // with more coverage than the previous very sheer setting.
+      const sheerOpacity = .68;
+      const sheerClosedOpacity = .94;
       const fabric = new THREE.MeshStandardMaterial({
-        transparent: sheer, depthWrite: !sheer, opacity: sheer ? .88 : 1,
+        transparent: sheer, depthWrite: !sheer, opacity: sheer ? sheerClosedOpacity : 1,
         color: 0xd6a580, roughness: .93, map: weave,
         bumpMap: weave, bumpScale: .001, side: THREE.DoubleSide,
       });
@@ -195,7 +198,7 @@ export function susetteTerra(
             headingTravel = t;
             const scale = THREE.MathUtils.lerp(stackRatio, 1, t);
             // More layers of fabric are visible through the gathered folds.
-            if (sheer) fabric.opacity = THREE.MathUtils.lerp(.88, sheerOpacity, t);
+            if (sheer) fabric.opacity = THREE.MathUtils.lerp(sheerClosedOpacity, sheerOpacity, t);
             for (const panel of panels) {
               panel.scale.x = scale;
               panel.morphTargetInfluences![0] = (1 - t) * stackRatio / scale;
