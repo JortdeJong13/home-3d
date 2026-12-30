@@ -230,8 +230,14 @@ export function verifyLighting(house: HouseSceneGroups) {
   }
   const stacy = house.meshRegistry.some(e => e.mesh.userData.id === 'gf_hal_stacy');
   for (const circuit of ['d', 'e']) {
-    if (lighting.sources.filter(s => s.circuit === circuit).length !== 3) {
+    const spots = lighting.sources.filter(s => s.circuit === circuit);
+    if (spots.length !== 3) {
       throw new Error('Expected three living room spots on ' + circuit);
+    }
+    for (const { position, axis } of spots) {
+      const floorX = position.x + axis.x * (.005 - position.y) / axis.y;
+      const gap = circuit === 'd' ? floorX - .40 : 5.57 - floorX;
+      if (!(axis.y < 0 && gap > .15 && gap < .30)) throw new Error('Check spot aim on ' + circuit);
     }
   }
   if (stacy && lighting.sources.filter(s => s.circuit === 'b').length !== 5) throw new Error('Stacy needs five bulbs');

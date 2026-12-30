@@ -299,7 +299,9 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     })),
   ...['gf_woonkamer_rail_d', 'gf_woonkamer_rail_e'].map((id): PlacedAssetSpec => ({
     id, prefabId: spotRail.prefabId, floor: 'ground',
-    positionXZ: pointByFixture.get(id)!.positionXZ, rotationDeg: 90,
+    positionXZ: pointByFixture.get(id)!.positionXZ,
+    // Turn the right rail around so both sets of heads face the nearest side wall.
+    rotationDeg: id === 'gf_woonkamer_rail_d' ? 90 : -90,
     ceilingMounted: true, flushToCeiling: true, provenance: 'assumed',
     source: 'Witte rail met middenvoeding, 2 m in de lengterichting van de woonkamer geschat.',
   })),
