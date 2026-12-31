@@ -5,6 +5,7 @@ import { bergingPlafondlamp } from './items/bergingPlafondlamp';
 import { rightSpotRail, spotRail } from './items/spotRail';
 import { atticMarley } from './items/atticMarley';
 import { velunaEdge } from './items/velunaEdge';
+import { linenCeiling } from './items/linenCeiling';
 import { ceilingSpot } from './items/ceilingSpot';
 import { diningPendant, ceilingCover } from './items/diningPendant';
 import { ceilingPoints, pointByFixture, switchPitch } from '../model/lightingPlan';
@@ -137,6 +138,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   [rightSpotRail.prefabId]: rightSpotRail,
   [atticMarley.prefabId]: atticMarley,
   [velunaEdge.prefabId]: velunaEdge,
+  [linenCeiling.prefabId]: linenCeiling,
   [ceilingSpot.prefabId]: ceilingSpot,
   ...Object.fromEntries(kitchenPlants.map(({ prefab }) => [prefab.prefabId, prefab])),
   susette_terra: susetteTerra(),
@@ -343,6 +345,14 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
         source: 'Paulmann Veluna Edge 79946 op indicatief plafondpunt ' + point.group,
       };
     }),
+  ...['ff_slaapkamer_m_linnen', 'ff_slaapkamer_n_linnen'].map((id): PlacedAssetSpec => {
+    const point = pointByFixture.get(id)!;
+    return {
+      id, prefabId: linenCeiling.prefabId, floor: point.floor, positionXZ: point.positionXZ,
+      ceilingMounted: true, flushToCeiling: true, provenance: 'assumed',
+      source: 'Beige plafondlamp op indicatief plafondpunt ' + point.group,
+    };
+  }),
   ...Array.from(pointByFixture).filter(([, point]) => point.fixtureId === undefined)
     .map(([id, point]): PlacedAssetSpec => ({
       id, prefabId: ceilingSpot.prefabId, floor: point.floor,
