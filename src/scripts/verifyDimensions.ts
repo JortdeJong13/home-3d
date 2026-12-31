@@ -2951,7 +2951,7 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     ['wtw_control_switch', 0.082, 0.016, 0.082],
     ['central_earth_point', 0.082, 0.008, 0.082],
     ['exterior_wall_lamp_front', 0.090, 0.105, 0.200],
-    ['interior_wall_lamp', 0.100, 0.095, 0.160],
+    ['interior_wall_lamp', 0.160, 0.072, 0.200, 0.0001],
     ['aqara_doorbell_g400', 0.05297, 0.0324, 0.14097, 0.00001],
     ['house_number_plaque', 0.120, 0.010, 0.120],
     ['facade_vent_grille', 0.210, 0.018, 0.065],

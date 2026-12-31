@@ -382,15 +382,15 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'ff_inloopkast_wandlamp', prefabId: 'interior_wall_lamp', floor: 'first',
-    positionXZ: [5.5225, -5.07], rotationDeg: -90, elevationOffsetY: 1.92,
+    positionXZ: [5.534, -5.07], rotationDeg: -90, elevationOffsetY: 1.90,
     partOfFloor: true, provenance: 'assumed',
-    source: '55.2 B33 · wandlichtpunt u, tijdelijk armatuur op 2 m hartmaat.',
+    source: '55.2 B33 · wandlichtpunt u, Olucia Rodigo op 2 m hartmaat.',
   },
   {
     id: 'sf_overloop_wandlamp', prefabId: 'interior_wall_lamp', floor: 'second',
-    positionXZ: [2.8925, -4.72], rotationDeg: -90, elevationOffsetY: 1.92,
+    positionXZ: [2.904, -4.72], rotationDeg: -90, elevationOffsetY: 1.90,
     partOfFloor: true, provenance: 'assumed',
-    source: 'VK-06 / 55.3 · wandlichtpunt o aan trapzijde, tijdelijk armatuur op 2 m hartmaat.',
+    source: 'VK-06 / 55.3 · wandlichtpunt o aan trapzijde, Olucia Rodigo op 2 m hartmaat.',
   },
   {
     id: 'gf_hal_stacy', prefabId: oluciaStacy.prefabId, floor: 'ground',

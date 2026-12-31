@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { AssetPrefabDefinition } from '../assetTypes';
 import { cm } from '../../model/units';
 
@@ -346,67 +347,56 @@ export const exteriorWallLampFrontPrefab: AssetPrefabDefinition = {
 // =============================================================================
 export const interiorWallLampPrefab: AssetPrefabDefinition = {
   prefabId: 'interior_wall_lamp',
-  defaultLabel: 'Wandlamp / Wandlichtpunt (Mat Wit)',
+  defaultLabel: 'Olucia Rodigo · witte wandlamp met boven- en onderlicht',
   defaultDimensions: {
-    width: cm(10.0, 'assumed', 'Minimalistisch rond/cilindrisch wandarmatuur (10 × 9.5 × 16 cm)'),
-    depth: cm(9.5, 'assumed', 'Wanduitsteek wandarmatuur (9.5 cm)'),
-    height: cm(16.0, 'assumed', 'Hoogte wandarmatuur (16 cm)'),
+    width: cm(16, 'user_supplied', 'Olucia Rodigo 8719933410009 · breedte kap'),
+    depth: cm(7.2, 'assumed', 'Kap 6 cm plus circa 1,2 cm montageplaat volgens bovenaanzicht'),
+    height: cm(20, 'user_supplied', 'Olucia Rodigo · hoogte kap'),
   },
 
   build3D: ({ width, depth, height, getMat, registerEmitter }) => {
     const group = new THREE.Group();
     const pal = getTechPalette();
-    const backZ = -depth / 2;
+    const plateDepth = depth / 6;
+    const shadeZ = plateDepth / 2;
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(.076, .076, plateDepth), pal.ralWhite);
+    plate.position.set(0, height / 2, (plateDepth - depth) / 2);
+    group.add(plate);
 
-    const glowMat = getMat('garden_lamp_glow');
+    // Folded sheet with straight faces, half-round ends and two open rims.
+    const radius = (depth - plateDepth) / 2;
+    const end = width / 2 - radius;
+    const outline = (path: THREE.Path, r: number) => {
+      path.absarc(end, 0, r, -Math.PI / 2, Math.PI / 2);
+      path.absarc(-end, 0, r, Math.PI / 2, 1.5 * Math.PI);
+      path.closePath();
+    };
+    const profile = new THREE.Shape();
+    const opening = new THREE.Path();
+    outline(profile, radius);
+    outline(opening, radius - .0015);
+    profile.holes.push(opening);
+    const shell = new THREE.ExtrudeGeometry(profile, {
+      depth: height, bevelEnabled: false, curveSegments: 16,
+    });
+    shell.rotateX(-Math.PI / 2);
+    shell.translate(0, 0, shadeZ);
+    group.add(new THREE.Mesh(toCreasedNormals(shell), pal.ralWhite));
 
-    // Matte-white circular wall canopy flush at backZ
-    const canopyD = 0.022;
-    const canopyR = width * 0.44;
-    const canopy = new THREE.Mesh(
-      new THREE.CylinderGeometry(canopyR, canopyR, canopyD, 22),
-      pal.ralWhite
-    );
-    canopy.rotation.x = Math.PI / 2;
-    canopy.position.set(0, height / 2, backZ + canopyD / 2);
-    group.add(canopy);
-
-    // Short horizontal arm connecting canopy to vertical cylindrical shade
-    const shadeR = width / 2;
-    // A circular 100 mm shade would extend through the 95 mm mounting
-    // envelope. Leave space behind the diffuser for the canopy and arm.
-    const shadeDepth = depth - canopyD - 0.006;
-    const shadeZ = depth / 2 - shadeDepth / 2;
-    const armLen = Math.max(0.01, shadeZ - (backZ + canopyD));
-    const arm = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.009, 0.009, armLen + 0.02, 12),
-      pal.satinSteel
-    );
-    arm.rotation.x = Math.PI / 2;
-    arm.position.set(0, height / 2, backZ + canopyD + armLen / 2);
-    group.add(arm);
-
-    // Clean vertical matte-white ceramic/plaster diffuser cylinder (exact 0..height, ±width/2, +depth/2)
-    const shadeBody = new THREE.Mesh(
-      new THREE.CylinderGeometry(shadeR, shadeR, height - 0.008, 24),
-      pal.ralWhite
-    );
-    shadeBody.scale.z = shadeDepth / width;
-    shadeBody.position.set(0, height / 2, shadeZ);
-    group.add(shadeBody);
-
-    // Warm frosted top & bottom glowing openings
-    for (const ly of [0.002, height - 0.002]) {
-      const cap = new THREE.Mesh(
-        new THREE.CylinderGeometry(shadeR - 0.006, shadeR - 0.006, 0.004, 20),
-        glowMat
-      );
-      cap.scale.z = shadeBody.scale.z;
-      registerEmitter?.(ly < height / 2
-        ? { anchor: cap, lumens: 300, softRadius: .24, halfAngle: 48, reach: 3.7 }
-        : { anchor: cap, axis: [0, 1, 0], lumens: 200, softRadius: .24, halfAngle: 42, reach: 2.5 });
-      cap.position.set(0, ly, shadeZ);
-      group.add(cap);
+    const bracket = new THREE.Mesh(new THREE.BoxGeometry(.016, .012, radius), pal.satinSteel);
+    bracket.position.set(0, height / 2, shadeZ - radius / 2);
+    group.add(bracket);
+    for (const sign of [-1, 1]) {
+      const socket = new THREE.Mesh(new THREE.CylinderGeometry(.009, .009, .024, 16), pal.warmGrey);
+      socket.position.set(0, height / 2 + sign * .012, shadeZ);
+      const bulb = new THREE.Mesh(new THREE.CapsuleGeometry(.007, .021, 6, 16), getMat('garden_lamp_glow'));
+      bulb.position.set(0, height / 2 + sign * .040, shadeZ);
+      group.add(socket, bulb);
+      // Start the simulated beams at the rims, clear of the opaque housing.
+      registerEmitter?.({
+        anchor: bulb, axis: [0, sign, 0], offset: [0, sign * (height / 2 - .040), 0],
+        lumens: 250, kelvin: 2700, softRadius: .24, halfAngle: 48, reach: 3.7,
+      });
     }
 
     return group;
