@@ -395,7 +395,7 @@ export const interiorWallLampPrefab: AssetPrefabDefinition = {
       // Start the simulated beams at the rims, clear of the opaque housing.
       registerEmitter?.({
         anchor: bulb, axis: [0, sign, 0], offset: [0, sign * (height / 2 - .040), 0],
-        lumens: 250, kelvin: 2700, softRadius: .24, halfAngle: 48, reach: 3.7,
+        lumens: 400, kelvin: 2700, softRadius: .24, halfAngle: 48, reach: 3.7,
       });
     }
 

@@ -244,8 +244,8 @@ function verifyPhotometry({ lighting: { sources, field } }: HouseSceneGroups) {
   // Totals after splitting linear diffusers, shades and two-sided fixtures.
   const flux: Record<Circuit, number> = {
     a: 500, b: 2062.5, c: 412, d: 1050, e: 1050, f: 1500, g: 1500, h: 1880,
-    i: 1500, j: 3000, k: 450, l: 1500, m: 921, n: 921, o: 500, p: 8320,
-    q: 5520, u: 500, amber: 900, allan: 500, lantern: 80, garden: 960,
+    i: 1500, j: 3000, k: 450, l: 1500, m: 921, n: 921, o: 800, p: 8320,
+    q: 5520, u: 800, amber: 900, allan: 500, lantern: 80, garden: 960,
   };
   for (const [id, expected] of Object.entries(flux)) {
     const total = sources.filter(s => s.circuit === id).reduce((sum, s) => sum + s.lumens, 0);
