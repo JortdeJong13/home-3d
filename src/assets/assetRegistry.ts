@@ -90,7 +90,6 @@ import { monitorCable, officeDesk, officeMonitor } from './items/officeDesk';
 import { swivelChairBrownPrefab } from './items/swivelChairBrown';
 import { wardrobePaxHasvikPrefab } from './items/wardrobePaxHasvik';
 import { closetShelves } from './items/closetShelves';
-import { kollectedBench } from './items/kollectedBench';
 import { blossomVase } from './items/blossomVase';
 import { lemnosClock } from './items/lemnosClock';
 import { sideboardDecor } from './items/sideboardDecor';
@@ -233,7 +232,6 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   swivel_chair_brown: swivelChairBrownPrefab,
   wardrobe_pax_hasvik_200: wardrobePaxHasvikPrefab,
   closet_shelves: closetShelves,
-  [kollectedBench.prefabId]: kollectedBench,
   [blossomVase.prefabId]: blossomVase,
   [lemnosClock.prefabId]: lemnosClock,
   [sideboardDecor.prefabId]: sideboardDecor,
@@ -523,16 +521,6 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     rotationDeg: 270,
     provenance: 'user_supplied',
     source: '270 cm vanaf de binnenzijde van de voorgevel tot de zijkant. Achterwand tegen de dubbele wandcontactdoos.',
-  },
-  {
-    id: 'gf_kollected_bank',
-    prefabId: kollectedBench.prefabId,
-    floor: 'ground',
-    positionXZ: [5.35, -7.68],
-    rotationDeg: 270,
-    elevationOffsetY: FLOOR_FINISH_TOP,
-    provenance: 'assumed',
-    source: 'Midden van de blauwe markering tussen eettafel en bloesemvaas, 2 cm van de wand.',
   },
   {
     id: 'gf_bloesemvaas',
