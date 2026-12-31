@@ -65,11 +65,10 @@ function blockers(r: Region, walls: WallSpec[], fixed: FixedBlock[]): Block[] {
     if (w.isNeighbour || w.floor !== (r.zone === 'garage' || r.zone === 'outside' ? 'ground' : r.zone)) continue;
     const [x, z] = w.start, [u, v] = w.end;
     const pad = w.thickness / 2;
-    // Facade endpoints already include the full length. Extending them by
-    // half the thickness casts a phantom 20 cm return into the garage.
-    // Keep the overlap at interior partition joints for closed-room bakes.
-    const padX = w.isExterior && x !== u ? 0 : pad;
-    const padZ = w.isExterior && z !== v ? 0 : pad;
+    // Wall endpoints already contain the full span, including junctions.
+    // Extending a free end creates a solid shadow beyond the visible cap.
+    const padX = x === u ? pad : 0;
+    const padZ = z === v ? pad : 0;
     result.push({
       min: new THREE.Vector3(Math.min(x, u) - padX, w.baseY, Math.min(z, v) - padZ),
       max: new THREE.Vector3(Math.max(x, u) + padX, w.baseY + w.height, Math.max(z, v) + padZ),
@@ -100,7 +99,7 @@ type DirectionalSample = Omit<Emitter, 'circuit' | 'kelvin' | 'lumens'>;
 type Sample = DirectionalSample & ({ lumens: number } | { power: number });
 
 // Cache the horizontal part of the slab intersection once per vertical column.
-function bakeEmitter(r: Region, source: Sample, blocks: Block[], field: Float32Array) {
+function bakeEmitter(r: Region, source: Sample, blocks: Block[], field: Float32Array, diffuse?: Float32Array) {
   const { position: p, axis, reach, halfAngle } = source;
   const exponent = beamExponent(halfAngle);
   // Window samples retain their separate daylight scale. Electric light uses
@@ -166,10 +165,38 @@ function bakeEmitter(r: Region, source: Sample, blocks: Block[], field: Float32A
         field[index] -= dx * inv * direct;
         field[index + 1] -= ry * inv * direct;
         field[index + 2] -= dz * inv * direct;
-        field[index + 3] += direct + bounce + scatter;
+        field[index + 3] += direct + scatter;
+        if (diffuse) diffuse[index / 4] += bounce;
+        else field[index + 3] += bounce;
       }
     }
   }
+}
+
+// A partition clips direct rays sharply. Reflected fill should vary more
+// slowly, even when only one of several lamps on a circuit is visible.
+// Exchange energy only between already lit probes, never into dark rooms.
+function softenFill(fill: Float32Array, field: Float32Array, scratch: Float32Array) {
+  for (let base = 0; base < fill.length; base += stride) {
+    for (let pass = 0; pass < 3; pass++) {
+      for (let i = 0; i < stride; i++) {
+        const at = base + i;
+        const v = fill[at];
+        if (!v) {
+          scratch[i] = 0;
+          continue;
+        }
+        // At an opaque edge reflect the missing neighbour back to itself.
+        const left = i % width ? fill[at - 1] : 0;
+        const right = (i + 1) % width ? fill[at + 1] : 0;
+        const back = i >= width ? fill[at - width] : 0;
+        const front = i < stride - width ? fill[at + width] : 0;
+        scratch[i] = .2 * (v + (left || v) + (right || v) + (back || v) + (front || v));
+      }
+      fill.set(scratch, base);
+    }
+  }
+  for (let i = 0; i < fill.length; i++) field[i * 4 + 3] += fill[i];
 }
 
 // Feed reflected light into the first air layer above floors and furniture.
@@ -325,10 +352,14 @@ export class LightVolume {
         batch.push(source);
         batches.set(key, batch);
       }
+      const fill = new Float32Array(stride * r.layers);
+      const layer = new Float32Array(stride);
       for (const batch of batches.values()) {
         yield;
         field.fill(0);
-        for (const s of batch) bakeEmitter(r, s, blocks, field);
+        fill.fill(0);
+        for (const s of batch) bakeEmitter(r, s, blocks, field, fill);
+        if (r.zone !== 'outside') softenFill(fill, field, layer);
         bounceUp(r, blocks, field);
         const contribution = compact(batch[0].circuit, r, field, batch[0].kelvin);
         if (!contribution.offsets.length) throw new Error('Fully obstructed circuit ' + contribution.circuit);
@@ -404,49 +435,35 @@ vec3 uv_${r.zone}(vec3 p) {
 }`;
 }).join('\n');
 
-// Fixed vertical surfaces already sample a little way along their normal.
-// At a junction, offset tangentially as well so trilinear filtering cannot
-// include the dark core of the perpendicular wall. Generate only the spans
-// for the relevant storey and orientation, with no extra texture reads.
+// Trilinear filtering reaches one cell beyond the query. Move fixed
+// receivers into air on both axes, including ceilings around wall ends.
 function cornerShader(walls: WallSpec[]) {
-  const floors = regions.slice(0, 3).map((region, level) => {
-    const partitions = walls.filter(w => w.floor === region.zone && !w.isExterior && !w.isNeighbour);
-    function spans(axis: 0 | 1) {
-      const alongMin = axis === 0 ? region.x0 : region.z0;
-      const alongMax = axis === 0 ? region.x1 : region.z1;
-      const acrossMin = axis === 0 ? region.z0 : region.x0;
-      const acrossMax = axis === 0 ? region.z1 : region.x1;
-      const cell = (acrossMax - acrossMin) / ((axis === 0 ? depth : width) - 1);
-      const rules = [];
-      for (const w of partitions) {
-        const lo = Math.min(w.start[axis], w.end[axis]);
-        const hi = Math.max(w.start[axis], w.end[axis]);
-        const centre = w.start[1 - axis];
-        // Outer and party wall limits are already handled by sampleStorey.
-        if (hi === lo || hi < alongMin || lo > alongMax || centre <= acrossMin || centre >= acrossMax) continue;
-        const lower = vector(lo, w.baseY, centre - w.thickness / 2);
-        const upper = vector(hi, w.baseY + w.height, centre + w.thickness / 2);
-        rules.push(`contactEdge(point, ${lower}, ${upper}, cell, shift);`);
-      }
-      return `float cell = ${cell.toFixed(7)};\n${rules.join('\n')}`;
-    }
+  const floors = regions.slice(0, 3).map((r, level) => {
+    const cellX = (r.x1 - r.x0) / (width - 1);
+    const cellZ = (r.z1 - r.z0) / (depth - 1);
+    const rules = blockers(r, walls.filter(w => !w.isExterior), [])
+      .filter(({ min, max }) => min.x < 5.57 && max.x > .4 && min.z < -.4 && max.z > r.z0)
+      .map(({ min, max }) => `contactEdge(point, ${vector(min.x, min.y, min.z)}, ${vector(max.x, max.y, max.z)}, cell, shift);`);
     return `if (storey == ${level}.0) {
-      if (xNormal) { ${spans(0)} } else { ${spans(1)} }
+      vec2 cell = vec2(${cellX.toFixed(7)}, ${cellZ.toFixed(7)});
+      ${rules.join('\n')}
     }`;
   });
   return `
-void contactEdge(vec3 point, vec3 lo, vec3 hi, float cell, inout float shift) {
-  if (point.x < lo.x || point.x > hi.x || point.y < lo.y || point.y > hi.y) return;
-  float gap = max(lo.z - point.z, point.z - hi.z);
-  if (gap < -.001 || gap >= 2. * cell) return;
-  // Fade across two cells to avoid a new seam at the end of the correction.
-  float inset = cell * (1. - smoothstep(0., 2. * cell, gap));
-  if (inset > abs(shift)) shift = point.z < .5 * (lo.z + hi.z) ? -inset : inset;
+void contactEdge(vec3 point, vec3 lo, vec3 hi, vec2 cell, inout vec2 shift) {
+  if (point.y < lo.y - .001 || point.y > hi.y + .001) return;
+  vec2 gap = max(lo.xz - point.xz, point.xz - hi.xz) / cell;
+  if (max(gap.x, gap.y) >= 2.) return;
+  // Fade each correction around the cap and into the wall core so the
+  // sampling position stays continuous when passing the end of a wall.
+  vec2 inset = cell * (1. - smoothstep(vec2(0.), vec2(2.), gap))
+    * smoothstep(vec2(-.25), vec2(0.), gap)
+    * (1. - smoothstep(vec2(0.), vec2(1.), gap.yx));
+  vec2 delta = sign(point.xz - .5 * (lo.xz + hi.xz)) * inset;
+  shift = mix(shift, delta, greaterThan(inset, abs(shift)));
 }
-float wallClearance(vec3 query, vec3 n, float storey) {
-  bool xNormal = abs(n.x) > .99;
-  vec3 point = xNormal ? query.xyz : query.zyx;
-  float shift = 0.;
+vec2 wallClearance(vec3 point, float storey) {
+  vec2 shift = vec2(0.);
   ${floors.join('\n')}
   return shift;
 }
@@ -499,18 +516,17 @@ vec4 sampleStorey(vec3 p, vec3 query, vec3 n, float storey, bool reveal) {
   // near the last probe layer, out of the spot's forward cone.
   float above = p.y - storey * 2.85;
   if (storey < 1.5 && n.y < 0.) query.y += .09 * -n.y * smoothstep(2.48, 2.60, above);
-  float shift = 0.;
+  vec2 shift = vec2(0.);
   #ifdef HOUSE_SURFACE
-    if (vHouseSurface.w > .5 && vHouseSurface.w < 1.5 && max(abs(n.x), abs(n.z)) > .99) {
-      shift = wallClearance(query, n, storey);
-      if (abs(n.x) > .99) query.z += shift;
-      else query.x += shift;
+    if (vHouseSurface.w > .5 && vHouseSurface.w < 1.5) {
+      shift = wallClearance(query, storey);
+      query.xz += shift;
     }
   #endif
   vec3 uv = storey < .5 ? uv_ground(query) : (storey < 1.5 ? uv_first(query) : uv_second(query));
   vec4 lit = sampleHouse(uv, n);
   // Retain a soft contact shadow at the seam.
-  lit.b *= 1. - 1.4 * abs(shift);
+  lit.b *= 1. - 1.4 * length(shift);
   float opening = storey < .5 ? uOpenSky.x : (storey < 1.5 ? uOpenSky.y : uOpenSky.z);
   lit.a = mix(lit.a, 1., opening);
   if (above < .65) {
@@ -654,7 +670,7 @@ export function installLightField(root: THREE.Group, field: LightVolume, mix: TH
   for (const mat of materials) {
     const original = hooks.get(mat) ?? { compile: mat.onBeforeCompile, key: mat.customProgramCacheKey() };
     hooks.set(mat, original);
-    mat.customProgramCacheKey = () => original.key + '-house-surfaces-v6';
+    mat.customProgramCacheKey = () => original.key + '-house-surfaces-v7';
     mat.onBeforeCompile = (shader, renderer) => {
       original.compile.call(mat, shader, renderer);
       Object.assign(shader.uniforms, uniforms);

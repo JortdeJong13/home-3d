@@ -139,6 +139,27 @@ function verifyPartitions({ lighting }: HouseSceneGroups) {
   field.compose(false, lighting.day);
 }
 
+// The tiled divider ends at X=1.30. Its core stays dark but the first
+// ceiling probe past its tip must see both Veluna panels. Check the
+// diagonal transition where the near panel disappears behind the wall.
+function verifyShowerShadow({ lighting }: HouseSceneGroups) {
+  const { field } = lighting;
+  field.compose(false, new Set<Circuit>(['j']));
+  const ceiling = (x: number, z: number) => field.energy('first', x, 5.45, z, false);
+  if (ceiling(1.16, -7.267) !== 0 || ceiling(1.33, -7.267) < .3) {
+    throw new Error('Shower partition shadow must stop at the free end');
+  }
+  for (const z of [-7.42, -7.50, -7.57, -7.65]) {
+    let previous = ceiling(.8, z);
+    for (let x = .81; x <= 1.5; x += .01) {
+      const current = ceiling(x, z);
+      if (Math.abs(current - previous) > .15) throw new Error('Abrupt ceiling fill at ' + [x, z]);
+      previous = current;
+    }
+  }
+  field.compose(false, lighting.day);
+}
+
 function verifyRapidSwitching({ lighting }: HouseSceneGroups) {
   const { field, rockers } = lighting;
   const maps = [field.day.data, field.night.data, field.contact.data, lighting.moving.pixels];
@@ -234,6 +255,7 @@ export function verifyLighting(house: HouseSceneGroups) {
   verifyPhotometry(house);
   verifySurfaces(house);
   verifyPartitions(house);
+  verifyShowerShadow(house);
   verifyRapidSwitching(house);
   const energy = () => field.energy('ground', 2.19, .12, -6.91);
   const before = energy();
@@ -254,7 +276,7 @@ export function verifyLighting(house: HouseSceneGroups) {
   }
   // Check that the actual material hooks feed the same volume into the shader
   // used by floor surfaces and moving items while leaving the roof skin alone.
-  for (const id of ['interior_wall_plaster', 'floor_ground_tile', 'attic_roof_board', 'roof_tile_ceramic'] as const) {
+  for (const id of ['interior_wall_plaster', 'floor_ground_tile', 'slab_sprayed_ceiling', 'attic_roof_board', 'roof_tile_ceramic'] as const) {
     const mat = house.materialMap.get(id)!;
     const shader = { ...THREE.ShaderLib.standard, uniforms: {} } as Parameters<typeof mat.onBeforeCompile>[0];
     mat.onBeforeCompile(shader, {} as THREE.WebGLRenderer);
