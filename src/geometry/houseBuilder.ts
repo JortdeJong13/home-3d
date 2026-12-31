@@ -3546,7 +3546,9 @@ function buildWallWithOpenings(
       innerShape.lineTo(peakU, innerGableH(peakU));
       innerShape.lineTo(startTrim, innerGableH(startTrim));
     } else {
-      const innerTopH = Math.max(0.05, wall.height - 0.004);
+      // No ceiling conceals the top of the plaster along the open stair flights.
+      const meetsNextStorey = wall.id === 'gf_wall_left' || wall.id === 'ff_wall_left';
+      const innerTopH = meetsNextStorey ? wall.height : Math.max(0.05, wall.height - 0.004);
       innerShape.lineTo(length - endTrim, innerTopH);
       innerShape.lineTo(startTrim, innerTopH);
     }

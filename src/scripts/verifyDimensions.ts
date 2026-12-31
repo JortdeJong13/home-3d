@@ -3135,6 +3135,17 @@ checkRightXSlant('sf_knieschot_rear_right_x');
     const bounds = (id: string) => new THREE.Box3().setFromObject(house.meshRegistry.find(e => e.mesh.userData.id === id)!.mesh);
     assertClose(bounds(wallId).min.y, bounds(slabId).max.y, 0.0001, wallId + ' rests on slab');
     assertClose(bounds(wallId).min.z, -3.96, 0.0001, wallId + ' flush with long stairwell edge');
+    // Look towards the entrance wall from the open stairwell, clear of the diagonal casing.
+    const ceiling = bounds(slabId).min.y;
+    for (const offset of [-0.01, -0.002, 0.002, 0.12]) {
+      const ray = new THREE.Raycaster(new THREE.Vector3(0.45, ceiling + offset, -4.65),
+        new THREE.Vector3(-1, 0, 0), 0, 0.06);
+      const [hit] = ray.intersectObjects([lower, upper]);
+      if (!(hit?.object instanceof THREE.Mesh) || hit.object.material !== house.materialMap.get('interior_wall_plaster')) {
+        throw new Error(`Exposed stairwell seam beside ${slabId} at Y=${ceiling + offset}`);
+      }
+      assertClose(hit.point.x, 0.408, 0.0001, 'Continuous plaster beside stairwell');
+    }
     const cornerBox = (group: THREE.Object3D) => new THREE.Box3().setFromObject(group.getObjectByName('stair_corner_casing')!);
     assertClose(cornerBox(lower).max.y, cornerBox(upper).min.y, 0.0001, 'Continuous stair casing');
   }
