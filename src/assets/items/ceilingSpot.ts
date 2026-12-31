@@ -25,7 +25,7 @@ export const ceilingSpot: AssetPrefabDefinition = {
     lens.rotation.x = Math.PI / 2;
     lens.position.y = 0.002;
     group.add(rim, lens);
-    // JB-80-W at full output, including the two roof-mounted spots.
+    // JB-80-W at full output.
     registerEmitter?.({ anchor: group, lumens: 412, halfAngle: 35, reach: 7, kelvin: 2700 });
     return group;
   },

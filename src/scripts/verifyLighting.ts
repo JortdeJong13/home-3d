@@ -178,19 +178,25 @@ function verifyPhotometry({ lighting: { sources, field } }: HouseSceneGroups) {
   // Totals after splitting linear diffusers, shades and two-sided fixtures.
   const flux: Record<Circuit, number> = {
     a: 500, b: 2062.5, c: 412, d: 1050, e: 1050, f: 1500, g: 1500, h: 1880,
-    i: 1500, j: 3000, k: 450, l: 412, m: 412, n: 412, o: 500, p: 824,
+    i: 1500, j: 3000, k: 450, l: 412, m: 412, n: 412, o: 500, p: 8320,
     q: 2400, u: 500, amber: 900, allan: 500, lantern: 80, garden: 960,
   };
   for (const [id, expected] of Object.entries(flux)) {
     const total = sources.filter(s => s.circuit === id).reduce((sum, s) => sum + s.lumens, 0);
     if (total !== expected) throw new Error(id + ' emitted ' + total + ' lm, expected ' + expected);
   }
+  const attic = sources.filter(s => s.circuit === 'p');
+  for (const z of [-2.13, -8.21]) {
+    const heads = attic.filter(s => Math.abs(s.position.z - z) < .15);
+    if (heads.length !== 4 || heads.some(s => s.axis.y > -.95 || s.lumens !== 1040 ||
+        s.kelvin !== 3000 || s.halfAngle !== 60)) throw new Error('Attic GU10 aim or output at ' + z);
+  }
   const panels = sources.filter(s => ['f', 'i', 'j'].includes(s.circuit));
   if (panels.length !== 4 || panels.some(s => s.lumens !== 1500 || s.kelvin !== 3000 || s.halfAngle !== 60)) {
     throw new Error('Inconsistent Veluna Edge output');
   }
-  const spots = sources.filter(s => ['c','l','m','n','p'].includes(s.circuit));
-  if (spots.length !== 6 || spots.some(s => s.lumens !== 412 || s.halfAngle !== 35 || s.kelvin !== 2700)) {
+  const spots = sources.filter(s => ['c','l','m','n'].includes(s.circuit));
+  if (spots.length !== 4 || spots.some(s => s.lumens !== 412 || s.halfAngle !== 35 || s.kelvin !== 2700)) {
     throw new Error('Inconsistent JB-80-W output');
   }
   if (Math.abs(peakCandela(4 * Math.PI, 180) - 1) > 1e-6 ||

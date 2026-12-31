@@ -1,6 +1,7 @@
 import { oluciaStacy } from './items/oluciaStacy';
 import { bergingPlafondlamp } from './items/bergingPlafondlamp';
 import { rightSpotRail, spotRail } from './items/spotRail';
+import { atticMarley } from './items/atticMarley';
 import { velunaEdge } from './items/velunaEdge';
 import { ceilingSpot } from './items/ceilingSpot';
 import { diningPendant, ceilingCover } from './items/diningPendant';
@@ -130,6 +131,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   [bergingPlafondlamp.prefabId]: bergingPlafondlamp,
   [spotRail.prefabId]: spotRail,
   [rightSpotRail.prefabId]: rightSpotRail,
+  [atticMarley.prefabId]: atticMarley,
   [velunaEdge.prefabId]: velunaEdge,
   [ceilingSpot.prefabId]: ceilingSpot,
   ...Object.fromEntries(kitchenPlants.map(({ prefab }) => [prefab.prefabId, prefab])),
@@ -296,6 +298,11 @@ function toiletAccessories(
 }
 
 export const PLACED_ASSETS: PlacedAssetSpec[] = [
+  ...['sf_zolder_p_voor_marley', 'sf_zolder_p_achter_marley'].map((id): PlacedAssetSpec => ({
+    id, prefabId: atticMarley.prefabId, floor: 'second', positionXZ: pointByFixture.get(id)!.positionXZ,
+    ceilingMounted: true, flushToCeiling: true, provenance: 'assumed',
+    source: 'TRIO Marley 802430401 met vier Kobi GU10 aan de linker dakhelling, kantelbereik geschat.',
+  })),
   ...['gf_doorgang_f_veluna', 'ff_overloop_i_veluna', 'ff_badkamer_j_voor_veluna', 'ff_badkamer_j_achter_veluna']
     .map((id): PlacedAssetSpec => {
       const point = pointByFixture.get(id)!;

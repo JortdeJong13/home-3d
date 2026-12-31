@@ -4,7 +4,8 @@ De viewer gebruikt lumen per lichtbron na geschatte verliezen door glas of kap. 
 
 | Armatuur | Groep | lm | Onderbouwing |
 | --- | --- | ---: | --- |
-| 6 × [JB-80-W](https://www.ledinbouwspotsleds.nl/centraaldoos-inbouwspot-230-volt-6-watt-wit-2700k-jb-80-w/) | c, l, m, n, p | 412 per spot | Productopgave 2700 K, 70° |
+| 4 × [JB-80-W](https://www.ledinbouwspotsleds.nl/centraaldoos-inbouwspot-230-volt-6-watt-wit-2700k-jb-80-w/) | c, l, m, n | 412 per spot | Productopgave 2700 K, 70° |
+| 2 × [TRIO Marley](https://www.lampenlicht.nl/moderne-vierkante-spot-4-lichts-wit-marley) | p | 4.160 per armatuur | 4 × [Kobi GU10](https://www.samelight.nl/kobi-premium-led-gu10-9w-3000k-120d-1040lm-o5cm) van 1.040 lm, 3000 K, 120°. Kantelbereik, passing en lichtverlies door de kokers onbevestigd |
 | 4 × [Paulmann Veluna Edge 79946](https://nl.paulmann.com/p/varifit-led-inbouwpaneel-veluna-edge-ip44-rond-200mm-17w-1500lm-3000k-wit-dimbaar/79946) | f, i, j | 1.500 per paneel | 3000 K, aan/uit. Diffuse bundel van 120° geschat. Montage in centraaldoos onbevestigd |
 | [Muuto Linear 169,2 cm](https://content.muuto.com/Perfion/File.aspx?action=save&id=33141bd3-c491-4964-9bf4-7e80e703ec95) | h | 1.880 | Productopgave 3000 K, verdeeld over vijf punten. Bundel van 104° geschat |
 | [Olucia Stacy](https://www.olucia.com/nl-nl/products/stacy-8719933599797) | b | 2.062,5 | Vijf G9-fittingen. Aanname per lamp 550 lm waarvan 75% door amberglas |

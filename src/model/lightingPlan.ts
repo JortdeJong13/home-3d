@@ -49,8 +49,8 @@ export const ceilingPoints: CeilingPoint[] = [
   { id: 'ff_kantoor_l', floor: 'first', group: 'l', positionXZ: [3.86, -8.08] },
   { id: 'ff_slaapkamer_m', floor: 'first', group: 'm', positionXZ: [4.27, -2.01] },
   { id: 'ff_slaapkamer_n', floor: 'first', group: 'n', positionXZ: [1.64, -2.01] },
-  { id: 'sf_zolder_p_voor', floor: 'second', group: 'p', positionXZ: [2.86, -2.13] },
-  { id: 'sf_zolder_p_achter', floor: 'second', group: 'p', positionXZ: [2.86, -8.21] },
+  { id: 'sf_zolder_p_voor', floor: 'second', group: 'p', positionXZ: [2.86, -2.13], fixtureId: 'sf_zolder_p_voor_marley' },
+  { id: 'sf_zolder_p_achter', floor: 'second', group: 'p', positionXZ: [2.86, -8.21], fixtureId: 'sf_zolder_p_achter_marley' },
 ];
 
 export const fixtureIdFor = (point: CeilingPoint) =>
