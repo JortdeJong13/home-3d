@@ -605,8 +605,8 @@ for (const floor of ['ground', 'first', 'second'] as const) {
   const { id, positionXZ: [x, z] } = onFloor[0];
   const alarm = house.meshRegistry.find(e => e.mesh.userData.id === id)?.mesh.parent;
   const ceilingY = floor === 'second' ? getZolderRoofUndersideY(x, z) : floor === 'first' ? 5.45 : 2.60;
-  for (const dx of [-.055, 0, .055]) {
-    const top = alarm?.localToWorld(new THREE.Vector3(dx, .04, 0));
+  for (const dx of [-.050, 0, .050]) {
+    const top = alarm?.localToWorld(new THREE.Vector3(dx, ASSET_PREFABS.smoke_alarm.defaultDimensions.height.metres, 0));
     if (!top || Math.abs(top.y - (floor === 'second' ? getZolderRoofUndersideY(top.x, top.z) : ceilingY)) > .0001 ||
         (dx === 0 && Math.hypot(top.x - x, top.z - z) > .0001)) {
       throw new Error('Smoke alarm mounting plate must meet the ceiling: ' + id);
