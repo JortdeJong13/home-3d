@@ -177,7 +177,7 @@ function verifyRapidSwitching({ lighting }: HouseSceneGroups) {
 function verifyPhotometry({ lighting: { sources, field } }: HouseSceneGroups) {
   // Totals after splitting linear diffusers, shades and two-sided fixtures.
   const flux: Record<Circuit, number> = {
-    a: 500, b: 1200, c: 412, d: 1050, e: 1050, f: 412, g: 1500, h: 1880,
+    a: 500, b: 2062.5, c: 412, d: 1050, e: 1050, f: 412, g: 1500, h: 1880,
     i: 412, j: 824, k: 450, l: 412, m: 412, n: 412, o: 500, p: 824,
     q: 2400, u: 500, amber: 900, allan: 500, lantern: 80, garden: 960,
   };

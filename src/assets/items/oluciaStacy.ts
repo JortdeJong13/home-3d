@@ -42,7 +42,7 @@ export const oluciaStacy: AssetPrefabDefinition = {
       cylinder(0.011, 0.018, 0.051);
       arm.add(new THREE.Mesh(globe, amber), new THREE.Mesh(bulb, getMat('garden_lamp_glow')));
       group.add(arm);
-      registerEmitter?.({ anchor: arm, lumens: 240, reach: 4.1, kelvin: 2250 });
+      registerEmitter?.({ anchor: arm, lumens: 550 * .75, reach: 4.1, kelvin: 2250 });
     }
     return group;
   },

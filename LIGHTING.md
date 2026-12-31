@@ -6,7 +6,7 @@ De viewer gebruikt lumen per lichtbron na geschatte verliezen door glas of kap. 
 | --- | --- | ---: | --- |
 | 10 × [JB-80-W](https://www.ledinbouwspotsleds.nl/centraaldoos-inbouwspot-230-volt-6-watt-wit-2700k-jb-80-w/) | c, f, i, j, l, m, n, p | 412 per spot | Productopgave 2700 K, 70° |
 | [Muuto Linear 169,2 cm](https://content.muuto.com/Perfion/File.aspx?action=save&id=33141bd3-c491-4964-9bf4-7e80e703ec95) | h | 1.880 | Productopgave 3000 K, verdeeld over vijf punten. Bundel van 104° geschat |
-| [Olucia Stacy](https://www.olucia.com/nl-nl/products/stacy-8719933599797) | b | 1.200 | Vijf G9-fittingen. Aanname per lamp 320 lm waarvan 75% door amberglas |
+| [Olucia Stacy](https://www.olucia.com/nl-nl/products/stacy-8719933599797) | b | 2.062,5 | Vijf G9-fittingen. Aanname per lamp 550 lm waarvan 75% door amberglas |
 | 2 × woonkamerrail | d, e | 1.050 per rail | Geschat 3 × 350 lm, 64° |
 | Hanglamp eetkamer | g | 1.500 | Geschat 4 × 150 lm omlaag en 5 × 180 lm rondom |
 | Wandlampen voordeur, inloopkast en overloop | a, u, o | 500 per lamp | Geschat 300 omlaag en 200 omhoog |
