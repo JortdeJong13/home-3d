@@ -44,6 +44,23 @@ function verifySurfaces(house: HouseSceneGroups) {
   check(.35, 5.45, -.8, SECTION);
   check(2, .005, -2, FIXED, GROUND_TILE_RELIEF_M);
 
+  // Both sides of each flush joint must supply the same outward normal
+  // to the clearance shader, including after mobile batching.
+  function checkJoint(x: number, y: number, z: number, outward: THREE.Vector3) {
+    const origin = new THREE.Vector3(x, y, z).addScaledVector(outward, .01);
+    const ray = new THREE.Raycaster(origin, outward.clone().negate(), 0, .011);
+    const hit = ray.intersectObjects(receivers, false)[0];
+    if (!hit?.face || Math.abs(hit.distance - .01) > .00001 ||
+        hit.face.normal.transformDirection(hit.object.matrixWorld).dot(outward) < .999 ||
+        (hit.object as THREE.Mesh).geometry.attributes.houseSurface.getW(hit.face.a) !== FIXED) {
+      throw new Error('Discontinuous kitchen plaster at ' + [x, y, z]);
+    }
+  }
+  for (const delta of [-.002, .002]) {
+    checkJoint(3.01, 1.5, -7.44 + delta, new THREE.Vector3(1, 0, 0));
+    for (const x of [.501, 2.909]) checkJoint(x + delta, 2.4, -8.044, new THREE.Vector3(0, 0, -1));
+  }
+
   // Hit the narrow top faces, including both sides of the attic return.
   // These must use the same wall clearance as the adjacent floor even
   // after batching, when original mesh IDs may no longer be present.
@@ -318,7 +335,7 @@ export function verifyLighting(house: HouseSceneGroups) {
       shader.fragmentShader.includes('texture(uNightField, huv)');
     // A partition end must not push the final lookup into the facade.
     if (receives) {
-      const correction = shader.fragmentShader.indexOf('wallClearance(p, storey)');
+      const correction = shader.fragmentShader.indexOf('wallClearance(p, n.xz, storey)');
       const limit = shader.fragmentShader.indexOf('query.xz = clamp', correction);
       const lookup = shader.fragmentShader.indexOf('uv_first(query)');
       if (correction < 0 || limit < correction || limit > lookup) throw new Error('Unprotected wall junction on ' + id);

@@ -449,26 +449,31 @@ function cornerShader(walls: WallSpec[]) {
     const cellZ = (r.z1 - r.z0) / (depth - 1);
     const rules = blockers(r, walls.filter(w => !w.isExterior), [])
       .filter(({ min, max }) => min.x < 5.57 && max.x > .4 && min.z < -.4 && max.z > r.z0)
-      .map(({ min, max }) => `contactEdge(point, ${vector(min.x, min.y, min.z)}, ${vector(max.x, max.y, max.z)}, cell, shift);`);
+      .map(({ min, max }) => `contactEdge(point, outward, ${vector(min.x, min.y, min.z)}, ${vector(max.x, max.y, max.z)}, cell, shift);`);
     return `if (storey == ${level}.0) {
       vec2 cell = vec2(${cellX.toFixed(7)}, ${cellZ.toFixed(7)});
       ${rules.join('\n')}
     }`;
   });
   return `
-void contactEdge(vec3 point, vec3 lo, vec3 hi, vec2 cell, inout vec2 shift) {
+void contactEdge(vec3 point, vec2 outward, vec3 lo, vec3 hi, vec2 cell, inout vec2 shift) {
   if (point.y < lo.y - .001 || point.y > hi.y + .001) return;
   vec2 gap = max(lo.xz - point.xz, point.xz - hi.xz) / cell;
   if (max(gap.x, gap.y) >= 2.) return;
+  // Test lateral overlap one cell out along the receiving normal. Flush
+  // wall ends (e.g. hall and kitchen niche) then give no sideways push.
+  // A perpendicular wall still spans that point at an inside corner.
+  vec2 overlapGap = max((lo.xz - point.xz) / cell - outward,
+                        (point.xz - hi.xz) / cell + outward);
   // Fade each correction around the cap and into the wall core so the
   // sampling position stays continuous when passing the end of a wall.
   vec2 inset = cell * (1. - smoothstep(vec2(0.), vec2(2.), gap))
     * smoothstep(vec2(-.25), vec2(0.), gap)
-    * (1. - smoothstep(vec2(0.), vec2(1.), gap.yx));
+    * (1. - smoothstep(vec2(0.), vec2(1.), overlapGap.yx));
   vec2 delta = sign(point.xz - .5 * (lo.xz + hi.xz)) * inset;
   shift = mix(shift, delta, greaterThan(inset, abs(shift)));
 }
-vec2 wallClearance(vec3 point, float storey) {
+vec2 wallClearance(vec3 point, vec2 outward, float storey) {
   vec2 shift = vec2(0.);
   ${floors.join('\n')}
   return shift;
@@ -524,7 +529,7 @@ vec4 sampleStorey(vec3 p, vec3 query, vec3 n, float storey, bool reveal) {
       // Measure from the actual surface. The face normal already moves a
       // vertical face into air, but does nothing for the top of a thin trim.
       // Use the larger clearance on each axis instead of adding both.
-      vec2 shift = wallClearance(p, storey);
+      vec2 shift = wallClearance(p, n.xz, storey);
       vec2 offset = query.xz - p.xz;
       // A partition end at a T junction must never reverse the receiving
       // face's normal and send its sample into the adjoining wall.
