@@ -85,6 +85,7 @@ import { swivelChairBrownPrefab } from './items/swivelChairBrown';
 import { wardrobePaxHasvikPrefab } from './items/wardrobePaxHasvik';
 import { closetShelves } from './items/closetShelves';
 import { blossomVase } from './items/blossomVase';
+import { lemnosClock } from './items/lemnosClock';
 import { sideboardDecor } from './items/sideboardDecor';
 import { oakSideboard } from './items/oakSideboard';
 import { abstractWallArt } from './items/abstractWallArt';
@@ -220,6 +221,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   wardrobe_pax_hasvik_200: wardrobePaxHasvikPrefab,
   closet_shelves: closetShelves,
   [blossomVase.prefabId]: blossomVase,
+  [lemnosClock.prefabId]: lemnosClock,
   [sideboardDecor.prefabId]: sideboardDecor,
   [oakSideboard.prefabId]: oakSideboard,
   [abstractWallArt.prefabId]: abstractWallArt,
@@ -246,6 +248,10 @@ const coffeeTableXZ: [number, number] = [2.85, -2.78];
 const rugInset = 0.30;
 const sideboardX = 5.57 - wallOutletDoublePrefab.defaultDimensions.depth.metres - oakSideboard.defaultDimensions.depth.metres / 2;
 const sideboardZ = -0.40 - 2.70 - oakSideboard.defaultDimensions.width.metres / 2;
+const sideboardDecorZ = sideboardZ + 0.08;
+const decorSize = sideboardDecor.defaultDimensions;
+// The 90° turn places the dish at the negative-Z end of the display.
+const dishZ = sideboardDecorZ - (decorSize.width.metres - decorSize.depth.metres) / 2;
 
 /**
  * PLACED ASSETS IN BOUWNUMMER 55
@@ -466,10 +472,20 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_dressoir_decor',
     prefabId: sideboardDecor.prefabId,
     floor: 'ground',
-    positionXZ: [sideboardX, sideboardZ + 0.08],
+    positionXZ: [sideboardX, sideboardDecorZ],
     rotationDeg: 90,
     elevationOffsetY: FLOOR_FINISH_TOP + oakSideboard.defaultDimensions.height.metres,
     staggerWith: 'gf_dressoir_woonkamer',
+  },
+  {
+    id: 'gf_lemnos_wandklok',
+    prefabId: lemnosClock.prefabId,
+    floor: 'ground',
+    positionXZ: [5.57 - lemnosClock.defaultDimensions.depth.metres / 2, dishZ],
+    rotationDeg: 270,
+    elevationOffsetY: FLOOR_FINISH_TOP + 1.70 - lemnosClock.defaultDimensions.height.metres / 2,
+    staggerWith: 'gf_dressoir_woonkamer',
+    source: 'Boven de houten schaal op het dressoir, hart op 170 cm (geschat).',
   },
   {
     id: 'gf_tv_woonkamer',
