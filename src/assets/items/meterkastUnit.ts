@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { AssetPrefabDefinition } from '../assetTypes';
 import { cm } from '../../model/units';
+import { bindSurface, FIXED } from '../../viewer/lightingSurfaces';
 
 /**
  * Dutch NEN 2768 Meterkast (Meterruimte) — Bouwnummer 55
@@ -214,8 +215,12 @@ export const meterkastUnitPrefab: AssetPrefabDefinition = {
       -frameDepth / 2,
       rawWallMat
     );
-    // Seamless full-width, full-depth top cap flush at ceiling height (matching surrounding plaster walls)
-    addBox(group, width, topCapT, depth, 0, height - topCapT / 2, 0, topPlasterMat);
+    // Like the adjoining walls, use floor-relative triangles so only the upward face is a section.
+    const capGeometry = new THREE.BoxGeometry(width, topCapT, depth)
+      .translate(0, height - topCapT / 2, 0).toNonIndexed();
+    const cap = new THREE.Mesh(capGeometry, topPlasterMat);
+    bindSurface(cap, FIXED, []);
+    group.add(cap);
     // Airtight grey floor entry plate (bodemplaat / invoerplaat)
     addBox(
       group,

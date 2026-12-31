@@ -40,6 +40,8 @@ function verifySurfaces(house: HouseSceneGroups) {
     check(2, .522, -u, REVEAL);
   }
   check(2.975, 2.60, -5.4, SECTION);
+  check(.965, 2.60, -6.77, SECTION); // Meterkast cap
+  check(.965, 2.60, -7.10, SECTION); // Adjoining service chase
   check(-3.23, 2.60, -11, SECTION);
   check(.35, 5.45, -.8, SECTION);
   check(2, .005, -2, FIXED, GROUND_TILE_RELIEF_M);
