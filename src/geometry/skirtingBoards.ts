@@ -97,6 +97,19 @@ export function buildSkirtingBoards(
     const shape = new THREE.Shape(points.map(p => new THREE.Vector2(p.x, -p.y)));
     const board = new THREE.ExtrudeGeometry(shape, { depth: HEIGHT + relief, bevelEnabled: false });
     board.rotateX(-Math.PI / 2);
+    // Contact shade across the narrow top ledge. The first two points
+    // follow the wall, including on mitred returns. Keep the face white.
+    const { position, normal } = board.attributes;
+    const color = new THREE.BufferAttribute(new Float32Array(position.count * 3).fill(1), 3);
+    const [a, b] = points;
+    const along = b.clone().sub(a).normalize();
+    for (let i = 0; i < position.count; i++) {
+      if (normal.getY(i) < .99) continue;
+      const distance = Math.abs((position.getZ(i) - a.y) * along.x - (position.getX(i) - a.x) * along.y);
+      const shade = THREE.MathUtils.lerp(.58, 1, Math.min(1, distance / depth));
+      color.setXYZ(i, shade, shade, shade);
+    }
+    board.setAttribute('color', color);
     boards.push(board);
   };
 

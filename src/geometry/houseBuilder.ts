@@ -364,7 +364,7 @@ export function* buildHouseStages(): Generator<HouseSceneGroups, HouseSceneGroup
             map: solarCellTexture,
           }
         : {}),
-      ...(id === 'roof_tile_ceramic' ? { vertexColors: true } : {}),
+      ...(id === 'roof_tile_ceramic' || id === 'interior_skirting_white' ? { vertexColors: true } : {}),
       ...(id === 'window_trim_terracotta' ||
       id === 'exterior_arch_brick' ||
       id === 'exterior_arch_brick_infill'
