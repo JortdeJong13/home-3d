@@ -41,6 +41,26 @@ export function verifyClearances(house: HouseSceneGroups) {
   // The party wall continues straight into B11a, including the former façade line.
   const partyFace = bounds('gf_wall_party_paint').min.x;
   const skirting = meshes('ground_skirting_boards');
+  const groundTrim = bounds('ground_skirting_boards');
+  near(groundTrim.min.y, .001, 'Skirting reaches tile valleys');
+  near(groundTrim.max.y, .041, 'Skirting above tile crests');
+
+  // Probe the entire front curtain span, including the two gathered ends.
+  const frontTile = meshes('room_gf_woonkamer_front');
+  const down = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
+  const towardFront = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, 0, 1));
+  for (let i = 0; i <= 320; i++) {
+    const x = 1.01 + i * .01;
+    down.ray.origin.set(x, .05, -.417);
+    const [tileHit] = down.intersectObjects(frontTile);
+    if (!tileHit) throw new Error('Missing floor below front curtain at X=' + x);
+    for (const y of [tileHit.point.y + .0001, .0409]) {
+      towardFront.ray.origin.set(x, y, -.50);
+      const [hit] = towardFront.intersectObjects(skirting);
+      if (!hit) throw new Error('Skirting gap below front curtain at X=' + x);
+      near(hit.point.z, -.417, 'Front skirting face');
+    }
+  }
   for (const z of [-10, -10.24, -11, -12.4]) {
     const ray = new THREE.Raycaster(new THREE.Vector3(5, .02, z), new THREE.Vector3(1, 0, 0));
     const [hit] = ray.intersectObjects(skirting);

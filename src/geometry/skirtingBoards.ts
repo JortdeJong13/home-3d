@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ASSET_PREFABS, PLACED_ASSETS } from '../assets/assetRegistry';
-import { FLOOR_FINISH_TOP, HOUSE_DIMENSIONS, type WallSpec } from '../model/houseData';
+import { GROUND_TILE_RELIEF_M } from '../model/floorTileTexture';
+import { FLOOR_FINISH_TOP, GROUND_TILE_TOP, HOUSE_DIMENSIONS, type WallSpec } from '../model/houseData';
 import {
   EXTERIOR_PLASTER_INSET,
   OPENING_PREFABS,
@@ -69,15 +70,18 @@ export function buildSkirtingBoards(
 ) {
   const depth = floor === 'ground' ? 0.009 : 0.012;
   const floorWalls = walls.filter(wall => wall.floor === floor && !wall.isNeighbour);
+  // Keep the top straight and extend the foot down to the deepest tile valleys.
+  const finishTop = floor === 'ground' ? GROUND_TILE_TOP : FLOOR_FINISH_TOP;
+  const relief = floor === 'ground' ? GROUND_TILE_RELIEF_M : 0;
   const floorY = {
     ground: 0,
     first: HOUSE_DIMENSIONS.firstFloorElevation.metres,
     second: HOUSE_DIMENSIONS.secondFloorElevation.metres,
-  }[floor] + FLOOR_FINISH_TOP;
+  }[floor] + finishTop;
 
   const fittings = PLACED_ASSETS
     .filter(asset => asset.floor === floor && fittedPrefabs.has(asset.prefabId) &&
-      (asset.elevationOffsetY ?? 0) < HEIGHT + FLOOR_FINISH_TOP)
+      (asset.elevationOffsetY ?? 0) < HEIGHT + finishTop)
     .map(asset => {
       const { width, depth } = ASSET_PREFABS[asset.prefabId].defaultDimensions;
       const w = (asset.dimensionsOverride?.width ?? width).metres;
@@ -91,7 +95,7 @@ export function buildSkirtingBoards(
   const boards: THREE.BufferGeometry[] = [];
   const addBoardGeometry = (points: THREE.Vector2[]) => {
     const shape = new THREE.Shape(points.map(p => new THREE.Vector2(p.x, -p.y)));
-    const board = new THREE.ExtrudeGeometry(shape, { depth: HEIGHT, bevelEnabled: false });
+    const board = new THREE.ExtrudeGeometry(shape, { depth: HEIGHT + relief, bevelEnabled: false });
     board.rotateX(-Math.PI / 2);
     boards.push(board);
   };
@@ -123,7 +127,7 @@ export function buildSkirtingBoards(
 
         for (const opening of wall.openings ?? []) {
           const prefab = OPENING_PREFABS[opening.prefabId];
-          if ((opening.sillHeightOverride ?? prefab.sillHeight) > FLOOR_FINISH_TOP + HEIGHT) continue;
+          if ((opening.sillHeightOverride ?? prefab.sillHeight) > finishTop + HEIGHT) continue;
           const center = wall.start[axis] + Math.sign(wallSpan) * opening.offsetAlongWall;
           const withReturns = wall.isExterior && (
             opening.prefabId === 'window_french_balcony_1st' || opening.prefabId === 'door_garden_double_b13'
@@ -188,7 +192,7 @@ export function buildSkirtingBoards(
   const geometry = mergeGeometries(boards, false);
   boards.forEach(board => board.dispose());
   const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.y = floorY;
+  mesh.position.y = floorY - relief;
   bindSurface(mesh);
   targetGroup.add(registerMesh(mesh, MATERIAL, {
     id: `${floor}_skirting_boards`,
