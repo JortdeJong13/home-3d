@@ -279,6 +279,7 @@ function onWindowScroll() {
   }
 }
 
+window.scrollTo(0, 0);
 window.addEventListener('scroll', onWindowScroll, { passive: true });
 window.addEventListener(
   'scrollend',
