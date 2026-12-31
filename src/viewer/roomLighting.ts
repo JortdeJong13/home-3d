@@ -77,6 +77,14 @@ export class RoomLighting {
         for (let parent: THREE.Object3D | null = m; parent && parent !== asset; parent = parent.parent) {
           if (moving.has(parent)) return;
         }
+        // Concave meshes can supply smaller local boxes for the static light field.
+        const blockers: THREE.Box3[] | undefined = m.geometry.userData.lightBlockers;
+        if (blockers) {
+          for (const local of blockers) {
+            this.fixed.push({ box: local.clone().applyMatrix4(m.matrixWorld), zone });
+          }
+          return;
+        }
         const box = new THREE.Box3().setFromObject(m);
         const size = box.getSize(new THREE.Vector3());
         if (size.x * size.z > .16 && size.y > .012) this.fixed.push({ box, zone });

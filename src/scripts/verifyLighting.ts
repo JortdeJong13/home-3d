@@ -328,6 +328,12 @@ export function verifyLighting(house: HouseSceneGroups) {
   verifyRapidSwitching(house);
   const energy = () => field.energy('ground', 2.19, .12, -6.91);
   const before = energy();
+  // Sample just above both seats, across the former rectangular shell shadow.
+  for (const x of [1.7, 2.5, 3.2]) {
+    const seat = field.energy('ground', x, .56, -2);
+    const front = field.energy('ground', x, .56, -2.15);
+    if (seat < 1 || seat < .55 * front) throw new Error('Ava shell shadows open seating at X=' + x);
+  }
   if (field.energy('ground', 2.85, .45, -2.78) < 2) throw new Error('Coffee table too dim');
   if (before < .2) throw new Error('Toilet spotlight missing');
   for (const id of ['interior_wall_plaster', 'interior_wall_light_greige', 'floor_ground_tile', 'floor_berging_coating',

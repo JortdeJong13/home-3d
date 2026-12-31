@@ -174,6 +174,16 @@ export const avaSofa: AssetPrefabDefinition = {
         geo.scale(1.5 / bounds.max.x, 1, -.875 / bounds.min.z);
       }
       const mesh = new THREE.Mesh(fabricGeometry(geo), fabric);
+      if (shell) {
+        // Keep the seat opening clear inside the U-shaped upholstered shell.
+        const block = (x0: number, x1: number, top: number, z0: number, z1: number) =>
+          new THREE.Box3(new THREE.Vector3(x0, .04, z0), new THREE.Vector3(x1, top, z1));
+        mesh.geometry.userData.lightBlockers = [
+          block(-1.15, 1.15, .69, -.875, -.65),
+          block(-1.5, -1.27, .58, -.65, .12),
+          block(1.27, 1.5, .58, -.65, .12),
+        ];
+      }
       mesh.castShadow = mesh.receiveShadow = true;
       group.add(mesh);
     }
