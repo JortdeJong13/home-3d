@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { FLOOR_FINISH_TOP } from '../../model/houseData';
 import { cm } from '../../model/units';
 import type { AssetPrefabDefinition } from '../assetTypes';
 import { getLightOakTextures } from './lightOakTextures';
@@ -117,7 +118,8 @@ const bagSource = 'Legend Sports Pro Line Bisonyl 180 × Ø 35 cm';
 // Left roof plane at the requested bag centre. Checked against the assembled lining.
 const pitch = 3.04 / 1.845;
 const plateWidth = .064;
-const roofAtAxis = 3.10974255 - .10;
+export const bagCentreX = 2.43;
+const roofAtAxis = 1.50 + (bagCentreX - 1.14) * pitch - FLOOR_FINISH_TOP - .10;
 export const roofPunchingBagPrefab: AssetPrefabDefinition = {
   prefabId: 'roof_punching_bag',
   defaultLabel: 'Legend Pro Line · hangende bokszak aan de kap',

@@ -158,16 +158,18 @@ export function verifyClearances(house: HouseSceneGroups) {
 
   const bag = bounds('sf_zolder_bokszak');
   near(bag.min.y - atticFloor, .10, 'Punching bag floor clearance');
-  near((bag.min.x + bag.max.x) / 2, 2.12, 'Punching bag aligned with bars');
-  near((bag.min.z + bag.max.z) / 2 - stairZ, 1.075, 'Bag centre from landing wall');
-  near(bag.max.y, getZolderRoofUndersideY(2.12 + .032, bag.min.z), 'Suspension meets roof');
+  near((bag.min.x + bag.max.x) / 2, 2.43, 'Punching bag lateral position');
+  near((bag.min.z + bag.max.z) / 2 - stairZ, 1.35, 'Bag centre from landing wall');
+  near(bag.max.y, getZolderRoofUndersideY(2.43 + .032, bag.min.z), 'Suspension meets roof');
+
+  if (bag.intersectsBox(bounds('sf_zolder_p_voor_marley'))) throw new Error('Bag suspension intersects spotlight');
 
   const mat = bounds('sf_zolder_sportmat');
   near(mat.min.y, atticFloor, 'Gym mat rests on finished floor');
   near(mat.max.y - mat.min.y, .007, 'Gym mat thickness');
-  near(mat.max.x - mat.min.x, 1.83, 'Gym mat width');
-  near(mat.max.z - mat.min.z, 3.05, 'Gym mat depth');
-  near(mat.max.x, atticStairWall.max.x, 'Gym mat right edge aligned with landing wall');
+  near(mat.max.x - mat.min.x, 3.05, 'Gym mat width');
+  near(mat.max.z - mat.min.z, 1.83, 'Gym mat depth');
+  near((mat.min.x + mat.max.x) / 2, 2.73, 'Gym mat lateral centre');
   near(facadeZ - mat.max.z, mat.min.z - stairZ, 'Gym mat centred between walls');
 
   // Check metadata against horizontal top triangles, including stairwell cutouts.
