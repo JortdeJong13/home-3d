@@ -135,14 +135,15 @@ export function getGroundFloorTileTextures(): GroundFloorTileTextureSet {
       const hollow = smoothstep(0.12, 0.36, -bed - grain * 0.5);
       const pit = smoothstep(0.26, 0.48, -grain - grit * 0.32);
 
-      // Broken limestone inclusions occur in patches of denser stone.
+      // Pale inclusions follow centimetre-scale patches within the bedding.
+      const mineral = valueNoise2D(x * 29 + wash, z * 24 - wash, 113) - 0.5;
       const calcite = smoothstep(0.06, 0.29, wash + bed * 0.5)
-        * smoothstep(0.08, 0.34, grain + grit * 0.24);
+        * smoothstep(0.04, 0.39, mineral + bed * 0.3);
 
       // Shallow hollows and finer pores retain some occlusion in diffuse
       // daylight. Keep tile-to-tile tint weaker than the surface detail.
-      const tint = tone * 5 + wash * 14 + bed * 8 + grain * 12 + grit * 17
-        + calcite * 13 - hollow * 2 - pit * 10;
+      const tint = tone * 5 + wash * 14 + bed * 8 + mineral * 5 + grain * 8 + grit * 10
+        + calcite * 8 - hollow * 2 - pit * 10;
       const pIdx = py * TEX_SIZE + px;
       const idx = pIdx * 4;
       // Stone runs right up to the adjoining tile. Only the geometry
