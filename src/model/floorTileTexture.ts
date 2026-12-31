@@ -152,10 +152,13 @@ export function getGroundFloorTileTextures(): GroundFloorTileTextureSet {
       albedoData[idx + 2] = Math.round(181 + tint);
       albedoData[idx + 3] = 255;
 
-      // Fine relief in metres, layered over the larger mesh hollows.
-      const cleft = smoothstep(0.08, 0.36, -grain - bed * 0.55);
-      heightField[pIdx] = bed * 0.0032 + grain * 0.003 + grit * 0.00095
-        - hollow * 0.0015 - pit * 0.0016 - cleft * 0.0014;
+      // Broad, worn mineral layers with gently rolled shoulders. The grain
+      // is finer on the high areas and more pronounced in the low ones.
+      const layer = fbm2D((x + z * 0.32) * 9 + wash, (z - x * 0.32) * 5 + bed * 0.4, 3, 83);
+      const shelf = smoothstep(0.26, 0.73, layer + bed * 0.18);
+      const fine = grain * 0.00094 + grit * 0.00043;
+      heightField[pIdx] = (shelf - 0.5) * 0.0015 + bed * 0.0011
+        + fine * (1.18 - shelf * 0.52) - pit * 0.00018;
       const roughVal = Math.round(230 - bed * 18 - calcite * 9 + hollow * 10 + pit * 6);
       roughnessData[idx] = roughVal;
       roughnessData[idx + 1] = roughVal;
@@ -236,15 +239,14 @@ export function groundTileGeometry(width: number, height: number, depth: number,
     const z = zs[Math.round((pos.getZ(i) / depth + 0.5) * (zs.length - 1))];
     const edge = Math.min(edgeDistance(x, GROUND_TILE_ORIGIN_X, GROUND_TILE_WIDTH_M),
       edgeDistance(z, GROUND_TILE_ORIGIN_Z, GROUND_TILE_LENGTH_M));
-    // Depress only the face. Keep the high points at the finish datum
-    // and both shoulders of the bevel flush even beside a deep pocket.
-    const bed = valueNoise2D(x * 7, z * 7, 53);
-    const pocket = valueNoise2D(x * 22 + bed, z * 19 - bed, 89);
-    const relief = GROUND_TILE_RELIEF_M * (0.4 * smoothstep(0.3, 0.85, bed)
-      + 0.6 * smoothstep(0.4, 0.91, pocket));
+    // Continuous, gently warped bedding across the face. Keep the highest
+    // areas at the finish datum and ease the relief into the narrow bevel.
+    const warp = valueNoise2D(x * 3, z * 3, 53) - 0.5;
+    const bed = valueNoise2D((x + z * 0.34) * 5 + warp, (z - x * 0.34) * 3, 89);
+    const relief = GROUND_TILE_RELIEF_M * smoothstep(0.19, 0.94, bed);
     const drop = edge < BEVEL_M
       ? 0.0008 * (1 - edge / BEVEL_M)
-      : relief * smoothstep(BEVEL_M, 0.035, edge);
+      : relief * smoothstep(BEVEL_M, 0.095, edge);
     pos.setXYZ(i, x - cx, pos.getY(i) > 0 ? height / 2 - drop : -height / 2, z - cz);
   }
   // Separate the two bevel normals so the highlight stays on the narrow rim.
