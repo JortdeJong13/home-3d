@@ -1,4 +1,4 @@
-import { bindSurface } from '../viewer/lightingSurfaces';
+import { bindSurface, FIXED } from '../viewer/lightingSurfaces';
 import { buildFrontScreen, SOUTH_GLASS_ORDER } from './frontScreen';
 import { cupboardPullFactory } from './cupboardPull';
 import * as THREE from 'three';
@@ -2348,8 +2348,11 @@ export function instantiateWhiteDoubleTurnStaircase3D(
   const profile: XZ[] = [
     [0.40, frontZ], [0.40, cornerA[1]], ...edgeProfile(cornerA, cornerB), ...edgeProfile(cornerB, cornerA).reverse(),
   ];
-  const casing = (bottom: number, top: number) =>
-    plate('stair_corner_casing', profile, bottom, top, getMat('interior_wall_plaster'));
+  const casing = (bottom: number, top: number) => {
+    const mesh = plate('stair_corner_casing', profile, bottom, top, getMat('interior_wall_plaster'));
+    bindSurface(mesh, FIXED, []);
+    return mesh;
+  };
   targetGroup.add(casing(cornerBottom, cornerTop));
   if (attic) {
     // The entire profile lies under one planar roof slope.

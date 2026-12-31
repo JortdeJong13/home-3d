@@ -5650,7 +5650,7 @@ function buildSanitaryFinishesAndCisterns(
   const shaftD = shaftMaxZ - shaftMinZ;
   const shaftH = H1 - 0.001;
   const shaftInfill = new THREE.Mesh(
-    new THREE.BoxGeometry(shaftW, shaftH, shaftD),
+    new THREE.BoxGeometry(shaftW, shaftH, shaftD).toNonIndexed(),
     getMat('interior_wall_plaster')
   );
   shaftInfill.position.set(
@@ -5673,6 +5673,7 @@ function buildSanitaryFinishesAndCisterns(
     true,
     true
   );
+  bindSurface(shaftInfill, FIXED, []);
   firstGroup.add(shaftInfill);
 
   // 8. Shower Zone (0.90 × 1.20 m) — Flush 15 × 15 cm RVS doucheput aligned to the 15 × 15 cm shower tile grid

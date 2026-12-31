@@ -1,6 +1,6 @@
 import { GROUND_TILE_RELIEF_M } from '../model/floorTileTexture';
 import * as THREE from 'three';
-import type { HouseSceneGroups } from '../geometry/houseBuilder';
+import { getZolderRoofUndersideY, type HouseSceneGroups } from '../geometry/houseBuilder';
 import { FIXED, REVEAL, SECTION } from '../viewer/lightingSurfaces';
 import { groupsBySwitch, type Circuit } from '../model/lightingPlan';
 import { beamExponent, peakCandela, type Zone } from '../viewer/lightVolume';
@@ -42,6 +42,10 @@ function verifySurfaces(house: HouseSceneGroups) {
   check(2.975, 2.60, -5.4, SECTION);
   check(.965, 2.60, -6.77, SECTION); // Meterkast cap
   check(.965, 2.60, -7.10, SECTION); // Adjoining service chase
+  check(.52, 5.45, -6.75, SECTION); // Bathroom toilet shaft
+  for (const y of [2.60, 5.45, getZolderRoofUndersideY(.48, -4.03)]) {
+    check(.48, y, -4.03, SECTION); // Stair corner, including the sloped attic cap
+  }
   check(-3.23, 2.60, -11, SECTION);
   check(.35, 5.45, -.8, SECTION);
   check(2, .005, -2, FIXED, GROUND_TILE_RELIEF_M);
