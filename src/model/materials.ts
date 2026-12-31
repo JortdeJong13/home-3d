@@ -175,7 +175,7 @@ export const MATERIAL_PALETTE: Record<MaterialId, MaterialStyleDef> = {
   floor_ground_tile: {
     colorDay: '#ffffff',
     colorNight: '#d6cfc2',
-    roughness: 0.85,
+    roughness: 0.94,
     metalness: 0.0,
   },
   // Bathroom & Ground Toilet Floor Tiles (T11b Terra Maestricht 300×300 Mat Lichtbeige 266v)
