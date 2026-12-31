@@ -58,7 +58,7 @@ export const annelot: AssetPrefabDefinition = {
       wire.rotation.z = i % 2 ? .18 : -.18;
       group.add(wire);
     }
-    registerEmitter?.({ anchor: group, offset: [0, .036, 0], lumens: 806, reach: 5, kelvin: 2700 });
+    registerEmitter?.({ anchor: group, offset: [0, .036, 0], lumens: 1500, reach: 5, kelvin: 2700 });
     return group;
   },
 };

@@ -244,7 +244,7 @@ function verifyPhotometry({ lighting: { sources, field } }: HouseSceneGroups) {
   // Totals after splitting linear diffusers, shades and two-sided fixtures.
   const flux: Record<Circuit, number> = {
     a: 500, b: 2062.5, c: 412, d: 1050, e: 1050, f: 1500, g: 1500, h: 1880,
-    i: 1500, j: 3000, k: 450, l: 806, m: 921, n: 921, o: 500, p: 8320,
+    i: 1500, j: 3000, k: 450, l: 1500, m: 921, n: 921, o: 500, p: 8320,
     q: 5520, u: 500, amber: 900, allan: 500, lantern: 80, garden: 960,
   };
   for (const [id, expected] of Object.entries(flux)) {
@@ -287,10 +287,10 @@ function verifyPhotometry({ lighting: { sources, field } }: HouseSceneGroups) {
   const desk = direct('l', 3.86, 3.65, -8.08);
   const island = direct('h', 1.94, .97, -10.24);
   const end = direct('h', 1.94, .97, -9.14);
-  if (!(desk >= 21 && desk <= 24 && island > 400 && island < 800 && end > 0 && end < island)) throw new Error('Unexpected direct lux');
+  if (!(desk >= 40 && desk <= 44 && island > 400 && island < 800 && end > 0 && end < island)) throw new Error('Unexpected direct lux');
   const baked = field.energy('first', 3.86, 3.65, -8.08) * 56;
   // The field includes diffuse fill proportional to flux, substantial for an omnidirectional bulb.
-  if (baked < desk || Math.abs(baked - 40) > 8) throw new Error('Unexpected office light field including fill');
+  if (baked < desk || Math.abs(baked - 75) > 15) throw new Error('Unexpected office light field including fill');
   console.log(`  ✓ ${sources.length} samples, ${Object.keys(flux).length} circuits. Direct lux below Annelot: ${desk}, island centre: ${island}, 1.1 m off centre: ${end}`);
 }
 

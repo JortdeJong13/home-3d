@@ -4,7 +4,7 @@ De viewer gebruikt lumen per lichtbron na geschatte verliezen door glas of kap. 
 
 | Armatuur | Groep | lm | Onderbouwing |
 | --- | --- | ---: | --- |
-| Kantoor · Annelot bruin | l | 806 | Losse E27-filamentlamp aangenomen, 2700 K, rondom stralend, kapverlies onbekend |
+| Kantoor · Annelot bruin | l | 1.500 | Losse E27-filamentlamp aangenomen, 2700 K, rondom stralend, kapverlies onbekend |
 | 2 × beige plafondlamp slaapkamer Ø 35 × 7 cm | m, n | 921 per lamp | Aangenomen 2700 K, 830 lm omlaag (120°) en 91 lm omhoog (150°) |
 | 1 × [JB-80-W](https://www.ledinbouwspotsleds.nl/centraaldoos-inbouwspot-230-volt-6-watt-wit-2700k-jb-80-w/) | c | 412 per spot | Productopgave 2700 K, 70° |
 | 2 × [TRIO Marley](https://www.lampenlicht.nl/moderne-vierkante-spot-4-lichts-wit-marley) | p | 4.160 per armatuur | 4 × [Kobi GU10](https://www.samelight.nl/kobi-premium-led-gu10-9w-3000k-120d-1040lm-o5cm) van 1.040 lm, 3000 K, 120°. Kantelbereik, passing en lichtverlies door de kokers onbevestigd |
@@ -25,4 +25,4 @@ De viewer gebruikt lumen per lichtbron na geschatte verliezen door glas of kap. 
 
 Voor een spot benadert een cosinusmacht de bundel met halve intensiteit aan de opgegeven bundelrand. De integraal over de halve bol levert de ingevoerde lumen. Rondstralers verdelen hun licht over de hele bol. Het directe licht neemt af met het kwadraat van de afstand. De viewer verzacht het effect vlak bij de bron en laat het licht geleidelijk uitdoven aan de rand van het rekengebied. Alle lampen delen dezelfde belichting van 56 candela per modele­enheid, gekozen om de bestaande JB-80-W als referentie te behouden.
 
-De controle berekent afzonderlijk de directe verlichtingssterkte op een horizontaal vlak zonder obstakels, daglicht of reflecties. Bij de huidige plaatsing levert de Annelot circa 22 lux recht eronder op 80 cm hoogte. Op het eiland (97 cm hoog) levert de Muuto circa 640 lux in het midden en 220 lux op 1,10 m van het midden langs de lengteas. Dit zijn lokale schattingen. De werkelijke lichtverdeling van de diffuser, kappen, reflecties en de schermweergave zijn onzeker. Voor nauwkeuriger waarden zijn lichtverdelingsbestanden van de fabrikant of metingen na plaatsing nodig.
+De controle berekent afzonderlijk de directe verlichtingssterkte op een horizontaal vlak zonder obstakels, daglicht of reflecties. Bij de huidige plaatsing levert de Annelot circa 42 lux recht eronder op 80 cm hoogte. Op het eiland (97 cm hoog) levert de Muuto circa 640 lux in het midden en 220 lux op 1,10 m van het midden langs de lengteas. Dit zijn lokale schattingen. De werkelijke lichtverdeling van de diffuser, kappen, reflecties en de schermweergave zijn onzeker. Voor nauwkeuriger waarden zijn lichtverdelingsbestanden van de fabrikant of metingen na plaatsing nodig.
