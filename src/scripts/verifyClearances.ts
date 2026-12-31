@@ -376,6 +376,16 @@ export function verifyClearances(house: HouseSceneGroups) {
   near(bounds('gf_dressoir_decor').min.y, bounds('gf_dressoir_woonkamer').max.y, 'Sideboard decor');
   near(bounds('gf_dressoir_woonkamer').max.x, bounds('gf_wcd_woonkamer_midden_rechts').min.x, 'Sideboard against outlet');
 
+  const bench = bounds('gf_kollected_bank');
+  near(bench.min.y, tile, 'Bench feet on tile');
+  near(bench.max.y - tile, .45, 'Bench seat height');
+  near(bench.max.z - bench.min.z, 1.75, 'Bench length along party wall');
+  near(bench.max.x - bench.min.x, .40, 'Bench depth');
+  near(5.57 - bench.max.x, .02, 'Bench wall gap');
+  if (bench.intersectsBox(bounds('gf_bloesemvaas')) || bench.intersectsBox(bounds('gf_eetkamer_eettafel'))) {
+    throw new Error('Bench overlaps vase or dining table');
+  }
+
   // Test individual seats and legs. The overall chair and table boxes overlap by design.
   const legs = meshes('gf_eetkamer_eettafel').filter(m => m.name.startsWith('leg_'))
     .map(m => new THREE.Box3().setFromObject(m, true));
@@ -391,6 +401,7 @@ export function verifyClearances(house: HouseSceneGroups) {
       slide.onUpdate(THREE.MathUtils.lerp(slide.closedPos, slide.openPos, t), t);
       seat.updateWorldMatrix(true, false);
       const box = new THREE.Box3().setFromObject(seat, true);
+      if (bench.intersectsBox(bounds(chair.id))) throw new Error(`${chair.id} touches bench at ${t}`);
       if (legs.some(leg => leg.intersectsBox(box))) throw new Error(`${chair.id} touches a table leg at ${t}`);
     }
     slide.onUpdate(slide.closedPos, 0);
