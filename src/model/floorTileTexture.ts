@@ -160,6 +160,16 @@ export function getGroundFloorTileTextures(): GroundFloorTileTextureSet {
       const fine = grain * 0.00094 + grit * 0.00043;
       heightField[pIdx] = (shelf - 0.5) * 0.0015 + bed * 0.0011
         + fine * (1.18 - shelf * 0.52) - pit * 0.00018;
+      // Irregular fracture facets smaller than the spacing of the mesh.
+      const edgeX = Math.min(colFrac, 1 - colFrac) * GROUND_TILE_WIDTH_M;
+      const edgeZ = Math.min(rowFrac, 1 - rowFrac) * GROUND_TILE_LENGTH_M;
+      const rim = Math.min(edgeX, edgeZ);
+      if (rim < CHIP_LIMIT_M) {
+        const along = edgeX < edgeZ ? z : x;
+        const fracture = valueNoise2D(along * 68, 0, 359) + grain * 0.3;
+        const depth = smoothstep(0.54, 0.89, fracture) * 0.00125;
+        heightField[pIdx] -= depth * (1 - smoothstep(BEVEL_M, CHIP_LIMIT_M, rim));
+      }
       const roughVal = Math.round(230 - bed * 18 - calcite * 9 + hollow * 10 + pit * 6);
       roughnessData[idx] = roughVal;
       roughnessData[idx + 1] = roughVal;
@@ -207,16 +217,17 @@ export function getGroundFloorTileTextures(): GroundFloorTileTextureSet {
 // Two bevels meet at one shared low point. Sample the broader undulations
 // on a world grid so a tile crossing two room meshes keeps its profile.
 export const GROUND_TILE_RELIEF_M = 0.003;
-const BEVEL_M = 0.0015;
+const BEVEL_M = 0.0019;
+const CHIP_LIMIT_M = 0.006;
 function tileAxis(start: number, span: number, origin: number, pitch: number) {
   const end = start + span;
   const samples = [start];
   const divisions = Math.round(pitch / (surfaceTextureSize >= 1024 ? 0.0375 : 0.06));
   for (let i = Math.floor((start - origin) / pitch); origin + i * pitch < end; i++) {
     const edge = origin + i * pitch;
-    const points = [edge, edge + BEVEL_M];
+    const points = [edge, edge + BEVEL_M, edge + CHIP_LIMIT_M];
     for (let j = 1; j < divisions; j++) points.push(edge + pitch * j / divisions);
-    points.push(edge + pitch - BEVEL_M);
+    points.push(edge + pitch - CHIP_LIMIT_M, edge + pitch - BEVEL_M);
     for (const point of points) {
       if (point > start + 1e-6 && point < end - 1e-6) samples.push(point);
     }
@@ -245,15 +256,27 @@ export function groundTileGeometry(width: number, height: number, depth: number,
     const warp = valueNoise2D(x * 3, z * 3, 53) - 0.5;
     const bed = valueNoise2D((x + z * 0.34) * 5 + warp, (z - x * 0.34) * 3, 89);
     const relief = GROUND_TILE_RELIEF_M * smoothstep(0.19, 0.94, bed);
-    const drop = edge < BEVEL_M
-      ? 0.0008 * (1 - edge / BEVEL_M)
-      : relief * smoothstep(BEVEL_M, 0.095, edge);
+    let drop = relief * smoothstep(BEVEL_M, 0.095, edge);
+    if (edge <= CHIP_LIMIT_M + 1e-8) {
+      // Neighbouring lips sit at slightly different levels. Both descend
+      // to the same contact line, leaving no gap or strip of mortar.
+      const col = Math.floor((x - GROUND_TILE_ORIGIN_X) / GROUND_TILE_WIDTH_M);
+      const row = Math.floor((z - GROUND_TILE_ORIGIN_Z) / GROUND_TILE_LENGTH_M);
+      const lip = hash2D(col, row, 317) * 0.00065;
+      const seam = 0.00165 + 0.0004 * valueNoise2D(x * 13, z * 13, 331);
+      // Occasional missing flakes extend the bevel onto one face only.
+      const flake = hash2D(Math.round(x * 1000), Math.round(z * 1000), 347);
+      const chip = 0.00095 * smoothstep(0.82, 0.99, flake);
+      const shoulder = lip + chip * (1 - smoothstep(BEVEL_M, CHIP_LIMIT_M, edge));
+      drop += lerp(seam, shoulder, Math.min(1, edge / BEVEL_M));
+    }
     pos.setXYZ(i, x - cx, pos.getY(i) > 0 ? height / 2 - drop : -height / 2, z - cz);
   }
+  // Project the whole top before steep bevels can be mistaken for side faces.
+  applyWorldFloorTileUVs(box, cx, 0, cz);
   // Separate the two bevel normals so the highlight stays on the narrow rim.
   const geometry = box.toNonIndexed();
   geometry.computeVertexNormals();
-  applyWorldFloorTileUVs(geometry, cx, 0, cz);
   return geometry;
 }
 
