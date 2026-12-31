@@ -306,7 +306,6 @@ export function* buildHouseStages(): Generator<HouseSceneGroups, HouseSceneGroup
         ? {
             map: groundTileTextures.map,
             normalMap: groundTileTextures.normalMap,
-            normalScale: new THREE.Vector2(0.55, 0.55),
             roughnessMap: groundTileTextures.roughnessMap,
           }
         : {}),

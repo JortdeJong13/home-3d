@@ -128,33 +128,28 @@ export function getGroundFloorTileTextures(): GroundFloorTileTextureSet {
       const coverageZ = clamp(0.5 + (JOINT_HALF_M - edgeZ) / TEXEL_M, 0, 1);
       const grout = 1 - (1 - coverageX) * (1 - coverageZ);
 
-      // Give each face its own cloudy limestone pattern without directional veins.
+      // Only a soft wash and a small batch variation belong in the pigment.
       const x = colFrac * GROUND_TILE_WIDTH_M + hash2D(col, row, 13) * 47;
       const z = rowFrac * GROUND_TILE_LENGTH_M + hash2D(col, row, 29) * 47;
       const tone = hash2D(col, row, 41) - 0.5;
-      const cloud = fbm2D(x * 3.2, z * 3.2, 4, 101) - 0.5;
-      const mottling = fbm2D(x * 13 + cloud, z * 13 - cloud, 4, 109) - 0.5;
-      const grain = fbm2D(x * 52, z * 55, 3, 113) - 0.5;
-      const sand = hash2D(px, py, 107) - 0.5;
-
-      // Small porous clusters and pale inclusions in the denser patches.
-      const pore = smoothstep(0.30, 0.54, -sand - grain * 0.7)
-        * smoothstep(0.02, 0.28, -mottling);
-      const chalk = smoothstep(0.18, 0.39, grain + mottling * 0.45);
-      const light = tone * 12 + cloud * 34 + mottling * 23 + grain * 18
-        + sand * 11 + chalk * 12 - pore * 24;
-
+      const wash = fbm2D(x * 2.8, z * 2.8, 2, 101) - 0.5;
+      const tint = tone * 3 + wash * 5;
       const pIdx = py * TEX_SIZE + px;
       const idx = pIdx * 4;
-      albedoData[idx] = Math.min(255, Math.round(lerp(210 + light, 137, grout)));
-      albedoData[idx + 1] = Math.min(255, Math.round(lerp(191 + light, 120, grout)));
-      albedoData[idx + 2] = Math.min(255, Math.round(lerp(170 + light + cloud * 6, 102, grout)));
+      albedoData[idx] = Math.round(lerp(210 + tint, 151, grout));
+      albedoData[idx + 1] = Math.round(lerp(191 + tint, 134, grout));
+      albedoData[idx + 2] = Math.round(lerp(170 + tint, 115, grout));
       albedoData[idx + 3] = 255;
 
-      // Recessed joints, shallow pits and softly granular matte faces (metres).
-      const relief = grain * 0.00042 + sand * 0.00018 + mottling * 0.0003 - pore * 0.00045;
-      heightField[pIdx] = lerp(relief, -0.0014, grout);
-      const roughVal = Math.round(lerp(239 - grain * 14 + pore * 9, 255, grout));
+      // Fine limestone relief in metres. Honed plateaus catch grazing light,
+      // with shallow, rougher hollows between them. Fade into the rectified edge.
+      const bed = fbm2D(x * 18 + wash, z * 16 - wash, 3, 109) - 0.5;
+      const grain = fbm2D(x * 65 + bed, z * 69 - bed, 2, 113) - 0.5;
+      const hollow = smoothstep(0.09, 0.36, -bed - grain * 0.45);
+      const relief = bed * 0.00055 + grain * 0.00048 - hollow * 0.00034;
+      const edgeFade = smoothstep(0, 0.009, Math.min(edgeX, edgeZ));
+      heightField[pIdx] = lerp(relief * edgeFade, -0.0014, grout);
+      const roughVal = Math.round(lerp(235 - bed * 16 + hollow * 11, 255, grout));
       roughnessData[idx] = roughVal;
       roughnessData[idx + 1] = roughVal;
       roughnessData[idx + 2] = roughVal;
