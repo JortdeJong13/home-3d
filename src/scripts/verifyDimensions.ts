@@ -580,9 +580,19 @@ for (const point of ceilingPoints) {
   }
   if (placement.flushToCeiling) {
     const [x, z] = point.positionXZ;
-    const y = point.id === 'gf_berging_q'
-      ? new THREE.Box3().setFromObject(house.root.getObjectByName('berging_balk_5')!).min.y
-      : point.floor === 'second' ? getZolderRoofUndersideY(x, z) : point.floor === 'first' ? 5.45 : 2.60;
+    if (point.id === 'gf_berging_q') {
+      const beam = new THREE.Box3().setFromObject(house.root.getObjectByName('berging_balk_5')!);
+      const lamp = new THREE.Box3().setFromObject(mesh.parent!, true);
+      const center = lamp.getCenter(new THREE.Vector3());
+      if (lamp.getSize(new THREE.Vector3()).distanceTo(new THREE.Vector3(1.5, .042, .06)) > .0001 ||
+          Math.abs(lamp.max.y - beam.min.y) > .0001 || Math.hypot(center.x - x, center.z - z) > .008 ||
+          Math.abs(lamp.min.z - beam.min.z - .002) > .0001 || Math.abs(beam.max.z - lamp.max.z - .002) > .0001 ||
+          Math.abs(center.x - beam.getCenter(new THREE.Vector3()).x) > .0001) {
+        throw new Error('LEDVANCE batten must sit centred under the middle joist');
+      }
+      continue;
+    }
+    const y = point.floor === 'second' ? getZolderRoofUndersideY(x, z) : point.floor === 'first' ? 5.45 : 2.60;
     const top = mesh.parent!.localToWorld(new THREE.Vector3(0, ASSET_PREFABS[placement.prefabId].defaultDimensions.height.metres, 0));
     if (top.distanceTo(new THREE.Vector3(x, y, z)) > 0.0001) throw new Error('Detached spot: ' + id);
   }

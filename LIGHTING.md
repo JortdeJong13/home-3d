@@ -12,7 +12,7 @@ De viewer gebruikt lumen per lichtbron na geschatte verliezen door glas of kap. 
 | 2 × woonkamerrail | d, e | 1.050 per rail | Geschat 3 × 350 lm, 64° |
 | Hanglamp eetkamer | g | 1.500 | Geschat 4 × 150 lm omlaag en 5 × 180 lm rondom |
 | Wandlampen voordeur, inloopkast en overloop | a, u, o | 500 per lamp | Geschat 300 omlaag en 200 omhoog |
-| Berging · [Dimay DM100089](https://dimay.com/nl/led-plafondlamp-48w-4-800-lm-3000-4000-6000k-lichtkleur-instelbaar-ip54-o500-mm.html) | q | 4.800 | Ø 500 × 26 mm, 48 W, 4000 K, 120°, aan/uit |
+| Berging · [LEDVANCE Damp Proof Slim Eco 1500](https://ledvance.com/00_Free_To_Use/asset-13254118_dp_slim_eco_ip65gy.pdf) | q | 5.520 | 1500 × 60 × 35 mm, 42 mm met clips, 48 W, 4000 K, 110°, vijf rekenpunten, aan/uit |
 | Badkamerspiegel | k | 450 | Geschatte indirecte bijdrage op 3000 K, verdeeld over drie punten |
 | Vloerlamp woonkamer | amber | 900 | Geschat 5 × 180 lm door amberglas |
 | Allan slaapkamer | allan | 500 | Geschat 260 omlaag en 240 rondom door de kap |

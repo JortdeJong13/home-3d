@@ -329,9 +329,10 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   })),
   {
     id: 'gf_berging_plafondlamp', prefabId: bergingPlafondlamp.prefabId, floor: 'ground',
-    positionXZ: pointByFixture.get('gf_berging_plafondlamp')!.positionXZ,
+    // Centre the 60 mm body on the 64 mm joist. The nominal feed is 5 mm off each axis.
+    positionXZ: [-1.595, -10.655],
     ceilingMounted: true, flushToCeiling: true, provenance: 'assumed',
-    source: 'VK-06 · lichtpunt q, Dimay DM100089 onder de middelste dakbalk.',
+    source: 'VK-06 · lichtpunt q, LEDVANCE Damp Proof Slim Eco 1500 langs de middelste dakbalk.',
   },
   {
     id: 'ff_inloopkast_wandlamp', prefabId: 'interior_wall_lamp', floor: 'first',
