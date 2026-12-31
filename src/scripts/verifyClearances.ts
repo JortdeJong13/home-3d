@@ -17,6 +17,16 @@ export function verifyClearances(house: HouseSceneGroups) {
     if (!Number.isFinite(a - b) || Math.abs(a - b) > .0001) throw new Error(`${label}: ${a} vs ${b}`);
   };
 
+  // The party wall continues straight into B11a, including the former façade line.
+  const partyFace = bounds('gf_wall_party_paint').min.x;
+  const skirting = meshes('ground_skirting_boards');
+  for (const z of [-10, -10.24, -11, -12.4]) {
+    const ray = new THREE.Raycaster(new THREE.Vector3(5, .02, z), new THREE.Vector3(1, 0, 0));
+    const [hit] = ray.intersectObjects(skirting);
+    if (!hit) throw new Error(`Missing party wall skirting at Z = ${z}`);
+    near(partyFace - hit.point.x, .009, `Party wall skirting depth at Z = ${z}`);
+  }
+
   for (const [layer, finish, ceiling] of [
     ['gf', 'room_gf_hal', -.25], ['ff', 'room_ff_kast', 2.60], ['sf', 'room_sf_zolder', 5.45],
   ] as const) {
