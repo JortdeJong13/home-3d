@@ -1,3 +1,4 @@
+import { GROUND_TILE_RELIEF_M } from '../model/floorTileTexture';
 import * as THREE from 'three';
 import type { HouseSceneGroups } from '../geometry/houseBuilder';
 import { FIXED, REVEAL, SECTION } from '../viewer/lightingSurfaces';
@@ -22,8 +23,8 @@ function verifySurfaces(house: HouseSceneGroups) {
     }
   });
 
-  function check(x: number, y: number, z: number, expected: number) {
-    const ray = new THREE.Raycaster(new THREE.Vector3(x, y + .01, z), new THREE.Vector3(0, -1, 0), 0, .011);
+  function check(x: number, y: number, z: number, expected: number, relief = 0) {
+    const ray = new THREE.Raycaster(new THREE.Vector3(x, y + .01, z), new THREE.Vector3(0, -1, 0), 0, .011 + relief);
     const hit = ray.intersectObjects(receivers, false)[0];
     const face = hit?.face;
     if (!face || [face.a, face.b, face.c].some(i =>
@@ -41,7 +42,7 @@ function verifySurfaces(house: HouseSceneGroups) {
   check(2.975, 2.60, -5.4, SECTION);
   check(-3.23, 2.60, -11, SECTION);
   check(.35, 5.45, -.8, SECTION);
-  check(2, .005, -2, FIXED);
+  check(2, .005, -2, FIXED, GROUND_TILE_RELIEF_M);
 
   // Hit the narrow top faces, including both sides of the attic return.
   // These must use the same wall clearance as the adjacent floor even

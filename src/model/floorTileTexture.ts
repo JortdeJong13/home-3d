@@ -153,8 +153,9 @@ export function getGroundFloorTileTextures(): GroundFloorTileTextureSet {
       albedoData[idx + 3] = 255;
 
       // Fine relief in metres, layered over the larger mesh hollows.
-      heightField[pIdx] = bed * 0.0012 + grain * 0.00125 + grit * 0.00064
-        - hollow * 0.00058 - pit * 0.0008;
+      const cleft = smoothstep(0.08, 0.36, -grain - bed * 0.55);
+      heightField[pIdx] = bed * 0.0032 + grain * 0.003 + grit * 0.00095
+        - hollow * 0.0015 - pit * 0.0016 - cleft * 0.0014;
       const roughVal = Math.round(230 - bed * 18 - calcite * 9 + hollow * 10 + pit * 6);
       roughnessData[idx] = roughVal;
       roughnessData[idx + 1] = roughVal;
@@ -201,11 +202,12 @@ export function getGroundFloorTileTextures(): GroundFloorTileTextureSet {
 
 // Two bevels meet at one shared low point. Sample the broader undulations
 // on a world grid so a tile crossing two room meshes keeps its profile.
+export const GROUND_TILE_RELIEF_M = 0.003;
 const BEVEL_M = 0.0015;
 function tileAxis(start: number, span: number, origin: number, pitch: number) {
   const end = start + span;
   const samples = [start];
-  const divisions = Math.round(pitch / 0.075);
+  const divisions = Math.round(pitch / (surfaceTextureSize >= 1024 ? 0.0375 : 0.06));
   for (let i = Math.floor((start - origin) / pitch); origin + i * pitch < end; i++) {
     const edge = origin + i * pitch;
     const points = [edge, edge + BEVEL_M];
@@ -234,8 +236,15 @@ export function groundTileGeometry(width: number, height: number, depth: number,
     const z = zs[Math.round((pos.getZ(i) / depth + 0.5) * (zs.length - 1))];
     const edge = Math.min(edgeDistance(x, GROUND_TILE_ORIGIN_X, GROUND_TILE_WIDTH_M),
       edgeDistance(z, GROUND_TILE_ORIGIN_Z, GROUND_TILE_LENGTH_M));
-    const hollow = smoothstep(0.35, 0.9, valueNoise2D(x * 7, z * 7, 53));
-    const drop = lerp(0.0008, hollow * 0.00048, Math.min(1, edge / BEVEL_M));
+    // Depress only the face. Keep the high points at the finish datum
+    // and both shoulders of the bevel flush even beside a deep pocket.
+    const bed = valueNoise2D(x * 7, z * 7, 53);
+    const pocket = valueNoise2D(x * 22 + bed, z * 19 - bed, 89);
+    const relief = GROUND_TILE_RELIEF_M * (0.4 * smoothstep(0.3, 0.85, bed)
+      + 0.6 * smoothstep(0.4, 0.91, pocket));
+    const drop = edge < BEVEL_M
+      ? 0.0008 * (1 - edge / BEVEL_M)
+      : relief * smoothstep(BEVEL_M, 0.035, edge);
     pos.setXYZ(i, x - cx, pos.getY(i) > 0 ? height / 2 - drop : -height / 2, z - cz);
   }
   // Separate the two bevel normals so the highlight stays on the narrow rim.
