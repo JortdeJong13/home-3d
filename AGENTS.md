@@ -44,8 +44,8 @@ All internal geometry uses **metres** (`1.0 = 1.00 m`). Helper functions `m(...)
   - `Z = -13.84 m`: Outer rear wall of bnr. 56 with the 3.60 m B11b extension.
   - `Z = -20.63 m`: Rear plot boundary (`7.77 m` back garden depth behind `Z = -12.86 m`).
 - **`Y` axis (Vertical Elevation)**:
-  - Floor group datums are 0.00 (*Peil*), +2.85 and +5.70 m. Main finishes render 5 mm above each datum. Model ceilings are +2.60 and +5.45 m.
-  - The assumed 25 cm floor build-up includes a 225 mm slab ending 25 mm below the datum, then a 30 mm finish. The flat roofs have a nominal +2.85 m level. Bitumen reaches +2.84 m and trim +2.87 m.
+  - Floor group datums are 0.00 (*Peil*), +2.85 and +5.70 m. The ground-floor living, kitchen and hall tiles range from +1 to +6 mm above the flat lawn at 0 mm. Other finishes render 5 mm above each datum. Model ceilings are +2.60 and +5.45 m.
+  - The assumed 25 cm floor build-up includes a 225 mm slab ending 25 mm below the datum, then a 30 mm finish (31 mm for the profiled ground-floor tiles). The flat roofs have a nominal +2.85 m level. Bitumen reaches +2.84 m and trim +2.87 m.
   - Eaves and ridge are model estimates. Section AA does not give explicit elevation dimensions.
   - `Y = +6.13 m`: Eaves gutter height (*goothoogte*, `+0.43 m` above Zolder floor).
   - `Y = +10.90 m`: Roof ridge height (*nokhoogte*, `+5.20 m` above Zolder floor; interior roof underside at `+10.24 m` / `+4.54 m` above Zolder floor with `0.66 m` vertical roof build-up at the ridge only).

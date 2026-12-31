@@ -33,9 +33,9 @@ export function verifyClearances(house: HouseSceneGroups) {
     const [x0, z0, x1, z1] = room.bounds;
     const grass = turfHeight((x0 + x1) / 2, (z0 + z1) / 2);
     const top = bounds(room.id).max.y;
-    if (top - GROUND_TILE_RELIEF_M - grass < 0.01) {
-      throw new Error(`Lawn too close to the deepest tile relief in ${room.id}`);
-    }
+    near(grass, 0, room.id + ' lawn level');
+    near(top, .006, room.id + ' tile top');
+    near(top - GROUND_TILE_RELIEF_M - grass, .001, room.id + ' minimum tile clearance');
   }
 
   // The party wall continues straight into B11a, including the former façade line.

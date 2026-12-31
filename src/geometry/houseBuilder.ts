@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import {
   ATTIC_GABLE,
   FLOOR_FINISH_TOP,
+  GROUND_TILE_TOP,
   FLOOR_FINISH_THICKNESS,
   HOUSE_DIMENSIONS,
   NEIGHBOUR_CONTEXT,
@@ -868,19 +869,7 @@ function buildPlotAndEnvironment(
   lawnShape.lineTo(frontLeftX + 0.03, -(frontZ - 0.03));
   lawnShape.closePath();
 
-  // The deepest tile relief reaches Y=0. Recess the lawn beneath the house
-  // to avoid depth ties, keeping the step inside the walls and grass in plot view.
-  const footprint = new THREE.Shape();
-  footprint.moveTo(0.20, 0.20);
-  footprint.lineTo(5.72, 0.20);
-  footprint.lineTo(5.72, 12.66);
-  footprint.lineTo(0.20, 12.66);
-  footprint.closePath();
-  lawnShape.holes.push(footprint);
-  const lawnGeo = mergeGeometries([
-    new THREE.ExtrudeGeometry(lawnShape, { depth: 0.04, bevelEnabled: false }),
-    new THREE.ShapeGeometry(footprint).toNonIndexed().translate(0, 0, 0.028),
-  ]);
+  const lawnGeo = new THREE.ExtrudeGeometry(lawnShape, { depth: 0.04, bevelEnabled: false });
   lawnGeo.rotateX(-Math.PI / 2);
   const lawnMesh = new THREE.Mesh(lawnGeo, getMat('plot_grass_lawn'));
   lawnMesh.position.y = -0.04;
@@ -1019,7 +1008,7 @@ function buildPlotAndEnvironment(
   const PATIO_JOINT = 0.015;
   const PATIO_X0 = 0.33;
   const PATIO_Z0 = -12.86;
-  // Keep the paving level with the interior tile below the outward B13 swing.
+  // Keep the paving at +5 mm below the outward B13 swing.
   const patioThickness = 0.045;
   const patioY = FLOOR_FINISH_TOP - patioThickness / 2;
   for (let row = 0; row < 2; row++) {
@@ -2636,7 +2625,8 @@ function buildRoomSlab(
   registerMesh: RegisterMeshFn
 ) {
   const [minX, minZ, maxX, maxZ] = room.bounds;
-  const finishThickness = FLOOR_FINISH_THICKNESS;
+  const finishTop = room.topMaterial === 'floor_ground_tile' ? GROUND_TILE_TOP : FLOOR_FINISH_TOP;
+  const finishThickness = FLOOR_FINISH_THICKNESS + (finishTop - FLOOR_FINISH_TOP);
 
   // 1st-floor Badkamer: split cleanly into non-overlapping 30×30 cm main floor + 15×15 cm shower zone
   // (Opdrachtbevestiging T11b: Mosa Terra Maestricht Mat Lichtbeige 266v, 15×15 cm in 0.90×1.20 m douchehoek).
@@ -2665,7 +2655,7 @@ function buildRoomSlab(
       bevelEnabled: false,
     });
     mainGeo.rotateX(-Math.PI / 2);
-    const finishPosY = room.elevationY - finishThickness + FLOOR_FINISH_TOP;
+    const finishPosY = room.elevationY - finishThickness + finishTop;
     applyWorldBathroomFloorTileUVs(mainGeo, 0, 0);
 
     const mainMesh = new THREE.Mesh(mainGeo, getMat('floor_bathroom_tile'));
@@ -2690,7 +2680,7 @@ function buildRoomSlab(
     const showerW = showerCutMaxX - minX; // 0.914 m (0.400..1.314 m; 0.414..1.314 m = exact 0.900 m visible)
     const showerD = showerCutMaxZ - showerCutMinZ; // 1.200 m (-8.486..-7.286 m)
     const showerCX = (minX + showerCutMaxX) / 2;
-    const showerCY = room.elevationY - finishThickness / 2 + FLOOR_FINISH_TOP;
+    const showerCY = room.elevationY - finishThickness / 2 + finishTop;
     const showerCZ = (showerCutMinZ + showerCutMaxZ) / 2;
 
     const showerGeo = new THREE.BoxGeometry(showerW, finishThickness, showerD);
@@ -2728,14 +2718,14 @@ function buildRoomSlab(
     shape.closePath();
 
     if (room.id === 'room_gf_berging') {
-      buildBergingHatch(shape, targetGroup, room.elevationY + FLOOR_FINISH_TOP, finishThickness, getMat, registerMesh);
+      buildBergingHatch(shape, targetGroup, room.elevationY + finishTop, finishThickness, getMat, registerMesh);
     }
     const finishGeo = new THREE.ExtrudeGeometry(shape, {
       depth: finishThickness,
       bevelEnabled: false,
     });
     finishGeo.rotateX(-Math.PI / 2);
-    const finishPosY = room.elevationY - finishThickness + FLOOR_FINISH_TOP;
+    const finishPosY = room.elevationY - finishThickness + finishTop;
     if (room.topMaterial === 'floor_ground_tile') {
       applyWorldFloorTileUVs(finishGeo, 0, finishPosY, 0);
     } else if (room.topMaterial === 'floor_bathroom_tile') {
@@ -2768,7 +2758,7 @@ function buildRoomSlab(
   const width = maxX - minX;
   const depth = maxZ - minZ;
   const centerX = (minX + maxX) / 2;
-  const centerY = room.elevationY - finishThickness / 2 + FLOOR_FINISH_TOP;
+  const centerY = room.elevationY - finishThickness / 2 + finishTop;
   const centerZ = (minZ + maxZ) / 2;
 
   const finishGeo = room.topMaterial === 'floor_ground_tile'
@@ -3362,9 +3352,10 @@ function buildWallWithOpenings(
         const stone = hasStoneThreshold(resolved.id);
         const span = stone ? resolved.width - 2 * OPENING_FRAME_WIDTH : resolved.width;
         const depth = wall.thickness + (stone ? 0.016 : 0);
-        const height = stone ? 0.018 : FLOOR_FINISH_THICKNESS;
+        const top = stone ? 0.019 : wall.floor === 'ground' ? GROUND_TILE_TOP : FLOOR_FINISH_TOP;
+        const height = stone ? 0.018 : FLOOR_FINISH_THICKNESS + (top - FLOOR_FINISH_TOP);
         const cx = wall.start[0] + dx / length * resolved.offsetAlongWall;
-        const cy = wall.baseY + (stone ? 0.019 : FLOOR_FINISH_TOP) - height / 2;
+        const cy = wall.baseY + top - height / 2;
         const cz = wall.start[1] + dz / length * resolved.offsetAlongWall;
         const geo = new THREE.BoxGeometry(span, height, depth).rotateY(angle);
         const material = stone ? 'threshold_anthracite_stone'

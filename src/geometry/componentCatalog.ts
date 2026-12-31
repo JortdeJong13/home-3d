@@ -13,7 +13,7 @@ import {
 import { applyScaledLocalTileUVs } from '../model/floorTileTexture';
 import { applyWorldUpperOakUVs } from '../model/upperFloorOakTexture';
 import { applyScaledLocalBergingCoatingUVs } from '../model/bergingCoatingTexture';
-import { FloorLayerId, FLOOR_FINISH_TOP, FLOOR_FINISH_THICKNESS, HOUSE_DIMENSIONS, ProvenanceType } from '../model/houseData';
+import { FloorLayerId, GROUND_TILE_TOP, FLOOR_FINISH_TOP, FLOOR_FINISH_THICKNESS, HOUSE_DIMENSIONS, ProvenanceType } from '../model/houseData';
 import { InspectableMetadata, ElementCategory, RegisterMeshFn } from './houseBuilder';
 import { InteractiveDoor } from '../viewer/interactiveDoors';
 import {
@@ -1151,8 +1151,9 @@ export function instantiateOpeningPrefab3D(
     interiorFloorMat: MaterialId,
     outerSillMat: MaterialId = 'threshold_anthracite_stone'
   ) => {
-    const floorHeight = FLOOR_FINISH_THICKNESS;
-    const centerY = -op.height / 2 + FLOOR_FINISH_TOP - floorHeight / 2; // Top surface at Y = +0.005 m, flush with interior room slabs
+    const top = interiorFloorMat === 'floor_ground_tile' ? GROUND_TILE_TOP : FLOOR_FINISH_TOP;
+    const floorHeight = FLOOR_FINISH_THICKNESS + (top - FLOOR_FINISH_TOP);
+    const centerY = -op.height / 2 + top - floorHeight / 2;
     const zInnerStart = -wallThickness / 2;
     const zFrameInner = frameCenterZ - frameDepth / 2;
     const zOuterEnd = wallThickness / 2 + 0.002;

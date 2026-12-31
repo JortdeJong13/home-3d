@@ -44,6 +44,8 @@ export type { ProvenanceType };
 
 // Shared by room meshes, reveals, skirting and placements on tile or oak.
 export const FLOOR_FINISH_TOP = 0.005;
+// Keep the full 5 mm tile relief above the flat lawn without moving the slab.
+export const GROUND_TILE_TOP = FLOOR_FINISH_TOP + 0.001;
 export const FLOOR_FINISH_THICKNESS = 0.030;
 
 export const HOUSE_DIMENSIONS = {

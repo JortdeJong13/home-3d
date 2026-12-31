@@ -20,7 +20,7 @@ import { roundCoffeeTable } from './items/roundCoffeeTable';
 import { avaSofa } from './items/avaSofa';
 import { lgOled55G5 } from './items/lgOled55G5';
 import { AssetPrefabDefinition, PlacedAssetSpec } from './assetTypes';
-import { FLOOR_FINISH_TOP } from '../model/houseData';
+import { FLOOR_FINISH_TOP, GROUND_TILE_TOP } from '../model/houseData';
 import { m, cm } from '../model/units';
 import { frontDoorArchPrefab } from './items/frontDoorArch';
 import { standardInteriorDoorPrefab } from './items/standardInteriorDoor';
@@ -433,7 +433,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_rug_woonkamer',
     prefabId: livingRoomRug.prefabId,
     floor: 'ground',
-    elevationOffsetY: FLOOR_FINISH_TOP, // Top of the finished tile.
+    elevationOffsetY: GROUND_TILE_TOP, // Top of the finished tile.
     positionXZ: [
       sofaLeftX + rugInset + livingRoomRug.defaultDimensions.depth.metres / 2,
       sofaBackZ - rugInset - livingRoomRug.defaultDimensions.width.metres / 2,
@@ -444,7 +444,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_ava_woonkamer',
-    elevationOffsetY: FLOOR_FINISH_TOP,
+    elevationOffsetY: GROUND_TILE_TOP,
     prefabId: avaSofa.prefabId,
     floor: 'ground',
     positionXZ: [
@@ -460,13 +460,13 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: roundCoffeeTable.prefabId,
     floor: 'ground',
     positionXZ: coffeeTableXZ,
-    elevationOffsetY: FLOOR_FINISH_TOP + livingRoomRug.defaultDimensions.height.metres,
+    elevationOffsetY: GROUND_TILE_TOP + livingRoomRug.defaultDimensions.height.metres,
     provenance: 'assumed',
     source: 'Op het vloerkleed voor de korte zitplaatsen van de Ava, naast de chaise longue.',
   },
   {
     id: 'gf_vloerlamp_woonkamer',
-    elevationOffsetY: FLOOR_FINISH_TOP,
+    elevationOffsetY: GROUND_TILE_TOP,
     prefabId: amberFloorLamp.prefabId,
     floor: 'ground',
     positionXZ: [sofaLeftX - 0.30, sofaBackZ + 0.30],
@@ -476,7 +476,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_ficus_woonkamer',
-    elevationOffsetY: FLOOR_FINISH_TOP,
+    elevationOffsetY: GROUND_TILE_TOP,
     prefabId: fiddleLeafFig.prefabId,
     floor: 'ground',
     positionXZ: [5.06, -0.89],
@@ -489,7 +489,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     floor: 'ground',
     staggerWith: 'gf_salontafel_woonkamer',
     positionXZ: [coffeeTableXZ[0] - .12, coffeeTableXZ[1] + .08],
-    elevationOffsetY: FLOOR_FINISH_TOP + livingRoomRug.defaultDimensions.height.metres + .375,
+    elevationOffsetY: GROUND_TILE_TOP + livingRoomRug.defaultDimensions.height.metres + .375,
     provenance: 'assumed',
     source: 'Op de verzonken bodem van het eiken dienblad.',
   },
@@ -498,13 +498,13 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: dracaena.prefabId,
     floor: 'ground',
     positionXZ: [.78, -3.48],
-    elevationOffsetY: FLOOR_FINISH_TOP,
+    elevationOffsetY: GROUND_TILE_TOP,
     provenance: 'assumed',
     source: 'Tussen zijraam en trapwand links van de tv.',
   },
   {
     id: 'gf_blanket_basket',
-    elevationOffsetY: FLOOR_FINISH_TOP,
+    elevationOffsetY: GROUND_TILE_TOP,
     prefabId: blanketBasket.prefabId,
     floor: 'ground',
     positionXZ: [4.24, -1.908],
@@ -514,7 +514,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_dressoir_woonkamer',
-    elevationOffsetY: FLOOR_FINISH_TOP,
+    elevationOffsetY: GROUND_TILE_TOP,
     prefabId: oakSideboard.prefabId,
     floor: 'ground',
     positionXZ: [sideboardX, sideboardZ],
@@ -528,7 +528,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     floor: 'ground',
     positionXZ: [5.26, sideboardLeftZ - .64],
     rotationDeg: 270,
-    elevationOffsetY: FLOOR_FINISH_TOP,
+    elevationOffsetY: GROUND_TILE_TOP,
     provenance: 'assumed',
     source: 'Links naast het dressoir met 11 cm ruimte tot de bloesem.',
   },
@@ -538,7 +538,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     floor: 'ground',
     positionXZ: [sideboardX, sideboardZ + 0.08],
     rotationDeg: 90,
-    elevationOffsetY: FLOOR_FINISH_TOP + oakSideboard.defaultDimensions.height.metres,
+    elevationOffsetY: GROUND_TILE_TOP + oakSideboard.defaultDimensions.height.metres,
     staggerWith: 'gf_dressoir_woonkamer',
   },
   {
@@ -547,7 +547,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     floor: 'ground',
     positionXZ: [5.57 - lemnosClock.defaultDimensions.depth.metres / 2, sideboardLeftZ],
     rotationDeg: 270,
-    elevationOffsetY: FLOOR_FINISH_TOP + 1.70 - lemnosClock.defaultDimensions.height.metres / 2,
+    elevationOffsetY: GROUND_TILE_TOP + 1.70 - lemnosClock.defaultDimensions.height.metres / 2,
     staggerWith: 'gf_dressoir_woonkamer',
     source: 'Uitgelijnd met de linkerrand van het dressoir, hart op 170 cm (geschat).',
   },
@@ -797,7 +797,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: 'dining_painting',
     floor: 'ground',
     positionXZ: [5.57 - 0.04 / 2, -10.18],
-    elevationOffsetY: FLOOR_FINISH_TOP + 1.50 - 0.90 / 2,
+    elevationOffsetY: GROUND_TILE_TOP + 1.50 - 0.90 / 2,
     rotationDeg: 270,
     provenance: 'assumed',
     source: 'Parallel aan de eettafel, hart op 150 cm boven de afgewerkte vloer',
@@ -818,7 +818,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_eetkamer_eettafel',
-    elevationOffsetY: FLOOR_FINISH_TOP,
+    elevationOffsetY: GROUND_TILE_TOP,
     prefabId: 'dining_table_oak',
     label: 'Eiken Eettafel (220 × 105 cm)',
     floor: 'ground',
@@ -830,7 +830,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   // Six Xenos Eetkamerstoel Niki (wit · 55 × 54 × 78 cm) chairs arranged naturally around the oak dining table
   {
     id: 'gf_eetkamer_stoel_links_voor',
-    elevationOffsetY: FLOOR_FINISH_TOP,
+    elevationOffsetY: GROUND_TILE_TOP,
     prefabId: 'dining_chair_niki',
     label: 'Eetkamerstoel Niki (Wit · Links Voor)',
     floor: 'ground',
@@ -842,7 +842,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_eetkamer_stoel_links_midden',
-    elevationOffsetY: FLOOR_FINISH_TOP,
+    elevationOffsetY: GROUND_TILE_TOP,
     prefabId: 'dining_chair_niki',
     label: 'Eetkamerstoel Niki (Wit · Links Midden)',
     floor: 'ground',
@@ -854,7 +854,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_eetkamer_stoel_links_achter',
-    elevationOffsetY: FLOOR_FINISH_TOP,
+    elevationOffsetY: GROUND_TILE_TOP,
     prefabId: 'dining_chair_niki',
     label: 'Eetkamerstoel Niki (Wit · Links Achter)',
     floor: 'ground',
@@ -866,7 +866,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_eetkamer_stoel_rechts_voor',
-    elevationOffsetY: FLOOR_FINISH_TOP,
+    elevationOffsetY: GROUND_TILE_TOP,
     prefabId: 'dining_chair_niki',
     label: 'Eetkamerstoel Niki (Wit · Rechts Voor)',
     floor: 'ground',
@@ -878,7 +878,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_eetkamer_stoel_rechts_midden',
-    elevationOffsetY: FLOOR_FINISH_TOP,
+    elevationOffsetY: GROUND_TILE_TOP,
     prefabId: 'dining_chair_niki',
     label: 'Eetkamerstoel Niki (Wit · Rechts Midden)',
     floor: 'ground',
@@ -890,7 +890,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'gf_eetkamer_stoel_rechts_achter',
-    elevationOffsetY: FLOOR_FINISH_TOP,
+    elevationOffsetY: GROUND_TILE_TOP,
     prefabId: 'dining_chair_niki',
     label: 'Eetkamerstoel Niki (Wit · Rechts Achter)',
     floor: 'ground',
