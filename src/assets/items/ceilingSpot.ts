@@ -11,7 +11,7 @@ export const ceilingSpot: AssetPrefabDefinition = {
     width: diameter, depth: diameter,
     height: cm(0.5, 'assumed', 'Geschatte zichtbare rand onder het plafond'),
   },
-  build3D: ({ width, height, getMat, floor, registerEmitter }) => {
+  build3D: ({ width, height, getMat, registerEmitter }) => {
     const group = new THREE.Group();
     const radius = width / 2;
     const rim = new THREE.Mesh(
@@ -25,9 +25,8 @@ export const ceilingSpot: AssetPrefabDefinition = {
     lens.rotation.x = Math.PI / 2;
     lens.position.y = 0.002;
     group.add(rim, lens);
-    // Assumed 70° beam. Use a stronger version under the high pitched roof.
-    const high = floor === 'second';
-    registerEmitter?.({ anchor: group, power: high ? 8 : 5.2, halfAngle: 35, reach: high ? 7 : 5.4 });
+    // JB-80-W at full output, including the two roof-mounted spots.
+    registerEmitter?.({ anchor: group, lumens: 412, halfAngle: 35, reach: 7, kelvin: 2700 });
     return group;
   },
 };

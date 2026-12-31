@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { HouseSceneGroups } from '../geometry/houseBuilder';
 import { FIXED, REVEAL, SECTION } from '../viewer/lightingSurfaces';
 import { groupsBySwitch, type Circuit } from '../model/lightingPlan';
-import type { Zone } from '../viewer/lightVolume';
+import { beamExponent, peakCandela, type Zone } from '../viewer/lightVolume';
 import { applyScrollProgressToScene, FLOOR_STOPS } from '../viewer/scrollTimeline';
 
 // Exercise the actual geometry again after mobile geometry merging.
@@ -174,6 +174,46 @@ function verifyRapidSwitching({ lighting }: HouseSceneGroups) {
   }
 }
 
+function verifyPhotometry({ lighting: { sources, field } }: HouseSceneGroups) {
+  // Totals after splitting linear diffusers, shades and two-sided fixtures.
+  const flux: Record<Circuit, number> = {
+    a: 500, b: 1200, c: 412, d: 1050, e: 1050, f: 412, g: 1500, h: 1880,
+    i: 412, j: 824, k: 450, l: 412, m: 412, n: 412, o: 500, p: 824,
+    q: 2400, u: 500, amber: 900, allan: 500, lantern: 80, garden: 960,
+  };
+  for (const [id, expected] of Object.entries(flux)) {
+    const total = sources.filter(s => s.circuit === id).reduce((sum, s) => sum + s.lumens, 0);
+    if (total !== expected) throw new Error(id + ' emitted ' + total + ' lm, expected ' + expected);
+  }
+  const spots = sources.filter(s => ['c','f','i','j','l','m','n','p'].includes(s.circuit));
+  if (spots.length !== 10 || spots.some(s => s.lumens !== 412 || s.halfAngle !== 35 || s.kelvin !== 2700)) {
+    throw new Error('Inconsistent JB-80-W output');
+  }
+  if (Math.abs(peakCandela(4 * Math.PI, 180) - 1) > 1e-6 ||
+      Math.abs(peakCandela(Math.PI, 60) - 1) > 1e-6) throw new Error('Incorrect beam normalization');
+
+  // Unobstructed direct lux on horizontal planes, independent of display exposure.
+  function direct(circuit: Circuit, x: number, y: number, z: number) {
+    let lux = 0;
+    for (const s of sources) {
+      if (s.circuit !== circuit) continue;
+      const ray = new THREE.Vector3(x, y, z).sub(s.position);
+      const d2 = ray.lengthSq();
+      const cosine = Math.max(0, ray.normalize().dot(s.axis));
+      lux += peakCandela(s.lumens, s.halfAngle) * cosine ** beamExponent(s.halfAngle)
+        * Math.max(0, -ray.y) / d2;
+    }
+    return Math.round(lux);
+  }
+  const desk = direct('l', 3.86, 3.65, -8.08);
+  const island = direct('h', 1.94, .97, -10.24);
+  const end = direct('h', 1.94, .97, -9.14);
+  if (!(desk >= 88 && desk <= 93 && island > 400 && island < 800 && end > 0 && end < island)) throw new Error('Unexpected direct lux');
+  const baked = field.energy('first', 3.86, 3.65, -8.08) * 56;
+  if (Math.abs(baked - desk) > desk * .3) throw new Error('Office light field disagrees with direct light');
+  console.log(`  ✓ ${sources.length} samples, ${Object.keys(flux).length} circuits. Direct lux below office spot: ${desk}, island centre: ${island}, 1.1 m off centre: ${end}`);
+}
+
 export function verifyLighting(house: HouseSceneGroups) {
   const lighting = house.lighting;
   const { field } = lighting;
@@ -181,6 +221,7 @@ export function verifyLighting(house: HouseSceneGroups) {
   house.root.updateMatrixWorld(true);
   lighting.setDayNight(1, 1);
   lighting.update(1);
+  verifyPhotometry(house);
   verifySurfaces(house);
   verifyPartitions(house);
   verifyRapidSwitching(house);

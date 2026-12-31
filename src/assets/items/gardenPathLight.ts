@@ -57,7 +57,7 @@ export const gardenPathLightPrefab: AssetPrefabDefinition = {
     const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, lensH, 18), glowMat);
     lens.position.y = lensY + lensH / 2;
     group.add(lens);
-    registerEmitter?.({ anchor: lens, power: .78, reach: 1.65, kelvin: 2250 });
+    registerEmitter?.({ anchor: lens, lumens: 120, reach: 1.65, kelvin: 2250 });
 
     // Three slim vertical support ribs around the diffuser (120° apart)
     const ribRadius = 0.0365;

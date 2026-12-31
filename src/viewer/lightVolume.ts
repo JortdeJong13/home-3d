@@ -11,9 +11,9 @@ export interface Emitter {
   zone: Zone;
   position: THREE.Vector3;
   axis: THREE.Vector3;
-  /** Scene-linear intensity at one metre, half-power cone angle and finite reach. */
+  /** Flux per sample, half-power cone angle and finite reach. */
   softRadius?: number;
-  power: number;
+  lumens: number;
   halfAngle: number;
   reach: number;
 }
@@ -82,15 +82,36 @@ function blockers(r: Region, walls: WallSpec[], fixed: FixedBlock[]): Block[] {
   return result;
 }
 
+// RGBA8 square-root encoding with headroom for lit work surfaces (~2,275 lux).
+const probeScale = 40;
+
+export function beamExponent(halfAngle: number) {
+  return halfAngle >= 180 ? 0 : -Math.LN2 / Math.log(Math.cos(halfAngle * Math.PI / 180));
+}
+
+// Integrate I(θ) = I₀ cosⁿ(θ) over the forward hemisphere. Bare bulbs
+// radiate into 4π sr. 56 cd per scene unit preserves the JB-80-W reference.
+export function peakCandela(lumens: number, halfAngle: number) {
+  return halfAngle >= 180 ? lumens / (4 * Math.PI)
+    : lumens * (beamExponent(halfAngle) + 1) / (2 * Math.PI);
+}
+
+type DirectionalSample = Omit<Emitter, 'circuit' | 'kelvin' | 'lumens'>;
+type Sample = DirectionalSample & ({ lumens: number } | { power: number });
+
 // Cache the horizontal part of the slab intersection once per vertical column.
-// Each light is traced only during construction, never while dragging or walking.
-function bakeEmitter(r: Region, source: Omit<Emitter, 'circuit' | 'kelvin'>, blocks: Block[], field: Float32Array) {
-  const { position: p, axis, reach, power, halfAngle } = source;
+function bakeEmitter(r: Region, source: Sample, blocks: Block[], field: Float32Array) {
+  const { position: p, axis, reach, halfAngle } = source;
+  const exponent = beamExponent(halfAngle);
+  // Window samples retain their separate daylight scale. Electric light uses
+  // one exposure for all fixtures. Diffuse fill follows flux, not peak candela.
+  const electric = 'lumens' in source;
+  const power = electric ? peakCandela(source.lumens, halfAngle) / 56 : source.power;
+  const fill = electric ? source.lumens / 100 : power;
   // The opposing lenses of a sconce are closer than one vertical grid
   // interval. Resolve their near field as a soft source to avoid a band
   // where two nearly opposite directions would cancel between probes.
   const radiusSq = (source.softRadius ?? 0) ** 2;
-  const exponent = halfAngle >= 180 ? 0 : -Math.LN2 / Math.log(Math.cos(halfAngle * Math.PI / 180));
   const vertical = new Float32Array(r.layers);
   const dy = (r.y1 - r.y0) / (r.layers - 1);
   for (let k = 0; k < depth; k++) {
@@ -130,13 +151,17 @@ function bakeEmitter(r: Region, source: Omit<Emitter, 'circuit' | 'kelvin'>, blo
         const inv = 1 / Math.sqrt(d2 + .003);
         const cosine = (dx * axis.x + ry * axis.y + dz * axis.z) * inv;
         const cone = exponent ? Math.pow(Math.max(0, cosine), exponent) : 1;
-        const fade = Math.max(0, 1 - (d2 / (reach * reach)) ** 2) ** 2;
+        // Keep inverse-square falloff across the useful beam. Taper only
+        // near the finite sampling boundary, soften close to the lens.
+        const fraction = d2 / (reach * reach);
+        const fade = electric ? 1 - THREE.MathUtils.smoothstep(fraction, .49, 1)
+          : (1 - fraction ** 2) ** 2;
         const near = radiusSq ? radiusSq / (radiusSq + d2) : 0;
-        const direct = visibility * cone * power * fade / (d2 + .22) * (1 - near);
+        const direct = visibility * cone * power * fade / (electric ? Math.max(d2, .09) : d2 + .22) * (1 - near);
         const scatter = near * visibility * power * fade * .42 / (1 + 15 * flat);
         // Residual diffuse light from surfaces outside the main beam.
         const bounce = r.zone === 'outside' ? 0 :
-          .038 * power * fade / (1 + flat * .48 + (y - r.y0) ** 2 * .23);
+          .038 * fill * fade / (1 + flat * .48 + (y - r.y0) ** 2 * .23);
         const index = (i + k * width + j * stride) * 4;
         field[index] -= dx * inv * direct;
         field[index + 1] -= ry * inv * direct;
@@ -338,7 +363,7 @@ export class LightVolume {
         pixels[out] = Math.round(128 + scale * sum[i]);
         pixels[out + 1] = Math.round(128 + scale * sum[i + 1]);
         pixels[out + 2] = Math.round(128 + scale * sum[i + 2]);
-        pixels[out + 3] = Math.min(255, Math.round(80 * Math.sqrt(e)));
+        pixels[out + 3] = Math.min(255, Math.round(probeScale * Math.sqrt(e)));
         this.contact.data[out + (night ? 3 : 2)] = e ? Math.round(255 * sum[i + 4] / e) : 89;
       }
     }
@@ -357,7 +382,7 @@ export class LightVolume {
 
   energy(zone: Zone, x: number, y: number, z: number, night = true) {
     const at = this.probe(zone, x, y, z);
-    return at < 0 ? 0 : ((night ? this.night : this.day).data[at + 3] / 80) ** 2;
+    return at < 0 ? 0 : ((night ? this.night : this.day).data[at + 3] / probeScale) ** 2;
   }
 
   skyExposure(zone: Zone, x: number, y: number, z: number) {
@@ -447,7 +472,7 @@ ${corners}
 float houseIrradiance(vec4 probe, vec3 n) {
   vec3 incoming = (probe.rgb * 255. - 128.) / 127.;
   float indirect = max(0., 1. - length(incoming));
-  return pow2(probe.a * (255. / 80.)) *
+  return pow2(probe.a * (255. / ${probeScale}.)) *
     (max(0., dot(n, incoming)) + indirect * .64 + .055);
 }
 

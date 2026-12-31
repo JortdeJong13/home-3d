@@ -65,7 +65,7 @@ const makeRail = (prefabId: string, side: 1 | -1): AssetPrefabDefinition => ({
       light.position.y = -.0761;
       head.add(new THREE.Mesh(shell, white), light);
       group.add(head);
-      registerEmitter?.({ anchor: head, offset: [0, -pivot, 0], power: 4.5, halfAngle: 32, reach: 5.4, kelvin: 2700 });
+      registerEmitter?.({ anchor: head, offset: [0, -pivot, 0], lumens: 350, halfAngle: 32, reach: 5.4, kelvin: 2700 });
     }
     return group;
   },

@@ -572,8 +572,8 @@ export const floorLampAllanGreyPrefab: AssetPrefabDefinition = {
     bulbMesh.name = 'allan_led_bulb';
     bulbMesh.position.set(0, bulbCenterY, shadeCenterZ);
     group.add(bulbMesh);
-    registerEmitter?.({ anchor: bulbMesh, power: 2.55, halfAngle: 47, reach: 2.9 });
-    registerEmitter?.({ anchor: bulbMesh, power: .35, reach: 2.1 });
+    registerEmitter?.({ anchor: bulbMesh, lumens: 260, halfAngle: 47, reach: 2.9 });
+    registerEmitter?.({ anchor: bulbMesh, lumens: 240, reach: 2.1 });
 
     // =========================================================================
     // 4. TAPERED GREY MELANGE FABRIC LAMPSHADE + ROLLED TOP/BOTTOM RIM TRIMS

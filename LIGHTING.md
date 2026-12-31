@@ -1,0 +1,24 @@
+# Lichtopbrengst bij volle sterkte
+
+De viewer gebruikt lumen per lichtbron na geschatte verliezen door glas of kap. De kolom lm geeft de som per armatuur. Bij een ander peertje of een ander armatuur kun je de verdeling aanpassen in `src/assets/items` en de groepstotalen in `src/scripts/verifyLighting.ts`.
+
+| Armatuur | Groep | lm | Onderbouwing |
+| --- | --- | ---: | --- |
+| 10 × [JB-80-W](https://www.ledinbouwspotsleds.nl/centraaldoos-inbouwspot-230-volt-6-watt-wit-2700k-jb-80-w/) | c, f, i, j, l, m, n, p | 412 per spot | Productopgave 2700 K, 70° |
+| [Muuto Linear 169,2 cm](https://content.muuto.com/Perfion/File.aspx?action=save&id=33141bd3-c491-4964-9bf4-7e80e703ec95) | h | 1.880 | Productopgave 3000 K, verdeeld over vijf punten. Bundel van 104° geschat |
+| [Olucia Stacy](https://www.olucia.com/nl-nl/products/stacy-8719933599797) | b | 1.200 | Vijf G9-fittingen. Aanname per lamp 320 lm waarvan 75% door amberglas |
+| 2 × woonkamerrail | d, e | 1.050 per rail | Geschat 3 × 350 lm, 64° |
+| Hanglamp eetkamer | g | 1.500 | Geschat 4 × 150 lm omlaag en 5 × 180 lm rondom |
+| Wandlampen voordeur, inloopkast en overloop | a, u, o | 500 per lamp | Geschat 300 omlaag en 200 omhoog |
+| Berging | q | 2.400 | Geschat voor een brede opale plafondlamp |
+| Badkamerspiegel | k | 450 | Geschatte indirecte bijdrage op 3000 K, verdeeld over drie punten |
+| Vloerlamp woonkamer | amber | 900 | Geschat 5 × 180 lm door amberglas |
+| Allan slaapkamer | allan | 500 | Geschat 260 omlaag en 240 rondom door de kap |
+| 8 × tuinpad | garden | 120 per lamp | Geschatte lage oriëntatieverlichting |
+| Tuinlantaarn | lantern | 80 | Geschatte ledkaars |
+
+## Interpretatie
+
+Voor een spot benadert een cosinusmacht de bundel met halve intensiteit aan de opgegeven bundelrand. De integraal over de halve bol levert de ingevoerde lumen. Rondstralers verdelen hun licht over de hele bol. Het directe licht neemt af met het kwadraat van de afstand. De viewer verzacht het effect vlak bij de bron en laat het licht geleidelijk uitdoven aan de rand van het rekengebied. Alle lampen delen dezelfde belichting van 56 candela per modele­enheid, gekozen om de bestaande JB-80-W als referentie te behouden.
+
+De controle berekent afzonderlijk de directe verlichtingssterkte op een horizontaal vlak zonder obstakels, daglicht of reflecties. Bij de huidige plaatsing levert de kantoor­spot circa 90 lux recht eronder op 80 cm hoogte. Op het eiland (97 cm hoog) levert de Muuto circa 640 lux in het midden en 220 lux op 1,10 m van het midden langs de lengteas. Dit zijn lokale schattingen. De werkelijke lichtverdeling van de diffuser, kappen, reflecties en de schermweergave zijn onzeker. Voor nauwkeuriger waarden zijn lichtverdelingsbestanden van de fabrikant of metingen na plaatsing nodig.

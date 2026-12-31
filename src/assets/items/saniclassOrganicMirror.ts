@@ -334,7 +334,7 @@ export const saniclassOrganicMirrorPrefab: AssetPrefabDefinition = {
     const mirrorTex = getMirrorGlassTexture();
     for (const x of [-.35, 0, .35]) {
       registerEmitter?.({ anchor: group, offset: [x * width, height / 2, .075],
-        power: .63, reach: 2.1, kelvin: 3000 });
+        lumens: 450 / 3, reach: 2.1, kelvin: 3000 });
     }
 
     const halfD = depth / 2; // 0.017 m

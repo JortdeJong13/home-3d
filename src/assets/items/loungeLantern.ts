@@ -60,7 +60,7 @@ export const loungeLanternPrefab: AssetPrefabDefinition = {
     const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.045, candleH, 12), glowMat);
     candle.position.y = baseH + candleH / 2 + 0.01;
     group.add(candle);
-    registerEmitter?.({ anchor: candle, power: 1.1, reach: 1.65, kelvin: 2250 });
+    registerEmitter?.({ anchor: candle, lumens: 80, reach: 1.65, kelvin: 2250 });
 
     return group;
   },

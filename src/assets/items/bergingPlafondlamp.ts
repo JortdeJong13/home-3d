@@ -19,7 +19,7 @@ export const bergingPlafondlamp: AssetPrefabDefinition = {
       new THREE.MeshStandardMaterial({ color: '#f6f5f0', roughness: .88 }));
     ring([[0, 0], [.65, .025], [.83, .08], [.91, .18], [.95, .34], [.96, .56]],
       getMat('garden_lamp_glow'));
-    registerEmitter?.({ anchor: group, power: 12, halfAngle: 68, reach: 6, kelvin: 3000 });
+    registerEmitter?.({ anchor: group, lumens: 2400, halfAngle: 68, reach: 6, kelvin: 3000 });
     return group;
   },
 };

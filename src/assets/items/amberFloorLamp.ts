@@ -67,7 +67,7 @@ export const amberFloorLamp: AssetPrefabDefinition = {
       cylinder(head, 0.009, -0.051, -0.032);
       cylinder(head, 0.011, -0.032, -0.018, brass);
       lamp.add(head);
-      registerEmitter?.({ anchor: head, power: .44, reach: 3.2, kelvin: 2250 });
+      registerEmitter?.({ anchor: head, lumens: 180, reach: 3.2, kelvin: 2250 });
       const shade = new THREE.Mesh(globe, glass);
       shade.position.copy(centre);
       lamp.add(shade);

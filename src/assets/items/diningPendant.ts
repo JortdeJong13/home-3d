@@ -99,7 +99,7 @@ export const diningPendant: AssetPrefabDefinition = {
       cylinder(x, z, y + .0002, y + .28, .0275, champagne);
       cylinder(x, z, y + .0001, y + .001, .025, trim);
       const lens = cylinder(x, z, y, y + .001, .022, glow);
-      registerEmitter?.({ anchor: lens, offset: [0,-.006,0], power: .65, halfAngle: 32, reach: 2, kelvin: 2700 });
+      registerEmitter?.({ anchor: lens, offset: [0,-.006,0], lumens: 150, halfAngle: 32, reach: 2, kelvin: 2700 });
     }
     function turned(profile: number[][]) {
       const curve = new THREE.SplineCurve(profile.map(([r,y]) => new THREE.Vector2(r,y)));
@@ -143,7 +143,7 @@ export const diningPendant: AssetPrefabDefinition = {
         add(new THREE.TubeGeometry(new THREE.LineCurve3(start,end),1,.00155,8), filament,x,0,z);
         add(new THREE.TubeGeometry(new THREE.LineCurve3(end,point(.005,top - .021)),1,.0005,5),trim,x,0,z);
       }
-      registerEmitter?.({ anchor: group, offset: [x,base+.04,z], power: .46, reach: 2.8, kelvin: 2400 });
+      registerEmitter?.({ anchor: group, offset: [x,base+.04,z], lumens: 180, reach: 2.8, kelvin: 2400 });
     }
     return group;
   },

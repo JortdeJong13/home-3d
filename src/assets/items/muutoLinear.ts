@@ -46,7 +46,7 @@ export const muutoLinearPrefab: AssetPrefabDefinition = {
     // Five samples along the diffuser spread the light across the island.
     for (let i = -2; i <= 2; i++) {
       registerEmitter?.({ anchor: diffuser, offset: [i * width / 5, -.01, 0],
-        power: .76, halfAngle: 52, reach: 2.8, kelvin: 3000 });
+        lumens: 1880 / 5, halfAngle: 52, reach: 2.8, kelvin: 3000 });
     }
 
     for (const side of [-1, 1]) {
