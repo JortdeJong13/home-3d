@@ -227,8 +227,14 @@ function bounceUp(r: Region, blocks: Block[], field: Float32Array) {
         next[i] = 0;
         continue;
       }
-      const sides = (i % width ? prev[i - 1] : 0) + ((i + 1) % width ? prev[i + 1] : 0)
-        + (i >= width ? prev[i - width] : 0) + (i < stride - width ? prev[i + width] : 0);
+      // At the edge of a lit region a missing neighbour used to absorb
+      // the entire lateral flux on every layer. Return part of it locally,
+      // as diffuse reflection, without lighting any probe across the wall.
+      const reflected = .8 * prev[i];
+      const sides = ((i % width && prev[i - 1]) || reflected)
+        + (((i + 1) % width && prev[i + 1]) || reflected)
+        + ((i >= width && prev[i - width]) || reflected)
+        + ((i < stride - width && prev[i + width]) || reflected);
       const energy = j === surface[i] ? Math.min(1.25, .31 * Math.max(0, field[at + 1]))
         : attenuation * (.4 * prev[i] + .15 * sides);
       next[i] = energy;
@@ -294,7 +300,7 @@ function bakeContact(r: Region, blocks: Block[], ao: Uint8Array) {
           const f = 1 - Math.sqrt(dx * dx + dy * dy + dz * dz) / radius;
           if (f <= 0) continue;
           const idx = 4 * (i + k * width + (j + r.start) * stride);
-          ao[idx] = Math.max(ao[idx], Math.round((wall ? 87 : 120) * f * f));
+          ao[idx] = Math.max(ao[idx], Math.round((wall ? 60 : 120) * f * f));
         }
       }
     }
@@ -509,31 +515,28 @@ vec4 sampleHouse(vec3 huv, vec3 n) {
 
 vec4 sampleStorey(vec3 p, vec3 query, vec3 n, float storey, bool reveal) {
   float rear = storey < .5 ? -12.46 : -10.06;
-  // Look into the room from the finished surface. Sampling the opaque core
-  // of the wall would put a black band on every sill and window return.
-  query.xz = clamp(query.xz, vec2(.48, rear + .08), vec2(5.49, -.48));
   // The down-beam starts just below the ceiling. Keep its underside
   // near the last probe layer, out of the spot's forward cone.
   float above = p.y - storey * 2.85;
   if (storey < 1.5 && n.y < 0.) query.y += .09 * -n.y * smoothstep(2.48, 2.60, above);
-  vec2 shift = vec2(0.);
   #ifdef HOUSE_SURFACE
     if (vHouseSurface.w > .5 && vHouseSurface.w < 1.5) {
       // Measure from the actual surface. The face normal already moves a
       // vertical face into air, but does nothing for the top of a thin trim.
       // Use the larger clearance on each axis instead of adding both.
-      shift = wallClearance(p, storey);
+      vec2 shift = wallClearance(p, storey);
       vec2 offset = query.xz - p.xz;
-      // Fade out an opposing normal smoothly at a mitre or reveal.
-      vec2 aligned = offset * sign(shift);
-      vec2 correction = max(vec2(0.), abs(shift) - aligned);
-      query.xz += sign(shift) * correction * smoothstep(vec2(0.), vec2(.04), abs(shift));
+      // A partition end at a T junction must never reverse the receiving
+      // face's normal and send its sample into the adjoining wall.
+      vec2 extra = sign(shift) * max(vec2(0.), abs(shift) - abs(offset));
+      query.xz += extra * smoothstep(vec2(-.02), vec2(0.), sign(shift) * offset);
     }
   #endif
+  // Apply the envelope last, including on horizontal trim and ceilings
+  // where there is no horizontal normal to protect the facade junction.
+  query.xz = clamp(query.xz, vec2(.48, rear + .08), vec2(5.49, -.48));
   vec3 uv = storey < .5 ? uv_ground(query) : (storey < 1.5 ? uv_first(query) : uv_second(query));
   vec4 lit = sampleHouse(uv, n);
-  // Retain a soft contact shadow at the seam.
-  lit.b *= 1. - 1.4 * length(shift);
   float opening = storey < .5 ? uOpenSky.x : (storey < 1.5 ? uOpenSky.y : uOpenSky.z);
   lit.a = mix(lit.a, 1., opening);
   if (above < .65) {
@@ -677,7 +680,7 @@ export function installLightField(root: THREE.Group, field: LightVolume, mix: TH
   for (const mat of materials) {
     const original = hooks.get(mat) ?? { compile: mat.onBeforeCompile, key: mat.customProgramCacheKey() };
     hooks.set(mat, original);
-    mat.customProgramCacheKey = () => original.key + '-house-surfaces-v8';
+    mat.customProgramCacheKey = () => original.key + '-house-surfaces-v9';
     mat.onBeforeCompile = (shader, renderer) => {
       original.compile.call(mat, shader, renderer);
       Object.assign(shader.uniforms, uniforms);

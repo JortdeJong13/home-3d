@@ -171,6 +171,22 @@ function verifyShowerShadow({ lighting }: HouseSceneGroups) {
   field.compose(false, lighting.day);
 }
 
+// Side window on the landing. The last ceiling probes retain reflected
+// light from circuit i even at the junction with the bathroom partition.
+function verifyLandingCorner({ lighting }: HouseSceneGroups) {
+  const { field } = lighting;
+  field.compose(false, new Set<Circuit>(['i']));
+  for (const y of [3.1, 4, 5.15, 5.45]) {
+    const corner = field.energy('first', .48, y, -6.15, false);
+    const nearby = field.energy('first', .7, y, -6.15, false);
+    if (!nearby || corner < .65 * nearby || (y === 5.45 && corner < .15)) {
+      throw new Error('Lost landing corner illumination at Y=' + y);
+    }
+    if (field.energy('first', .48, y, -6.45, false)) throw new Error('Landing light crossed bathroom wall');
+  }
+  field.compose(false, lighting.day);
+}
+
 function verifyRapidSwitching({ lighting }: HouseSceneGroups) {
   const { field, rockers } = lighting;
   const maps = [field.day.data, field.night.data, field.contact.data, lighting.moving.pixels];
@@ -267,6 +283,7 @@ export function verifyLighting(house: HouseSceneGroups) {
   verifySurfaces(house);
   verifyPartitions(house);
   verifyShowerShadow(house);
+  verifyLandingCorner(house);
   verifyRapidSwitching(house);
   const energy = () => field.energy('ground', 2.19, .12, -6.91);
   const before = energy();
@@ -295,6 +312,13 @@ export function verifyLighting(house: HouseSceneGroups) {
     const receives = shader.uniforms.uNightField?.value === field.night.map &&
       shader.uniforms.uOpenSky?.value === lighting.openSky &&
       shader.fragmentShader.includes('texture(uNightField, huv)');
+    // A partition end must not push the final lookup into the facade.
+    if (receives) {
+      const correction = shader.fragmentShader.indexOf('wallClearance(p, storey)');
+      const limit = shader.fragmentShader.indexOf('query.xz = clamp', correction);
+      const lookup = shader.fragmentShader.indexOf('uv_first(query)');
+      if (correction < 0 || limit < correction || limit > lookup) throw new Error('Unprotected wall junction on ' + id);
+    }
     if (receives && !shader.vertexShader.includes('vHouseSurface = houseSurface;')) throw new Error('Missing surface shader on ' + id);
     if (receives !== (id !== 'roof_tile_ceramic')) throw new Error('Incorrect light shader on ' + id);
   }
