@@ -1,3 +1,4 @@
+import { smokeAlarm } from './items/smokeAlarm';
 import { oluciaStacy } from './items/oluciaStacy';
 import { bergingPlafondlamp } from './items/bergingPlafondlamp';
 import { rightSpotRail, spotRail } from './items/spotRail';
@@ -127,6 +128,7 @@ const kitchenPlants = [
 ];
 
 export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
+  [smokeAlarm.prefabId]: smokeAlarm,
   [oluciaStacy.prefabId]: oluciaStacy,
   [bergingPlafondlamp.prefabId]: bergingPlafondlamp,
   [spotRail.prefabId]: spotRail,
@@ -298,6 +300,16 @@ function toiletAccessories(
 }
 
 export const PLACED_ASSETS: PlacedAssetSpec[] = [
+  ...([
+    ['gf_hal_rm', 'ground', 2.50, -5.88, '55.1'],
+    // B33 shortens the landing. RM sits beside the last turn of the stairs.
+    ['ff_overloop_rm', 'first', 3.44, -4.31, '55.2'],
+    ['sf_overloop_rm', 'second', 1.62, -5.76, '55.3'],
+  ] as const).map(([id, floor, x, z, sheet]): PlacedAssetSpec => ({
+    id, floor, prefabId: smokeAlarm.prefabId, positionXZ: [x, z],
+    ceilingMounted: true, flushToCeiling: true, provenance: 'assumed',
+    source: 'Technische omschrijving §22.6, indicatieve positie RM volgens VK-06 en woonwensen ' + sheet,
+  })),
   ...['sf_zolder_p_voor_marley', 'sf_zolder_p_achter_marley'].map((id): PlacedAssetSpec => ({
     id, prefabId: atticMarley.prefabId, floor: 'second', positionXZ: pointByFixture.get(id)!.positionXZ,
     ceilingMounted: true, flushToCeiling: true, provenance: 'assumed',

@@ -598,6 +598,22 @@ for (const point of ceilingPoints) {
   }
 }
 console.log('  ✓ Ceiling points, fixtures, switches and flush mounting positions');
+const alarms = PLACED_ASSETS.filter(p => p.prefabId === 'smoke_alarm');
+for (const floor of ['ground', 'first', 'second'] as const) {
+  const onFloor = alarms.filter(p => p.floor === floor);
+  if (onFloor.length !== 1) throw new Error('Expected one smoke alarm on ' + floor);
+  const { id, positionXZ: [x, z] } = onFloor[0];
+  const alarm = house.meshRegistry.find(e => e.mesh.userData.id === id)?.mesh.parent;
+  const ceilingY = floor === 'second' ? getZolderRoofUndersideY(x, z) : floor === 'first' ? 5.45 : 2.60;
+  for (const dx of [-.055, 0, .055]) {
+    const top = alarm?.localToWorld(new THREE.Vector3(dx, .04, 0));
+    if (!top || Math.abs(top.y - (floor === 'second' ? getZolderRoofUndersideY(top.x, top.z) : ceilingY)) > .0001 ||
+        (dx === 0 && Math.hypot(top.x - x, top.z - z) > .0001)) {
+      throw new Error('Smoke alarm mounting plate must meet the ceiling: ' + id);
+    }
+  }
+}
+console.log('  ✓ One flush smoke alarm per storey, including the sloped attic lining');
 verifyClearances(house);
 if (doors.some(door => door.id === 'nb_gf_door_rear_garden') ||
     house.meshRegistry.filter(entry => entry.mesh.userData.id === 'nb_gf_door_rear_garden' &&
