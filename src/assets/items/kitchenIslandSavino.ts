@@ -2,6 +2,24 @@ import * as THREE from 'three';
 import { AssetPrefabDefinition } from '../assetTypes';
 import { cm } from '../../model/units';
 
+const makeRoundedRect = (w: number, d: number, r: number): THREE.Shape => {
+  const hw = w / 2;
+  const hd = d / 2;
+  const rr = Math.min(r, hw * 0.45, hd * 0.45);
+  const s = new THREE.Shape();
+  s.moveTo(-hw + rr, -hd);
+  s.lineTo(hw - rr, -hd);
+  s.absarc(hw - rr, -hd + rr, rr, -Math.PI / 2, 0, false);
+  s.lineTo(hw, hd - rr);
+  s.absarc(hw - rr, hd - rr, rr, 0, Math.PI / 2, false);
+  s.lineTo(-hw + rr, hd);
+  s.absarc(-hw + rr, hd - rr, rr, Math.PI / 2, Math.PI, false);
+  s.lineTo(-hw, -hd + rr);
+  s.absarc(-hw + rr, -hd + rr, rr, Math.PI, (3 * Math.PI) / 2, false);
+  s.closePath();
+  return s;
+};
+
 const TEX_WIDTH = 1190;
 const TEX_DEPTH = 518;
 const EDGE_MARGIN = 0.03;
@@ -666,24 +684,6 @@ export const kitchenIslandSavinoPrefab: AssetPrefabDefinition = {
       const ventD = 0.34;
       const ventR = 0.011; // slightly rounded corners on intake vent
 
-      const makeRoundedRect = (w: number, d: number, r: number): THREE.Shape => {
-        const hw = w / 2;
-        const hd = d / 2;
-        const rr = Math.min(r, hw * 0.45, hd * 0.45);
-        const s = new THREE.Shape();
-        s.moveTo(-hw + rr, -hd);
-        s.lineTo(hw - rr, -hd);
-        s.absarc(hw - rr, -hd + rr, rr, -Math.PI / 2, 0, false);
-        s.lineTo(hw, hd - rr);
-        s.absarc(hw - rr, hd - rr, rr, 0, Math.PI / 2, false);
-        s.lineTo(-hw + rr, hd);
-        s.absarc(-hw + rr, hd - rr, rr, Math.PI / 2, Math.PI, false);
-        s.lineTo(-hw, -hd + rr);
-        s.absarc(-hw + rr, -hd + rr, rr, Math.PI, (3 * Math.PI) / 2, false);
-        s.closePath();
-        return s;
-      };
-
       const makeRoundedHole = (w: number, d: number, r: number): THREE.Path => {
         const hw = w / 2;
         const hd = d / 2;
@@ -989,36 +989,81 @@ export const kitchenIslandSavinoPrefab: AssetPrefabDefinition = {
     // Mounted flush on the cooktop-end cheek (X = -halfW, facing rear garden)
     // per Superkeukens order pos. 2 (321503) & Leidingschema #14.
     // =========================================================================
-    const dueW = 0.150;
-    const dueH = 0.062;
-    const dueT = 0.004;
-    const dueY = topBottomY - 0.075; // 86.5 cm above floor, cleanly below 3 cm marble top
-    const dueZ = -0.26;              // Dining-side half per Bovenaanzicht #14 (~26 cm from dining edge, cleanly inside -0.40 m flat cheek)
+    // Order envelope 150 × 62 × 10 mm. Cover crown, travel and visible
+    // recess depth are estimates. Local +Z points out of the side panel.
     const dueGroup = new THREE.Group();
     dueGroup.name = 'island_bachmann_due_socket';
-    dueGroup.position.set(-halfW, dueY, dueZ);
+    dueGroup.position.set(-halfW, topBottomY - 0.075, -0.26);
+    dueGroup.rotation.y = -Math.PI / 2;
 
-    const duePlate = new THREE.Mesh(
-      new THREE.BoxGeometry(dueT, dueH, dueW),
-      stainlessTubMat
-    );
-    duePlate.position.set(-dueT / 2 + 0.001, 0, 0);
-    dueGroup.add(duePlate);
+    const housing = new THREE.MeshStandardMaterial({ color: '#383839', roughness: 0.88 });
+    const insert = new THREE.MeshStandardMaterial({ color: '#232324', roughness: 0.92 });
+    const steel = new THREE.MeshStandardMaterial({ color: '#bcbdbb', roughness: 0.69, metalness: 0.18 });
+    const frame = makeRoundedRect(0.148, 0.060, 0.003);
+    const cup = new THREE.Shape();
+    cup.absarc(0, 0, 0.0195, 0, Math.PI * 2, false);
+    const bore = (x: number, radius: number) => {
+      const hole = new THREE.Path();
+      hole.absarc(x, 0, radius, 0, Math.PI * 2, true);
+      return hole;
+    };
+    cup.holes.push(bore(-0.0095, 0.0025), bore(0.0095, 0.0025));
+    const cupGeo = new THREE.ExtrudeGeometry(cup, {
+      depth: 0.0012, bevelEnabled: false, curveSegments: 16,
+    });
+    const contactGeo = new THREE.BoxGeometry(0.0045, 0.002, 0.0038);
+    // Extrude the curved side profile along the slide axis. The face
+    // rises 1.2 mm in the middle, including a 0.3 mm softened edge.
+    const profile = new THREE.Shape();
+    profile.moveTo(0.0011, -0.0307);
+    profile.lineTo(-0.0011, -0.0307);
+    profile.quadraticCurveTo(-0.0035, 0, -0.0011, 0.0307);
+    profile.lineTo(0.0011, 0.0307);
+    profile.closePath();
+    const coverGeo = new THREE.ExtrudeGeometry(profile, {
+      depth: 0.074, curveSegments: 12, bevelSegments: 3,
+      bevelSize: 0.0003, bevelThickness: 0.0003,
+    });
+    coverGeo.translate(0, 0, -0.037);
+    coverGeo.rotateY(Math.PI / 2);
 
-    const dueWellGeo = new THREE.CylinderGeometry(0.020, 0.020, 0.0025, 18);
-    dueWellGeo.rotateZ(Math.PI / 2);
-    const duePinGeo = new THREE.CylinderGeometry(0.0026, 0.0026, 0.002, 10);
-    duePinGeo.rotateZ(Math.PI / 2);
-    for (const sz of [-0.036, 0.036]) {
-      const well = new THREE.Mesh(dueWellGeo, cooktopGrilleMat);
-      well.position.set(-dueT + 0.0012, 0, sz);
-      dueGroup.add(well);
-      for (const pz of [-0.0095, 0.0095]) {
-        const pin = new THREE.Mesh(duePinGeo, cooktopVentWellMat);
-        pin.position.set(-dueT + 0.0005, 0, sz + pz);
-        dueGroup.add(pin);
+    const backing = new THREE.Mesh(new THREE.BoxGeometry(0.146, 0.058, 0.0006), cooktopVentWellMat);
+    backing.position.z = 0.0003;
+    dueGroup.add(backing);
+    for (const side of [-1, 1]) {
+      const center = side * 0.0377;
+      frame.holes.push(bore(center, 0.0195));
+      const base = new THREE.Mesh(cupGeo, insert);
+      base.position.set(center, 0, 0.0006);
+      dueGroup.add(base);
+      for (const y of [-0.0184, 0.0184]) {
+        const earth = new THREE.Mesh(contactGeo, stainlessTubMat);
+        earth.position.set(center, y, 0.0037);
+        dueGroup.add(earth);
       }
+
+      const cover = new THREE.Mesh(coverGeo, steel);
+      cover.position.set(center, 0, 0.0074);
+      const target = new THREE.Mesh(new THREE.BoxGeometry(0.0746, 0.062, 0.006), triggerMat);
+      target.userData.isInteractiveTrigger = true;
+      target.position.set(center, 0, 0.003);
+      dueGroup.add(cover, target);
+      registerInteractiveDoor?.({
+        subId: side < 0 ? 'due_left' : 'due_right',
+        clickOnly: true,
+        slides: [{
+          group: cover, axis: 'x', closedPos: center, currentPos: center,
+          openPos: center + side * 0.059, speed: 0.18,
+        }],
+        triggerMeshes: [target, cover],
+      });
     }
+    const bezel = new THREE.Mesh(new THREE.ExtrudeGeometry(frame, {
+      depth: 0.0048, bevelEnabled: true, bevelSize: 0.00035, bevelThickness: 0.00035,
+      bevelSegments: 2, curveSegments: 16,
+    }), housing);
+    bezel.position.z = 0.0006;
+    dueGroup.add(bezel);
     group.add(dueGroup);
 
     return group;
