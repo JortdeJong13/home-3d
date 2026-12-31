@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AssetBuilderContext, AssetPrefabDefinition } from '../assetTypes';
+import { switchPitch } from '../../model/lightingPlan';
 import { cm } from '../../model/units';
 
 /**
@@ -259,9 +260,19 @@ export const wallOutletSwitchComboPrefab: AssetPrefabDefinition = {
     depth: cm(1.5, 'verified_drawing', 'Inbouw schakelaar + WCD combinatie 1.5 cm'),
     height: cm(15.3, 'verified_drawing', '2-voudig verticaal afdekraam 15.3 cm (71 mm h.o.h.)'),
   },
-  build3D: ({ width, depth, height }) => {
+  build3D: ({ width, depth, height, switchFrame }) => {
     const group = new THREE.Group();
     const pal = getOutletPalette();
+    if (switchFrame === 'centre') {
+      // Keep the rocker at the origin for picking. The left insert is a separate switch.
+      const faceZ = addSwitchHousing(group, width, depth, height, pal);
+      addRockerSwitch(group, height / 2, faceZ, depth / 2, pal);
+      const socket = new THREE.Group();
+      socket.position.x = switchPitch;
+      addSchukoSocket(socket, height / 2, faceZ, faceZ + 0.002, pal);
+      group.add(socket);
+      return group;
+    }
     const zBack = -depth / 2;
     const isSurfaceMount = depth >= 0.025;
     let faceZ: number;

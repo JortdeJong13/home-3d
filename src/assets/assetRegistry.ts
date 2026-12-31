@@ -299,7 +299,22 @@ function toiletAccessories(
   ];
 }
 
+// Centre the frame on the 36 cm pier between the niche and toilet door.
+const hallSwitchX = (1.37 + 1.73) / 2;
 const livingSwitchZ = -6.57; // 15 cm between the B72 frame and the switch plate
+
+function sharedSwitchFrame(switchFrame: 'centre' | 'insert') {
+  const height = m(0.0805, 'assumed', 'Hoogte afdekraam AS 583');
+  return {
+    floor: 'ground' as const,
+    switchFrame,
+    dimensionsOverride: {
+      width: m(switchFrame === 'centre' ? 0.2225 : 0.054, 'assumed', 'Drievoudig afdekraam of losse inzet'),
+      height,
+    },
+    elevationOffsetY: 1.05 - height.metres / 2,
+  };
+}
 
 export const PLACED_ASSETS: PlacedAssetSpec[] = [
   ...([
@@ -1488,14 +1503,13 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
     id: 'gf_wcd_hal_toilet_combo',
     prefabId: 'wall_outlet_switch_combo',
-    label: 'Schakelaar met Enkele WCD Hal (i · 25 cm uit hoek · 105 cm+)',
-    floor: 'ground',
-    positionXZ: [1.62, -6.3725],
-    elevationOffsetY: 0.9735,
+    label: 'Wisselschakelaar met stopcontact rechts in de hal (i · 105 cm+)',
+    ...sharedSwitchFrame('centre'),
+    positionXZ: [hallSwitchX, -6.3725],
     rotationDeg: 0,
     partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06 & 55.1: gecombineerde wisselschakelaar + enkele WCD (i) op voorwand toilet naast a/b (1050 mm+)',
+    provenance: 'assumed',
+    source: 'VK-06 en 55.1, §22.1: hart 105 cm, aangenomen horizontaal raam voor a/b, i en WCD naast toiletdeur.',
   },
   {
     id: 'gf_wcd_eetkamer_rechts',
@@ -1803,14 +1817,13 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   {
     id: 'gf_sw_hal_ab',
     prefabId: 'wall_switch_double',
-    label: 'Serieschakelaar Hal & Voordeur (a/b · 11 cm uit hoek · 105 cm+)',
-    floor: 'ground',
-    positionXZ: [1.48, -6.3725],
-    elevationOffsetY: 1.009,
+    label: 'Serieschakelaar Hal & Voordeur (a/b · 105 cm+)',
+    ...sharedSwitchFrame('insert'),
+    positionXZ: [hallSwitchX - switchPitch, -6.3725],
     rotationDeg: 0,
     partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06 & 55.1: serieschakelaar a/b (buitenlicht voordeur + hal) op voorwand toilet naast i (1050 mm+)',
+    provenance: 'assumed',
+    source: 'VK-06 en 55.1, §22.1: hart 105 cm, aangenomen horizontaal raam voor a/b, i en WCD naast toiletdeur.',
   },
   {
     id: 'gf_sw_toilet_c',
@@ -1832,14 +1845,8 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   ] as const).map(([id, label, slot]): PlacedAssetSpec => ({
     id, label,
     prefabId: slot === 0 ? 'wall_switch_single' : 'wall_switch_double',
-    switchFrame: slot === 0 ? 'centre' : 'insert',
-    dimensionsOverride: {
-      width: m(slot === 0 ? 0.2225 : 0.054, 'assumed', 'Drievoudig afdekraam of losse inzet'),
-      height: m(0.0805, 'assumed', 'Hoogte afdekraam AS 583'),
-    },
-    floor: 'ground',
+    ...sharedSwitchFrame(slot === 0 ? 'centre' : 'insert'),
     positionXZ: [3.0175, livingSwitchZ - slot * switchPitch],
-    elevationOffsetY: 1.05 - 0.0805 / 2,
     rotationDeg: 90,
     partOfFloor: true,
     provenance: 'assumed',

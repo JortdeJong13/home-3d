@@ -387,7 +387,11 @@ export function verifyLighting(house: HouseSceneGroups) {
     }
     if (mesh.userData.id.endsWith('_combo')) {
       const socket = new THREE.Raycaster(ray.ray.origin.clone(), ray.ray.direction);
-      socket.ray.origin.y -= .07;
+      if (mesh.userData.id === 'gf_wcd_hal_toilet_combo') {
+        socket.ray.origin.x += .071; // right-hand socket in the horizontal frame
+      } else {
+        socket.ray.origin.y -= .07;
+      }
       if (lighting.pick(socket, index)) throw new Error('Outlet toggles a light ' + circuit);
     }
     const start = mesh.rotation.x;

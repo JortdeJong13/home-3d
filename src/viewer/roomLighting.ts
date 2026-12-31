@@ -199,8 +199,8 @@ export class RoomLighting {
     return moved;
   }
 
-  // Test stationary face planes in switch-local coordinates. Only the upper
-  // half of a socket/switch combination is active. No invisible picking meshes.
+  // Test stationary face planes in switch-local coordinates. Only the rocker
+  // area of a socket/switch combination is active. No invisible picking meshes.
   pick(ray: THREE.Raycaster, walkingFloor?: number): Control | undefined {
     const floor = walkingFloor === undefined ? undefined : FLOOR_STOPS[walkingFloor].id;
     const localRay = new THREE.Ray(), inv = new THREE.Matrix4(), point = new THREE.Vector3();
