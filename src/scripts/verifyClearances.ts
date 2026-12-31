@@ -162,6 +162,14 @@ export function verifyClearances(house: HouseSceneGroups) {
     }
   }
 
+  const mat = bounds('sf_zolder_sportmat');
+  near(mat.min.y, atticFloor, 'Gym mat rests on finished floor');
+  near(mat.max.y - mat.min.y, .007, 'Gym mat thickness');
+  near(mat.max.x - mat.min.x, 3.05, 'Gym mat width');
+  near(mat.max.z - mat.min.z, 1.83, 'Gym mat depth');
+  near((mat.min.x + mat.max.x) / 2, 2.81, 'Gym mat centre');
+  near(facadeZ - mat.max.z, .50, 'Gym mat front offset');
+
   // Check metadata against horizontal top triangles, including stairwell cutouts.
   for (const room of getRoomFloors()) {
     if (!room.polygon || room.id === 'room_gf_berging') continue; // Hatch is a separate insert.

@@ -54,6 +54,7 @@ import { floorHeatingManifoldCoverPrefab } from './items/floorHeatingManifoldCov
 import { atticWtwUnitPrefab } from './items/atticWtwUnit';
 import { atticDryingRackPrefab } from './items/atticDryingRack';
 import { atticLaundryPrefab } from './items/atticLaundry';
+import { vevorMatPrefab } from './items/vevorMat';
 import { oakWallBarsPrefab, wallPunchingBagPrefab } from './items/atticGym';
 import { atticWashingConnectionCenter, atticWashingConnectionPrefab } from './items/atticWashingConnection';
 import {
@@ -196,6 +197,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   attic_wtw_unit: atticWtwUnitPrefab,
   attic_drying_rack: atticDryingRackPrefab,
   attic_laundry: atticLaundryPrefab,
+  vevor_mat: vevorMatPrefab,
   oak_wall_bars: oakWallBarsPrefab,
   wall_punching_bag: wallPunchingBagPrefab,
   attic_washing_connection: atticWashingConnectionPrefab,
@@ -2044,6 +2046,12 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'sf_zolder_droogrek', prefabId: 'attic_drying_rack', floor: 'second',
     positionXZ: [5.535, -7.425], elevationOffsetY: 0.60, rotationDeg: -90, provenance: 'assumed',
     source: 'Opklapbaar droogrek aan de woningscheidende wand, 70 cm vrij tot het achterste knieschot',
+  },
+  {
+    id: 'sf_zolder_sportmat', prefabId: 'vevor_mat', floor: 'second',
+    positionXZ: [2.81, -.40 - .50 - vevorMatPrefab.defaultDimensions.depth.metres / 2],
+    elevationOffsetY: FLOOR_FINISH_TOP, rotationDeg: 0, provenance: 'assumed',
+    source: 'Sportruimte 55 · midden en voorrand van de rode markering, 50 cm uit de voorgevel',
   },
   {
     id: 'sf_zolder_bokszak', prefabId: 'wall_punching_bag', floor: 'second',
