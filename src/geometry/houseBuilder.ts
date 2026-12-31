@@ -2689,6 +2689,7 @@ function buildRoomSlab(
     applyWorldBathroomFloorTileUVs(showerGeo, showerCX, showerCZ);
     const showerMesh = new THREE.Mesh(showerGeo, getMat('floor_bathroom_shower_tile'));
     showerMesh.position.set(showerCX, showerCY, showerCZ);
+    bindSurface(showerMesh);
     registerMesh(
       showerMesh,
       'floor_bathroom_shower_tile',
@@ -5358,6 +5359,7 @@ function buildSanitaryFinishesAndCisterns(
     const geo = new THREE.BoxGeometry(w, h, d);
     applyWorldWallTileUVs(geo, cx, cy, cz, floorBaseY);
     const mesh = new THREE.Mesh(geo, tileMat);
+    bindSurface(mesh);
     mesh.position.set(cx, cy, cz);
     const spanW = Math.max(w, d);
     registerMesh(

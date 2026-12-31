@@ -10,6 +10,9 @@ export const REVEAL = 2;
 interface OpeningRect { u0: number; u1: number; v0: number }
 const receivers = new WeakMap<THREE.Mesh, { mode: number; openings?: OpeningRect[] }>();
 
+// Bind fixed finishes (including trim, tiles and their narrow returns) so
+// all faces sample the room side of nearby walls, independent of orientation.
+// Moving parts must keep sampling from their live world position.
 export function bindSurface(mesh: THREE.Mesh, mode = FIXED, openings?: OpeningRect[]) {
   receivers.set(mesh, { mode, openings });
 }

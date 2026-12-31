@@ -43,6 +43,17 @@ function verifySurfaces(house: HouseSceneGroups) {
   check(.35, 5.45, -.8, SECTION);
   check(2, .005, -2, FIXED);
 
+  // Hit the narrow top faces, including both sides of the attic return.
+  // These must use the same wall clearance as the adjacent floor even
+  // after batching, when original mesh IDs may no longer be present.
+  check(5.566, .040, -2, FIXED);
+  check(5.564, 2.890, -2, FIXED);
+  check(4.774, 5.740, -1.5, FIXED);
+  check(5.1, 5.740, -1.981, FIXED);
+  check(4.774, 5.740, -9, FIXED);
+  check(5.1, 5.740, -8.479, FIXED);
+  check(.95, 2.855, -7.8, FIXED);
+
   let frames = 0;
   house.root.traverse(obj => {
     if (!(obj instanceof THREE.Mesh) || obj.name !== 'opening_casing') return;
@@ -276,7 +287,8 @@ export function verifyLighting(house: HouseSceneGroups) {
   }
   // Check that the actual material hooks feed the same volume into the shader
   // used by floor surfaces and moving items while leaving the roof skin alone.
-  for (const id of ['interior_wall_plaster', 'floor_ground_tile', 'slab_sprayed_ceiling', 'attic_roof_board', 'roof_tile_ceramic'] as const) {
+  for (const id of ['interior_wall_plaster', 'floor_ground_tile', 'slab_sprayed_ceiling',
+    'interior_skirting_white', 'wall_tile_bathroom', 'floor_bathroom_shower_tile', 'attic_roof_board', 'roof_tile_ceramic'] as const) {
     const mat = house.materialMap.get(id)!;
     const shader = { ...THREE.ShaderLib.standard, uniforms: {} } as Parameters<typeof mat.onBeforeCompile>[0];
     mat.onBeforeCompile(shader, {} as THREE.WebGLRenderer);

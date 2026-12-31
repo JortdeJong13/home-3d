@@ -8,6 +8,7 @@ import {
   OPENING_REVEAL_EDGE_INSET,
   getExteriorOpeningFrame,
 } from './componentCatalog';
+import { bindSurface } from '../viewer/lightingSurfaces';
 import type { RegisterMeshFn } from './houseBuilder';
 
 type Point = [x: number, z: number];
@@ -188,6 +189,7 @@ export function buildSkirtingBoards(
   boards.forEach(board => board.dispose());
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.y = floorY;
+  bindSurface(mesh);
   targetGroup.add(registerMesh(mesh, MATERIAL, {
     id: `${floor}_skirting_boards`,
     label: 'Gladde witte muurplinten',

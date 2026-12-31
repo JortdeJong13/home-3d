@@ -519,8 +519,15 @@ vec4 sampleStorey(vec3 p, vec3 query, vec3 n, float storey, bool reveal) {
   vec2 shift = vec2(0.);
   #ifdef HOUSE_SURFACE
     if (vHouseSurface.w > .5 && vHouseSurface.w < 1.5) {
-      shift = wallClearance(query, storey);
-      query.xz += shift;
+      // Measure from the actual surface. The face normal already moves a
+      // vertical face into air, but does nothing for the top of a thin trim.
+      // Use the larger clearance on each axis instead of adding both.
+      shift = wallClearance(p, storey);
+      vec2 offset = query.xz - p.xz;
+      // Fade out an opposing normal smoothly at a mitre or reveal.
+      vec2 aligned = offset * sign(shift);
+      vec2 correction = max(vec2(0.), abs(shift) - aligned);
+      query.xz += sign(shift) * correction * smoothstep(vec2(0.), vec2(.04), abs(shift));
     }
   #endif
   vec3 uv = storey < .5 ? uv_ground(query) : (storey < 1.5 ? uv_first(query) : uv_second(query));
@@ -670,7 +677,7 @@ export function installLightField(root: THREE.Group, field: LightVolume, mix: TH
   for (const mat of materials) {
     const original = hooks.get(mat) ?? { compile: mat.onBeforeCompile, key: mat.customProgramCacheKey() };
     hooks.set(mat, original);
-    mat.customProgramCacheKey = () => original.key + '-house-surfaces-v7';
+    mat.customProgramCacheKey = () => original.key + '-house-surfaces-v8';
     mat.onBeforeCompile = (shader, renderer) => {
       original.compile.call(mat, shader, renderer);
       Object.assign(shader.uniforms, uniforms);
