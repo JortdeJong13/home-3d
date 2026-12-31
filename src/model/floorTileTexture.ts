@@ -1,7 +1,7 @@
 import { surfaceTextureSize } from './renderProfile';
 import * as THREE from 'three';
 
-// Sichenia Ardennes Creme mat. Long edges run front-to-back in a third bond.
+// Matte sand limestone from the reference photos, straight lay along Z.
 export const GROUND_TILE_WIDTH_M = 0.60;
 export const GROUND_TILE_LENGTH_M = 1.20;
 export const GROUND_TILE_COLS = 6;
@@ -9,12 +9,13 @@ export const GROUND_TILE_ROWS = 3;
 export const GROUND_TILE_REPEAT_W_M = GROUND_TILE_WIDTH_M * GROUND_TILE_COLS;
 export const GROUND_TILE_REPEAT_H_M = GROUND_TILE_LENGTH_M * GROUND_TILE_ROWS;
 
-// Start flush on the left. Balance front and rear cuts across the three offsets.
-export const GROUND_TILE_ORIGIN_X = 0.40;
-export const GROUND_TILE_ORIGIN_Z = -0.23;
+// Centre the grid in the 5.17 × 12.06 m interior: 485 mm side cuts,
+// 630 mm at both ends. Keep the same world origin through every doorway.
+export const GROUND_TILE_ORIGIN_X = 0.40 + 0.485;
+export const GROUND_TILE_ORIGIN_Z = -0.40 - 0.630;
 
-// Snap the repeat to whole texels per tile and per 40 cm stagger at both resolutions.
-const TEX_SIZE = Math.ceil(surfaceTextureSize / 18) * 18;
+// Whole texels per tile at both resolutions.
+const TEX_SIZE = Math.ceil(surfaceTextureSize / GROUND_TILE_COLS) * GROUND_TILE_COLS;
 const TEXEL_M = GROUND_TILE_REPEAT_W_M / TEX_SIZE;
 const JOINT_HALF_M = 0.001; // assumed 2 mm rectified joint
 
@@ -115,11 +116,9 @@ export function getGroundFloorTileTextures(): GroundFloorTileTextureSet {
       const col = Math.floor(colFloat) % GROUND_TILE_COLS;
       const colFrac = colFloat - Math.floor(colFloat);
 
-      // 1/3 staggered running bond along Z (0.00 m, 0.40 m, 0.80 m step per column)
-      const stagger = (col % 3) / 3;
-      const rowFloat = vNorm * GROUND_TILE_ROWS + stagger;
-      const row = ((Math.floor(rowFloat) % GROUND_TILE_ROWS) + GROUND_TILE_ROWS) % GROUND_TILE_ROWS;
-      const rowFrac = rowFloat - Math.floor(rowFloat);
+      const rowFloat = vNorm * GROUND_TILE_ROWS;
+      const row = Math.floor(rowFloat);
+      const rowFrac = rowFloat - row;
 
       // Integrate the narrow joint over a texel so it stays visible on mobile
       // without widening it. Each boundary lies between two texel centres.
@@ -129,36 +128,33 @@ export function getGroundFloorTileTextures(): GroundFloorTileTextureSet {
       const coverageZ = clamp(0.5 + (JOINT_HALF_M - edgeZ) / TEXEL_M, 0, 1);
       const grout = 1 - (1 - coverageX) * (1 - coverageZ);
 
-      // Sample each face independently, including tiles split by the repeat.
+      // Give each face its own cloudy limestone pattern without directional veins.
       const x = colFrac * GROUND_TILE_WIDTH_M + hash2D(col, row, 13) * 47;
       const z = rowFrac * GROUND_TILE_LENGTH_M + hash2D(col, row, 29) * 47;
       const tone = hash2D(col, row, 41) - 0.5;
-      const cloud = fbm2D(x * 3, z * 2, 4, 101) - 0.5;
-      const grain = valueNoise2D(x * 112, z * 94, 103) - 0.5;
+      const cloud = fbm2D(x * 3.2, z * 3.2, 4, 101) - 0.5;
+      const mottling = fbm2D(x * 13 + cloud, z * 13 - cloud, 4, 109) - 0.5;
+      const grain = fbm2D(x * 52, z * 55, 3, 113) - 0.5;
       const sand = hash2D(px, py, 107) - 0.5;
-      const drift = fbm2D(x * 14, z * 9, 3, 109) - 0.5;
-      const strata = fbm2D(x * 51 + drift * 2, z * 19 + x * 7, 3, 113) - 0.5;
 
-      // Broken calcite threads and occasional darker mineral traces.
-      const vein = x + z * (tone + 0.18) + cloud * 0.17 + drift * 0.055 + grain * 0.009;
-      const distance = Math.abs(vein - Math.round(vein));
-      const thread = (1 - smoothstep(0, TEXEL_M * 1.3, distance))
-        * smoothstep(0.38, 0.72, valueNoise2D(x * 6, z * 5, 127));
-      const fleck = smoothstep(0.29, 0.49, -grain) * smoothstep(0, 0.3, drift);
-      const light = tone * 9 + cloud * 25 + strata * 24 + grain * 17 + sand * 16
-        + thread * (tone > -0.16 ? 26 : -17) - fleck * 14;
+      // Small porous clusters and pale inclusions in the denser patches.
+      const pore = smoothstep(0.30, 0.54, -sand - grain * 0.7)
+        * smoothstep(0.02, 0.28, -mottling);
+      const chalk = smoothstep(0.18, 0.39, grain + mottling * 0.45);
+      const light = tone * 12 + cloud * 34 + mottling * 23 + grain * 18
+        + sand * 11 + chalk * 12 - pore * 24;
 
       const pIdx = py * TEX_SIZE + px;
       const idx = pIdx * 4;
-      albedoData[idx] = Math.min(255, Math.round(lerp(224 + light, 163, grout)));
-      albedoData[idx + 1] = Math.min(255, Math.round(lerp(211 + light, 152, grout)));
-      albedoData[idx + 2] = Math.min(255, Math.round(lerp(193 + light - cloud * 7, 137, grout)));
+      albedoData[idx] = Math.min(255, Math.round(lerp(210 + light, 137, grout)));
+      albedoData[idx + 1] = Math.min(255, Math.round(lerp(191 + light, 120, grout)));
+      albedoData[idx + 2] = Math.min(255, Math.round(lerp(170 + light + cloud * 6, 102, grout)));
       albedoData[idx + 3] = 255;
 
-      // Physical heights in metres. Only the fine grain affects the glaze relief.
-      const relief = grain * 0.00022 + sand * 0.00012 + strata * 0.00016 - fleck * 0.00008;
-      heightField[pIdx] = lerp(relief, -0.00065, grout);
-      const roughVal = Math.round(lerp(241 - grain * 14 - strata * 12, 255, grout));
+      // Recessed joints, shallow pits and softly granular matte faces (metres).
+      const relief = grain * 0.00042 + sand * 0.00018 + mottling * 0.0003 - pore * 0.00045;
+      heightField[pIdx] = lerp(relief, -0.0014, grout);
+      const roughVal = Math.round(lerp(239 - grain * 14 + pore * 9, 255, grout));
       roughnessData[idx] = roughVal;
       roughnessData[idx + 1] = roughVal;
       roughnessData[idx + 2] = roughVal;

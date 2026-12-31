@@ -1505,7 +1505,7 @@ export function getRoomFloors(): RoomFloorSpec[] {
       topMaterial: 'floor_ground_tile',
       dimensionsLabel: '5.17 × 3.44 m',
       provenance: 'verified_drawing',
-      source: 'Verkooptekening VK-06 (maatvoering) · Sichenia Ardennes Creme mat 60×120 cm (bewonerskeuze)',
+      source: 'Verkooptekening VK-06 (maatvoering) · Matte zandbeige tegel 60×120 cm (referentiefoto’s bewoner)',
     },
     {
       id: 'room_gf_woonkamer_passage',
@@ -1516,7 +1516,7 @@ export function getRoomFloors(): RoomFloorSpec[] {
       topMaterial: 'floor_ground_tile',
       dimensionsLabel: '2.56 × 3.60 m',
       provenance: 'verified_drawing',
-      source: 'Verkooptekening VK-06 (254 + 7 + 256 = 517 cm; depth 360 cm) · Sichenia Ardennes Creme mat 60×120 cm (bewonerskeuze)',
+      source: 'Verkooptekening VK-06 (254 + 7 + 256 = 517 cm; depth 360 cm) · Matte zandbeige tegel 60×120 cm (referentiefoto’s bewoner)',
     },
     {
       id: 'room_gf_keuken_eetkamer',
@@ -1527,7 +1527,7 @@ export function getRoomFloors(): RoomFloorSpec[] {
       topMaterial: 'floor_ground_tile',
       dimensionsLabel: '5.17 × 5.02 m (totale diepte 12.06 m)',
       provenance: 'verified_drawing',
-      source: 'VK-06 (2.62 m keuken) + Tekening 55.1 (2.40 m B11a) = 5.02 m · Sichenia Ardennes Creme mat 60×120 cm (bewonerskeuze)',
+      source: 'VK-06 (2.62 m keuken) + Tekening 55.1 (2.40 m B11a) = 5.02 m · Matte zandbeige tegel 60×120 cm (referentiefoto’s bewoner)',
     },
     {
       id: 'room_gf_hal',
@@ -1538,7 +1538,7 @@ export function getRoomFloors(): RoomFloorSpec[] {
       topMaterial: 'floor_ground_tile',
       dimensionsLabel: '2.54 × 2.42 m',
       provenance: 'verified_drawing',
-      source: 'Verkooptekening VK-06 (2.54 m breed × 2.42 m diep) · Sichenia Ardennes Creme mat 60×120 cm (bewonerskeuze)',
+      source: 'Verkooptekening VK-06 (2.54 m breed × 2.42 m diep) · Matte zandbeige tegel 60×120 cm (referentiefoto’s bewoner)',
     },
     {
       id: 'room_gf_hal_niche',
@@ -1549,7 +1549,7 @@ export function getRoomFloors(): RoomFloorSpec[] {
       topMaterial: 'floor_ground_tile',
       dimensionsLabel: '0.97 × 0.99 m',
       provenance: 'calculated',
-      source: 'Derived from 254 cm Hal - 150 cm Toilet - 7 cm wall = 97 cm · Sichenia Ardennes Creme mat 60×120 cm (bewonerskeuze)',
+      source: 'Derived from 254 cm Hal - 150 cm Toilet - 7 cm wall = 97 cm · Matte zandbeige tegel 60×120 cm (referentiefoto’s bewoner)',
     },
     {
       id: 'room_gf_toilet',
