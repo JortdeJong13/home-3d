@@ -169,8 +169,8 @@ export function verifyClearances(house: HouseSceneGroups) {
   near(mat.max.y - mat.min.y, .007, 'Gym mat thickness');
   near(mat.max.x - mat.min.x, 1.83, 'Gym mat width');
   near(mat.max.z - mat.min.z, 3.05, 'Gym mat depth');
-  near((mat.min.x + mat.max.x) / 2, 2.53, 'Gym mat lateral centre');
-  near(mat.min.z - stairZ, .125, 'Gym mat clearance at landing wall');
+  near((mat.min.x + mat.max.x) / 2, 2.33, 'Gym mat lateral centre');
+  near(mat.min.z - stairZ, facadeZ - mat.max.z, 'Gym mat centred between walls');
 
   // Check metadata against horizontal top triangles, including stairwell cutouts.
   for (const room of getRoomFloors()) {
