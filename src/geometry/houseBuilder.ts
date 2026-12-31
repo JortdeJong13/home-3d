@@ -17,7 +17,7 @@ import {
 import { MaterialId, MATERIAL_PALETTE } from '../model/materials';
 import { MATERIAL_SURFACE_WEATHER } from '../model/seasons';
 import { getAccentBrickMap, getExteriorBrickTextures, applyWorldBrickUVs, BRICK_TILE_WIDTH_M } from '../model/brickTexture';
-import { getGroundFloorTileTextures, applyWorldFloorTileUVs } from '../model/floorTileTexture';
+import { getGroundFloorTileTextures, applyWorldFloorTileUVs, groundTileGeometry } from '../model/floorTileTexture';
 import { getDrivewayPaverTextures } from '../model/drivewayPaverTexture';
 import { getFlatRoofBitumenTextures, getRoofGravelTextures } from '../model/flatRoofBitumenTexture';
 import { getBathroomWallTileTextures, applyWorldWallTileUVs } from '../model/wallTileTexture';
@@ -2762,10 +2762,10 @@ function buildRoomSlab(
   const centerY = room.elevationY - finishThickness / 2 + FLOOR_FINISH_TOP;
   const centerZ = (minZ + maxZ) / 2;
 
-  const finishGeo = new THREE.BoxGeometry(width, finishThickness, depth);
-  if (room.topMaterial === 'floor_ground_tile') {
-    applyWorldFloorTileUVs(finishGeo, centerX, centerY, centerZ);
-  } else if (room.topMaterial === 'floor_bathroom_tile') {
+  const finishGeo = room.topMaterial === 'floor_ground_tile'
+    ? groundTileGeometry(width, finishThickness, depth, centerX, centerZ)
+    : new THREE.BoxGeometry(width, finishThickness, depth);
+  if (room.topMaterial === 'floor_bathroom_tile') {
     applyWorldBathroomFloorTileUVs(finishGeo, centerX, centerZ);
   } else if (room.topMaterial === 'floor_upper_oak') {
     applyWorldUpperOakUVs(finishGeo, centerX, centerY, centerZ);

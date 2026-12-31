@@ -20,7 +20,7 @@ export const GROUND_TILE_ORIGIN_Z = -0.40 - 0.630;
 const targetSize = surfaceTextureSize >= 1024 ? 1536 : surfaceTextureSize;
 const TEX_SIZE = Math.ceil(targetSize / GROUND_TILE_COLS) * GROUND_TILE_COLS;
 const TEXEL_M = GROUND_TILE_REPEAT_W_M / TEX_SIZE;
-const JOINT_HALF_M = 0.001; // assumed 2 mm rectified joint
+
 
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
@@ -123,14 +123,6 @@ export function getGroundFloorTileTextures(): GroundFloorTileTextureSet {
       const row = Math.floor(rowFloat);
       const rowFrac = rowFloat - row;
 
-      // Integrate the narrow joint over a texel so it stays visible on mobile
-      // without widening it. Each boundary lies between two texel centres.
-      const edgeX = Math.min(colFrac, 1 - colFrac) * GROUND_TILE_WIDTH_M;
-      const edgeZ = Math.min(rowFrac, 1 - rowFrac) * GROUND_TILE_LENGTH_M;
-      const coverageX = clamp(0.5 + (JOINT_HALF_M - edgeX) / TEXEL_M, 0, 1);
-      const coverageZ = clamp(0.5 + (JOINT_HALF_M - edgeZ) / TEXEL_M, 0, 1);
-      const grout = 1 - (1 - coverageX) * (1 - coverageZ);
-
       // Mineral bedding bends the finer texture, so the relief and colour
       // follow the same stone features from room distance down to close-up.
       const x = colFrac * GROUND_TILE_WIDTH_M + hash2D(col, row, 13) * 47;
@@ -153,18 +145,17 @@ export function getGroundFloorTileTextures(): GroundFloorTileTextureSet {
         + calcite * 13 - hollow * 2 - pit * 10;
       const pIdx = py * TEX_SIZE + px;
       const idx = pIdx * 4;
-      albedoData[idx] = Math.round(lerp(219 + tint, 146, grout));
-      albedoData[idx + 1] = Math.round(lerp(201 + tint, 131, grout));
-      albedoData[idx + 2] = Math.round(lerp(181 + tint, 114, grout));
+      // Stone runs right up to the adjoining tile. Only the geometry
+      // casts a line at the contact, never a painted strip of grout.
+      albedoData[idx] = Math.round(219 + tint);
+      albedoData[idx + 1] = Math.round(201 + tint);
+      albedoData[idx + 2] = Math.round(181 + tint);
       albedoData[idx + 3] = 255;
 
-      // Heights in metres. A shallow eased lip catches light beside the joint.
-      const relief = bed * 0.0007 + grain * 0.00066 + grit * 0.00048
-        - hollow * 0.00029 - pit * 0.00053;
-      const edge = Math.min(edgeX, edgeZ);
-      const lip = 1 - smoothstep(JOINT_HALF_M, 0.0045, edge);
-      heightField[pIdx] = lerp(relief * (1 - lip) - lip * 0.00032, -0.0012, grout);
-      const roughVal = Math.round(lerp(230 - bed * 18 - calcite * 9 + hollow * 10 + pit * 6, 255, grout));
+      // Fine relief in metres, layered over the larger mesh hollows.
+      heightField[pIdx] = bed * 0.0012 + grain * 0.00125 + grit * 0.00064
+        - hollow * 0.00058 - pit * 0.0008;
+      const roughVal = Math.round(230 - bed * 18 - calcite * 9 + hollow * 10 + pit * 6);
       roughnessData[idx] = roughVal;
       roughnessData[idx + 1] = roughVal;
       roughnessData[idx + 2] = roughVal;
@@ -206,6 +197,52 @@ export function getGroundFloorTileTextures(): GroundFloorTileTextureSet {
     roughnessMap: createDataTexture(roughnessData, THREE.NoColorSpace),
   };
   return cachedTileTextures;
+}
+
+// Two bevels meet at one shared low point. Sample the broader undulations
+// on a world grid so a tile crossing two room meshes keeps its profile.
+const BEVEL_M = 0.0015;
+function tileAxis(start: number, span: number, origin: number, pitch: number) {
+  const end = start + span;
+  const samples = [start];
+  const divisions = Math.round(pitch / 0.075);
+  for (let i = Math.floor((start - origin) / pitch); origin + i * pitch < end; i++) {
+    const edge = origin + i * pitch;
+    const points = [edge, edge + BEVEL_M];
+    for (let j = 1; j < divisions; j++) points.push(edge + pitch * j / divisions);
+    points.push(edge + pitch - BEVEL_M);
+    for (const point of points) {
+      if (point > start + 1e-6 && point < end - 1e-6) samples.push(point);
+    }
+  }
+  samples.push(end);
+  return samples;
+}
+
+function edgeDistance(value: number, origin: number, pitch: number) {
+  const offset = value - origin;
+  return Math.abs(offset - Math.round(offset / pitch) * pitch);
+}
+
+export function groundTileGeometry(width: number, height: number, depth: number, cx: number, cz: number) {
+  const xs = tileAxis(cx - width / 2, width, GROUND_TILE_ORIGIN_X, GROUND_TILE_WIDTH_M);
+  const zs = tileAxis(cz - depth / 2, depth, GROUND_TILE_ORIGIN_Z, GROUND_TILE_LENGTH_M);
+  const box = new THREE.BoxGeometry(width, height, depth, xs.length - 1, 1, zs.length - 1);
+  const pos = box.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const x = xs[Math.round((pos.getX(i) / width + 0.5) * (xs.length - 1))];
+    const z = zs[Math.round((pos.getZ(i) / depth + 0.5) * (zs.length - 1))];
+    const edge = Math.min(edgeDistance(x, GROUND_TILE_ORIGIN_X, GROUND_TILE_WIDTH_M),
+      edgeDistance(z, GROUND_TILE_ORIGIN_Z, GROUND_TILE_LENGTH_M));
+    const hollow = smoothstep(0.35, 0.9, valueNoise2D(x * 7, z * 7, 53));
+    const drop = lerp(0.0008, hollow * 0.00048, Math.min(1, edge / BEVEL_M));
+    pos.setXYZ(i, x - cx, pos.getY(i) > 0 ? height / 2 - drop : -height / 2, z - cz);
+  }
+  // Separate the two bevel normals so the highlight stays on the narrow rim.
+  const geometry = box.toNonIndexed();
+  geometry.computeVertexNormals();
+  applyWorldFloorTileUVs(geometry, cx, 0, cz);
+  return geometry;
 }
 
 /**

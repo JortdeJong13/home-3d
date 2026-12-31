@@ -1,4 +1,4 @@
-import { applyScaledLocalTileUVs, getGroundFloorTileTextures } from '../model/floorTileTexture';
+import { groundTileGeometry, GROUND_TILE_ORIGIN_X, GROUND_TILE_ORIGIN_Z, getGroundFloorTileTextures } from '../model/floorTileTexture';
 import { m } from '../model/units';
 import type { AssetPrefabDefinition } from '../assets/assetTypes';
 import { getAccentBrickMap } from '../model/brickTexture';
@@ -88,8 +88,8 @@ const tileSample: AssetPrefabDefinition = {
     height: m(0.03, 'assumed', 'Floor finish'),
   },
   build3D({ width, depth, height, getMat }) {
-    const geometry = new THREE.BoxGeometry(width, height, depth);
-    applyScaledLocalTileUVs(geometry, width, height, depth);
+    const geometry = groundTileGeometry(width, height, depth,
+      GROUND_TILE_ORIGIN_X + width / 2, GROUND_TILE_ORIGIN_Z + depth / 2);
     const material = getMat('floor_ground_tile');
     Object.assign(material, getGroundFloorTileTextures());
     const slab = new THREE.Mesh(geometry, material);
