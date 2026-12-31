@@ -248,10 +248,7 @@ const coffeeTableXZ: [number, number] = [2.85, -2.78];
 const rugInset = 0.30;
 const sideboardX = 5.57 - wallOutletDoublePrefab.defaultDimensions.depth.metres - oakSideboard.defaultDimensions.depth.metres / 2;
 const sideboardZ = -0.40 - 2.70 - oakSideboard.defaultDimensions.width.metres / 2;
-const sideboardDecorZ = sideboardZ + 0.08;
-const decorSize = sideboardDecor.defaultDimensions;
-// The 90° turn places the dish at the negative-Z end of the display.
-const dishZ = sideboardDecorZ - (decorSize.width.metres - decorSize.depth.metres) / 2;
+const sideboardLeftZ = sideboardZ - oakSideboard.defaultDimensions.width.metres / 2;
 
 /**
  * PLACED ASSETS IN BOUWNUMMER 55
@@ -462,7 +459,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_bloesemvaas',
     prefabId: blossomVase.prefabId,
     floor: 'ground',
-    positionXZ: [5.26, sideboardZ - oakSideboard.defaultDimensions.width.metres / 2 - .64],
+    positionXZ: [5.26, sideboardLeftZ - .64],
     rotationDeg: 270,
     elevationOffsetY: FLOOR_FINISH_TOP,
     provenance: 'assumed',
@@ -472,7 +469,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_dressoir_decor',
     prefabId: sideboardDecor.prefabId,
     floor: 'ground',
-    positionXZ: [sideboardX, sideboardDecorZ],
+    positionXZ: [sideboardX, sideboardZ + 0.08],
     rotationDeg: 90,
     elevationOffsetY: FLOOR_FINISH_TOP + oakSideboard.defaultDimensions.height.metres,
     staggerWith: 'gf_dressoir_woonkamer',
@@ -481,11 +478,11 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_lemnos_wandklok',
     prefabId: lemnosClock.prefabId,
     floor: 'ground',
-    positionXZ: [5.57 - lemnosClock.defaultDimensions.depth.metres / 2, dishZ],
+    positionXZ: [5.57 - lemnosClock.defaultDimensions.depth.metres / 2, sideboardLeftZ],
     rotationDeg: 270,
     elevationOffsetY: FLOOR_FINISH_TOP + 1.70 - lemnosClock.defaultDimensions.height.metres / 2,
     staggerWith: 'gf_dressoir_woonkamer',
-    source: 'Boven de houten schaal op het dressoir, hart op 170 cm (geschat).',
+    source: 'Uitgelijnd met de linkerrand van het dressoir, hart op 170 cm (geschat).',
   },
   {
     id: 'gf_tv_woonkamer',
