@@ -211,7 +211,7 @@ export function getGroundFloorTileTextures(): GroundFloorTileTextureSet {
 
 // Two bevels meet at one shared low point. Sample the broader undulations
 // on a world grid so a tile crossing two room meshes keeps its profile.
-export const GROUND_TILE_RELIEF_M = 0.003;
+export const GROUND_TILE_RELIEF_M = 0.005;
 const BEVEL_M = 0.0019;
 const CHIP_LIMIT_M = 0.006;
 function tileAxis(start: number, span: number, origin: number, pitch: number) {
@@ -236,6 +236,20 @@ function edgeDistance(value: number, origin: number, pitch: number) {
   return Math.abs(offset - Math.round(offset / pitch) * pitch);
 }
 
+// Two oblique, gently bent layers create long slopes and rounded crests.
+// Use world coordinates so cuts through the same tile share a profile.
+function tileFaceDrop(x: number, z: number) {
+  const edge = Math.min(edgeDistance(x, GROUND_TILE_ORIGIN_X, GROUND_TILE_WIDTH_M),
+    edgeDistance(z, GROUND_TILE_ORIGIN_Z, GROUND_TILE_LENGTH_M));
+  const bend = valueNoise2D(x * 3, z * 3, 53) - 0.5;
+  const u = x + 0.38 * z + 0.085 * bend;
+  const v = z - 0.38 * x - 0.06 * bend;
+  const broad = valueNoise2D(u * 3.6, v * 2.8, 89);
+  const fold = valueNoise2D(v * 5.2, u * 3.8, 173);
+  const profile = smoothstep(0.24, 0.78, broad * 0.62 + fold * 0.38);
+  return GROUND_TILE_RELIEF_M * profile * smoothstep(CHIP_LIMIT_M, 0.115, edge);
+}
+
 export function groundTileGeometry(width: number, height: number, depth: number, cx: number, cz: number) {
   const xs = tileAxis(cx - width / 2, width, GROUND_TILE_ORIGIN_X, GROUND_TILE_WIDTH_M);
   const zs = tileAxis(cz - depth / 2, depth, GROUND_TILE_ORIGIN_Z, GROUND_TILE_LENGTH_M);
@@ -246,12 +260,7 @@ export function groundTileGeometry(width: number, height: number, depth: number,
     const z = zs[Math.round((pos.getZ(i) / depth + 0.5) * (zs.length - 1))];
     const edge = Math.min(edgeDistance(x, GROUND_TILE_ORIGIN_X, GROUND_TILE_WIDTH_M),
       edgeDistance(z, GROUND_TILE_ORIGIN_Z, GROUND_TILE_LENGTH_M));
-    // Continuous, gently warped bedding across the face. Keep the highest
-    // areas at the finish datum and ease the relief into the narrow bevel.
-    const warp = valueNoise2D(x * 3, z * 3, 53) - 0.5;
-    const bed = valueNoise2D((x + z * 0.34) * 5 + warp, (z - x * 0.34) * 3, 89);
-    const relief = GROUND_TILE_RELIEF_M * smoothstep(0.19, 0.94, bed);
-    let drop = relief * smoothstep(BEVEL_M, 0.095, edge);
+    let drop = edge <= CHIP_LIMIT_M ? 0 : tileFaceDrop(x, z);
     if (edge <= CHIP_LIMIT_M + 1e-8) {
       // Neighbouring lips sit at slightly different levels. Both descend
       // to the same contact line, leaving no gap or strip of mortar.
@@ -269,9 +278,26 @@ export function groundTileGeometry(width: number, height: number, depth: number,
   }
   // Project the whole top before steep bevels can be mistaken for side faces.
   applyWorldFloorTileUVs(box, cx, 0, cz);
-  // Separate the two bevel normals so the highlight stays on the narrow rim.
   const geometry = box.toNonIndexed();
   geometry.computeVertexNormals();
+  // Sample the continuous profile across room cuts. Emphasise only the
+  // broad slopes under diffuse light, keeping the chipped rims faceted.
+  const normals = geometry.getAttribute('normal');
+  const positions = geometry.getAttribute('position');
+  const step = 0.012;
+  const gain = 3.5 / (2 * step);
+  const n = new THREE.Vector3();
+  for (let i = 0; i < positions.count; i++) {
+    if (normals.getY(i) <= 0) continue;
+    const x = cx + positions.getX(i);
+    const z = cz + positions.getZ(i);
+    if (edgeDistance(x, GROUND_TILE_ORIGIN_X, GROUND_TILE_WIDTH_M) < CHIP_LIMIT_M + 1e-6 ||
+        edgeDistance(z, GROUND_TILE_ORIGIN_Z, GROUND_TILE_LENGTH_M) < CHIP_LIMIT_M + 1e-6) continue;
+    const dx = tileFaceDrop(x + step, z) - tileFaceDrop(x - step, z);
+    const dz = tileFaceDrop(x, z + step) - tileFaceDrop(x, z - step);
+    n.set(dx * gain, 1, dz * gain).normalize();
+    normals.setXYZ(i, n.x, n.y, n.z);
+  }
   return geometry;
 }
 
