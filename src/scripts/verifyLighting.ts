@@ -240,7 +240,7 @@ function verifyRapidSwitching({ lighting }: HouseSceneGroups) {
   }
 }
 
-function verifyPhotometry({ lighting: { sources, field } }: HouseSceneGroups) {
+function verifyPhotometry({ lighting: { sources, field, day } }: HouseSceneGroups) {
   // Totals after splitting linear diffusers, shades and two-sided fixtures.
   const flux: Record<Circuit, number> = {
     a: 500, b: 2062.5, c: 412, d: 1050, e: 1050, f: 1500, g: 1500, h: 1880,
@@ -251,6 +251,19 @@ function verifyPhotometry({ lighting: { sources, field } }: HouseSceneGroups) {
     const total = sources.filter(s => s.circuit === id).reduce((sum, s) => sum + s.lumens, 0);
     if (total !== expected) throw new Error(id + ' emitted ' + total + ' lm, expected ' + expected);
   }
+  // The wall shader mirrors each upper rim across the centre of its shade.
+  for (const [circuit, rim, wallX] of [['u', field.closetWash, 5.57], ['o', field.landingWash, 2.94]] as const) {
+    const pair = sources.filter(s => s.circuit === circuit);
+    if (pair.length !== 2 || rim.w <= 0 || Math.abs(rim.x + .042 - wallX) > .001 ||
+        pair.some(s => s.lumens !== 400 || s.kelvin !== 2700 || Math.abs(s.axis.y) < .999 ||
+          Math.abs(s.position.y - rim.y + (s.axis.y < 0 ? .20 : 0)) > .001 ||
+          Math.hypot(s.position.x - rim.x, s.position.z - rim.z) > .001)) {
+      throw new Error('Misaligned Rodigo wall wash on ' + circuit);
+    }
+  }
+  field.compose(false, new Set<Circuit>(['o']));
+  if (!field.washSwitches.equals(new THREE.Vector4(0, 1, 1, 1))) throw new Error('Wall wash switch isolation');
+  field.compose(false, day);
   const garage = sources.filter(s => s.circuit === 'q');
   if (garage.length !== 5 || garage.some(s => s.kelvin !== 4000 || s.halfAngle !== 55 ||
       s.axis.y > -.999 || s.lumens !== 1104)) throw new Error('Incorrect LEDVANCE batten output');

@@ -110,6 +110,8 @@ function bakeEmitter(r: Region, source: Sample, blocks: Block[], field: Float32A
   // The opposing lenses of a sconce are closer than one vertical grid
   // interval. Resolve their near field as a soft source to avoid a band
   // where two nearly opposite directions would cancel between probes.
+  // The Rodigo wall wash is resolved per fragment near the two openings.
+  const wallWash = 'circuit' in source && (source.circuit === 'u' || source.circuit === 'o');
   const radiusSq = (source.softRadius ?? 0) ** 2;
   const vertical = new Float32Array(r.layers);
   const dy = (r.y1 - r.y0) / (r.layers - 1);
@@ -156,8 +158,11 @@ function bakeEmitter(r: Region, source: Sample, blocks: Block[], field: Float32A
         const fade = electric ? 1 - THREE.MathUtils.smoothstep(fraction, .49, 1)
           : (1 - fraction ** 2) ** 2;
         const near = radiusSq ? radiusSq / (radiusSq + d2) : 0;
-        const direct = visibility * cone * power * fade / (electric ? Math.max(d2, .09) : d2 + .22) * (1 - near);
-        const scatter = near * visibility * power * fade * .42 / (1 + 15 * flat);
+        // Retain diffuse bounce throughout. Crossfade the direct beam back
+        // into the probe field away from the mounting wall and the rims.
+        const baked = wallWash ? THREE.MathUtils.smoothstep(d2 + 9 * dx * dx, .28, 1.15) : 1;
+        const direct = baked * visibility * cone * power * fade / (electric ? Math.max(d2, .09) : d2 + .22) * (1 - near);
+        const scatter = baked * near * visibility * power * fade * .42 / (1 + 15 * flat);
         // Residual diffuse light from surfaces outside the main beam.
         const bounce = r.zone === 'outside' ? 0 :
           .038 * fill * fade / (1 + flat * .48 + (y - r.y0) ** 2 * .23);
@@ -332,6 +337,10 @@ function compact(circuit: Circuit, r: Region, field: Float32Array, kelvin: numbe
 
 export class LightVolume {
   readonly corners: string;
+  // Upper rim in assembled coordinates and peak intensity for each Rodigo.
+  readonly closetWash = new THREE.Vector4(0, 0, 0, 0);
+  readonly landingWash = new THREE.Vector4(0, 0, 0, 0);
+  readonly washSwitches = new THREE.Vector4(0, 0, 0, 0);
   readonly day = texture();
   readonly night = texture();
   // R contact, G diffuse daylight, B/A intensity-weighted day/night tint.
@@ -344,6 +353,12 @@ export class LightVolume {
   }
 
   *bake(sources: Emitter[], walls: WallSpec[], fixed: FixedBlock[], skylight: THREE.Vector3) {
+    for (const s of sources) {
+      if ((s.circuit === 'u' || s.circuit === 'o') && s.axis.y > .99) {
+        const rim = s.circuit === 'u' ? this.closetWash : this.landingWash;
+        rim.set(s.position.x, s.position.y, s.position.z, peakCandela(s.lumens, s.halfAngle) / 56);
+      }
+    }
     for (const r of regions) {
       const blocks = blockers(r, walls, fixed);
       bakeContact(r, blocks, this.contact.data);
@@ -375,6 +390,9 @@ export class LightVolume {
   }
 
   compose(night: boolean, enabled: ReadonlySet<Circuit>, changed?: Circuit) {
+    const index = night ? 2 : 0;
+    this.washSwitches.setComponent(index, Number(enabled.has('u')));
+    this.washSwitches.setComponent(index + 1, Number(enabled.has('o')));
     const dest = night ? this.night : this.day;
     const sum = this.scratch;
     for (const r of regions) {
@@ -487,6 +505,7 @@ uniform highp sampler3D uNightField;
 uniform highp sampler3D uContactField;
 uniform sampler2D uMovingLight;
 uniform vec3 uLightMix;
+uniform vec4 uClosetWash, uLandingWash, uWashSwitches;
 uniform vec3 uLayerLift;
 uniform vec3 uOpenSky;
 #ifdef HOUSE_SURFACE
@@ -542,6 +561,24 @@ vec4 sampleStorey(vec3 p, vec3 query, vec3 n, float storey, bool reveal) {
   query.xz = clamp(query.xz, vec2(.48, rear + .08), vec2(5.49, -.48));
   vec3 uv = storey < .5 ? uv_ground(query) : (storey < 1.5 ? uv_first(query) : uv_second(query));
   vec4 lit = sampleHouse(uv, n);
+  // Both fittings face -X. Only the supporting face receives the near
+  // beam, so the opaque shade and the adjoining room stay in shadow.
+  if (storey > .5 && n.x < -.98) {
+    vec4 rim = storey < 1.5 ? uClosetWash : uLandingWash;
+    vec3 d = p - rim.xyz;
+    if (abs(d.x - .042) < .006 && abs(d.z) < 1.1) {
+      vec2 levels = mix(uWashSwitches.xy, uWashSwitches.zw, uLightMix.x);
+      float level = storey < 1.5 ? levels.x : levels.y;
+      // Mirror around the centre of the 20 cm shade. The opening
+      // starts narrow and softens as the two beams fan out.
+      float h = abs(d.y + .10) - .10;
+      float spread = .064 + .86 * max(h, 0.);
+      float profile = exp(-1.6 * pow2(d.z / spread)) * smoothstep(-.012, .055, h);
+      float local = 1. - smoothstep(.28, 1.15, h*h + d.z*d.z + 10.*d.x*d.x);
+      float wash = level * rim.w * local * profile / (.25 + 4. * h*h);
+      lit.rg += wash * vec2(1., .35);
+    }
+  }
   float opening = storey < .5 ? uOpenSky.x : (storey < 1.5 ? uOpenSky.y : uOpenSky.z);
   lit.a = mix(lit.a, 1., opening);
   if (above < .65) {
@@ -671,6 +708,8 @@ export function installLightField(root: THREE.Group, field: LightVolume, mix: TH
   const header = declarations(field.corners);
   const ordinaryHeader = declarations('');
   const uniforms = {
+    uClosetWash: { value: field.closetWash }, uLandingWash: { value: field.landingWash },
+    uWashSwitches: { value: field.washSwitches },
     uMovingLight: { value: moving },
     uDayField: { value: field.day.map }, uNightField: { value: field.night.map },
     uContactField: { value: field.contact.map }, uLightMix: { value: mix }, uLayerLift: { value: lift }, uOpenSky: { value: openSky },
@@ -685,7 +724,7 @@ export function installLightField(root: THREE.Group, field: LightVolume, mix: TH
   for (const mat of materials) {
     const original = hooks.get(mat) ?? { compile: mat.onBeforeCompile, key: mat.customProgramCacheKey() };
     hooks.set(mat, original);
-    mat.customProgramCacheKey = () => original.key + '-house-surfaces-v9';
+    mat.customProgramCacheKey = () => original.key + '-house-surfaces-v10';
     mat.onBeforeCompile = (shader, renderer) => {
       original.compile.call(mat, shader, renderer);
       Object.assign(shader.uniforms, uniforms);
