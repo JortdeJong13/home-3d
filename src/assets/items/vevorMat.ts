@@ -5,9 +5,11 @@ import type { AssetPrefabDefinition } from '../assetTypes';
 
 const source = 'VEVOR 010729373752 · 3050 × 1830 × 7 mm · vevor.nl';
 
-// Approximate the photographed embossing on a seamless 64 mm tile.
+// Enlarge only the top embossing so it survives mipmapping in the floor view.
+// A 256 mm repeat gives 16 mm ribs with cross ridges every 10.7 mm.
 // Short staggered ribs above, circular grips with recessed centres below.
 function grip(width: number, depth: number, underside: boolean) {
+  const repeatMetres = underside ? .064 : .256;
   const size = 256;
   const relief = new Float32Array(size * size);
   const color = new Uint8Array(size * size * 4);
@@ -34,7 +36,7 @@ function grip(width: number, depth: number, underside: boolean) {
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const i = index(x, y);
-      const shade = 29 + Math.round(34 * relief[i]);
+      const shade = Math.round(underside ? 29 + 34 * relief[i] : 27 + 59 * relief[i]);
       color.set([shade, shade + 1, shade + 3, 255], i * 4);
       n.set(relief[index(x - 1, y)] - relief[index(x + 1, y)],
         relief[index(x, y - 1)] - relief[index(x, y + 1)], 1).normalize();
@@ -46,7 +48,7 @@ function grip(width: number, depth: number, underside: boolean) {
   const normalMap = new THREE.DataTexture(normals, size, size);
   for (const texture of [map, normalMap]) {
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(width / .064, depth / .064);
+    texture.repeat.set(width / repeatMetres, depth / repeatMetres);
     texture.generateMipmaps = true;
     texture.minFilter = THREE.LinearMipmapLinearFilter;
     texture.magFilter = THREE.LinearFilter;
