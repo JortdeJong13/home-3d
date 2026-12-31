@@ -868,10 +868,19 @@ function buildPlotAndEnvironment(
   lawnShape.lineTo(frontLeftX + 0.03, -(frontZ - 0.03));
   lawnShape.closePath();
 
-  const lawnGeo = new THREE.ExtrudeGeometry(lawnShape, {
-    depth: 0.04,
-    bevelEnabled: false,
-  });
+  // The deepest tile relief reaches Y=0. Recess the lawn beneath the house
+  // to avoid depth ties, keeping the step inside the walls and grass in plot view.
+  const footprint = new THREE.Shape();
+  footprint.moveTo(0.20, 0.20);
+  footprint.lineTo(5.72, 0.20);
+  footprint.lineTo(5.72, 12.66);
+  footprint.lineTo(0.20, 12.66);
+  footprint.closePath();
+  lawnShape.holes.push(footprint);
+  const lawnGeo = mergeGeometries([
+    new THREE.ExtrudeGeometry(lawnShape, { depth: 0.04, bevelEnabled: false }),
+    new THREE.ShapeGeometry(footprint).toNonIndexed().translate(0, 0, 0.028),
+  ]);
   lawnGeo.rotateX(-Math.PI / 2);
   const lawnMesh = new THREE.Mesh(lawnGeo, getMat('plot_grass_lawn'));
   lawnMesh.position.y = -0.04;

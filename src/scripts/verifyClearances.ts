@@ -1,3 +1,4 @@
+import { GROUND_TILE_RELIEF_M } from '../model/floorTileTexture';
 import * as THREE from 'three';
 import { getZolderRoofUndersideY, type HouseSceneGroups } from '../geometry/houseBuilder';
 import { PLACED_ASSETS } from '../assets/assetRegistry';
@@ -16,6 +17,26 @@ export function verifyClearances(house: HouseSceneGroups) {
   const near = (a: number, b: number, label: string) => {
     if (!Number.isFinite(a - b) || Math.abs(a - b) > .0001) throw new Error(`${label}: ${a} vs ${b}`);
   };
+
+  // Check the actual turf beneath every tiled room, including the extension.
+  const lawn = meshes('garden_trapezoidal_lawn');
+  const turfHeight = (x: number, z: number) => {
+    const ray = new THREE.Raycaster(new THREE.Vector3(x, 1, z), new THREE.Vector3(0, -1, 0));
+    const hit = ray.intersectObjects(lawn, false)[0];
+    if (!hit) throw new Error(`Missing lawn at ${x}, ${z}`);
+    return hit.point.y;
+  };
+  near(turfHeight(2, 1), 0, 'Front lawn level');
+  near(turfHeight(2, -14), 0, 'Rear lawn level');
+  for (const room of getRoomFloors()) {
+    if (room.topMaterial !== 'floor_ground_tile') continue;
+    const [x0, z0, x1, z1] = room.bounds;
+    const grass = turfHeight((x0 + x1) / 2, (z0 + z1) / 2);
+    const top = bounds(room.id).max.y;
+    if (top - GROUND_TILE_RELIEF_M - grass < 0.01) {
+      throw new Error(`Lawn too close to the deepest tile relief in ${room.id}`);
+    }
+  }
 
   // The party wall continues straight into B11a, including the former façade line.
   const partyFace = bounds('gf_wall_party_paint').min.x;
