@@ -135,15 +135,10 @@ export function getGroundFloorTileTextures(): GroundFloorTileTextureSet {
       const hollow = smoothstep(0.12, 0.36, -bed - grain * 0.5);
       const pit = smoothstep(0.26, 0.48, -grain - grit * 0.32);
 
-      // Pale inclusions follow centimetre-scale patches within the bedding.
-      const mineral = valueNoise2D(x * 29 + wash, z * 24 - wash, 113) - 0.5;
-      const calcite = smoothstep(0.06, 0.29, wash + bed * 0.5)
-        * smoothstep(0.04, 0.39, mineral + bed * 0.3);
-
-      // Shallow hollows and finer pores retain some occlusion in diffuse
-      // daylight. Keep tile-to-tile tint weaker than the surface detail.
-      const tint = tone * 5 + wash * 14 + bed * 8 + mineral * 5 + grain * 8 + grit * 10
-        + calcite * 8 - hollow * 2 - pit * 10;
+      // Keep variation on the warm, shaded side of the base colour.
+      // Highlights come from light grazing the relief.
+      const shade = Math.min(0, wash * 14 + bed * 8 + grain * 8 + grit * 10);
+      const tint = tone * 5 + shade - hollow * 2 - pit * 10;
       const pIdx = py * TEX_SIZE + px;
       const idx = pIdx * 4;
       // Stone runs right up to the adjoining tile. Only the geometry
@@ -170,7 +165,7 @@ export function getGroundFloorTileTextures(): GroundFloorTileTextureSet {
         const depth = smoothstep(0.54, 0.89, fracture) * 0.00125;
         heightField[pIdx] -= depth * (1 - smoothstep(BEVEL_M, CHIP_LIMIT_M, rim));
       }
-      const roughVal = Math.round(230 - bed * 18 - calcite * 9 + hollow * 10 + pit * 6);
+      const roughVal = Math.round(230 - bed * 18 + hollow * 10 + pit * 6);
       roughnessData[idx] = roughVal;
       roughnessData[idx + 1] = roughVal;
       roughnessData[idx + 2] = roughVal;
