@@ -118,7 +118,7 @@ const bagSource = 'Legend Sports Pro Line Bisonyl 180 × Ø 35 cm';
 // Left roof plane at the requested bag centre. Checked against the assembled lining.
 const pitch = 3.04 / 1.845;
 const plateWidth = .064;
-export const bagCentreX = 2.43;
+export const bagCentreX = 2.07;
 const roofAtAxis = 1.50 + (bagCentreX - 1.14) * pitch - FLOOR_FINISH_TOP - .10;
 export const roofPunchingBagPrefab: AssetPrefabDefinition = {
   prefabId: 'roof_punching_bag',

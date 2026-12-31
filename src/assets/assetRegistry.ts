@@ -2049,15 +2049,15 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'sf_zolder_sportmat', prefabId: 'vevor_mat', floor: 'second',
-    positionXZ: [2.73, (-.40 - 3.86) / 2],
-    elevationOffsetY: FLOOR_FINISH_TOP, rotationDeg: 0, provenance: 'assumed',
-    source: 'Sportruimte 55 · dwars in het blauwe vlak, midden tussen voorgevel en trapwand',
+    positionXZ: [2.53, -2.21],
+    elevationOffsetY: FLOOR_FINISH_TOP, rotationDeg: 90, provenance: 'assumed',
+    source: 'Sportruimte 55 · in de lengte op het midden van het rode vlak',
   },
   {
     id: 'sf_zolder_bokszak', prefabId: 'roof_punching_bag', floor: 'second',
-    positionXZ: [bagCentreX, -2.51],
+    positionXZ: [bagCentreX, -2.94],
     elevationOffsetY: FLOOR_FINISH_TOP + .10, rotationDeg: 0, provenance: 'assumed',
-    source: 'Rode cirkel op bovenaanzicht sportruimte · indicatieve kapbevestiging, constructief onbevestigd',
+    source: 'Blauwe cirkel op bovenaanzicht sportruimte · indicatieve kapbevestiging, constructief onbevestigd',
   },
   {
     id: 'sf_zolder_wandrek', prefabId: 'oak_wall_bars', floor: 'second',
