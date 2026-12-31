@@ -1,3 +1,6 @@
+import { applyScaledLocalTileUVs, getGroundFloorTileTextures } from '../model/floorTileTexture';
+import { m } from '../model/units';
+import type { AssetPrefabDefinition } from '../assets/assetTypes';
 import { getAccentBrickMap } from '../model/brickTexture';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -36,7 +39,8 @@ const grid = new THREE.GridHelper(10, 100, '#999999', '#cccccc'); // 10 cm cells
 (grid.material as THREE.Material).transparent = true;
 (grid.material as THREE.Material).opacity = 0.6;
 scene.add(grid);
-scene.add(new THREE.AxesHelper(0.5)); // X red, Y green, Z blue (+Z = front)
+const axes = new THREE.AxesHelper(0.5);
+scene.add(axes); // X red, Y green, Z blue (+Z = front)
 
 // Semantic materials (same palette as the house, day colours)
 const matCache = new Map<MaterialId, THREE.MeshStandardMaterial>();
@@ -74,7 +78,26 @@ const state = {
   id: '', wireframe: false, bbox: true, target: true, human: false, grid: true, shadows: true,
 };
 const params = new URLSearchParams(location.search);
-const ids = Object.keys(ASSET_PREFABS);
+// A material sample only, kept out of the house furniture registry.
+const tileSample: AssetPrefabDefinition = {
+  prefabId: 'floor_ground_tile',
+  defaultLabel: 'Vloertegels · 60 × 120 cm',
+  defaultDimensions: {
+    width: m(2.4, 'calculated', '4 × 60 cm'),
+    depth: m(2.4, 'calculated', '2 × 120 cm'),
+    height: m(0.03, 'assumed', 'Floor finish'),
+  },
+  build3D({ width, depth, height, getMat }) {
+    const geometry = new THREE.BoxGeometry(width, height, depth);
+    applyScaledLocalTileUVs(geometry, width, height, depth);
+    const material = getMat('floor_ground_tile');
+    Object.assign(material, getGroundFloorTileTextures());
+    const slab = new THREE.Mesh(geometry, material);
+    slab.position.y = height / 2;
+    return new THREE.Group().add(slab);
+  },
+};
+const ids = [...Object.keys(ASSET_PREFABS), tileSample.prefabId];
 state.id = params.get('asset') || __DEFAULT_ASSET__ || ids[0] || '';
 
 let current: THREE.Group | null = null;
@@ -92,7 +115,12 @@ function load(id: string) {
   helpers = [];
   current = null;
   doorManager = new InteractiveDoorManager();
-  const prefab = ASSET_PREFABS[id];
+  const sample = id === tileSample.prefabId;
+  axes.visible = !sample;
+  // Raking light reveals the grain of the horizontal sample.
+  if (sample) sun.position.set(1, 2.8, -5);
+  else sun.position.set(3, 5, 4);
+  const prefab = sample ? tileSample : ASSET_PREFABS[id];
   if (!prefab) { info = ids.length ? '' : '<p>No assets registered in <code>ASSET_PREFABS</code> yet.</p>'; renderPanel(null); return; }
 
   const d = prefab.defaultDimensions;
@@ -184,6 +212,11 @@ function load(id: string) {
 
   human.position.set(w / 2 + 0.5, 0, 0);
   frame(Math.max(w, dp, h), h);
+  if (sample) {
+    info = '<p>4 × 2 tegels · begane grond</p>';
+    controls.target.set(0.18, h, 0.25);
+    camera.position.set(0.92, 0.85, 0.98);
+  }
   applyToggles();
   renderPanel(prefab.defaultLabel);
 }

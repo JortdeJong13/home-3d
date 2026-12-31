@@ -15,7 +15,10 @@ export const GROUND_TILE_ORIGIN_X = 0.40 + 0.485;
 export const GROUND_TILE_ORIGIN_Z = -0.40 - 0.630;
 
 // Whole texels per tile at both resolutions.
-const TEX_SIZE = Math.ceil(surfaceTextureSize / GROUND_TILE_COLS) * GROUND_TILE_COLS;
+// Finer pores need about 2.3 mm per texel at desktop viewing distance.
+// Keep the mobile maps within the original texture budget.
+const targetSize = surfaceTextureSize >= 1024 ? 1536 : surfaceTextureSize;
+const TEX_SIZE = Math.ceil(targetSize / GROUND_TILE_COLS) * GROUND_TILE_COLS;
 const TEXEL_M = GROUND_TILE_REPEAT_W_M / TEX_SIZE;
 const JOINT_HALF_M = 0.001; // assumed 2 mm rectified joint
 
@@ -128,28 +131,40 @@ export function getGroundFloorTileTextures(): GroundFloorTileTextureSet {
       const coverageZ = clamp(0.5 + (JOINT_HALF_M - edgeZ) / TEXEL_M, 0, 1);
       const grout = 1 - (1 - coverageX) * (1 - coverageZ);
 
-      // Only a soft wash and a small batch variation belong in the pigment.
+      // Mineral bedding bends the finer texture, so the relief and colour
+      // follow the same stone features from room distance down to close-up.
       const x = colFrac * GROUND_TILE_WIDTH_M + hash2D(col, row, 13) * 47;
       const z = rowFrac * GROUND_TILE_LENGTH_M + hash2D(col, row, 29) * 47;
       const tone = hash2D(col, row, 41) - 0.5;
-      const wash = fbm2D(x * 2.8, z * 2.8, 2, 101) - 0.5;
-      const tint = tone * 3 + wash * 5;
+      const wash = fbm2D(x * 4, z * 3, 3, 101) - 0.5;
+      const bed = fbm2D(x * 16 + wash, z * 13 - wash, 4, 109) - 0.5;
+      const grain = fbm2D(x * 74 + bed, z * 83 - bed, 2, 113) - 0.5;
+      const grit = hash2D(px, py, 197) - 0.5;
+      const hollow = smoothstep(0.12, 0.36, -bed - grain * 0.5);
+      const pit = smoothstep(0.26, 0.48, -grain - grit * 0.32);
+
+      // Broken limestone inclusions occur in patches of denser stone.
+      const calcite = smoothstep(0.06, 0.29, wash + bed * 0.5)
+        * smoothstep(0.08, 0.34, grain + grit * 0.24);
+
+      // Shallow hollows and finer pores retain some occlusion in diffuse
+      // daylight. Keep tile-to-tile tint weaker than the surface detail.
+      const tint = tone * 5 + wash * 14 + bed * 8 + grain * 12 + grit * 17
+        + calcite * 13 - hollow * 2 - pit * 10;
       const pIdx = py * TEX_SIZE + px;
       const idx = pIdx * 4;
-      albedoData[idx] = Math.round(lerp(210 + tint, 151, grout));
-      albedoData[idx + 1] = Math.round(lerp(191 + tint, 134, grout));
-      albedoData[idx + 2] = Math.round(lerp(170 + tint, 115, grout));
+      albedoData[idx] = Math.round(lerp(219 + tint, 146, grout));
+      albedoData[idx + 1] = Math.round(lerp(201 + tint, 131, grout));
+      albedoData[idx + 2] = Math.round(lerp(181 + tint, 114, grout));
       albedoData[idx + 3] = 255;
 
-      // Fine limestone relief in metres. Honed plateaus catch grazing light,
-      // with shallow, rougher hollows between them. Fade into the rectified edge.
-      const bed = fbm2D(x * 18 + wash, z * 16 - wash, 3, 109) - 0.5;
-      const grain = fbm2D(x * 65 + bed, z * 69 - bed, 2, 113) - 0.5;
-      const hollow = smoothstep(0.09, 0.36, -bed - grain * 0.45);
-      const relief = bed * 0.00055 + grain * 0.00048 - hollow * 0.00034;
-      const edgeFade = smoothstep(0, 0.009, Math.min(edgeX, edgeZ));
-      heightField[pIdx] = lerp(relief * edgeFade, -0.0014, grout);
-      const roughVal = Math.round(lerp(235 - bed * 16 + hollow * 11, 255, grout));
+      // Heights in metres. A shallow eased lip catches light beside the joint.
+      const relief = bed * 0.0007 + grain * 0.00066 + grit * 0.00048
+        - hollow * 0.00029 - pit * 0.00053;
+      const edge = Math.min(edgeX, edgeZ);
+      const lip = 1 - smoothstep(JOINT_HALF_M, 0.0045, edge);
+      heightField[pIdx] = lerp(relief * (1 - lip) - lip * 0.00032, -0.0012, grout);
+      const roughVal = Math.round(lerp(230 - bed * 18 - calcite * 9 + hollow * 10 + pit * 6, 255, grout));
       roughnessData[idx] = roughVal;
       roughnessData[idx + 1] = roughVal;
       roughnessData[idx + 2] = roughVal;
