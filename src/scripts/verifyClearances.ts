@@ -56,6 +56,20 @@ export function verifyClearances(house: HouseSceneGroups) {
     near(slab.max.y, bounds(finish).min.y, `${layer} slab/finish seam`);
   }
 
+  // Sample both sides of the B11a joint, under the rear facade and under the flat roof.
+  const ceilingMaterial = meshes('slab_ff_main')[0].material;
+  const upward = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 0, .011);
+  for (const x of [.55, 3, 5.4]) {
+    for (const z of [-10.059, -10.061, -10.26, -10.461, -12.3]) {
+      upward.ray.origin.set(x, 2.59, z);
+      const [hit] = upward.intersectObject(house.firstGroup);
+      if (!(hit?.object instanceof THREE.Mesh) || hit.object.material !== ceilingMaterial) {
+        throw new Error(`Unexpected ceiling finish at ${x}, ${z}`);
+      }
+      near(hit.point.y, 2.60, 'Continuous ground-floor ceiling');
+    }
+  }
+
   for (const [prefix, wallId, room] of [
     ['gf_toilet', 'gf_toilet_tile_rear', 'room_gf_toilet'],
     ['ff_badkamer', 'ff_bath_tile_divider_toilet', 'room_ff_badkamer'],

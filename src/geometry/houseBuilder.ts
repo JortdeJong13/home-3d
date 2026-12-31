@@ -3260,6 +3260,9 @@ function buildAtticPartyWall(wall: WallSpec, length: number, bottom: number) {
   return flat;
 }
 
+// The B11a lining fits inside the roof build-up, including under the rear facade.
+const EXTENSION_LINING = .002;
+
 /**
  * Build a wall (rectangular, roof-clipped trapezoidal, or gable-peaked) with exact openings
  * resolved from the centralized `OPENING_PREFABS` catalog (`src/geometry/componentCatalog.ts`).
@@ -3287,7 +3290,8 @@ function buildWallWithOpenings(
   // The stairwell exposes the gap below the partitions where there is no finish.
   const restsOnSlab = wall.id === 'sf_int_overloop_right'
     || wall.id === 'sf_int_overloop_front' || wall.id === 'ff_int_bedroom2_overloop';
-  const bottomY = extendsDownBesideSlab ? -HOUSE_DIMENSIONS.floorSlabThickness.metres
+  const lining = wall.id === 'ff_wall_rear' ? EXTENSION_LINING : 0;
+  const bottomY = extendsDownBesideSlab ? -HOUSE_DIMENSIONS.floorSlabThickness.metres + lining
     : restsOnSlab ? FLOOR_FINISH_TOP - FLOOR_FINISH_THICKNESS : 0;
 
   const shape = new THREE.Shape();
@@ -3680,7 +3684,7 @@ function buildExtensionAndBergingFlatRoofs(
   registerMesh: RegisterMeshFn
 ) {
   const Y_FLAT = HOUSE_DIMENSIONS.bergingRoofHeight.metres; // +2.85 m
-  const Y_WALL_TOP = Y_FLAT - 0.25; // +2.60 m (ground floor wall top)
+  const Y_WALL_TOP = Y_FLAT - HOUSE_DIMENSIONS.floorSlabThickness.metres; // +2.60 m (ground floor wall top)
   const brickH = 0.20;              // +2.60 -> +2.80 m brick fascia under daktrim
   const brickY = Y_WALL_TOP + brickH / 2;
   const trimH = 0.07;               // +2.80 -> +2.87 m thin light-grey daktrim
@@ -3725,7 +3729,7 @@ function buildExtensionAndBergingFlatRoofs(
   const wallThickness = HOUSE_DIMENSIONS.exteriorWallThickness.metres;
   const soffit = addBox(wallThickness, partyWallGardenX,
     ownedRearZ + wallThickness, ownedUpperRearZ + wallThickness,
-    Y_WALL_TOP - 0.001, 0.002, 'interior_wall_plaster');
+    Y_WALL_TOP + EXTENSION_LINING / 2, EXTENSION_LINING, 'slab_structural_edge');
   bindSurface(soffit);
 
   // Two flush membranes share the outside trim. Their colour changes at the plot boundary.
@@ -3751,10 +3755,11 @@ function buildExtensionAndBergingFlatRoofs(
     { shape: neighbourShape, materialId: 'neighbour_roof_grey', id: 'nb_ff_flat_roof_extension',
       label: 'Grijs plat dak B11b (bnr. 56)', depth: '3.60 m' },
   ] as const) {
-    const geometry = new THREE.ExtrudeGeometry(shape, { depth: bitumenH, bevelEnabled: false });
+    const lining = shape === ownedShape ? EXTENSION_LINING : 0;
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth: bitumenH - lining, bevelEnabled: false });
     geometry.rotateX(-Math.PI / 2);
     const roof = new THREE.Mesh(geometry, getMat(materialId));
-    roof.position.y = Y_WALL_TOP;
+    roof.position.y = Y_WALL_TOP + lining;
     firstGroup.add(roof);
     registerMesh(roof, materialId, {
       id,
