@@ -90,6 +90,7 @@ export class RoomLighting {
     this.glow.set(circuit, glow);
     // The global palette is shared by many independent circuits. Isolate only
     // luminous parts, retaining ordinary materials and mobile batching.
+    const kelvin = emitters[0]?.kelvin ?? 2700;
     let diffuser: THREE.MeshStandardMaterial | undefined;
     asset.traverse(m => {
       if (!(m instanceof THREE.Mesh)) return;
@@ -97,7 +98,7 @@ export class RoomLighting {
       if (m.material.name === 'garden_lamp_glow') {
         diffuser ??= new THREE.MeshStandardMaterial({
           name: 'fixture_lens', color: '#f6f1e7', roughness: .48,
-          emissive: (emitters[0]?.kelvin ?? 2700) < 2500 ? '#ffbe66' : '#ffda99', emissiveIntensity: 0,
+          emissive: kelvin >= 4000 ? '#fff1db' : kelvin < 2500 ? '#ffbe66' : '#ffda99', emissiveIntensity: 0,
         });
         m.material = diffuser;
       }

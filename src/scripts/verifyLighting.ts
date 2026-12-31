@@ -227,12 +227,15 @@ function verifyPhotometry({ lighting: { sources, field } }: HouseSceneGroups) {
   const flux: Record<Circuit, number> = {
     a: 500, b: 2062.5, c: 412, d: 1050, e: 1050, f: 1500, g: 1500, h: 1880,
     i: 1500, j: 3000, k: 450, l: 412, m: 412, n: 412, o: 500, p: 8320,
-    q: 2400, u: 500, amber: 900, allan: 500, lantern: 80, garden: 960,
+    q: 4800, u: 500, amber: 900, allan: 500, lantern: 80, garden: 960,
   };
   for (const [id, expected] of Object.entries(flux)) {
     const total = sources.filter(s => s.circuit === id).reduce((sum, s) => sum + s.lumens, 0);
     if (total !== expected) throw new Error(id + ' emitted ' + total + ' lm, expected ' + expected);
   }
+  const garage = sources.filter(s => s.circuit === 'q');
+  if (garage.length !== 1 || garage[0].kelvin !== 4000 || garage[0].halfAngle !== 60 ||
+      garage[0].axis.y > -.999) throw new Error('Incorrect Dimay ceiling light profile');
   const attic = sources.filter(s => s.circuit === 'p');
   for (const z of [-2.13, -8.21]) {
     const heads = attic.filter(s => Math.abs(s.position.z - z) < .15);

@@ -331,7 +331,7 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     id: 'gf_berging_plafondlamp', prefabId: bergingPlafondlamp.prefabId, floor: 'ground',
     positionXZ: pointByFixture.get('gf_berging_plafondlamp')!.positionXZ,
     ceilingMounted: true, flushToCeiling: true, provenance: 'assumed',
-    source: 'VK-06 · lichtpunt q, indicatieve opbouwlamp onder de middelste dakbalk.',
+    source: 'VK-06 · lichtpunt q, Dimay DM100089 onder de middelste dakbalk.',
   },
   {
     id: 'ff_inloopkast_wandlamp', prefabId: 'interior_wall_lamp', floor: 'first',
