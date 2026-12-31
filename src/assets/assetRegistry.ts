@@ -1,5 +1,6 @@
 import { smokeAlarm } from './items/smokeAlarm';
 import { oluciaStacy } from './items/oluciaStacy';
+import { annelot } from './items/annelot';
 import { bergingPlafondlamp } from './items/bergingPlafondlamp';
 import { rightSpotRail, spotRail } from './items/spotRail';
 import { atticMarley } from './items/atticMarley';
@@ -130,6 +131,7 @@ const kitchenPlants = [
 export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   [smokeAlarm.prefabId]: smokeAlarm,
   [oluciaStacy.prefabId]: oluciaStacy,
+  [annelot.prefabId]: annelot,
   [bergingPlafondlamp.prefabId]: bergingPlafondlamp,
   [spotRail.prefabId]: spotRail,
   [rightSpotRail.prefabId]: rightSpotRail,
@@ -356,6 +358,11 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     ceilingMounted: true, flushToCeiling: true, provenance: 'assumed',
     source: 'Witte rail met middenvoeding, 2 m in de lengterichting van de woonkamer geschat.',
   })),
+  {
+    id: 'ff_kantoor_annelot', prefabId: annelot.prefabId, floor: 'first',
+    positionXZ: [3.86, -8.08], ceilingMounted: true, flushToCeiling: true,
+    provenance: 'assumed', source: 'VK-06 · lichtpunt l in het kantoor, positie geschat.',
+  },
   {
     id: 'gf_berging_plafondlamp', prefabId: bergingPlafondlamp.prefabId, floor: 'ground',
     // Centre the 60 mm body on the 64 mm joist. The nominal feed is 5 mm off each axis.

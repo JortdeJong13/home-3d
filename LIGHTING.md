@@ -4,7 +4,8 @@ De viewer gebruikt lumen per lichtbron na geschatte verliezen door glas of kap. 
 
 | Armatuur | Groep | lm | Onderbouwing |
 | --- | --- | ---: | --- |
-| 4 × [JB-80-W](https://www.ledinbouwspotsleds.nl/centraaldoos-inbouwspot-230-volt-6-watt-wit-2700k-jb-80-w/) | c, l, m, n | 412 per spot | Productopgave 2700 K, 70° |
+| Kantoor · Annelot bruin | l | 806 | Losse E27-filamentlamp aangenomen, 2700 K, rondom stralend, kapverlies onbekend |
+| 3 × [JB-80-W](https://www.ledinbouwspotsleds.nl/centraaldoos-inbouwspot-230-volt-6-watt-wit-2700k-jb-80-w/) | c, m, n | 412 per spot | Productopgave 2700 K, 70° |
 | 2 × [TRIO Marley](https://www.lampenlicht.nl/moderne-vierkante-spot-4-lichts-wit-marley) | p | 4.160 per armatuur | 4 × [Kobi GU10](https://www.samelight.nl/kobi-premium-led-gu10-9w-3000k-120d-1040lm-o5cm) van 1.040 lm, 3000 K, 120°. Kantelbereik, passing en lichtverlies door de kokers onbevestigd |
 | 4 × [Paulmann Veluna Edge 79946](https://nl.paulmann.com/p/varifit-led-inbouwpaneel-veluna-edge-ip44-rond-200mm-17w-1500lm-3000k-wit-dimbaar/79946) | f, i, j | 1.500 per paneel | 3000 K, aan/uit. Diffuse bundel van 120° geschat. Montage in centraaldoos onbevestigd |
 | [Muuto Linear 169,2 cm](https://content.muuto.com/Perfion/File.aspx?action=save&id=33141bd3-c491-4964-9bf4-7e80e703ec95) | h | 1.880 | Productopgave 3000 K, verdeeld over vijf punten. Bundel van 104° geschat |
@@ -23,4 +24,4 @@ De viewer gebruikt lumen per lichtbron na geschatte verliezen door glas of kap. 
 
 Voor een spot benadert een cosinusmacht de bundel met halve intensiteit aan de opgegeven bundelrand. De integraal over de halve bol levert de ingevoerde lumen. Rondstralers verdelen hun licht over de hele bol. Het directe licht neemt af met het kwadraat van de afstand. De viewer verzacht het effect vlak bij de bron en laat het licht geleidelijk uitdoven aan de rand van het rekengebied. Alle lampen delen dezelfde belichting van 56 candela per modele­enheid, gekozen om de bestaande JB-80-W als referentie te behouden.
 
-De controle berekent afzonderlijk de directe verlichtingssterkte op een horizontaal vlak zonder obstakels, daglicht of reflecties. Bij de huidige plaatsing levert de kantoor­spot circa 90 lux recht eronder op 80 cm hoogte. Op het eiland (97 cm hoog) levert de Muuto circa 640 lux in het midden en 220 lux op 1,10 m van het midden langs de lengteas. Dit zijn lokale schattingen. De werkelijke lichtverdeling van de diffuser, kappen, reflecties en de schermweergave zijn onzeker. Voor nauwkeuriger waarden zijn lichtverdelingsbestanden van de fabrikant of metingen na plaatsing nodig.
+De controle berekent afzonderlijk de directe verlichtingssterkte op een horizontaal vlak zonder obstakels, daglicht of reflecties. Bij de huidige plaatsing levert de Annelot circa 22 lux recht eronder op 80 cm hoogte. Op het eiland (97 cm hoog) levert de Muuto circa 640 lux in het midden en 220 lux op 1,10 m van het midden langs de lengteas. Dit zijn lokale schattingen. De werkelijke lichtverdeling van de diffuser, kappen, reflecties en de schermweergave zijn onzeker. Voor nauwkeuriger waarden zijn lichtverdelingsbestanden van de fabrikant of metingen na plaatsing nodig.
