@@ -1,3 +1,5 @@
+export const switchPitch = 0.071; // metres between centres in a shared frame
+
 // VK-06 with B11a and B33 (55.1–55.3). Letters identify switched groups,
 // not electrical breakers. Rocker order follows the model labels, not as-built wiring.
 export const switchGroups = {

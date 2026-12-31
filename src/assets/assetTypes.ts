@@ -49,6 +49,8 @@ export interface AssetBuilderContext {
   depth: number;
   height: number;
   hoverTurnDeg?: number;
+  /** In a shared frame only the centre switch builds the faceplate. */
+  switchFrame?: 'centre' | 'insert';
   /** Retrieve a shared scene material by semantic MaterialId (or create a custom diorama material) */
   getMat: (id: MaterialId) => THREE.MeshStandardMaterial;
   /**
@@ -88,6 +90,8 @@ export interface PlacedAssetSpec {
   rotationDeg?: number;
   /** Signed turn around Y while the asset is hovered. */
   hoverTurnDeg?: number;
+  /** In a shared frame only the centre switch builds the faceplate. */
+  switchFrame?: 'centre' | 'insert';
   /** Optional instance-specific dimension overrides */
   dimensionsOverride?: Partial<AssetDimensions>;
   /**

@@ -5219,6 +5219,7 @@ function* buildPlacedAssets(
       depth,
       height,
       hoverTurnDeg: placed.hoverTurnDeg,
+      switchFrame: placed.switchFrame,
       getMat,
       registerInteractiveDoor: reg => {
         doorManager.register({

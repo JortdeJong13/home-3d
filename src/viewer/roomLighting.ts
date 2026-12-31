@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { FixtureEmitter, NightShader, PlacedAssetSpec } from '../assets/assetTypes';
 import type { WallSpec } from '../model/houseData';
-import { circuitFor, groupsBySwitch, lightLabels, type Circuit } from '../model/lightingPlan';
+import { circuitFor, switchPitch, groupsBySwitch, lightLabels, type Circuit } from '../model/lightingPlan';
 import { FLOOR_STOPS } from './scrollTimeline';
 import { bindLightingSurfaces } from './lightingSurfaces';
 import { MovingLight } from './movingLight';
@@ -37,7 +37,7 @@ export class RoomLighting {
   readonly openSky = new THREE.Vector3();
   private glow = new Map<Circuit, Set<THREE.MeshStandardMaterial>>();
   private effects = new Map<Circuit, NightShader[]>();
-  private switches: { asset: THREE.Group; keys: Rocker[] }[] = [];
+  private switches: { asset: THREE.Group; halfWidth: number; keys: Rocker[] }[] = [];
   readonly clickableLamps: THREE.Mesh[] = [];
   private dirty = false;
   field!: LightVolume;
@@ -58,7 +58,7 @@ export class RoomLighting {
         const first = !this.rockers.some(r => r.circuit === circuit);
         return { mesh, circuit, restZ: mesh.position.z, day: false, night: first, target: -.05, start: -.05, time: 1 };
       });
-      this.switches.push({ asset, keys });
+      this.switches.push({ asset, keys, halfWidth: placed.switchFrame ? switchPitch / 2 : .041 });
       this.rockers.push(...keys);
       return;
     }
@@ -210,7 +210,7 @@ export class RoomLighting {
       for (let m: THREE.Object3D | null = obj; m; m = m.parent) if (!m.visible) return false;
       return true;
     };
-    for (const { asset, keys } of this.switches) {
+    for (const { asset, keys, halfWidth } of this.switches) {
       if ((floor && keys[0].mesh.userData.floor !== floor) || !visible(asset)) continue;
       localRay.copy(ray.ray).applyMatrix4(inv.copy(asset.matrixWorld).invert());
       if (localRay.direction.z >= -.01) continue;
@@ -218,7 +218,7 @@ export class RoomLighting {
       const t = (centre.z + .002 - localRay.origin.z) / localRay.direction.z;
       if (t < ray.near || t > closest) continue;
       localRay.at(t, point);
-      if (Math.abs(point.x) > .041 || Math.abs(point.y - centre.y) > .036) continue;
+      if (Math.abs(point.x) > halfWidth || Math.abs(point.y - centre.y) > .036) continue;
       const rocker = keys[point.x > 0 ? keys.length - 1 : 0];
       closest = t;
       control = { circuit: rocker.circuit, rocker };

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { AssetPrefabDefinition } from '../assetTypes';
+import { AssetBuilderContext, AssetPrefabDefinition } from '../assetTypes';
 import { cm } from '../../model/units';
 
 /**
@@ -400,10 +400,12 @@ function addSwitchHousing(
   width: number,
   depth: number,
   height: number,
-  pal: OutletPalette
+  pal: OutletPalette,
+  switchFrame?: AssetBuilderContext['switchFrame']
 ): number {
   const zBack = -depth / 2;
   const rockerAllowance = 0.004;
+  if (switchFrame === 'insert') return depth / 2 - rockerAllowance;
   if (depth >= 0.025) {
     const faceT = 0.008;
     const boxD = depth - faceT - rockerAllowance;
@@ -438,10 +440,10 @@ export const wallSwitchSinglePrefab: AssetPrefabDefinition = {
     depth: cm(1.5, 'verified_drawing', 'Inbouw lichtschakelaar incl. wip 1.5 cm (Technische omschrijving §22.1)'),
     height: cm(8.2, 'verified_drawing', 'Standaard 1-voudig schakelaar afdekraam 8.2 cm'),
   },
-  build3D: ({ width, depth, height }) => {
+  build3D: ({ width, depth, height, switchFrame }) => {
     const group = new THREE.Group();
     const pal = getOutletPalette();
-    const faceZ = addSwitchHousing(group, width, depth, height, pal);
+    const faceZ = addSwitchHousing(group, width, depth, height, pal, switchFrame);
     addRockerSwitch(group, height / 2, faceZ, depth / 2, pal);
     return group;
   },
@@ -458,10 +460,10 @@ export const wallSwitchDoublePrefab: AssetPrefabDefinition = {
     depth: cm(1.5, 'verified_drawing', 'Inbouw serieschakelaar incl. dubbele wip 1.5 cm'),
     height: cm(8.2, 'verified_drawing', 'Standaard 1-voudig serieschakelaar afdekraam 8.2 cm'),
   },
-  build3D: ({ width, depth, height }) => {
+  build3D: ({ width, depth, height, switchFrame }) => {
     const group = new THREE.Group();
     const pal = getOutletPalette();
-    const faceZ = addSwitchHousing(group, width, depth, height, pal);
+    const faceZ = addSwitchHousing(group, width, depth, height, pal, switchFrame);
     const proud = Math.max(0.002, depth / 2 - faceZ);
     const cy = height / 2;
 

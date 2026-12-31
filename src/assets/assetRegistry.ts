@@ -6,7 +6,7 @@ import { atticMarley } from './items/atticMarley';
 import { velunaEdge } from './items/velunaEdge';
 import { ceilingSpot } from './items/ceilingSpot';
 import { diningPendant, ceilingCover } from './items/diningPendant';
-import { ceilingPoints, pointByFixture } from '../model/lightingPlan';
+import { ceilingPoints, pointByFixture, switchPitch } from '../model/lightingPlan';
 import { susetteTerra } from './items/susetteTerra';
 import { candleJar, dracaena } from './items/livingRoomAccents';
 import { blanketBasket } from './items/blanketBasket';
@@ -298,6 +298,8 @@ function toiletAccessories(
     },
   ];
 }
+
+const livingSwitchZ = -6.57; // 15 cm between the B72 frame and the switch plate
 
 export const PLACED_ASSETS: PlacedAssetSpec[] = [
   ...([
@@ -1822,42 +1824,27 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     provenance: 'verified_drawing',
     source: 'Verkooptekening VK-06 & 55.1: 1-polige schakelaar c op betegelde binnenzijde toiletvoorwand (1050 mm+)',
   },
-  {
-    id: 'gf_sw_woonkamer_de',
-    prefabId: 'wall_switch_double',
-    label: 'Serieschakelaar Woonkamer Voor (d/e · bij haldoorgang · 105 cm+)',
+  // VK-06 gives the order only. Assume one horizontal frame like JUNG AS 583.
+  ...([
+    ['gf_sw_woonkamer_de', 'Serieschakelaar Woonkamer Voor (d/e)', -1],
+    ['gf_sw_woonkamer_f', 'Lichtschakelaar Woonkamer Midden (f)', 0],
+    ['gf_sw_keuken_eetkamer_hg', 'Serieschakelaar Keuken & Eetkamer (h/g)', 1],
+  ] as const).map(([id, label, slot]): PlacedAssetSpec => ({
+    id, label,
+    prefabId: slot === 0 ? 'wall_switch_single' : 'wall_switch_double',
+    switchFrame: slot === 0 ? 'centre' : 'insert',
+    dimensionsOverride: {
+      width: m(slot === 0 ? 0.2225 : 0.054, 'assumed', 'Drievoudig afdekraam of losse inzet'),
+      height: m(0.0805, 'assumed', 'Hoogte afdekraam AS 583'),
+    },
     floor: 'ground',
-    positionXZ: [3.0175, -6.50],
-    elevationOffsetY: 1.009,
+    positionXZ: [3.0175, livingSwitchZ - slot * switchPitch],
+    elevationOffsetY: 1.05 - 0.0805 / 2,
     rotationDeg: 90,
     partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06 & 55.1: serieschakelaar d/e (plafondlichtpunten woonkamer voor) naast deur B72 (1050 mm+)',
-  },
-  {
-    id: 'gf_sw_woonkamer_f',
-    prefabId: 'wall_switch_single',
-    label: 'Lichtschakelaar Woonkamer Midden (f · bij haldoorgang · 105 cm+)',
-    floor: 'ground',
-    positionXZ: [3.0175, -6.78],
-    elevationOffsetY: 1.009,
-    rotationDeg: 90,
-    partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06 & 55.1: 1-polige schakelaar f (plafondlichtpunt doorkijk) op halwand (1050 mm+)',
-  },
-  {
-    id: 'gf_sw_keuken_eetkamer_hg',
-    prefabId: 'wall_switch_double',
-    label: 'Serieschakelaar Keuken & Eetkamer (h/g · bij haldoorgang · 105 cm+)',
-    floor: 'ground',
-    positionXZ: [3.0175, -7.06],
-    elevationOffsetY: 1.009,
-    rotationDeg: 90,
-    partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06 & 55.1: serieschakelaar h/g (plafondlichtpunten keuken + eetkamer incl. uitbouw B11a, 1050 mm+)',
-  },
+    provenance: 'assumed',
+    source: 'VK-06 en 55.1, §22.1: hart 105 cm, aangenomen gezamenlijke montage bij haldeur B72.',
+  })),
   {
     id: 'gf_sw_berging_voor_q',
     prefabId: 'wall_switch_single',
@@ -2105,12 +2092,12 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
     prefabId: 'room_thermostat_honeywell',
     label: 'Kamerthermostaat Honeywell Round Woonkamer (th · Hoofdregeling · 150 cm+)',
     floor: 'ground',
-    positionXZ: [3.024, -7.280],
+    positionXZ: [3.024, livingSwitchZ],
     elevationOffsetY: 1.459,
     rotationDeg: 90,
     partOfFloor: true,
-    provenance: 'verified_drawing',
-    source: 'Verkooptekening VK-06, 55.1, §19 & HomeDNA referentiefoto: Honeywell Round kamerthermostaat (th) op halwand naast schakelaars',
+    provenance: 'assumed',
+    source: 'Verkooptekening VK-06, 55.1, §19 & HomeDNA referentiefoto: Honeywell Round kamerthermostaat (th) op halwand, aangenomen op 150 cm boven de vloer en gecentreerd boven de schakelaars',
   },
   {
     id: 'ff_thermostaat_kantoor',
