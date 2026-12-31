@@ -1,6 +1,7 @@
 import { oluciaStacy } from './items/oluciaStacy';
 import { bergingPlafondlamp } from './items/bergingPlafondlamp';
 import { rightSpotRail, spotRail } from './items/spotRail';
+import { velunaEdge } from './items/velunaEdge';
 import { ceilingSpot } from './items/ceilingSpot';
 import { diningPendant, ceilingCover } from './items/diningPendant';
 import { ceilingPoints, pointByFixture } from '../model/lightingPlan';
@@ -129,6 +130,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   [bergingPlafondlamp.prefabId]: bergingPlafondlamp,
   [spotRail.prefabId]: spotRail,
   [rightSpotRail.prefabId]: rightSpotRail,
+  [velunaEdge.prefabId]: velunaEdge,
   [ceilingSpot.prefabId]: ceilingSpot,
   ...Object.fromEntries(kitchenPlants.map(({ prefab }) => [prefab.prefabId, prefab])),
   susette_terra: susetteTerra(),
@@ -294,6 +296,15 @@ function toiletAccessories(
 }
 
 export const PLACED_ASSETS: PlacedAssetSpec[] = [
+  ...['gf_doorgang_f_veluna', 'ff_overloop_i_veluna', 'ff_badkamer_j_voor_veluna', 'ff_badkamer_j_achter_veluna']
+    .map((id): PlacedAssetSpec => {
+      const point = pointByFixture.get(id)!;
+      return {
+        id, prefabId: velunaEdge.prefabId, floor: point.floor, positionXZ: point.positionXZ,
+        ceilingMounted: true, flushToCeiling: true, provenance: 'assumed',
+        source: 'Paulmann Veluna Edge 79946 op indicatief plafondpunt ' + point.group,
+      };
+    }),
   ...Array.from(pointByFixture).filter(([, point]) => point.fixtureId === undefined)
     .map(([id, point]): PlacedAssetSpec => ({
       id, prefabId: ceilingSpot.prefabId, floor: point.floor,
