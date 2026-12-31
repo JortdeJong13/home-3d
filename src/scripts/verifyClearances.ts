@@ -159,7 +159,7 @@ export function verifyClearances(house: HouseSceneGroups) {
   const bag = bounds('sf_zolder_bokszak');
   near(bag.min.y - atticFloor, .10, 'Punching bag floor clearance');
   near((bag.min.x + bag.max.x) / 2, 2.12, 'Punching bag aligned with bars');
-  near(bag.min.z - stairZ, bars.min.z - bag.max.z, 'Equal clearances around bag');
+  near((bag.min.z + bag.max.z) / 2 - stairZ, 1.075, 'Bag centre from landing wall');
   near(bag.max.y, getZolderRoofUndersideY(2.12 + .032, bag.min.z), 'Suspension meets roof');
 
   const mat = bounds('sf_zolder_sportmat');
@@ -167,7 +167,7 @@ export function verifyClearances(house: HouseSceneGroups) {
   near(mat.max.y - mat.min.y, .007, 'Gym mat thickness');
   near(mat.max.x - mat.min.x, 1.83, 'Gym mat width');
   near(mat.max.z - mat.min.z, 3.05, 'Gym mat depth');
-  near((mat.min.x + mat.max.x) / 2, 2.12, 'Gym mat centre');
+  near(mat.max.x, atticStairWall.max.x, 'Gym mat right edge aligned with landing wall');
   near(facadeZ - mat.max.z, mat.min.z - stairZ, 'Gym mat centred between walls');
 
   // Check metadata against horizontal top triangles, including stairwell cutouts.
