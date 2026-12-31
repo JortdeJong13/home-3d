@@ -114,21 +114,25 @@ function legendPrint() {
 }
 
 const bagSource = 'Legend Sports Pro Line Bisonyl 180 × Ø 35 cm';
-export const wallPunchingBagPrefab: AssetPrefabDefinition = {
-  prefabId: 'wall_punching_bag',
-  defaultLabel: 'Legend Pro Line · hangende bokszak met muursteun',
+// Left roof plane at the requested bag centre. Checked against the assembled lining.
+const pitch = 3.04 / 1.845;
+const plateWidth = .064;
+const roofAtAxis = 3.10974255 - .10;
+export const roofPunchingBagPrefab: AssetPrefabDefinition = {
+  prefabId: 'roof_punching_bag',
+  defaultLabel: 'Legend Pro Line · hangende bokszak aan de kap',
   defaultDimensions: {
-    width: cm(52, 'assumed', 'Geschatte breedte dwarsbalk Victory Sports muursteun'),
-    depth: cm(92.5, 'calculated', '75 cm tot ophangoog + 17,5 cm straal · ' + bagSource),
-    height: cm(230, 'assumed', bagSource + ' plus 50 cm voor kettingen, veer, oog en arm'),
+    width: cm(35, 'user_supplied', bagSource),
+    depth: cm(35, 'user_supplied', bagSource),
+    height: cm(100 * (roofAtAxis + pitch * plateWidth / 2), 'calculated', 'Hoogste rand van de schuine ophangplaat'),
   },
   build3D({ depth, height, registerInteractiveDoor }) {
-    const { group, box, add, brace } = fittings(depth);
+    const { group, add, box } = fittings(depth);
     const metal = matte('#343337');
     const vinyl = matte('#29282c');
     const piping = matte('#201f22');
     const zinc = matte('#a6a4a0');
-    const axis = .75;
+    const axis = depth / 2;
     const profile = [
       [0, 0], [.142, 0], [.157, .004], [.168, .013], [.173, .033],
       [.173, 1.755], [.17, 1.778], [.156, 1.797], [.144, 1.80], [0, 1.80],
@@ -144,15 +148,16 @@ export const wallPunchingBagPrefab: AssetPrefabDefinition = {
       add(new THREE.CylinderGeometry(.1736, .1736, 1.31, 48, 1, true, -1.02, 2.04), ink, 0, .805, axis);
     }
     const body = group.children.slice();
-    // T-shaped wall plate with diagonal strut and eye below the free end.
-    box(metal, .52, .042, .04, 0, height - .021, .02);
-    box(metal, .042, .576, .04, 0, height - .33, .02);
-    box(metal, .046, .05, .752, 0, height - .025, .416);
-    brace(metal, 0, height - .46, .037, height - .05, .442, .036, .036);
-    for (const [x, y] of [[-.216, height - .021], [.216, height - .021], [0, height - .567]]) {
-      add(new THREE.CylinderGeometry(.009, .009, .008, 6), zinc, x, y, .044).rotation.x = Math.PI / 2;
-    }
+    // Concept only. The plate follows the slope, the swivel hangs vertically.
+    const top = height - pitch * plateWidth / 2;
+    const plate = new THREE.BoxGeometry(plateWidth, .016, .15);
+    plate.applyMatrix4(new THREE.Matrix4().makeShear(pitch, 0, 0, 0, 0, 0));
+    add(plate, metal, 0, top - .008, axis);
+    const pivotY = top - .086;
+    add(new THREE.CylinderGeometry(.009, .009, .067, 16), zinc, 0, top - .04, axis);
     const eye = new THREE.TorusGeometry(.017, .004, 8, 24);
+    add(eye, zinc, 0, pivotY, axis);
+    const chainStart = group.children.length;
     add(eye, zinc, 0, 2.234, axis);
     const coil = Array.from({ length: 121 }, (_, i) =>
       new THREE.Vector3(.019 * Math.cos(i * Math.PI / 6), i * .00065, .019 * Math.sin(i * Math.PI / 6)));
@@ -161,10 +166,15 @@ export const wallPunchingBagPrefab: AssetPrefabDefinition = {
     add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coil), 144, .0035, 6), zinc, 0, 2.124, axis);
     add(eye, zinc, 0, 2.092, axis).rotation.y = Math.PI / 2;
 
-    const chainStart = group.children.length;
     const links: THREE.BufferGeometry[] = [];
     const link = new THREE.TorusGeometry(.009, .0024, 6, 16);
     link.scale(1, 1.65, 1);
+    const extension = pivotY - 2.234;
+    const count = 2 * Math.round(extension / .044) + 1;
+    for (let j = 0; j < count; j++) {
+      links.push(link.clone().rotateY((j + 1) % 2 * Math.PI / 2)
+        .translate(0, 2.234 + (j + .5) * extension / count, 0));
+    }
     for (let i = 0; i < 4; i++) {
       const a = Math.PI * (.25 + i / 2);
       const dx = Math.sin(a), dz = Math.cos(a);
@@ -184,24 +194,22 @@ export const wallPunchingBagPrefab: AssetPrefabDefinition = {
     add(mergeGeometries(links), zinc, 0, 0, axis);
 
     const swing = new THREE.Group();
-    swing.position.set(0, 2.092, axis - depth / 2);
+    swing.position.set(0, pivotY, 0);
     group.add(swing);
     for (const part of [...body, ...group.children.slice(chainStart, -1)]) swing.attach(part);
 
     // Damped small-angle pendulum in two axes. Limit total energy so
     // repeated punches cannot drive the base more than ~29 cm sideways.
     const angle = new THREE.Vector2(), velocity = new THREE.Vector2();
-    const omega = 2.65, damping = .86;
+    const omega = Math.sqrt(9.81 / (pivotY - .90)), damping = .86;
     const frequency = Math.sqrt(omega ** 2 - damping ** 2);
     function punch(hit: THREE.Intersection) {
-      // Keep the impulse toward the wall bracket and move laterally away from
-      // the side of the bag that was clicked.
+      // Swing away from the contact point, from either side of the bag.
       const impact = swing.worldToLocal(hit.point.clone());
-      const direction = -Math.sign(impact.x) * Math.random() * Math.PI / 2;
-      const speed = .21 + Math.random() * .15;
-      velocity.x += Math.cos(direction) * speed;
-      velocity.y += Math.sin(direction) * speed;
-      const limit = omega * Math.sqrt(Math.max(0, .14 ** 2 - angle.lengthSq()));
+      const impulse = new THREE.Vector2(impact.z, -impact.x);
+      if (impulse.lengthSq() < 1e-6) impulse.x = 1;
+      velocity.add(impulse.setLength(.14 + Math.random() * .08));
+      const limit = omega * Math.sqrt(Math.max(0, (.29 / pivotY) ** 2 - angle.lengthSq()));
       velocity.clampLength(0, limit);
     }
     function animate(dt: number) {

@@ -55,7 +55,7 @@ import { atticWtwUnitPrefab } from './items/atticWtwUnit';
 import { atticDryingRackPrefab } from './items/atticDryingRack';
 import { atticLaundryPrefab } from './items/atticLaundry';
 import { vevorMatPrefab } from './items/vevorMat';
-import { oakWallBarsPrefab, wallPunchingBagPrefab } from './items/atticGym';
+import { oakWallBarsPrefab, roofPunchingBagPrefab } from './items/atticGym';
 import { atticWashingConnectionCenter, atticWashingConnectionPrefab } from './items/atticWashingConnection';
 import {
   solarInverterFroniusPrefab,
@@ -199,7 +199,7 @@ export const ASSET_PREFABS: Record<string, AssetPrefabDefinition> = {
   attic_laundry: atticLaundryPrefab,
   vevor_mat: vevorMatPrefab,
   oak_wall_bars: oakWallBarsPrefab,
-  wall_punching_bag: wallPunchingBagPrefab,
+  roof_punching_bag: roofPunchingBagPrefab,
   attic_washing_connection: atticWashingConnectionPrefab,
   solar_inverter_fronius: solarInverterFroniusPrefab,
   pv_conduit_e14: pvConduitE14Prefab,
@@ -2049,21 +2049,21 @@ export const PLACED_ASSETS: PlacedAssetSpec[] = [
   },
   {
     id: 'sf_zolder_sportmat', prefabId: 'vevor_mat', floor: 'second',
-    positionXZ: [2.81, -.40 - .50 - vevorMatPrefab.defaultDimensions.depth.metres / 2],
-    elevationOffsetY: FLOOR_FINISH_TOP, rotationDeg: 0, provenance: 'assumed',
-    source: 'Sportruimte 55 · midden en voorrand van de rode markering, 50 cm uit de voorgevel',
+    positionXZ: [2.12, (-.40 - 3.86) / 2],
+    elevationOffsetY: FLOOR_FINISH_TOP, rotationDeg: 90, provenance: 'assumed',
+    source: 'Sportruimte 55 · in de lengte tussen het wandrek en de trapwand',
   },
   {
-    id: 'sf_zolder_bokszak', prefabId: 'wall_punching_bag', floor: 'second',
-    positionXZ: [2.12, -.40 - wallPunchingBagPrefab.defaultDimensions.depth.metres / 2],
-    elevationOffsetY: FLOOR_FINISH_TOP + .10, rotationDeg: 180, provenance: 'assumed',
-    source: 'Sportruimte 55 · links van het voorraam, 15 cm dichterbij, hart 75 cm uit de gevel, 10 cm boven de vloer',
+    id: 'sf_zolder_bokszak', prefabId: 'roof_punching_bag', floor: 'second',
+    positionXZ: [2.12, (-.40 - oakWallBarsPrefab.defaultDimensions.depth.metres - 3.86) / 2],
+    elevationOffsetY: FLOOR_FINISH_TOP + .10, rotationDeg: 0, provenance: 'assumed',
+    source: 'Halverwege optrekarm en trapwand · indicatieve kapbevestiging, constructief onbevestigd',
   },
   {
     id: 'sf_zolder_wandrek', prefabId: 'oak_wall_bars', floor: 'second',
-    positionXZ: [3.805, -.40 - oakWallBarsPrefab.defaultDimensions.depth.metres / 2],
-    elevationOffsetY: FLOOR_FINISH_TOP, rotationDeg: 180, provenance: 'assumed',
-    source: 'Sportruimte 55 · 25 cm rechts van het voorraam, zonder bankje',
+    positionXZ: [2.12, -.40 - oakWallBarsPrefab.defaultDimensions.depth.metres / 2],
+    elevationOffsetY: FLOOR_FINISH_TOP, rotationDeg: 180, provenance: 'user_supplied',
+    source: 'Sportruimte 55 · voormalige positie van de bokszak links van het voorraam',
   },
   {
     id: 'sf_zolder_waskast', prefabId: 'attic_laundry', floor: 'second',

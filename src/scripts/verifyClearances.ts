@@ -146,29 +146,29 @@ export function verifyClearances(house: HouseSceneGroups) {
 
   const atticFloor = bounds('room_sf_zolder').max.y;
   const facadeZ = bounds('sf_wall_front_gable').min.z;
-  for (const [id, centerX, width, depth, height, gap] of [
-    ['sf_zolder_bokszak', 2.12, .52, .925, 2.30, .10],
-    ['sf_zolder_wandrek', 3.805, .79, .51, 2.30, 0],
-  ] as const) {
-    const box = bounds(id);
-    near((box.min.x + box.max.x) / 2, centerX, id + ' placement beside front window');
-    near(box.max.y - box.min.y, height, id + ' height');
-    near(box.min.y - atticFloor, gap, id + ' floor clearance');
-    near(box.max.z, facadeZ, id + ' flush wall mount');
-    near(box.max.x - box.min.x, width, id + ' width');
-    near(box.max.z - box.min.z, depth, id + ' projection');
-    for (const x of [box.min.x, box.max.x]) {
-      if (box.max.y >= getZolderRoofUndersideY(x, facadeZ)) throw new Error(id + ' intersects roof lining');
-    }
-  }
+  const bars = bounds('sf_zolder_wandrek');
+  const stairZ = bounds('sf_int_overloop_front').max.z;
+  near(bars.max.z, facadeZ, 'Wall bars flush with front wall');
+  near(bars.min.y, atticFloor, 'Wall bars floor contact');
+  near(bars.max.y - bars.min.y, 2.30, 'Wall bars height');
+  near(bars.max.x - bars.min.x, .79, 'Wall bars width');
+  near(bars.max.z - bars.min.z, .51, 'Wall bars projection');
+  near((bars.min.x + bars.max.x) / 2, 2.12, 'Wall bars beside window');
+  if (bars.max.y >= getZolderRoofUndersideY(bars.min.x, facadeZ)) throw new Error('Wall bars intersect roof');
+
+  const bag = bounds('sf_zolder_bokszak');
+  near(bag.min.y - atticFloor, .10, 'Punching bag floor clearance');
+  near((bag.min.x + bag.max.x) / 2, 2.12, 'Punching bag aligned with bars');
+  near(bag.min.z - stairZ, bars.min.z - bag.max.z, 'Equal clearances around bag');
+  near(bag.max.y, getZolderRoofUndersideY(2.12 + .032, bag.min.z), 'Suspension meets roof');
 
   const mat = bounds('sf_zolder_sportmat');
   near(mat.min.y, atticFloor, 'Gym mat rests on finished floor');
   near(mat.max.y - mat.min.y, .007, 'Gym mat thickness');
-  near(mat.max.x - mat.min.x, 3.05, 'Gym mat width');
-  near(mat.max.z - mat.min.z, 1.83, 'Gym mat depth');
-  near((mat.min.x + mat.max.x) / 2, 2.81, 'Gym mat centre');
-  near(facadeZ - mat.max.z, .50, 'Gym mat front offset');
+  near(mat.max.x - mat.min.x, 1.83, 'Gym mat width');
+  near(mat.max.z - mat.min.z, 3.05, 'Gym mat depth');
+  near((mat.min.x + mat.max.x) / 2, 2.12, 'Gym mat centre');
+  near(facadeZ - mat.max.z, mat.min.z - stairZ, 'Gym mat centred between walls');
 
   // Check metadata against horizontal top triangles, including stairwell cutouts.
   for (const room of getRoomFloors()) {
