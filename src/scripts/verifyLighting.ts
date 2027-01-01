@@ -88,6 +88,16 @@ function verifySurfaces(house: HouseSceneGroups) {
   });
   if (!frames) throw new Error('No opening frames found');
 
+  // Probe the B13 mullions and sill bars from the garden, also after mobile batching.
+  for (const side of [-1, 1]) {
+    for (const [offset, y] of [[.9275, 1.2], [1.295, .025]]) {
+      const ray = new THREE.Raycaster(new THREE.Vector3(2.94 + side * offset, y, -12.86),
+        new THREE.Vector3(0, 0, 1), 0, .15);
+      const frame = ray.intersectObjects(receivers, false)[0]?.object;
+      if (!frame?.castShadow || !frame.receiveShadow) throw new Error('Unshaded garden door sidelight');
+    }
+  }
+
   // Probe unobstructed patches on each level. Only ceilings physically
   // present in the model should intercept direct overhead light.
   const { openSky } = house.lighting;

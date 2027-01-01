@@ -852,16 +852,17 @@ export function instantiateOpeningPrefab3D(
   const frameThick = OPENING_FRAME_WIDTH;
   const rearDoorSillTopY = op.prefabId === 'door_berging_garden_rear' ? 0.035 : 0.0;
 
+  // The casing is part of the opening. It must receive the same sunlight
+  // and shadows as the wall and door leaf, including in the cutaway view.
+  const addCasing = (bar: THREE.Mesh) => {
+    bar.name = 'opening_casing';
+    bar.castShadow = bar.receiveShadow = true;
+    if (!op.prefabId.startsWith('neighbour_')) bindSurface(bar);
+    group.add(bar);
+  };
+
   // 1. Standard Window / Door Casing Frame (omitted for the frameless kanteldeur garage door)
   if (op.prefabId !== 'door_berging_garage_double') {
-    // The casing is part of the opening. It must receive the same sunlight
-    // and shadows as the wall and door leaf, including in the cutaway view.
-    const addCasing = (bar: THREE.Mesh) => {
-      bar.name = 'opening_casing';
-      bar.castShadow = bar.receiveShadow = true;
-      if (!op.prefabId.startsWith('neighbour_')) bindSurface(bar);
-      group.add(bar);
-    };
     const casingW = isThinExteriorWall ? op.width - 0.002 : op.width;
     const topBar = new THREE.Mesh(
       new THREE.BoxGeometry(casingW, frameThick, frameDepth),
@@ -1592,7 +1593,7 @@ export function instantiateOpeningPrefab3D(
           getMat(op.frameMaterial)
         );
         bottomSill.position.set(side * sidelightCenterX, innerCenterY - innerH / 2 + sidelightSillH / 2, frameCenterZ);
-        group.add(bottomSill);
+        addCasing(bottomSill);
 
         // Mullion bar separating sidelight from center French doors
         const mBar = new THREE.Mesh(
@@ -1600,7 +1601,7 @@ export function instantiateOpeningPrefab3D(
           getMat(op.frameMaterial)
         );
         mBar.position.set(side * mullionCenterX, innerCenterY, frameCenterZ);
-        group.add(mBar);
+        addCasing(mBar);
       }
 
       // Center French double doors (each leaf 0.90 m wide, slim white/cream frame with vertical white window-style handles)
