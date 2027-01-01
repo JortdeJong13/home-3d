@@ -68,7 +68,7 @@ export function wasteSorter(parent: THREE.Group, w: number) {
   const rimW = (w - 2 * 0.008 - 3 * gap) / 2;
   const rimD = 0.37;
   const lip = 0.01;
-  const height = 0.31;
+  const height = 0.46;
   for (const sign of [-1, 1]) {
     const bin = new THREE.Group();
     bin.name = sign < 0 ? 'waste_bin_left' : 'waste_bin_right';
@@ -114,4 +114,25 @@ export function pantryPivots(parent: THREE.Group, x: number, floor: number, fron
       },
     };
   });
+}
+
+// Position 10, sheet 3. Estimated 51 × 48 cm appliance shelf on telescopic runners.
+export function applianceShelf(parent: THREE.Group, x: number, floor: number, front: number,
+  finish: THREE.Material): InteractiveDoorPivot {
+  const shelf = new THREE.Group();
+  shelf.name = 'pantry_appliance_shelf';
+  shelf.position.set(x, floor, front);
+  parent.add(shelf);
+  box(shelf, finish, 0.51, 0.024, 0.48, 0, 0.048, -0.24);
+  for (const side of [-1, 1]) {
+    const offset = side * 0.225;
+    box(parent, rail, 0.032, 0.016, 0.48, x + offset, floor + 0.008, front - 0.24);
+    box(shelf, graphite, 0.024, 0.02, 0.48, offset, 0.026, -0.24);
+  }
+  return {
+    group: shelf, closedAngle: 0, currentAngle: 0, openAngle: 1, durationSeconds: 1,
+    onUpdate: (_, t) => {
+      shelf.position.z = front + 0.40 * THREE.MathUtils.smoothstep(t, 0.5, 1);
+    },
+  };
 }

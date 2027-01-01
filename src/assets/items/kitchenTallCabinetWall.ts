@@ -1,4 +1,4 @@
-import { pantryPivots } from './kitchenDrawers';
+import { applianceShelf, pantryPivots } from './kitchenDrawers';
 import * as THREE from 'three';
 import { AssetPrefabDefinition } from '../assetTypes';
 import { cm } from '../../model/units';
@@ -532,19 +532,24 @@ export const kitchenTallCabinetWallPrefab: AssetPrefabDefinition = {
       group.add(trigger);
 
       const pantry = bottomY === lowerDoorBottomY && colIndex < 2;
-      const openAngle = (hingeSide === 'left' ? -1 : 1) * Math.PI * (pantry ? 0.5 : 0.42);
-      const drawers = pantry
-        ? pantryPivots(group, (colLeftX + colRightX) / 2, plinthH + panelT + 0.025, carcassFrontZ - 0.025, colIndex === 1)
+      const hasShelf = bottomY === upperBottomY && colIndex === 1;
+      const fullSwing = pantry || hasShelf;
+      const openAngle = (hingeSide === 'left' ? -1 : 1) * Math.PI * (fullSwing ? 0.5 : 0.42);
+      const center = (colLeftX + colRightX) / 2;
+      const front = carcassFrontZ - 0.025;
+      const pullouts = pantry
+        ? pantryPivots(group, center, plinthH + panelT + 0.025, front, colIndex === 1)
         : [];
+      if (hasShelf) pullouts.push(applianceShelf(group, center, upperBottomY, front, oakMat));
       registerInteractiveDoor?.({
         subId: id,
         pivots: [{
           group: pivot, openAngle, closedAngle: 0, currentAngle: 0,
-          durationSeconds: pantry ? 1 : undefined,
-          onUpdate: pantry ? (_, t) => {
+          durationSeconds: fullSwing ? 1 : undefined,
+          onUpdate: fullSwing ? (_, t) => {
             pivot.rotation.y = openAngle * THREE.MathUtils.smoothstep(t, 0, 0.5);
           } : undefined,
-        }, ...drawers],
+        }, ...pullouts],
         triggerMeshes: [trigger, doorMesh],
       });
     };

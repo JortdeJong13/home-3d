@@ -174,7 +174,7 @@ function extrudePlanY(
  * - Mirrored working (+Z) layout per Leidingschema 47359_1_1:
  *     Left  (90 cm): Induction cooktop with downdraft extractor + 2 sliding drawers
  *     Mid   (60 cm): Built-in dishwasher (drop-down door, simple low-poly tub)
- *     Right (90 cm): Bronze/copper undermount sink & matching bronze tap, hinged door and waste pull-out
+ *     Right (90 cm): Bronze/copper undermount sink & matching bronze tap, two hinged doors and separate waste bins
  * - Dining/showcase (-Z) side: 4 sleek full-height vertical cabinet doors between rounded end cheeks
  */
 export const kitchenIslandSavinoPrefab: AssetPrefabDefinition = {
@@ -558,14 +558,20 @@ export const kitchenIslandSavinoPrefab: AssetPrefabDefinition = {
       triggerMeshes: [dwTrigger, dwDoor],
     });
 
-    // 5c. Drawing sheet 4: right half pulls out, left half remains hinged.
+    // 5c. Both doors swing independently of the bins in the right bay.
     const sinkDoorW = sinkColW / 2 - doorGap;
-    for (const pullOut of [false, true]) {
-      const id = pullOut ? 'island_sink_door_right' : 'island_sink_door_left';
-      const x = sinkColCenterX + (pullOut ? 1 : -1) * sinkColW / 4;
+    const sorter = new THREE.Group();
+    sorter.name = 'island_waste_sorter';
+    sorter.position.set(sinkColCenterX + sinkColW / 4, plinthH + 0.018, workFrontZ - doorThick - 0.02);
+    group.add(sorter);
+    wasteSorter(sorter, sinkDoorW - 0.04);
+
+    for (const side of [-1, 1]) {
+      const id = side > 0 ? 'island_sink_door_right' : 'island_sink_door_left';
+      const x = sinkColCenterX + side * sinkColW / 4;
       const pivot = new THREE.Group();
       pivot.name = `pivot_${id}`;
-      pivot.position.set(pullOut ? x : x - sinkDoorW / 2, plinthH + workDoorH / 2, workFrontZ);
+      pivot.position.set(x + side * sinkDoorW / 2, plinthH + workDoorH / 2, workFrontZ);
       group.add(pivot);
 
       const dMesh = new THREE.Mesh(
@@ -573,14 +579,8 @@ export const kitchenIslandSavinoPrefab: AssetPrefabDefinition = {
         greigeFrontMat
       );
       dMesh.name = id;
-      dMesh.position.set(pullOut ? 0 : sinkDoorW / 2, 0, -doorThick / 2);
+      dMesh.position.set(-side * sinkDoorW / 2, 0, -doorThick / 2);
       pivot.add(dMesh);
-      if (pullOut) {
-        const sorter = new THREE.Group();
-        sorter.position.set(0, -workDoorH / 2 + 0.04, -doorThick);
-        pivot.add(sorter);
-        wasteSorter(sorter, sinkDoorW - 0.04);
-      }
 
       const trigger = new THREE.Mesh(
         new THREE.BoxGeometry(sinkDoorW, workDoorH, doorThick + 0.04),
@@ -592,12 +592,9 @@ export const kitchenIslandSavinoPrefab: AssetPrefabDefinition = {
 
       registerInteractiveDoor?.({
         subId: id,
-        pivots: pullOut ? [] : [{
-          group: pivot, openAngle: -Math.PI * 0.42, closedAngle: 0, currentAngle: 0,
+        pivots: [{
+          group: pivot, openAngle: side * Math.PI * 0.42, closedAngle: 0, currentAngle: 0,
         }],
-        slides: pullOut ? [{
-          group: pivot, axis: 'z', closedPos: workFrontZ, currentPos: workFrontZ, openPos: workFrontZ + 0.46,
-        }] : undefined,
         triggerMeshes: [trigger, dMesh],
       });
     }
