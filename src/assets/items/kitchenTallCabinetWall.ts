@@ -1,3 +1,4 @@
+import { pantryPivots } from './kitchenDrawers';
 import * as THREE from 'three';
 import { AssetPrefabDefinition } from '../assetTypes';
 import { cm } from '../../model/units';
@@ -437,13 +438,15 @@ export const kitchenTallCabinetWallPrefab: AssetPrefabDefinition = {
       const colCenterX = -width / 2 + (c + 0.5) * colW;
       const shelfW = colW - 0.022;
 
-      // Lower cabinet shelf
-      const lowShelf = new THREE.Mesh(
-        new THREE.BoxGeometry(shelfW, 0.016, shelfDepth),
-        interiorShelfMat
-      );
-      lowShelf.position.set(colCenterX, plinthH + lowerDoorH * 0.50, shelfCenterZ);
-      group.add(lowShelf);
+      // Positions 1 and 10 have internal drawers behind the lower doors.
+      if (c >= 2) {
+        const lowShelf = new THREE.Mesh(
+          new THREE.BoxGeometry(shelfW, 0.016, shelfDepth),
+          interiorShelfMat
+        );
+        lowShelf.position.set(colCenterX, plinthH + lowerDoorH * 0.50, shelfCenterZ);
+        group.add(lowShelf);
+      }
 
       // Upper shelves (skip oven cavity zone in ovenColIndex)
       const upperShelfHeights =
@@ -528,10 +531,20 @@ export const kitchenTallCabinetWallPrefab: AssetPrefabDefinition = {
       );
       group.add(trigger);
 
-      const openAngle = hingeSide === 'left' ? -Math.PI * 0.42 : Math.PI * 0.42;
+      const pantry = bottomY === lowerDoorBottomY && colIndex < 2;
+      const openAngle = (hingeSide === 'left' ? -1 : 1) * Math.PI * (pantry ? 0.5 : 0.42);
+      const drawers = pantry
+        ? pantryPivots(group, (colLeftX + colRightX) / 2, plinthH + panelT + 0.025, carcassFrontZ - 0.025, colIndex === 1)
+        : [];
       registerInteractiveDoor?.({
         subId: id,
-        pivots: [{ group: pivot, openAngle, closedAngle: 0, currentAngle: 0 }],
+        pivots: [{
+          group: pivot, openAngle, closedAngle: 0, currentAngle: 0,
+          durationSeconds: pantry ? 1 : undefined,
+          onUpdate: pantry ? (_, t) => {
+            pivot.rotation.y = openAngle * THREE.MathUtils.smoothstep(t, 0, 0.5);
+          } : undefined,
+        }, ...drawers],
         triggerMeshes: [trigger, doorMesh],
       });
     };

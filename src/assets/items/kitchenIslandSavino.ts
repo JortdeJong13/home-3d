@@ -1,3 +1,4 @@
+import { cookDrawer, wasteSorter } from './kitchenDrawers';
 import * as THREE from 'three';
 import { AssetPrefabDefinition } from '../assetTypes';
 import { cm } from '../../model/units';
@@ -173,7 +174,7 @@ function extrudePlanY(
  * - Mirrored working (+Z) layout per Leidingschema 47359_1_1:
  *     Left  (90 cm): Induction cooktop with downdraft extractor + 2 sliding drawers
  *     Mid   (60 cm): Built-in dishwasher (drop-down door, simple low-poly tub)
- *     Right (90 cm): Bronze/copper undermount sink & matching bronze tap + 2 hinged doors
+ *     Right (90 cm): Bronze/copper undermount sink & matching bronze tap, hinged door and waste pull-out
  * - Dining/showcase (-Z) side: 4 sleek full-height vertical cabinet doors between rounded end cheeks
  */
 export const kitchenIslandSavinoPrefab: AssetPrefabDefinition = {
@@ -437,11 +438,11 @@ export const kitchenIslandSavinoPrefab: AssetPrefabDefinition = {
       group.add(wDiv);
     }
 
-    // 5. WORKING SIDE (+Z) INTERACTIVE FRONTS (Low-poly interiors!)
+    // 5. WORKING SIDE (+Z) INTERACTIVE FRONTS
     const workFrontZ = halfD; // +0.54 m
     const workDoorCenterZ = workFrontZ - doorThick / 2;
 
-    // 5a. LEFT (cooktop): Two horizontal sliding drawers (simple low-poly box interior)
+    // 5a. LEFT (cooktop): Two horizontal sliding drawers
     const drawerW = cookColW - doorGap;
     const drawerH = (workDoorH - doorGap) / 2;
     const drawerSpecs = [
@@ -461,15 +462,12 @@ export const kitchenIslandSavinoPrefab: AssetPrefabDefinition = {
       frontMesh.name = ds.id;
       slideGroup.add(frontMesh);
 
-      // Minimal low-poly drawer tray box (single box behind front)
-      const boxD = 0.42;
-      const boxH = ds.h * 0.62;
-      const drawerBox = new THREE.Mesh(
-        new THREE.BoxGeometry(drawerW - 0.04, boxH, boxD),
-        interiorWhiteMat
-      );
-      drawerBox.position.set(0, -ds.h * 0.14, -doorThick / 2 - boxD / 2);
-      slideGroup.add(drawerBox);
+      const basket = new THREE.Group();
+      const cutlery = ds.id === 'drawer_cook_upper';
+      basket.name = cutlery ? 'oak_cutlery_tray' : 'pan_basket';
+      basket.position.set(0, cutlery ? 0.016 : -ds.h / 2 + 0.038, -doorThick / 2);
+      slideGroup.add(basket);
+      cookDrawer(basket, drawerW - 0.05, cutlery);
 
       const trigger = new THREE.Mesh(
         new THREE.BoxGeometry(drawerW, ds.h, doorThick + 0.04),
@@ -484,7 +482,7 @@ export const kitchenIslandSavinoPrefab: AssetPrefabDefinition = {
         pivots: [
           {
             group: slideGroup,
-            openAngle: 0.34, // 34 cm slide-out distance along +Z
+            openAngle: 0.42, // expose the full insert
             closedAngle: 0,
             currentAngle: 0,
             onUpdate: (dist) => {
@@ -560,45 +558,46 @@ export const kitchenIslandSavinoPrefab: AssetPrefabDefinition = {
       triggerMeshes: [dwTrigger, dwDoor],
     });
 
-    // 5c. RIGHT (sink cabinet): Two hinged doors (simple low-poly interior)
+    // 5c. Drawing sheet 4: right half pulls out, left half remains hinged.
     const sinkDoorW = sinkColW / 2 - doorGap;
-    const sinkDoorConfigs: Array<{ id: string; xCenter: number; hinge: 'left' | 'right' }> = [
-      { id: 'island_sink_door_left', xCenter: sinkColCenterX - sinkColW / 4, hinge: 'left' },
-      { id: 'island_sink_door_right', xCenter: sinkColCenterX + sinkColW / 4, hinge: 'right' },
-    ];
-    for (const sc of sinkDoorConfigs) {
-      const hingeX = sc.hinge === 'left' ? sc.xCenter - sinkDoorW / 2 : sc.xCenter + sinkDoorW / 2;
+    for (const pullOut of [false, true]) {
+      const id = pullOut ? 'island_sink_door_right' : 'island_sink_door_left';
+      const x = sinkColCenterX + (pullOut ? 1 : -1) * sinkColW / 4;
       const pivot = new THREE.Group();
-      pivot.name = `pivot_${sc.id}`;
-      pivot.position.set(hingeX, plinthH + workDoorH / 2, workFrontZ);
+      pivot.name = `pivot_${id}`;
+      pivot.position.set(pullOut ? x : x - sinkDoorW / 2, plinthH + workDoorH / 2, workFrontZ);
       group.add(pivot);
 
       const dMesh = new THREE.Mesh(
         new THREE.BoxGeometry(sinkDoorW, workDoorH, doorThick),
         greigeFrontMat
       );
-      dMesh.name = sc.id;
-      dMesh.position.set(sc.hinge === 'left' ? sinkDoorW / 2 : -sinkDoorW / 2, 0, -doorThick / 2);
+      dMesh.name = id;
+      dMesh.position.set(pullOut ? 0 : sinkDoorW / 2, 0, -doorThick / 2);
       pivot.add(dMesh);
+      if (pullOut) {
+        const sorter = new THREE.Group();
+        sorter.position.set(0, -workDoorH / 2 + 0.04, -doorThick);
+        pivot.add(sorter);
+        wasteSorter(sorter, sinkDoorW - 0.04);
+      }
 
       const trigger = new THREE.Mesh(
         new THREE.BoxGeometry(sinkDoorW, workDoorH, doorThick + 0.04),
         triggerMat
       );
       trigger.userData.isInteractiveTrigger = true;
-      trigger.position.set(sc.xCenter, plinthH + workDoorH / 2, workDoorCenterZ + 0.01);
+      trigger.position.set(x, plinthH + workDoorH / 2, workDoorCenterZ + 0.01);
       group.add(trigger);
 
       registerInteractiveDoor?.({
-        subId: sc.id,
-        pivots: [
-          {
-            group: pivot,
-            openAngle: sc.hinge === 'left' ? -Math.PI * 0.42 : Math.PI * 0.42,
-            closedAngle: 0,
-            currentAngle: 0,
-          },
-        ],
+        subId: id,
+        pivots: pullOut ? [] : [{
+          group: pivot, openAngle: -Math.PI * 0.42, closedAngle: 0, currentAngle: 0,
+        }],
+        slides: pullOut ? [{
+          group: pivot, axis: 'z', closedPos: workFrontZ, currentPos: workFrontZ, openPos: workFrontZ + 0.46,
+        }] : undefined,
         triggerMeshes: [trigger, dMesh],
       });
     }
