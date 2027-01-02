@@ -1,4 +1,4 @@
-import { applianceShelf, pantryPivots } from './kitchenDrawers';
+import { applianceShelf, coldAppliance, pantryPivots } from './kitchenDrawers';
 import * as THREE from 'three';
 import { AssetPrefabDefinition } from '../assetTypes';
 import { cm } from '../../model/units';
@@ -431,12 +431,21 @@ export const kitchenTallCabinetWallPrefab: AssetPrefabDefinition = {
       group.add(upDiv);
     }
 
+    const coldColumn = colCount - 1;
+    const fridgeNicheH = 1.025;
     // Interior shelves inside each cabinet column (visible when doors open)
     const shelfDepth = innerDepth - 0.04;
     const shelfCenterZ = backInnerZ + shelfDepth / 2;
     for (let c = 0; c < colCount; c++) {
       const colCenterX = -width / 2 + (c + 0.5) * colW;
       const shelfW = colW - 0.022;
+
+      if (c === coldColumn) {
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(colW - 0.026, panelT, innerDepth), interiorShelfMat);
+        deck.position.set(colCenterX - 0.005, upperBottomY + fridgeNicheH + panelT / 2, innerCenterZ);
+        group.add(deck);
+        continue;
+      }
 
       // Positions 1 and 10 have internal drawers behind the lower doors.
       if (c >= 2) {
@@ -537,6 +546,11 @@ export const kitchenTallCabinetWallPrefab: AssetPrefabDefinition = {
       const openAngle = (hingeSide === 'left' ? -1 : 1) * Math.PI * (fullSwing ? 0.5 : 0.42);
       const center = (colLeftX + colRightX) / 2;
       const front = carcassFrontZ - 0.025;
+      if (colIndex === coldColumn) {
+        const fridge = bottomY === upperBottomY;
+        coldAppliance(group, pivot, center, fridge ? upperBottomY : plinthH + panelT,
+          carcassFrontZ, fridge, fridge ? fridgeNicheH : lowerDivH);
+      }
       const pullouts = pantry
         ? pantryPivots(group, center, plinthH + panelT + 0.025, front, colIndex === 1)
         : [];

@@ -136,3 +136,81 @@ export function applianceShelf(parent: THREE.Group, x: number, floor: number, fr
     },
   };
 }
+
+// Order 47359/1, position 11. Keep the insulated shell fixed and attach
+// the liner and bottle racks to the existing right-hand furniture hinge.
+export function coldAppliance(parent: THREE.Group, pivot: THREE.Group, x: number,
+  bottom: number, front: number, fridge: boolean, height: number) {
+  const name = fridge ? 'fridge' : 'freezer';
+  const body = new THREE.Group();
+  body.name = name;
+  body.position.set(x, bottom, front - 0.032);
+  parent.add(body);
+  const door = new THREE.Group();
+  door.name = name + '_liner';
+  door.position.copy(body.position).sub(pivot.position);
+  pivot.add(door);
+
+  const white = matte(0xf5f8fa);
+  const seal = matte(0xc3ced2);
+  const clear = new THREE.MeshStandardMaterial({
+    color: 0xb2d4e5, transparent: true, opacity: 0.46, depthWrite: false, roughness: 0.32,
+  });
+  const w = 0.54;
+  const inner = 0.46;
+  const d = 0.51;
+  const base = 0.04;
+  const header = fridge ? 0.04 : 0.065;
+  box(body, white, w, base, d, 0, base / 2, -d / 2);
+  box(body, white, w, header, d, 0, height - header / 2, -d / 2);
+  const cavity = height - base - header;
+  for (const sign of [-1, 1]) {
+    box(body, white, 0.04, cavity, d, sign * 0.25, base + cavity / 2, -d / 2);
+  }
+  box(body, white, inner, cavity, 0.06, 0, base + cavity / 2, -0.48);
+  box(door, seal, w - 0.008, height - 0.008, 0.003, 0, height / 2, 0.0065);
+  box(door, white, w, height, 0.024, 0, height / 2, 0.020);
+  box(door, white, 0.434, cavity - 0.02, 0.019, 0, base + cavity / 2, -0.0045);
+
+  function bin(id: string, y: number, h: number, depth: number, z: number) {
+    const drawer = new THREE.Group();
+    drawer.name = id;
+    drawer.position.set(0, y, z);
+    body.add(drawer);
+    tray(drawer, 0.45, h, depth, clear, 0.005);
+    box(drawer, white, 0.45, 0.023, 0.014, 0, h - 0.0115, 0.007);
+    box(drawer, seal, 0.18, 0.009, 0.009, 0, h - 0.028, 0.0045);
+  }
+
+  if (fridge) {
+    // Juno JCN102E0S4. Estimated shelf spacing and rack depths.
+    bin('fridge_crisper', base, 0.18, 0.30, -0.145);
+    for (const y of [0.23, 0.415, 0.6, 0.785]) {
+      box(body, glass, inner, 0.006, 0.305, 0, y, -0.2975).name = 'fridge_shelf';
+      box(body, white, inner, 0.012, 0.012, 0, y, -0.139);
+    }
+    for (const y of [0.085, 0.47, 0.73]) {
+      const rack = new THREE.Group();
+      rack.name = 'fridge_door_rack';
+      rack.position.set(0, y, -0.014);
+      door.add(rack);
+      tray(rack, 0.39, y < 0.1 ? 0.105 : 0.065, 0.103, clear, 0.005);
+      box(rack, white, 0.39, 0.012, 0.103, 0, -0.006, -0.0515);
+    }
+    box(body, white, 0.024, 0.055, 0.15, 0.218, 0.913, -0.24);
+    const lens = matte(0xe4f6ff);
+    lens.emissive.setHex(0x899aa4);
+    box(body, lens, 0.004, 0.032, 0.103, 0.204, 0.913, -0.24);
+  } else {
+    // Siemens GI11VAFE0. Fit the three drawers to the existing clear opening.
+    const pitch = cavity / 3;
+    for (let i = 0; i < 3; i++) {
+      bin('freezer_drawer_' + i, base + i * pitch, pitch - 0.016, 0.405, -0.038);
+      if (i > 0) box(body, white, inner, 0.008, 0.414, 0, base + i * pitch - 0.004, -0.243);
+    }
+    box(body, graphite, 0.158, 0.029, 0.003, 0, height - header / 2, 0.0015);
+    for (const i of [-2, -1, 0, 1, 2]) {
+      box(body, i === 0 ? white : rail, 0.012, 0.005, 0.001, i * 0.023, height - header / 2, 0.0035);
+    }
+  }
+}
